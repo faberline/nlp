@@ -842,6 +842,34 @@ fn earlier_modifier_bridge(
     })
 }
 
+fn contains_line_break(text: &str) -> bool {
+    text.contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
+}
+
+fn single_action_bridge(
+    source: &Source<'_>,
+    from: usize,
+    evidence_end: usize,
+    head: Span,
+    subject: Span,
+) -> bool {
+    let head_start = source.bytes[head.start_char];
+    let subject_end = source.bytes[subject.end_char];
+    // A verified one-character verb can follow 一 as its only written action marker.
+    head.end_char == head.start_char + 1
+        && matches!(
+            source.slice(&head).chars().next(),
+            Some(
+                '\u{3400}'..='\u{4dbf}'
+                | '\u{4e00}'..='\u{9fff}'
+                | '\u{20000}'..='\u{2ffff}'
+                | '\u{30000}'..='\u{323af}',
+            )
+        )
+        && &source.text[subject_end..head_start] == "一"
+        && !contains_line_break(&source.text[from..evidence_end])
+}
+
 fn nominalized_tail(tail: &str) -> bool {
     super::contains_any(
         tail,
@@ -1008,6 +1036,18 @@ impl Resolver<'_, '_> {
             .is_some()
                 || lexical_argument(source, lexicon, from, start).is_some()
                 || (earlier_end && earlier_modifier_bridge(source, lexicon, from, start, subject))
+                || subject.is_some_and(|span| {
+                    // An ungrounded 的 tail could put the verified verb inside a modifier.
+                    single_action_bridge(source, from, evidence_end, head, span)
+                        && (!tail.contains('的')
+                            || grounded_action_tail(
+                                source,
+                                lexicon,
+                                ClauseCandidate::new(head),
+                                end + trim_clause_end(tail).len(),
+                                true,
+                            ))
+                })
         };
         let placed = match anchor {
             Anchor::End { attached, .. } => {
@@ -1273,10 +1313,7 @@ impl Resolver<'_, '_> {
         };
         !right_unit.first_in_line
             && self.adjacent(left, right)
-            && !self
-                .source
-                .slice(&span)
-                .contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
+            && !contains_line_break(self.source.slice(&span))
     }
 
     fn prior(&self, owner: usize) -> Option<Search> {

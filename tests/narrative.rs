@@ -3486,3 +3486,193 @@ fn short_paired_cues_keep_a_proven_relative_action_out_of_strict_links() -> anyh
     }
     Ok(())
 }
+
+#[test]
+fn verified_subject_and_one_character_action_add_advisory_temporal_evidence() -> anyhow::Result<()>
+{
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe,
+        ClauseOrderSide::{After, Before},
+        VerifiedClauseEvidence, VerifiedClauseHead,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("木門", "木門"), ("木匠做的箱子", "木匠做的箱子")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, subject, verb, marker, side, admitted) in [
+        (
+            "𠮷。陶罐一顫之後，守衛打開木門。",
+            "陶罐",
+            "顫",
+            "之後",
+            Before,
+            true,
+        ),
+        (
+            "守衛打開木門。隨即青銅燈一晃。",
+            "青銅燈",
+            "晃",
+            "隨即",
+            After,
+            true,
+        ),
+        (
+            "守衛打開木門。隨即青銅燈一晃動。",
+            "青銅燈",
+            "晃動",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即青銅燈翻轉一晃。",
+            "青銅燈",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即青銅燈一晃的瞬間，天色忽明。",
+            "青銅燈",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即郵差一敲木門的那聲悶響嚇哭了孩子。",
+            "郵差",
+            "敲",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即郵差一敲木匠做的箱子。",
+            "郵差",
+            "敲",
+            "隨即",
+            After,
+            true,
+        ),
+        (
+            "守衛打開木門。隨即郵差假裝一晃。",
+            "郵差",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即\u{b}青銅燈一晃。",
+            "青銅燈",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即青銅\u{85}燈一晃。",
+            "青銅\u{85}燈",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即青銅燈一\u{2028}晃。",
+            "青銅燈",
+            "晃",
+            "隨即",
+            After,
+            false,
+        ),
+        (
+            "守衛打開木門。隨即郵差一敲\u{b}木門。",
+            "郵差",
+            "敲",
+            "隨即",
+            After,
+            false,
+        ),
+    ] {
+        let head = linking_span(source, verb, 0);
+        let cue = linking_span(source, marker, 0);
+        let candidates = [ClauseCandidate::new(head)];
+        let verified_head = VerifiedClauseHead {
+            input_index: 0,
+            head,
+        };
+        let evidence = [VerifiedClauseEvidence {
+            head: verified_head,
+            subject: Some(linking_span(source, subject, 0)),
+        }];
+        let probe = ClauseOrderProbe {
+            cue,
+            side,
+            input_index: 0,
+        };
+        let no_evidence = analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates);
+        let head_only = analyzer.link_clause_candidates_with_ranked_cues_and_heads(
+            source,
+            "",
+            &candidates,
+            &[verified_head],
+        );
+        let (plain, strict) = analyzer.link_clause_candidates_with_cues(source, "", &candidates);
+        let (linked, ranked, rows) = analyzer.link_clause_candidates_with_cue_diagnostics(
+            source,
+            "",
+            &candidates,
+            &evidence,
+            &[probe],
+        );
+        assert_eq!(head_only, no_evidence, "{source}");
+        assert_eq!(linked, plain, "{source}");
+        assert_eq!(linked, head_only.0, "{source}");
+        assert!(ranked.iter().map(|item| item.order).eq(strict), "{source}");
+        let (plain_linked, plain_ranked) = analyzer
+            .link_clause_candidates_with_ranked_cues_and_evidence(
+                source,
+                "",
+                &candidates,
+                &evidence,
+            );
+        assert_eq!(linked, plain_linked, "{source}");
+        assert_eq!(ranked, plain_ranked, "{source}");
+
+        let [row] = rows.as_slice() else {
+            panic!("expected one diagnostic for {source}");
+        };
+        assert_eq!(row.probe, probe);
+        assert_eq!(row.accepted_clause, Some(0));
+        assert_eq!(
+            row.advisory == ClauseOrderAdvisory::Admitted,
+            admitted,
+            "{source}"
+        );
+        if admitted {
+            assert_eq!(row.binding, ClauseOrderBinding::AdvisoryOnly, "{source}");
+            assert_eq!(row.rank, Some(0), "{source}");
+            let item = ranked.iter().find(|item| item.order.cue == cue).unwrap();
+            let alternatives = match side {
+                Before => &item.before_alternatives,
+                After => &item.after_alternatives,
+            };
+            let [option] = alternatives.as_slice() else {
+                panic!("expected the verified action for {source}");
+            };
+            assert_eq!((option.clause, option.head), (0, head));
+            assert_eq!(option.completion, None);
+            assert!(!option.eligible);
+            assert!(!option.lexical_head);
+        } else {
+            assert_eq!(row.rank, None, "{source}");
+            assert_eq!(ranked, head_only.1, "{source}");
+        }
+    }
+    Ok(())
+}

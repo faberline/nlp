@@ -505,8 +505,12 @@ fn completion_after_head(
     end: usize,
 ) -> bool {
     let head = written_head(source, head);
-    let tail = &source.text[source.bytes[head.end_char]..end];
+    let head_end = source.bytes[head.end_char];
+    let tail = &source.text[head_end..end];
     let body = trim_clause_end(tail);
+    if lexical_argument(source, lexicon, head_end, head_end + body.len()).is_some() {
+        return false;
+    }
     body.trim_start()
         .strip_prefix('了')
         .is_some_and(|rest| !rest.starts_with(['解', '然', '卻', '却']))

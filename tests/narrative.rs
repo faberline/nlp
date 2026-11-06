@@ -2308,7 +2308,12 @@ fn ranked_cues_explain_an_uncompleted_before_anchor_and_competing_inputs() -> an
     use faberline_nlp::ClauseCandidate;
 
     let lexicon = Lexicon {
-        actors: &[("韓立", "韓立"), ("張鐵", "張鐵")],
+        actors: &[
+            ("韓立", "韓立"),
+            ("張鐵", "張鐵"),
+            ("了塵", "了塵"),
+            ("塵", "塵"),
+        ],
         objects: &[("石室", "石室"), ("地圖", "地圖")],
         ..Lexicon::default()
     };
@@ -2331,6 +2336,26 @@ fn ranked_cues_explain_an_uncompleted_before_anchor_and_competing_inputs() -> an
     };
     assert_eq!(option.head, linking_span(source, "走出", 0));
     assert_eq!(option.argument, Some(linking_span(source, "石室", 0)));
+    assert_eq!(option.completion, None);
+    assert!(!option.eligible);
+
+    let source = "韓立找到了塵之前，張鐵收起地圖。";
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "找到了", 0)),
+            ClauseCandidate::new(linking_span(source, "收起", 0)),
+        ],
+    );
+    let [cue] = cues.as_slice() else {
+        panic!("expected one before cue with a named argument")
+    };
+    assert_eq!((cue.order.before, cue.order.after), (Some(1), None));
+    let [option] = cue.after_alternatives.as_slice() else {
+        panic!("expected the written action with an unresolved completion")
+    };
+    assert_eq!(option.argument, Some(linking_span(source, "了塵", 0)));
     assert_eq!(option.completion, None);
     assert!(!option.eligible);
 

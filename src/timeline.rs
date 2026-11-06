@@ -1,5 +1,6 @@
 //! Reconciles event evidence and derives a timeline from temporal cues in the source.
 
+use crate::language::HYPOTHETICAL;
 use crate::{Event, Span};
 use anyhow::{Context, Result, ensure};
 use std::collections::{BTreeMap, BTreeSet};
@@ -84,6 +85,8 @@ impl<'a> Text<'a> {
 type Precedence = BTreeMap<(usize, usize), LocatedSpan>;
 
 const QUOTE_OPENERS: &[char] = &['“', '‘', '「', '『', '"', '《', '〈'];
+const QUOTE_CLOSERS: &[char] = &['”', '’', '」', '』', '"', '》', '〉'];
+const SENTENCE_ENDS: &[char] = &['。', '！', '？', '.', '!', '?'];
 
 fn occurred(event: &Event) -> bool {
     matches!(event.status.as_str(), "occurred" | "failed")
@@ -232,6 +235,110 @@ fn relative_cue(prefix: &str, offset: usize) -> Option<(bool, Span)> {
     None
 }
 
+fn indefinite_duration(text: &str) -> bool {
+    let elapsed = text.strip_suffix(['後', '后']).unwrap_or(text);
+    let lead = elapsed.strip_prefix("不知").unwrap_or(elapsed);
+    let Some(duration) = lead
+        .strip_prefix("過了")
+        .or_else(|| lead.strip_prefix("过了"))
+    else {
+        return false;
+    };
+    if lead.len() < elapsed.len() {
+        duration == "多久"
+    } else {
+        matches!(
+            duration,
+            "片刻" | "半晌" | "許久" | "许久" | "一會" | "一会" | "一會兒" | "一会儿"
+        )
+    }
+}
+
+fn has_open_quote(text: &str) -> bool {
+    let mut closers = Vec::new();
+    for ch in text.chars() {
+        if closers.last() == Some(&ch) {
+            closers.pop();
+        } else if let Some(index) = QUOTE_OPENERS.iter().position(|&open| open == ch) {
+            closers.push(QUOTE_CLOSERS[index]);
+        }
+    }
+    !closers.is_empty()
+}
+
+fn indefinite_delay(
+    source: &Text<'_>,
+    previous: Span,
+    current: Span,
+    actor: &str,
+) -> Option<(bool, Span)> {
+    if actor.is_empty() {
+        return None;
+    }
+    let end = current.end_char.min(current.start_char.saturating_add(36));
+    let window = source.slice(previous.end_char, end);
+    let prior = source.slice(previous.start_char, previous.end_char);
+    let next = if prior.trim_end().ends_with(SENTENCE_ENDS) {
+        window
+    } else {
+        let (tail, next) = window.split_once(SENTENCE_ENDS)?;
+        let tail = tail.trim();
+        let stem = tail.strip_suffix('了').unwrap_or(tail);
+        if !matches!(
+            stem,
+            "" | "過去" | "过去" | "過來" | "过来" | "下去" | "下來" | "下来" | "起來" | "起来"
+        ) {
+            return None;
+        }
+        next
+    };
+    let lead = next.trim_start();
+    let (marker, governed) = lead.split_once(['，', ','])?;
+    let cue = marker.trim_end();
+    if !indefinite_duration(cue) {
+        return None;
+    }
+    let start = end - lead.chars().count();
+    let clause = governed
+        .split(|ch| {
+            SENTENCE_ENDS.contains(&ch) || matches!(ch, '，' | ',' | '；' | ';' | '\n' | '\r')
+        })
+        .next()?;
+    let action = clause.trim_start().strip_prefix(actor)?.trim_start();
+    let clause_end = end - governed.chars().count() + clause.chars().count();
+    if start - previous.end_char > 24
+        || current.start_char >= clause_end
+        || action.is_empty()
+        || action.starts_with(['若', '的'])
+    {
+        return None;
+    }
+    let before = &source.document.text[..source.bytes[previous.start_char]];
+    let prefix = before
+        .rsplit(|ch| SENTENCE_ENDS.contains(&ch) || matches!(ch, '\n' | '\r'))
+        .next()
+        .unwrap_or_default();
+    let scope = &source.document.text[before.len() - prefix.len()..source.bytes[clause_end]];
+    if scope
+        .chars()
+        .any(|ch| QUOTE_OPENERS.contains(&ch) || QUOTE_CLOSERS.contains(&ch))
+        || scope.contains(['？', '?'])
+        || scope.trim_start().starts_with('若')
+        || scope.contains("假使")
+        || HYPOTHETICAL.iter().any(|cue| scope.contains(cue))
+        || has_open_quote(before)
+    {
+        return None;
+    }
+    Some((
+        false,
+        Span {
+            start_char: start,
+            end_char: start + cue.chars().count(),
+        },
+    ))
+}
+
 fn clause_transition(
     source: &Text<'_>,
     previous: LocatedSpan,
@@ -359,10 +466,22 @@ fn collect<'a>(documents: &[TimelineDocument<'a>]) -> Result<(Vec<TimelineEvent<
                         let transition = same_chapter
                             .then(|| clause_transition(&source, old, anchor))
                             .flatten();
-                        let cue = transition.or_else(|| {
-                            signal(&source, anchor, floor)
-                                .filter(|(backward, _)| !backward || same_actor)
-                        });
+                        let cue = transition
+                            .or_else(|| {
+                                if !same_chapter || !same_actor || previous + 1 != current {
+                                    return None;
+                                }
+                                indefinite_delay(
+                                    &source,
+                                    old.span,
+                                    anchor.span,
+                                    event.actor.as_deref()?,
+                                )
+                            })
+                            .or_else(|| {
+                                signal(&source, anchor, floor)
+                                    .filter(|(backward, _)| !backward || same_actor)
+                            });
                         if let Some((backward, cue)) = cue {
                             let pair = if backward {
                                 (current, previous)
@@ -565,6 +684,73 @@ mod tests {
         let (backward, cue) = relative_cue(text, 0).unwrap();
         assert!(!backward);
         assert_eq!(slice(text, cue), "一個多月后");
+    }
+
+    #[test]
+    fn an_indefinite_delay_binds_the_action_after_the_cue() {
+        for (text, cue, previous, current) in [
+            (
+                "𠮷。向蔓昏迷過去了。\r\n不知過了多久後，向蔓緩緩坐起。",
+                "不知過了多久後",
+                "昏迷",
+                "坐起",
+            ),
+            (
+                "向蔓收起罗盘。过了片刻，向蔓推开木窗。",
+                "过了片刻",
+                "向蔓收起罗盘。",
+                "过了片刻，向蔓推开木窗。",
+            ),
+        ] {
+            let mut events = sample(text, &[(previous, false), (current, false)]);
+            for event in &mut events {
+                event.actor = Some("向蔓".into());
+            }
+            let timeline = build(&[TimelineDocument {
+                order: 1,
+                text,
+                events: &events,
+            }])
+            .unwrap();
+            let [edge] = timeline.relations.as_slice() else {
+                panic!("expected one explicit relation for {text}");
+            };
+            assert_eq!((edge.before, edge.after, edge.supported), (0, 1, true));
+            assert_eq!(slice(text, edge.evidence[0].span), previous);
+            assert_eq!(slice(text, edge.evidence[1].span), cue);
+            assert_eq!(slice(text, edge.evidence[2].span), current);
+        }
+    }
+
+    #[test]
+    fn an_indefinite_delay_does_not_cross_other_actions_or_assertion_boundaries() {
+        for (text, intervening) in [
+            ("甲昏迷。門外敲鐘。過了片刻，甲坐起。", None),
+            ("甲昏迷。過了片刻，乙敲鐘，甲坐起。", None),
+            ("甲昏迷。過了片刻，乙敲鐘，甲坐起。", Some("敲鐘")),
+            ("如果甲昏迷。過了片刻，甲坐起。", None),
+            ("甲昏迷？過了片刻，甲坐起。", None),
+            ("甲昏迷。過了片刻，甲若是坐起。", None),
+            ("「甲昏迷。過了片刻，甲坐起。」", None),
+            ("「外面有人。\n甲昏迷。過了片刻，甲坐起。」", None),
+            ("甲昏迷。有人喊：「過了片刻，甲坐起。」", None),
+            ("甲昏迷。甲坐起。", None),
+        ] {
+            let mut pieces = vec![("昏迷", false)];
+            pieces.extend(intervening.map(|action| (action, false)));
+            pieces.push(("坐起", false));
+            let mut events = sample(text, &pieces);
+            if intervening.is_some() {
+                events[1].actor = Some("乙".into());
+            }
+            let timeline = build(&[TimelineDocument {
+                order: 1,
+                text,
+                events: &events,
+            }])
+            .unwrap();
+            assert!(timeline.relations.is_empty(), "{text}");
+        }
     }
 
     #[test]

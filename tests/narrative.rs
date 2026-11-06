@@ -1720,6 +1720,7 @@ fn cross_paragraph_precedence_does_not_guess_the_prior_action() -> anyhow::Resul
     }
     for (source, head) in [
         ("雨聲。\n\n下一刻，守衛熄滅燈火。", "雨聲"),
+        ("岑棠四十歲了。\n\n下一刻，守衛熄滅燈火。", "四十歲"),
         (
             "關上木門的時機。\n\n下一刻，守衛熄滅燈火。",
             "關上木門的時機",

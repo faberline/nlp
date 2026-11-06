@@ -740,22 +740,12 @@ fn written_prior_head(
     repeated_subject: bool,
 ) -> bool {
     let head = source.slice(&clause.candidate.predicate);
-    if clause.result_complement.is_some()
+    (clause.result_complement.is_some()
         || written_change(head)
-        || predicate(head, lexicon).is_some_and(|(_, offset, verb)| offset == 0 && verb == head)
-    {
-        return repeated_subject
+        || predicate(head, lexicon).is_some_and(|(_, offset, verb)| offset == 0 && verb == head))
+        && (repeated_subject
             || clause.actor_evidence.is_some()
-            || clause.candidate.predicate.start_char == clause.clause.start_char;
-    }
-    let tail = source.slice(&Span {
-        start_char: clause.candidate.predicate.end_char,
-        end_char: clause.clause.end_char,
-    });
-    clause.actor_evidence.is_some()
-        && (1..=4).contains(&head.chars().count())
-        && !head.contains('的')
-        && tail.trim_start().starts_with(['了', '過', '过'])
+            || clause.candidate.predicate.start_char == clause.clause.start_char)
 }
 
 fn written_prior_action(

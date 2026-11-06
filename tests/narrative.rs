@@ -1307,3 +1307,171 @@ fn terminal_resultative_predicates_keep_written_result_separate() -> anyhow::Res
     }
     Ok(())
 }
+
+#[test]
+fn written_complements_have_their_own_span_inside_the_predicate() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseScope};
+
+    for (locale, source, verb, complement, result, scope) in [
+        (
+            Locale::ChineseTaiwan,
+            "𠮷。把一張紙條壓成了薄片。",
+            "壓成",
+            "成",
+            Some("薄片"),
+            ClauseScope::Narrated,
+        ),
+        (
+            Locale::ChineseChina,
+            "一名守卫关上窗。",
+            "关上",
+            "上",
+            None,
+            ClauseScope::Narrated,
+        ),
+        (
+            Locale::ChineseChina,
+            "湖水化为了冰层。",
+            "化为",
+            "为",
+            Some("冰层"),
+            ClauseScope::Narrated,
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "若岑棠敲破玻璃。",
+            "敲破",
+            "破",
+            None,
+            ClauseScope::Conditional,
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &Lexicon::default())?;
+        let mut candidate = ClauseCandidate::new(linking_span(source, verb, 0));
+        for proposed in [None, Some(linking_span(source, complement, 0))] {
+            candidate.result = proposed;
+            let linked = analyzer.link_clause_candidates(source, "", &[candidate]);
+            assert!(linked.rejected.is_empty(), "{source}");
+            let clause = &linked.clauses[0];
+            assert_eq!(clause.candidate.result, proposed);
+            assert_eq!(
+                clause.result_complement,
+                Some(linking_span(source, complement, 0))
+            );
+            assert_eq!(
+                clause.result_evidence,
+                result.map(|value| linking_span(source, value, 0))
+            );
+            assert_eq!(clause.scope, scope);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_nested_proposal_does_not_verify_a_lexical_lookalike() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        objects: &[("打開號", "打開號")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, verb, suffix) in [
+        ("岑棠離開了。", "離開", "開"),
+        ("岑棠走上台階。", "走上", "上"),
+        ("岑棠把一台打開號收起了。", "打開", "開"),
+    ] {
+        let mut candidate = ClauseCandidate::new(linking_span(source, verb, 0));
+        candidate.result = Some(linking_span(source, suffix, 0));
+        let linked = analyzer.link_clause_candidates(source, "", &[candidate]);
+        assert!(linked.rejected.is_empty(), "{source}");
+        assert_eq!(linked.clauses[0].result_complement, None, "{source}");
+    }
+    let source = "岑棠推開窗。";
+    let mut invalid = ClauseCandidate::new(linking_span(source, "推開", 0));
+    for range in ["推", "推開", "開窗"] {
+        invalid.result = Some(linking_span(source, range, 0));
+        let linked = analyzer.link_clause_candidates(source, "", &[invalid]);
+        assert_eq!(linked.rejected, [0], "{range}");
+    }
+    Ok(())
+}
+
+#[test]
+fn local_result_references_keep_the_written_demonstrative_or_pronoun() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("陶片", "陶片")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, mention, cause) in [
+        (
+            "匠人把陶片推開了，這塊陶片隨即裂成了兩半。",
+            "這塊陶片",
+            false,
+        ),
+        ("匠人把陶片推開了，這塊陶片因此裂成兩半。", "這塊陶片", true),
+        ("匠人把陶片推開了，它隨即裂成了兩半。", "它", false),
+        ("匠人推開陶片，此陶片裂成了兩半。", "此陶片", false),
+    ] {
+        let candidates = [
+            ClauseCandidate::new(linking_span(source, "推開", 0)),
+            ClauseCandidate::new(linking_span(source, "裂成", 0)),
+        ];
+        let linked = analyzer.link_clause_candidates(source, "", &candidates);
+        let [edge] = linked.results.as_slice() else {
+            panic!("expected one result reference for {source}");
+        };
+        assert!(edge.patient_reference);
+        assert_eq!(edge.explicit_cause, cause);
+        assert_eq!(edge.patient_before, linking_span(source, "陶片", 0));
+        assert_eq!(edge.patient_after, linking_span(source, mention, 0));
+        assert_eq!(
+            edge.cue,
+            linking_span(source, if cause { "因此" } else { "裂成" }, 0)
+        );
+        assert_eq!(edge.result, Some(linking_span(source, "兩半", 0)));
+    }
+    for source in [
+        "匠人把陶片推開了，這塊木板裂成了兩半。",
+        "匠人把陶片推開了，那塊陶片裂成了兩半。",
+        "匠人把陶片推開了。這塊陶片裂成了兩半。",
+        "匠人把陶片推開了，這個裂成了兩半。",
+        "匠人把陶片推開了，此刻裂成了兩半。",
+        "匠人把一塊陶片推開了，這兩塊陶片隨即裂成了兩半。",
+        "匠人把兩塊陶片推開了，這塊陶片隨即裂成了兩半。",
+        "匠人沒有把陶片推開，這塊陶片裂成了兩半。",
+        "岑棠把陶片推開了，它裂成了兩半。",
+        "匠人把兩塊陶片推開了，它裂成了兩半。",
+        "木板吱呀作響，匠人把陶片推開了，它裂成了兩半。",
+        "匠人把陶片推開到木板旁，它裂成了兩半。",
+        "匠人把陶片推開了，岑棠說：「這塊陶片裂成了兩半。」",
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "推開", 0)),
+                ClauseCandidate::new(linking_span(source, "裂成", 0)),
+            ],
+        );
+        assert!(linked.results.is_empty(), "{source}");
+    }
+    let source = "匠人把陶片推開了，它隨即裂成了兩半。";
+    let mut contested = ClauseCandidate::new(linking_span(source, "裂成", 0));
+    contested.actor = Some(linking_span(source, "它", 0));
+    let linked = analyzer.link_clause_candidates(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "推開", 0)),
+            contested,
+        ],
+    );
+    assert!(linked.results.is_empty());
+    Ok(())
+}

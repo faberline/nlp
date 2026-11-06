@@ -12,6 +12,7 @@ pub struct ClauseCandidate {
     pub actor: Option<Span>,
     pub theme: Option<Span>,
     pub patient: Option<Span>,
+    /// A proposed result phrase or a proper terminal suffix of the predicate.
     pub result: Option<Span>,
 }
 
@@ -51,6 +52,8 @@ pub struct ScopedClause {
     pub actor_evidence: Option<Span>,
     /// The patient in an aligned disposal construction.
     pub patient_evidence: Option<Span>,
+    /// A written result complement within the predicate, such as 開 in 推開.
+    pub result_complement: Option<Span>,
     /// A result written in this same clause.
     pub result_evidence: Option<Span>,
     pub scope: ClauseScope,
@@ -64,8 +67,10 @@ pub struct ClauseResultLink {
     pub action: usize,
     /// Index into the accepted clauses for the result.
     pub result_clause: usize,
-    /// False for a same-sentence disposal result without a causal connective.
+    /// False for a same-sentence result without a causal connective.
     pub explicit_cause: bool,
+    /// The second patient span refers back through a demonstrative or pronoun.
+    pub patient_reference: bool,
     pub cue: Span,
     pub patient_before: Span,
     pub patient_after: Span,
@@ -92,13 +97,21 @@ fn contained(span: Span, clause: Span) -> bool {
         && span.end_char <= clause.end_char
 }
 
+fn predicate_suffix(result: Span, predicate: Span) -> bool {
+    predicate.start_char < result.start_char
+        && result.start_char < result.end_char
+        && result.end_char == predicate.end_char
+}
+
 fn valid_candidate(source: &Source<'_>, candidate: ClauseCandidate, unit: &Unit) -> bool {
     let ranges = [
         Some(candidate.predicate),
         candidate.actor,
         candidate.theme,
         candidate.patient,
-        candidate.result,
+        candidate
+            .result
+            .filter(|&span| !predicate_suffix(span, candidate.predicate)),
     ];
     ranges.iter().enumerate().all(|(index, range)| {
         range.is_none_or(|span| {
@@ -113,6 +126,53 @@ fn valid_candidate(source: &Source<'_>, candidate: ClauseCandidate, unit: &Unit)
         predicate.chars().any(char::is_alphanumeric)
             && !predicate.chars().any(|ch| quote_end(ch).is_some())
     }
+}
+
+fn written_complement(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    clause: Span,
+    predicate: Span,
+) -> Option<Span> {
+    let head = source.slice(&predicate);
+    let mut chars = head.chars();
+    let stem = chars.next()?;
+    let complement = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    let productive = match complement {
+        '開' | '开' => "打推拉撬揭撕割扯抖掰".contains(stem),
+        '上' => "關关合蓋盖鎖锁扣".contains(stem),
+        '破' | '碎' | '裂' => "打敲砸撞擊击踢壓压摔捏".contains(stem),
+        '斷' | '断' => "折扯掰撕切剪砍割斬斩".contains(stem),
+        '倒' => "推撞絆绊摔吹打".contains(stem),
+        '成' => "燒烧煉炼壓压磨捏揉擠挤雕塑擊击剪裁折敲打裂斷断變变化凝融".contains(stem),
+        '為' | '为' => stem == '化',
+        '出' => "問问查找辨認认".contains(stem),
+        _ => false,
+    };
+    if !productive {
+        return None;
+    }
+    let text = source.slice(&clause);
+    let start = source.bytes[predicate.start_char] - source.bytes[clause.start_char];
+    let in_term = lexicon
+        .objects
+        .iter()
+        .chain(lexicon.actors)
+        .chain(lexicon.ranks)
+        .map(|&(word, _)| word)
+        .chain(lexicon.places.iter().copied())
+        .filter(|word| word.contains(head))
+        .any(|word| {
+            text.match_indices(word)
+                .any(|(offset, _)| offset <= start && start + head.len() <= offset + word.len())
+        });
+    (!in_term).then_some(Span {
+        start_char: predicate.start_char + 1,
+        end_char: predicate.end_char,
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -197,6 +257,12 @@ pub(super) fn link(
             candidate,
             actor_evidence,
             patient_evidence,
+            result_complement: written_complement(
+                &source,
+                &analyzer.lexicon,
+                unit.evidence,
+                candidate.predicate,
+            ),
             result_evidence,
             scope,
             scope_evidence,
@@ -216,8 +282,9 @@ pub(super) fn link(
                 &result.clauses,
                 &scopes[index],
                 frames[index].as_ref(),
-                action,
-                next,
+                &units[index..index + 2],
+                &analyzer.lexicon,
+                (action, next),
             )
         {
             result.results.push(link);
@@ -336,20 +403,7 @@ fn local_result(
     let end = source.bytes[candidate.predicate.start_char];
     let lead = &source.text[start..end];
     let Some((marker, word)) = lead.rmatch_indices(['把', '將', '将']).next() else {
-        return matches!(
-            head,
-            "裂成"
-                | "斷成"
-                | "断成"
-                | "變成"
-                | "变成"
-                | "化成"
-                | "化為"
-                | "化为"
-                | "凝成"
-                | "融成"
-        )
-        .then_some(LocalResult {
+        return written_change(head).then_some(LocalResult {
             result,
             disposal: None,
         });
@@ -389,6 +443,20 @@ fn local_result(
     })
 }
 
+fn written_change(head: &str) -> bool {
+    matches!(
+        head,
+        "裂成" | "斷成" | "断成" | "變成" | "变成" | "化成" | "化為" | "化为" | "凝成" | "融成"
+    )
+}
+
+fn mention(source: &Source<'_>, clause: &ScopedClause, span: Span) -> bool {
+    let text = source.slice(&span);
+    text.chars().count() <= 24
+        && text.chars().all(|ch| ch.is_alphanumeric() || ch == ' ')
+        && compatible_patient(&clause.candidate, span)
+}
+
 fn next_patient(source: &Source<'_>, clause: &ScopedClause) -> Option<(Span, Span)> {
     let start = source.bytes[clause.clause.start_char];
     let end = source.bytes[clause.candidate.predicate.start_char];
@@ -400,14 +468,19 @@ fn next_patient(source: &Source<'_>, clause: &ScopedClause) -> Option<(Span, Spa
         (Some(span), None) | (None, Some(span)) => span,
         _ => return None,
     };
-    let surface = source.slice(&patient);
-    if !surface.chars().all(|ch| ch.is_alphanumeric() || ch == ' ')
-        || surface.chars().count() > 24
-        || !compatible_patient(&clause.candidate, patient)
-    {
-        return None;
-    }
-    Some((source.span(cue_start, cue_end), patient))
+    mention(source, clause, patient).then(|| (source.span(cue_start, cue_end), patient))
+}
+
+fn continuation_patient(source: &Source<'_>, clause: &ScopedClause) -> Option<Span> {
+    let start = source.bytes[clause.clause.start_char];
+    let end = source.bytes[clause.candidate.predicate.start_char];
+    let lead = source.text[start..end].trim_end();
+    let text = ["隨即", "随即", "頓時", "顿时", "旋即"]
+        .iter()
+        .find_map(|cue| lead.strip_suffix(cue))
+        .unwrap_or(lead);
+    let patient = source.trim(start, start + text.len())?;
+    mention(source, clause, patient).then_some(patient)
 }
 
 fn compatible_patient(candidate: &ClauseCandidate, patient: Span) -> bool {
@@ -420,7 +493,9 @@ fn compatible_patient(candidate: &ClauseCandidate, patient: Span) -> bool {
 }
 
 fn compatible_result(candidate: &ClauseCandidate, result: Span) -> bool {
-    candidate.result.is_none_or(|span| span == result)
+    candidate
+        .result
+        .is_none_or(|span| predicate_suffix(span, candidate.predicate) || span == result)
         && [candidate.actor, candidate.theme, candidate.patient]
             .into_iter()
             .flatten()
@@ -459,6 +534,86 @@ fn previous_patient(source: &Source<'_>, clause: &ScopedClause, surface: &str) -
     (prefix.trim().is_empty() && clause.candidate.theme == Some(theme)).then_some(theme)
 }
 
+const REFERENCE_CLASSIFIERS: &str = "扇本卷條条張张塊块片枚個个只件根盞盏把面台臺名位";
+
+fn demonstrative_nouns(text: &str) -> [Option<&str>; 2] {
+    if matches!(text, "此刻" | "此時" | "此时" | "這時" | "这时") {
+        return [None; 2];
+    }
+    let Some(body) = text.strip_prefix(['這', '这', '此']) else {
+        return [None; 2];
+    };
+    let mut chars = body.chars();
+    let classifier = chars
+        .next()
+        .filter(|&ch| REFERENCE_CLASSIFIERS.contains(ch));
+    [Some(body), classifier.map(|_| chars.as_str())]
+}
+
+fn counted_patient(source: &Source<'_>, clause: Span, patient: Span) -> bool {
+    let lead = source.slice(&Span {
+        start_char: clause.start_char,
+        end_char: patient.start_char,
+    });
+    let mut chars = lead.chars().rev().filter(|ch| !ch.is_whitespace());
+    chars
+        .next()
+        .is_some_and(|ch| REFERENCE_CLASSIFIERS.contains(ch))
+        && chars.next().is_some_and(|ch| {
+            "一二三四五六七八九十百千萬万兩两幾几數数多半每各0123456789".contains(ch)
+        })
+}
+
+fn shared_patient(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    before: &ScopedClause,
+    frame: Option<&DisposalFrame<'_>>,
+    surface: &str,
+    can_refer: bool,
+    starts_sentence: bool,
+) -> Option<(Span, bool)> {
+    let matching = |noun: &str| {
+        if noun.is_empty() {
+            return None;
+        }
+        let patient = match frame {
+            Some(frame) if source.slice(&frame.patient) == noun => frame.patient,
+            Some(_) => return None,
+            None => previous_patient(source, before, noun)?,
+        };
+        compatible_patient(&before.candidate, patient).then_some(patient)
+    };
+    if let Some(patient) = matching(surface) {
+        return Some((patient, false));
+    }
+    if !can_refer {
+        return None;
+    }
+    if let Some(patient) = demonstrative_nouns(surface)
+        .into_iter()
+        .flatten()
+        .find_map(matching)
+        .filter(|&patient| !counted_patient(source, before.clause, patient))
+    {
+        return Some((patient, true));
+    }
+    let frame = frame.filter(|_| surface == "它" && starts_sentence)?;
+    let actor = source.slice(&frame.actor_surface?);
+    let patient = source.slice(&frame.patient);
+    let tail = source.slice(&Span {
+        start_char: before.candidate.predicate.end_char,
+        end_char: before.clause.end_char,
+    });
+    ((matches!(actor, "我" | "你" | "他" | "她") || participant_description(actor))
+        && lexicon.objects.iter().any(|&(word, _)| word == patient)
+        && !lexicon.actors.iter().any(|&(word, _)| word == patient)
+        && !counted_patient(source, before.clause, frame.patient)
+        && matches!(trim_clause_end(tail.trim_start()), "" | "了")
+        && compatible_patient(&before.candidate, frame.patient))
+    .then_some((frame.patient, true))
+}
+
 fn explicit_result(source: &Source<'_>, clause: Span, predicate: Span) -> Option<Span> {
     let end = source.bytes[clause.end_char];
     let tail = source.text[source.bytes[predicate.end_char]..end].trim_start();
@@ -481,11 +636,16 @@ fn result_link(
     clauses: &[ScopedClause],
     before_scope: &UnitScope,
     frame: Option<&DisposalFrame<'_>>,
-    action: usize,
-    result_clause: usize,
+    units: &[Unit],
+    lexicon: &super::Lexicon<'_>,
+    (action, result_clause): (usize, usize),
 ) -> Option<ClauseResultLink> {
     let before = &clauses[action];
     let after = &clauses[result_clause];
+    let [before_unit, after_unit] = units else {
+        return None;
+    };
+    let same_sentence = before_unit.sentence == after_unit.sentence;
     if [before, after].into_iter().any(|clause| {
         clause.scope != ClauseScope::Narrated
             || source
@@ -499,7 +659,8 @@ fn result_link(
     if frame.is_some_and(|frame| frame.blocked) {
         return None;
     }
-    let (cue, patient_after, explicit_cause, result) =
+    let transform = written_change(source.slice(&after.candidate.predicate));
+    let (cue, patient_after, explicit_cause, result, needs_reference) =
         if let Some((cue, patient)) = next_patient(source, after) {
             (
                 cue,
@@ -507,11 +668,12 @@ fn result_link(
                 true,
                 explicit_result(source, after.clause, after.candidate.predicate)
                     .filter(|&result| compatible_result(&after.candidate, result)),
+                false,
             )
-        } else {
-            let result = frame?
-                .result
-                .filter(|&span| contained(span, after.clause))?;
+        } else if let Some(result) = frame
+            .and_then(|frame| frame.result)
+            .filter(|&span| contained(span, after.clause))
+        {
             if after.candidate.predicate.end_char > result.start_char {
                 return None;
             }
@@ -527,15 +689,32 @@ fn result_link(
                 patient,
                 false,
                 compatible_result(&after.candidate, result).then_some(result),
+                false,
             )
+        } else if same_sentence
+            && transform
+            && let Some(result) = after.result_evidence
+        {
+            (
+                after.candidate.predicate,
+                continuation_patient(source, after)?,
+                false,
+                Some(result),
+                true,
+            )
+        } else {
+            return None;
         };
-    let surface = source.slice(&patient_after);
-    let patient_before = match frame {
-        Some(frame) if source.slice(&frame.patient) == surface => frame.patient,
-        Some(_) => return None,
-        None => previous_patient(source, before, surface)?,
-    };
-    if !compatible_patient(&before.candidate, patient_before) {
+    let (patient_before, patient_reference) = shared_patient(
+        source,
+        lexicon,
+        before,
+        frame,
+        source.slice(&patient_after),
+        same_sentence && transform && result.is_some(),
+        before_unit.evidence.start_char == before_unit.sentence.start_char,
+    )?;
+    if needs_reference && !patient_reference {
         return None;
     }
     if before.candidate.patient.is_none()
@@ -556,6 +735,7 @@ fn result_link(
         action,
         result_clause,
         explicit_cause,
+        patient_reference,
         cue,
         patient_before,
         patient_after,

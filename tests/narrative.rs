@@ -2863,3 +2863,148 @@ fn ranked_sequence_does_not_skip_actions_or_boundaries() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn ranked_evidence_distinguishes_local_placement_and_completion() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderCueKind, VerifiedClauseEvidence, VerifiedClauseHead,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("羅盤", "羅盤"), ("燈火", "燈火"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, subject, use_prior) in [
+        ("守衛拂拭羅盤。郵差隨後熄滅燈火。", "郵差", true),
+        ("守衛拂拭羅盤。\n郵差隨後熄滅燈火。", "郵差", false),
+        ("守衛拂拭羅盤。\u{2028}郵差隨後熄滅燈火。", "郵差", false),
+        ("守衛拂拭羅盤。郵差抬手隨後熄滅燈火。", "郵差", false),
+        (
+            "守衛拂拭羅盤。剛打開了窗戶的郵差隨後熄滅燈火。",
+            "剛打開了窗戶的郵差",
+            false,
+        ),
+    ] {
+        let earlier = linking_span(source, "拂拭", 0);
+        let later = linking_span(source, "熄滅", 0);
+        let candidates = [ClauseCandidate::new(earlier), ClauseCandidate::new(later)];
+        let heads = [
+            VerifiedClauseHead {
+                input_index: 0,
+                head: earlier,
+            },
+            VerifiedClauseHead {
+                input_index: 1,
+                head: later,
+            },
+        ];
+        let (plain, base) = analyzer.link_clause_candidates_with_ranked_cues_and_heads(
+            source,
+            "",
+            &candidates,
+            &heads,
+        );
+        let (linked, ranked) = analyzer.link_clause_candidates_with_ranked_cues_and_evidence(
+            source,
+            "",
+            &candidates,
+            &[
+                VerifiedClauseEvidence {
+                    head: heads[0],
+                    subject: None,
+                },
+                VerifiedClauseEvidence {
+                    head: heads[1],
+                    subject: Some(linking_span(source, subject, 0)),
+                },
+            ],
+        );
+        assert_eq!(linked, plain, "{source}");
+        let ([base], [cue]) = (base.as_slice(), ranked.as_slice()) else {
+            panic!("expected one written cue for {source}");
+        };
+        assert!(base.before_alternatives.is_empty(), "{source}");
+        assert_eq!(cue.order, base.order, "{source}");
+        assert_eq!(
+            cue.before_alternatives.len(),
+            usize::from(use_prior),
+            "{source}"
+        );
+        if let Some(option) = cue.before_alternatives.first() {
+            assert_eq!((option.clause, option.head), (0, earlier), "{source}");
+            assert!(!option.eligible, "{source}");
+        }
+    }
+
+    for (source, listed) in [
+        ("守衛已經拂拭羅盤，隨後工人熄滅燈火。", true),
+        ("守衛早已拂拭羅盤，隨後工人熄滅燈火。", true),
+        ("守衛抬手已經拂拭羅盤，隨後工人熄滅燈火。", false),
+        ("守衛假裝拂拭羅盤，隨後工人熄滅燈火。", false),
+    ] {
+        let head = linking_span(source, "拂拭", 0);
+        let candidates = [ClauseCandidate::new(head)];
+        let (plain, baseline) =
+            analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates);
+        let (linked, ranked) = analyzer.link_clause_candidates_with_ranked_cues_and_evidence(
+            source,
+            "",
+            &candidates,
+            &[VerifiedClauseEvidence {
+                head: VerifiedClauseHead {
+                    input_index: 0,
+                    head,
+                },
+                subject: None,
+            }],
+        );
+        assert_eq!(linked, plain, "{source}");
+        let ([base], [cue]) = (baseline.as_slice(), ranked.as_slice()) else {
+            panic!("expected one sequence cue for {source}");
+        };
+        assert_eq!(cue.order, base.order, "{source}");
+        assert_eq!(
+            cue.before_alternatives.len(),
+            usize::from(listed),
+            "{source}"
+        );
+        if let Some(option) = cue.before_alternatives.first() {
+            assert_eq!(option.head, head, "{source}");
+            assert_eq!(option.completion, None, "{source}");
+            assert!(!option.eligible, "{source}");
+        }
+    }
+
+    for (source, completed) in [
+        ("守衛剛收起羅盤，工人就打開了窗戶。", false),
+        ("守衛剛收起了羅盤，工人就打開了窗戶。", true),
+    ] {
+        let earlier = linking_span(source, "收起", 0);
+        let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(earlier),
+                ClauseCandidate::new(linking_span(source, "打開", 0)),
+            ],
+        );
+        let [cue] = cues.as_slice() else {
+            panic!("expected one written pair for {source}");
+        };
+        assert_eq!(cue.order.kind, ClauseOrderCueKind::FirstThen);
+        assert_eq!(cue.order.before, completed.then_some(0));
+        assert_eq!(cue.order.after, completed.then_some(1));
+        let ([before], [after]) = (
+            cue.before_alternatives.as_slice(),
+            cue.after_alternatives.as_slice(),
+        ) else {
+            panic!("expected both written actions for {source}");
+        };
+        assert_eq!((before.clause, before.head), (0, earlier));
+        assert_eq!(before.completion.is_some(), completed);
+        assert!(after.completion.is_some());
+        assert_eq!(before.eligible, completed);
+    }
+    Ok(())
+}

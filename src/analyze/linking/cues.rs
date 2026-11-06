@@ -5,7 +5,7 @@ use super::{
     UnitScope, actor_compatible, candidate_scope, contained, elapsed_order_cue,
     grounded_action_tail, inside_lexical_term, known_action_head, local_line_gap, nominal_measure,
     predicate, scene_transition, temporal_boundary, temporal_bridge, temporal_endpoint,
-    temporal_shift, trim_clause_end, written_prior_head,
+    temporal_shift, temporal_subject, trim_clause_end, written_prior_head,
 };
 use crate::Lexicon;
 
@@ -620,6 +620,15 @@ struct Endpoints {
     alternatives: Vec<ClauseOrderEndpoint>,
 }
 
+impl Endpoints {
+    fn into_advisory(mut self) -> Vec<ClauseOrderEndpoint> {
+        for option in &mut self.alternatives {
+            option.eligible = false;
+        }
+        self.alternatives
+    }
+}
+
 fn lexical_argument(
     source: &Source<'_>,
     lexicon: &Lexicon<'_>,
@@ -683,6 +692,23 @@ fn simple_action_tail(tail: &str, lexicon: &Lexicon<'_>) -> bool {
     tail.chars().count() <= 24
         && predicate(tail, lexicon).is_none()
         && !super::contains_any(tail, &["再", "又", "才", "便", "後", "后", "同時", "同时"])
+}
+
+fn earlier_modifier_bridge(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    from: usize,
+    to: usize,
+    subject: Option<Span>,
+) -> bool {
+    let prefix = source.text[from..to].trim_end();
+    ["已經", "已经", "早已"].iter().any(|modifier| {
+        prefix.strip_suffix(modifier).is_some_and(|lead| {
+            source
+                .trim(from, from + lead.len())
+                .is_none_or(|span| Some(span) == subject || temporal_subject(source, lexicon, span))
+        })
+    })
 }
 
 fn nominalized_tail(tail: &str) -> bool {
@@ -819,6 +845,8 @@ impl Resolver<'_, '_> {
         if tail.trim_start().starts_with('的') || nominalized_tail(tail) {
             return None;
         }
+        let earlier_end =
+            matches!(anchor, Anchor::End { attached, .. } if attached != Some(Before));
         let bridge = |from| {
             if from > start {
                 return false;
@@ -834,10 +862,18 @@ impl Resolver<'_, '_> {
                         && contained(subject, lead)
                         && !scene_transition(text)
                         && temporal_shift(text).is_none())
-                    .then_some(text)
+                    .then_some(subject)
                 });
-            temporal_bridge(source, lexicon, from, start, subject).is_some()
+            temporal_bridge(
+                source,
+                lexicon,
+                from,
+                start,
+                subject.as_ref().map(|span| source.slice(span)),
+            )
+            .is_some()
                 || lexical_argument(source, lexicon, from, start).is_some()
+                || (earlier_end && earlier_modifier_bridge(source, lexicon, from, start, subject))
         };
         let placed = match anchor {
             Anchor::End { attached, .. } => {
@@ -1065,6 +1101,23 @@ impl Resolver<'_, '_> {
         }
     }
 
+    fn same_line_adjacent(&self, left: usize, right: usize) -> bool {
+        let left = &self.units[left];
+        let right = &self.units[right];
+        !right.first_in_line
+            && self
+                .source
+                .slice(&Span {
+                    start_char: left.evidence.end_char,
+                    end_char: right.evidence.start_char,
+                })
+                .chars()
+                .all(|ch| {
+                    ch.is_whitespace()
+                        && !matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
+                })
+    }
+
     fn prior(&self, owner: usize) -> Endpoints {
         let Some(left) = owner.checked_sub(1) else {
             return Endpoints::default();
@@ -1099,10 +1152,8 @@ impl Resolver<'_, '_> {
         let middle = &self.units[gap];
         let current = &self.units[owner];
         let middle_scope = &self.scopes[gap];
-        if middle.first_in_line
-            || current.first_in_line
-            || !self.adjacent(earlier, gap)
-            || !self.adjacent(gap, owner)
+        if !self.same_line_adjacent(earlier, gap)
+            || !self.same_line_adjacent(gap, owner)
             || !source
                 .slice(&self.units[earlier].evidence)
                 .ends_with(DESCRIPTION_DELIMITERS)
@@ -1139,11 +1190,32 @@ impl Resolver<'_, '_> {
         if scene_transition(following) || temporal_shift(following).is_some() {
             return Vec::new();
         }
-        let mut alternatives = self.at_unit_end(earlier).alternatives;
-        for option in &mut alternatives {
-            option.eligible = false;
+        self.at_unit_end(earlier).into_advisory()
+    }
+
+    fn subject_before_sequence(&self, owner: usize, start: usize, after: &Endpoints) -> bool {
+        let unit = &self.units[owner];
+        if self.verified_subjects.is_empty()
+            || !owner
+                .checked_sub(1)
+                .is_some_and(|left| self.same_line_adjacent(left, owner))
+        {
+            return false;
         }
-        alternatives
+        let source = self.source;
+        let Some(prefix) = source.trim(source.bytes[unit.evidence.start_char], start) else {
+            return false;
+        };
+        let text = source.slice(&prefix);
+        !scene_transition(text)
+            && temporal_shift(text).is_none()
+            && !text.contains('的')
+            && predicate(text, self.lexicon).is_none()
+            && after.alternatives.iter().any(|option| {
+                let input = self.clauses[option.clause].input_index;
+                self.verified_subjects.get(&input) == Some(&Some(prefix))
+                    && self.verified_heads.get(&input) == Some(&Some(option.head))
+            })
     }
 
     fn following(&self, owner: usize, detached: bool) -> Endpoints {
@@ -1263,12 +1335,17 @@ impl Resolver<'_, '_> {
                 ),
             }
         };
-        if scope == ClauseScope::Narrated
-            && cue.kind == Sequence
-            && matches!(cue.placement, Placement::Leading | Placement::Detached)
-            && before.alternatives.is_empty()
+        if scope == ClauseScope::Narrated && cue.kind == Sequence && before.alternatives.is_empty()
         {
-            before.alternatives = self.prior_across_description(owner, cue);
+            before.alternatives = match cue.placement {
+                Placement::Leading | Placement::Detached => {
+                    self.prior_across_description(owner, cue)
+                }
+                Placement::Interior if self.subject_before_sequence(owner, start, &after) => {
+                    self.prior(owner).into_advisory()
+                }
+                _ => Vec::new(),
+            };
         }
         let (paired_cue, construction_start) = match cue.placement {
             Placement::Paired { first, .. } => (Some(first), Some(first.start_char)),

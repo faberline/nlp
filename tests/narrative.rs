@@ -1985,3 +1985,206 @@ fn cue_first_leaves_unwritten_endpoints_open() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn cue_first_preserves_whole_event_bound_constructions() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門"), ("木屋", "木屋")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, opening, marker, construction, head, next, kind, expected) in [
+        (
+            "𠮷。岑棠在關上了木門之前，守衛打開了窗戶。",
+            Some("在"),
+            "之前",
+            "在關上了木門之前",
+            "關上",
+            "打開",
+            ClauseOrderCueKind::Before,
+            (Some(1), Some(0)),
+        ),
+        (
+            "在岑棠關上木門之後守衛打開了窗戶。",
+            Some("在"),
+            "之後",
+            "在岑棠關上木門之後",
+            "關上",
+            "打開",
+            ClauseOrderCueKind::After,
+            (Some(0), Some(1)),
+        ),
+        (
+            "守衛走進了木屋後，岑棠取出羅盤。",
+            None,
+            "後",
+            "走進了木屋後",
+            "走進",
+            "取出",
+            ClauseOrderCueKind::After,
+            (Some(0), Some(1)),
+        ),
+    ] {
+        let candidates = [
+            ClauseCandidate::new(linking_span(source, head, 0)),
+            ClauseCandidate::new(linking_span(source, next, 0)),
+        ];
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(source, "", &candidates);
+        let (_, empty) = analyzer.link_clause_candidates_with_cues(source, "", &[]);
+        let [cue] = cues.as_slice() else {
+            panic!("expected one event-bound cue for {source}");
+        };
+        let [unbound] = empty.as_slice() else {
+            panic!("expected the same written cue without proposals for {source}");
+        };
+        assert_eq!(cue.kind, kind, "{source}");
+        assert_eq!(cue.cue, linking_span(source, marker, 0));
+        assert_eq!(
+            cue.paired_cue,
+            opening.map(|word| linking_span(source, word, 0))
+        );
+        assert_eq!(
+            cue.construction,
+            Some(linking_span(source, construction, 0))
+        );
+        assert_eq!((cue.before, cue.after), expected, "{source}");
+        assert_eq!(unbound.construction, cue.construction);
+        assert_eq!((unbound.before, unbound.after), (None, None));
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_first_pairs_completed_actions_and_keeps_other_pairs_open() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, first, second, construction, realized) in [
+        (
+            "岑棠剛關上了木門，守衛就打開了窗戶。",
+            "剛",
+            "就",
+            "剛關上了木門，守衛就",
+            true,
+        ),
+        (
+            "岑棠方一關上了木門，守衛便打開了窗戶。",
+            "方一",
+            "便",
+            "方一關上了木門，守衛便",
+            true,
+        ),
+        (
+            "岑棠一關上木門，守衛就打開窗戶。",
+            "一",
+            "就",
+            "一關上木門，守衛就",
+            false,
+        ),
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "關上", 0)),
+                ClauseCandidate::new(linking_span(source, "打開", 0)),
+            ],
+        );
+        let [cue] = cues.as_slice() else {
+            panic!("expected one paired cue for {source}");
+        };
+        assert_eq!(cue.kind, ClauseOrderCueKind::FirstThen);
+        assert_eq!(cue.paired_cue, Some(linking_span(source, first, 0)));
+        assert_eq!(cue.cue, linking_span(source, second, 0));
+        assert_eq!(
+            cue.construction,
+            Some(linking_span(source, construction, 0))
+        );
+        let expected = if realized {
+            (Some(0), Some(1))
+        } else {
+            (None, None)
+        };
+        assert_eq!((cue.before, cue.after), expected, "{source}");
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_first_rejects_spatial_landmarks_and_nonactual_pairs() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門"), ("木桌", "木桌")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, head) in [
+        ("岑棠走到木門前，守衛打開窗戶。", "走到"),
+        ("岑棠走到木門之前，守衛打開窗戶。", "走到"),
+        ("岑棠推到木桌後，守衛打開窗戶。", "推到"),
+        ("守衛站在木門之前，岑棠打開窗戶。", "站在"),
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, head, 0)),
+                ClauseCandidate::new(linking_span(source, "打開", 0)),
+            ],
+        );
+        assert!(cues.is_empty(), "{source}");
+    }
+    let source = "岑棠聽到消息之後，守衛打開窗戶。";
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(source, "", &[]);
+    let [cue] = cues.as_slice() else {
+        panic!("expected the written marker after a non-spatial 到");
+    };
+    assert_eq!(cue.cue, linking_span(source, "之後", 0));
+    for source in [
+        "如果岑棠剛關上了木門，守衛就打開了窗戶。",
+        "岑棠剛想關上木門，守衛就打開窗戶。",
+        "「岑棠剛關上了木門，守衛就打開了窗戶。」",
+        "岑棠剛關上了木門，守衛就打開了窗戶的時機還沒到。",
+        "岑棠剛關上了木門的傳聞四處流傳，守衛就打開了窗戶。",
+        "一人關上了木門，守衛就打開了窗戶。",
+        "岑棠剛關上了木門，就守衛打開了窗戶的說法而言，情況未明。",
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "關上", 0)),
+                ClauseCandidate::new(linking_span(source, "打開", 0)),
+            ],
+        );
+        assert!(
+            cues.iter()
+                .all(|cue| cue.before.is_none() || cue.after.is_none()),
+            "{source}"
+        );
+    }
+    let source = "在岑棠關上木門之前，守衛打開了窗戶。岑棠最終沒有關門。";
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "關上", 0)),
+            ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ],
+    );
+    let [cue] = cues.as_slice() else {
+        panic!("expected the construction before an unresolved action");
+    };
+    assert_eq!((cue.before, cue.after), (Some(1), None));
+    Ok(())
+}

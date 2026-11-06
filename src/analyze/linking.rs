@@ -624,18 +624,18 @@ fn attached_order_cue(
     .find(|(word, _)| body.ends_with(word))?;
     let cue_end = source.bytes[clause.clause.start_char] + body.len();
     let cue_start = cue_end - word.len();
-    grounded_action_tail(source, lexicon, clause, cue_start, cross_line)
+    grounded_action_tail(source, lexicon, clause.candidate, cue_start, cross_line)
         .then(|| (source.span(cue_start, cue_end), backward))
 }
 
 fn grounded_action_tail(
     source: &Source<'_>,
     lexicon: &super::Lexicon<'_>,
-    clause: &ScopedClause,
+    candidate: ClauseCandidate,
     end: usize,
     require_grounded: bool,
 ) -> bool {
-    let head_end = source.bytes[clause.candidate.predicate.end_char];
+    let head_end = source.bytes[candidate.predicate.end_char];
     let Some(tail) = source.text.get(head_end..end) else {
         return false;
     };
@@ -680,8 +680,7 @@ fn grounded_action_tail(
             }
             let end = object_start + phrase.len();
             let patient = source.span(end - noun.len(), end);
-            (!require_grounded
-                && clause.candidate.patient.or(clause.candidate.theme) == Some(patient))
+            (!require_grounded && candidate.patient.or(candidate.theme) == Some(patient))
                 || lexicon
                     .objects
                     .iter()
@@ -785,7 +784,7 @@ fn written_prior_action(
         && grounded_action_tail(
             source,
             lexicon,
-            clause,
+            clause.candidate,
             source.bytes[clause.clause.start_char] + trim_clause_end(text).len(),
             true,
         )

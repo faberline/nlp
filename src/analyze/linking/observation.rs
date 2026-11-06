@@ -49,6 +49,24 @@ const EARLIER_OBSERVATIONS: &[&str] = &[
 ];
 
 const PRONOUNS: &[&str] = &["我們", "我们", "他們", "他们", "我", "你", "他", "她", "它"];
+const LOCATIVES: &[char] = &['內', '内', '中', '前', '旁', '邊', '边', '裡', '里'];
+const NONACTUAL: &[&str] = &[
+    "差一點",
+    "差一点",
+    "差點",
+    "差点",
+    "險些",
+    "险些",
+    "本可以",
+    "本可",
+    "原可以",
+    "假裝",
+    "假装",
+    "佯裝",
+    "佯装",
+    "裝作",
+    "装作",
+];
 const DEPENDENT_NEXT: &[&str] = &[
     "再",
     "務必",
@@ -69,31 +87,21 @@ struct Observer<'a> {
     surface: Option<Span>,
 }
 
-fn observer<'a>(
+fn written_observer<'a>(
     source: &Source<'_>,
     lexicon: &Lexicon<'a>,
-    unit: &Unit,
-    head_start: usize,
+    start: usize,
+    text: &str,
 ) -> Option<Observer<'a>> {
-    let start = source.bytes[unit.evidence.start_char];
-    let prefix = source.text[start..head_start].trim();
-    let lead = continuation(prefix).unwrap_or(prefix).trim_start();
-    let name = [
-        "仔細", "仔细", "細細", "细细", "略微", "稍微", "足足", "靜靜", "静静", "默默", "略",
-    ]
-    .iter()
-    .find_map(|modifier| lead.strip_suffix(modifier))
-    .unwrap_or(lead)
-    .trim_end();
-    if name.is_empty() {
+    let Some(surface) = source.trim(start, start + text.len()) else {
         return Some(Observer::default());
-    }
-    let lead_end = start + source.text[start..head_start].trim_end().len();
-    let name_start = lead_end - lead.len();
-    let name_end = name_start + name.len();
-    let surface = source.span(name_start, name_end);
-    if let Some((0, word, actor)) = source.first_name(name_start, name_end, lexicon)
-        && word == name
+    };
+    let name = source.slice(&surface);
+    if let Some((0, word, actor)) = source.first_name(
+        source.bytes[surface.start_char],
+        source.bytes[surface.end_char],
+        lexicon,
+    ) && word == name
     {
         return Some(Observer {
             actor: Some(actor),
@@ -103,6 +111,92 @@ fn observer<'a>(
     (PRONOUNS.contains(&name) || participant_description(name)).then_some(Observer {
         actor: None,
         surface: Some(surface),
+    })
+}
+
+fn located_observer<'a>(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'a>,
+    start: usize,
+    lead: &str,
+) -> Option<Observer<'a>> {
+    lead.match_indices(['在', '於', '于'])
+        .find_map(|(offset, marker)| {
+            let before = &lead[..offset];
+            let after = lead[offset + marker.len()..].trim_start();
+            let mut tails = lexicon
+                .places
+                .iter()
+                .filter(|place| !place.is_empty())
+                .filter_map(|place| after.strip_prefix(place))
+                .flat_map(|tail| {
+                    [tail.strip_prefix(LOCATIVES), Some(tail)]
+                        .into_iter()
+                        .flatten()
+                });
+            if before.trim().is_empty() {
+                tails
+                    .filter_map(|tail| {
+                        let tail_start = start + lead.len() - tail.len();
+                        written_observer(source, lexicon, tail_start, tail)
+                            .map(|actor| (tail.len(), actor))
+                    })
+                    .min_by_key(|(remaining, _)| *remaining)
+                    .map(|(_, actor)| actor)
+            } else if tails.any(|tail| tail.trim().is_empty()) {
+                written_observer(source, lexicon, start, before)
+            } else {
+                None
+            }
+        })
+}
+
+fn observer<'a>(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'a>,
+    unit: &Unit,
+    head_start: usize,
+) -> Option<Observer<'a>> {
+    let base = source.bytes[unit.evidence.start_char];
+    let prefix = source.text[base..head_start].trim_end();
+    let lead = prefix.trim_start();
+    let lead = continuation(lead).unwrap_or(lead).trim_start();
+    let start = base + prefix.len() - lead.len();
+    let parse = |lead| {
+        written_observer(source, lexicon, start, lead)
+            .or_else(|| located_observer(source, lexicon, start, lead))
+    };
+    parse(lead).or_else(|| {
+        let manner = lead.strip_suffix('地').unwrap_or(lead).trim_end();
+        let before = [
+            "仔細", "仔细", "細細", "细细", "略微", "稍微", "足足", "靜靜", "静静", "默默", "認真",
+            "认真", "專注", "专注", "緩緩", "缓缓", "略",
+        ]
+        .iter()
+        .find_map(|modifier| manner.strip_suffix(modifier))?;
+        parse(before)
+    })
+}
+
+fn nonactual_modifier(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    unit: &Unit,
+    end: usize,
+    detached: bool,
+) -> Option<Span> {
+    let start = source.bytes[unit.evidence.start_char];
+    let prefix = &source.text[start..end];
+    NONACTUAL.iter().find_map(|word| {
+        prefix.match_indices(word).find_map(|(offset, word)| {
+            let marker_start = start + offset;
+            let marker_end = marker_start + word.len();
+            let marker = source.span(marker_start, marker_end);
+            ((!detached || marker_end == end)
+                && !inside_lexical_term(source, lexicon, unit.evidence, marker)
+                && observer(source, lexicon, unit, marker_start).is_some())
+            .then_some(marker)
+        })
     })
 }
 
@@ -206,6 +300,30 @@ pub(in crate::analyze) fn discover(
         let start = source.bytes[unit.evidence.start_char];
         let marker = start + lead.len();
         let duration_start = marker + '了'.len_utf8();
+        let previous = index
+            .checked_sub(1)
+            .map(|prior| (&units[prior], &scopes[prior]));
+        if nonactual_modifier(&source, lexicon, unit, marker, false).is_some()
+            || previous.is_some_and(|(earlier, _)| {
+                let text = source.slice(&earlier.evidence);
+                !unit.first_in_line
+                    && earlier.sentence == unit.sentence
+                    && text.ends_with(['，', ','])
+                    && !source.text[source.bytes[earlier.evidence.start_char]..start].contains(
+                        |ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'),
+                    )
+                    && nonactual_modifier(
+                        &source,
+                        lexicon,
+                        earlier,
+                        source.bytes[earlier.evidence.start_char] + trim_clause_end(text).len(),
+                        true,
+                    )
+                    .is_some()
+            })
+        {
+            continue;
+        }
         // Try the whole verb first, but require it to fit the written observer lead.
         let Some((predicate, observer)) = OBSERVATION_VERBS.iter().find_map(|verb| {
             let head_start = start + lead.strip_suffix(verb)?.len();
@@ -227,8 +345,7 @@ pub(in crate::analyze) fn discover(
         };
         if candidate_scope(&source, scope, &candidate).0 != ClauseScope::Narrated
             || inside_lexical_term(&source, lexicon, unit.evidence, predicate)
-            || index.checked_sub(1).is_some_and(|prior| {
-                let earlier = &units[prior];
+            || previous.is_some_and(|(earlier, earlier_scope)| {
                 let plan = earlier.sentence == unit.sentence
                     && ["打算", "計畫", "计划", "原想", "原定", "準備", "准备"]
                         .iter()
@@ -241,7 +358,7 @@ pub(in crate::analyze) fn discover(
                     unit,
                     &observer,
                     earlier,
-                    &scopes[prior],
+                    earlier_scope,
                 )
             })
         {

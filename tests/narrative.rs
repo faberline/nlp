@@ -3940,3 +3940,79 @@ fn postposed_speech_keeps_exact_speaker_roles_and_scope() -> anyhow::Result<()> 
     }
     Ok(())
 }
+
+#[test]
+fn duration_observations_bound_location_manner_and_modality() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("阿蘭", "林蘭"), ("小羅", "羅青"), ("默默", "季默")],
+        places: &["長廊", "窗", "工地"],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, surface, actor) in [
+        ("阿蘭在窗邊靜靜地看了片刻。", Some("阿蘭"), Some("林蘭")),
+        ("在長廊阿蘭仔細看了片刻。", Some("阿蘭"), Some("林蘭")),
+        ("在長廊仔細看了片刻。", None, None),
+        ("她在窗前看了片刻。", Some("她"), None),
+        ("在長廊守衛看了片刻。", Some("守衛"), None),
+        ("默默看了片刻。", Some("默默"), Some("季默")),
+        ("默默於工地看了片刻。", Some("默默"), Some("季默")),
+    ] {
+        let observations = analyzer.discover_duration_observations(source, "");
+        let [observation] = observations.as_slice() else {
+            panic!("expected one observation for {source}");
+        };
+        assert_eq!(observation.clause, linking_span(source, source, 0));
+        assert_eq!(observation.actor.as_deref(), actor, "{source}");
+        assert_eq!(
+            observation.actor_surface,
+            surface.map(|text| linking_span(source, text, 0)),
+            "{source}"
+        );
+        assert_eq!(observation.predicate, linking_span(source, "看", 0));
+        assert_eq!(observation.completion, linking_span(source, "了", 0));
+        assert_eq!(observation.duration, linking_span(source, "片刻", 0));
+        assert_eq!(observation.object, None);
+    }
+
+    for source in [
+        "阿蘭在陌生巷口看了片刻。",
+        "阿蘭走到長廊看了片刻。",
+        "阿蘭在長廊站定看了片刻。",
+        "郵差在長廊看了片刻。",
+        "差一點，阿蘭在長廊看了半晌。",
+        "本可以，阿蘭在長廊看了半晌。",
+        "假裝，阿蘭在長廊看了半晌。",
+    ] {
+        assert!(
+            analyzer
+                .discover_duration_observations(source, "")
+                .is_empty(),
+            "{source}"
+        );
+    }
+
+    let actual = "小羅在窗邊靜靜看了片刻";
+    for nonactual in [
+        "阿蘭差一點在長廊看了半晌",
+        "阿蘭在長廊本可以看了半晌",
+        "阿蘭假裝在長廊看了半晌",
+    ] {
+        for source in [
+            format!("{nonactual}，{actual}。"),
+            format!("{actual}，{nonactual}。"),
+        ] {
+            let observations = analyzer.discover_duration_observations(&source, "");
+            let [observation] = observations.as_slice() else {
+                panic!("expected only the actual observation for {source}");
+            };
+            assert_eq!(observation.actor.as_deref(), Some("羅青"), "{source}");
+            assert_eq!(
+                observation.actor_surface,
+                Some(linking_span(&source, "小羅", 0))
+            );
+            assert_eq!(observation.duration, linking_span(&source, "片刻", 0));
+        }
+    }
+    Ok(())
+}

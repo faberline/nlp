@@ -388,3 +388,67 @@ fn rejects_question_dream_and_unspoken_claims() -> anyhow::Result<()> {
     assert_eq!(original(source, event.evidence[1]), "楊苒");
     Ok(())
 }
+
+#[test]
+fn carries_the_adjacent_named_actor_after_a_detached_continuation() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        ..Lexicon::default()
+    };
+    for (locale, source, action) in [
+        (
+            Locale::ChineseTaiwan,
+            "𠮷。岑棠收起羅盤。隨後，把銅板放下。",
+            "把銅板放下。",
+        ),
+        (
+            Locale::ChineseChina,
+            "𠮷。岑棠收起罗盘。随后，把铜板放下。",
+            "把铜板放下。",
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let result = analyzer.analyze(source, "");
+        let continued = result.events.last().unwrap();
+        assert_eq!(continued.status, "occurred");
+        assert_eq!(continued.actor.as_deref(), Some("岑棠"));
+        assert_eq!(original(source, continued.evidence[0]), action);
+        assert_eq!(original(source, continued.evidence[1]), "岑棠");
+        assert_eq!(continued.evidence[1].start_char, 2);
+        assert_eq!(
+            analyze(source, "", &lexicon).events.last().unwrap().actor,
+            None
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn detached_continuation_stops_at_subject_and_context_boundaries() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠"), ("葉淞", "葉淞")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, actor) in [
+        ("岑棠收起羅盤。隨後，葉淞把銅門推開。", Some("葉淞")),
+        ("岑棠收起羅盤。隨後，一名守衛把銅門推開。", None),
+        ("岑棠收起羅盤。隨後，出現一名守衛。", None),
+        ("岑棠收起羅盤。隨後，把銅門推開的是一名守衛。", None),
+        ("岑棠收起羅盤。「請等一下！」隨後，把銅門推開。", None),
+        ("岑棠收起羅盤。天色轉暗。隨後，把銅門推開。", None),
+        ("岑棠收起羅盤。\n隨後，把銅門推開。", None),
+        ("岑棠準備收起羅盤。隨後，把銅門推開。", None),
+        ("岑棠收起羅盤。隨後，把銅門推開才能通行。", None),
+        ("岑棠收起羅盤。隨後，把銅門推開才可以通行。", None),
+        ("岑棠收起羅盤。隨後，把銅門推開了嗎。", None),
+    ] {
+        let result = analyzer.analyze(source, "");
+        assert_eq!(
+            result.events.last().unwrap().actor.as_deref(),
+            actor,
+            "{source}"
+        );
+    }
+    Ok(())
+}

@@ -1068,6 +1068,43 @@ fn carries_subject(text: &str) -> bool {
         && !starts_any(body, &["他的", "她的"])
 }
 
+fn detached_predecessor<'units>(
+    source: &Source<'_>,
+    preceding: &'units [Unit],
+    unit: &Unit,
+) -> Option<&'units Unit> {
+    let [.., named, cue] = preceding else {
+        return None;
+    };
+    if named.quote
+        || cue.quote
+        || cue.first_in_line
+        || cue.sentence != unit.sentence
+        || cue.evidence.start_char != unit.sentence.start_char
+        || named.sentence == unit.sentence
+    {
+        return None;
+    }
+    let marker = source
+        .slice(&cue.evidence)
+        .strip_suffix(['，', ','])?
+        .trim_end();
+    matches!(
+        marker,
+        "隨後" | "随后" | "接著" | "接着" | "然後" | "然后" | "旋即"
+    )
+    .then_some(named)
+}
+
+fn omitted_disposal_subject(text: &str, predicate_start: usize) -> bool {
+    text[..predicate_start]
+        .strip_prefix('把')
+        .is_some_and(|patient| patient.chars().any(char::is_alphanumeric))
+        && !contains_any(text, &["的是", "才可以", "就可以"])
+        && !text.contains(['？', '?'])
+        && !ends_with_question_particle(text)
+}
+
 struct Focus {
     actor: Actor,
     last_reference: Span,
@@ -1094,6 +1131,15 @@ impl Focus {
             .is_some_and(|body| predicate(body, lexicon).is_some_and(|(_, offset, _)| offset == 0));
         (unit.sentence.start_char == self.sentence
             || (nearby && (carries_subject(text) || explicit_continuation)))
+            .then(|| self.actor.clone())
+    }
+
+    fn carry_from(&self, named: &Unit, last_event: &Event) -> Option<Actor> {
+        (self.last_reference == named.evidence
+            && self.actor.evidence.start_char >= named.evidence.start_char
+            && self.actor.evidence.end_char <= named.evidence.end_char
+            && last_event.evidence.first() == Some(&named.evidence)
+            && last_event.status == "occurred")
             .then(|| self.actor.clone())
     }
 }
@@ -1231,32 +1277,21 @@ fn analyze_chapter(
         }
         let realm = realm(text, sentence, lexicon);
         let pred = predicate(text, lexicon);
+        let earlier = &source.text
+            [source.bytes[unit.sentence.start_char]..source.bytes[unit.evidence.start_char]];
         let subject = if unit.quote {
             speech_actor(&source, unit, lexicon)
         } else {
             named_subject(&source, &unit.evidence, lexicon)
         };
-        let available_actor = subject.or_else(|| {
+        let mut available_actor = subject.or_else(|| {
             if unit.quote {
                 None
             } else {
                 focus.as_ref()?.carry(unit, text, lexicon)
             }
         });
-        if !unit.quote {
-            if let Some(actor) = &available_actor {
-                focus = Some(Focus {
-                    actor: actor.clone(),
-                    last_reference: unit.evidence,
-                    sentence: unit.sentence.start_char,
-                });
-            } else if introduces_subject(text) {
-                focus = None;
-            }
-        }
-        let earlier = &source.text
-            [source.bytes[unit.sentence.start_char]..source.bytes[unit.evidence.start_char]];
-        let status = event_status(
+        let mut status = event_status(
             text,
             earlier,
             if !unit.quote && realm.is_some() && contains_any(sentence, REPORTED) {
@@ -1273,6 +1308,36 @@ fn analyze_chapter(
                 pred.map_or("action", |value| value.0)
             },
         );
+        let start = source.bytes[unit.evidence.start_char];
+        if narrative.is_some()
+            && !unit.quote
+            && realm.is_none()
+            && status == "uncertain"
+            && let Some((_, offset, _)) = pred
+            && omitted_disposal_subject(text, offset)
+            && !contains_any(text, THOUGHT)
+            && let Some(named) = detached_predecessor(&source, &units[..index], unit)
+            && source
+                .first_name(start, start + text.len(), lexicon)
+                .is_none()
+            && let (Some(focus), Some(last_event)) = (&focus, result.events.last())
+            && let Some(actor) = focus.carry_from(named, last_event)
+        {
+            available_actor = Some(actor);
+            // An uncertain action outside a realm change lacks only its actor.
+            status = "occurred";
+        }
+        if !unit.quote {
+            if let Some(actor) = &available_actor {
+                focus = Some(Focus {
+                    actor: actor.clone(),
+                    last_reference: unit.evidence,
+                    sentence: unit.sentence.start_char,
+                });
+            } else if introduces_subject(text) {
+                focus = None;
+            }
+        }
         let destination = pred.and_then(|(kind, offset, word)| {
             (kind == "movement"
                 && status == "occurred"

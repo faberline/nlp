@@ -1,11 +1,12 @@
-//! Rule-based Chinese narrative analysis and English CNL parsing.
+//! Source-linked English and Chinese text analysis.
 //!
-//! Supply a work's vocabulary through [`Lexicon`]. Evidence offsets count Unicode
+//! Supply a narrative work's vocabulary through [`Lexicon`]. Narrative offsets count Unicode
 //! scalar values from the beginning of the exact, unmodified input text. Ranges
 //! include the start and exclude the end.
 
 mod analyze;
 mod language;
+pub mod text;
 pub mod timeline;
 #[cfg(feature = "model-tokenizer")]
 pub mod tokenizer;

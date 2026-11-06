@@ -1,5 +1,34 @@
 # Faberline NLP
 
+A Rust library for analyzing English and Chinese text.
+
+## Text analysis
+
+Choose a locale when creating a `text::Analyzer`. Reuse the analyzer for documents with the same locale and vocabulary.
+
+| Locale | Tag | Word segmentation |
+| --- | --- | --- |
+| English | `en` | Unicode word boundaries |
+| Taiwan Traditional Chinese | `zh-Hant-TW` | Jieba with a Taiwan vocabulary |
+| China Simplified Chinese | `zh-Hans-CN` | Jieba with a mainland China vocabulary |
+
+```rust
+use faberline_nlp::text::{Analyzer, Locale, TokenKind};
+
+let analyzer = Analyzer::with_terms(Locale::ChineseTaiwan, &["星際記錄器"])?;
+let source = "臺灣團隊使用星際記錄器。";
+let sentences = analyzer.analyze(source);
+let term = sentences[0].tokens.iter().find(|token| token.text == "星際記錄器").unwrap();
+assert_eq!(term.kind, TokenKind::Term);
+assert_eq!(&source[term.bytes.clone()], "星際記錄器");
+```
+
+Sentence and token ranges use UTF-8 bytes from the start of the original input. They include the start and exclude the end. The analyzer keeps the original spelling and punctuation. It omits whitespace tokens.
+
+The two Chinese locales share Jieba's dictionary and have separate lists of regional terms. Supply extra terms with `with_terms`. Matches are case-sensitive and stay within one sentence. English matches respect word boundaries.
+
+## Chinese narrative analysis
+
 A Rust library for finding candidate events and ordering them in Chinese narrative text. Results point back to spans in the original text. An end offset is exclusive. Offsets count Unicode scalar values from the start of each input.
 
 Call `analyze` with the source text, its title, and a `Lexicon`. The caller supplies character names, alternate names, places, objects, rank terms, and publisher footer markers. The result includes events, text sections, and items that need review.

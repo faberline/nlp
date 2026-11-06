@@ -3359,3 +3359,130 @@ fn cue_diagnostics_distinguish_verified_placement_tail_and_scope_filters() -> an
     }
     Ok(())
 }
+
+#[test]
+fn short_paired_cues_keep_a_proven_relative_action_out_of_strict_links() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCueKind,
+        ClauseOrderProbe, ClauseOrderSide,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("羅盤", "羅盤"), ("木匠做的匣子", "木匠做的匣子")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, right_argument, binding) in [
+        (
+            "𠮷。守衛剛收起了羅盤，就打開了窗戶的工人離開了。",
+            None,
+            ClauseOrderBinding::UngroundedTail,
+        ),
+        (
+            "𠮷。守衛剛收起了羅盤，工人就打開了窗戶的工人離開了。",
+            None,
+            ClauseOrderBinding::UngroundedTail,
+        ),
+        (
+            "𠮷。守衛剛收起了羅盤，工人就打開了窗戶。",
+            None,
+            ClauseOrderBinding::Bound,
+        ),
+        (
+            "𠮷。守衛剛收起了羅盤，工人就打開了木匠做的匣子。",
+            Some("木匠做的匣子"),
+            ClauseOrderBinding::Bound,
+        ),
+        (
+            "𠮷。守衛剛收起了羅盤，工人就打開了工人的窗戶。",
+            None,
+            ClauseOrderBinding::Bound,
+        ),
+        (
+            "𠮷。守衛剛收起了羅盤，工人就打開了工人做的木匣。",
+            None,
+            ClauseOrderBinding::Bound,
+        ),
+    ] {
+        let before = linking_span(source, "收起", 0);
+        let after = linking_span(source, "打開", 0);
+        let first = linking_span(source, "剛", 0);
+        let second = linking_span(source, "就", 0);
+        let candidates = [ClauseCandidate::new(before), ClauseCandidate::new(after)];
+        let probes = [
+            ClauseOrderProbe {
+                cue: second,
+                side: ClauseOrderSide::Before,
+                input_index: 0,
+            },
+            ClauseOrderProbe {
+                cue: second,
+                side: ClauseOrderSide::After,
+                input_index: 1,
+            },
+        ];
+        let (linked, ranked, rows) = analyzer.link_clause_candidates_with_cue_diagnostics(
+            source,
+            "",
+            &candidates,
+            &[],
+            &probes,
+        );
+        let (plain_linked, plain_ranked) =
+            analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates);
+        let (strict_linked, strict) =
+            analyzer.link_clause_candidates_with_cues(source, "", &candidates);
+        assert_eq!(linked, plain_linked, "{source}");
+        assert_eq!(linked, strict_linked, "{source}");
+        assert_eq!(ranked, plain_ranked, "{source}");
+        assert!(linked.rejected.is_empty(), "{source}");
+        let [cue] = ranked.as_slice() else {
+            panic!("expected one written pair for {source}");
+        };
+        assert_eq!(strict, [cue.order], "{source}");
+        assert_eq!(cue.order.kind, ClauseOrderCueKind::FirstThen);
+        assert_eq!(cue.order.cue, second);
+        assert_eq!(cue.order.paired_cue, Some(first));
+        assert_eq!(
+            cue.order.construction,
+            Some(Span {
+                start_char: first.start_char,
+                end_char: second.end_char,
+            })
+        );
+        let bound = binding == ClauseOrderBinding::Bound;
+        assert_eq!(cue.order.before, Some(0), "{source}");
+        assert_eq!(cue.order.after, bound.then_some(1), "{source}");
+        let ([left], [right]) = (
+            cue.before_alternatives.as_slice(),
+            cue.after_alternatives.as_slice(),
+        ) else {
+            panic!("expected both written alternatives for {source}");
+        };
+        assert_eq!((left.clause, left.head), (0, before));
+        assert_eq!(left.completion, Some(linking_span(source, "了", 0)));
+        assert_eq!(left.argument, Some(linking_span(source, "羅盤", 0)));
+        assert_eq!((right.clause, right.head), (1, after));
+        assert_eq!(right.completion, Some(linking_span(source, "了", 1)));
+        assert_eq!(
+            right.argument,
+            right_argument.map(|text| linking_span(source, text, 0)),
+            "{source}"
+        );
+        assert_eq!((left.eligible, right.eligible), (true, bound));
+        assert_eq!(rows.len(), probes.len(), "{source}");
+        for (index, row) in rows.iter().enumerate() {
+            assert_eq!(row.probe, probes[index]);
+            assert_eq!(row.accepted_clause, Some(index));
+            assert_eq!(row.advisory, ClauseOrderAdvisory::Admitted);
+            assert_eq!(row.rank, Some(0));
+            let expected = if index == 0 {
+                ClauseOrderBinding::Bound
+            } else {
+                binding
+            };
+            assert_eq!(row.binding, expected, "{source}");
+        }
+    }
+    Ok(())
+}

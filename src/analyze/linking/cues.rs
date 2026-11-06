@@ -145,6 +145,7 @@ pub enum ClauseOrderBinding {
     /// This construction requires written completion. In a pair either side may supply
     /// the missing evidence.
     MissingCompletion,
+    /// A construction lacks source support for an action's full tail.
     UngroundedTail,
     SubjectBridge,
     Competing,
@@ -226,7 +227,7 @@ enum Placement {
     Paired {
         first: Span,
         heads: [Span; 2],
-        blocked: Option<ClauseOrderBinding>,
+        blocked: [Option<ClauseOrderBinding>; 2],
     },
 }
 
@@ -626,6 +627,33 @@ fn completion_after_head(
             ))
 }
 
+fn head_in_relative_clause(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    unit: &Unit,
+    head: Span,
+) -> bool {
+    let head = written_head(source, head);
+    let start = source.bytes[head.end_char];
+    let body = trim_clause_end(&source.text[start..source.bytes[unit.evidence.end_char]]);
+    let end = start + body.len();
+    if !body.contains('的')
+        || grounded_action_tail(source, lexicon, ClauseCandidate::new(head), end, true)
+    {
+        return false;
+    }
+    // In a relative clause, 的 can follow the completed head and introduce
+    // the subject of a different action. Prove that action before blocking the pair.
+    body.match_indices('的').any(|(offset, marker)| {
+        let from = start + offset + marker.len();
+        lexical_head(source, lexicon, unit, from, end).is_some_and(|main| {
+            temporal_bridge(source, lexicon, from, source.bytes[main.start_char], None)
+                == Some(true)
+                && grounded_action_tail(source, lexicon, ClauseCandidate::new(main), end, true)
+        })
+    })
+}
+
 fn written_pair(
     source: &Source<'_>,
     lexicon: &Lexicon<'_>,
@@ -639,7 +667,7 @@ fn written_pair(
         paired_action(source, lexicon, right, &["再"])
         && let Some((first, left_head)) = paired_action(source, lexicon, left, &["先"])
     {
-        (first, left_head, second, right_head, None)
+        (first, left_head, second, right_head, [None; 2])
     } else {
         let (second, right_head) = paired_action(source, lexicon, right, &["就", "便", "即"])?;
         let (first, left_head) = paired_action(
@@ -672,6 +700,10 @@ fn written_pair(
         } else {
             None
         };
+        let mut blocked = [blocked; 2];
+        if blocked[1].is_none() && head_in_relative_clause(source, lexicon, right, right_head) {
+            blocked[1] = Some(ClauseOrderBinding::UngroundedTail);
+        }
         (first, left_head, second, right_head, blocked)
     };
     Some(WrittenCue {
@@ -1458,7 +1490,7 @@ impl Resolver<'_, '_> {
                             Anchor::Head {
                                 written: heads[0],
                                 end: self.source.bytes[self.units[owner - 1].evidence.end_char],
-                                blocked,
+                                blocked: blocked[0],
                             },
                         ),
                         search(
@@ -1466,7 +1498,7 @@ impl Resolver<'_, '_> {
                             Anchor::Head {
                                 written: heads[1],
                                 end: self.source.bytes[self.units[owner].evidence.end_char],
-                                blocked,
+                                blocked: blocked[1],
                             },
                         ),
                     ),

@@ -194,8 +194,47 @@ fn signal(source: &Text<'_>, span: LocatedSpan, floor: usize) -> Option<(bool, S
 }
 
 fn relative_cue(prefix: &str, offset: usize) -> Option<(bool, Span)> {
-    const NUMBER: &str = "零〇一二兩两三四五六七八九十百千數数幾几半0123456789";
     const UNITS: &[&str] = &["時辰", "时辰", "刻鐘", "刻钟", "年", "月", "日", "天"];
+    measured_cue(prefix, offset, UNITS, false)
+}
+
+pub(crate) fn written_duration(prefix: &str, offset: usize) -> Option<(bool, Span)> {
+    const UNITS: &[&str] = &[
+        "盞茶的工夫",
+        "盞茶工夫",
+        "盞茶功夫",
+        "柱香的工夫",
+        "柱香工夫",
+        "時辰",
+        "时辰",
+        "刻鐘",
+        "刻钟",
+        "分鐘",
+        "分钟",
+        "小時",
+        "小时",
+        "星期",
+        "盞茶",
+        "柱香",
+        "年",
+        "月",
+        "日",
+        "天",
+        "刻",
+        "秒",
+        "周",
+        "週",
+    ];
+    measured_cue(prefix, offset, UNITS, true)
+}
+
+fn measured_cue(
+    prefix: &str,
+    offset: usize,
+    units: &[&str],
+    compound: bool,
+) -> Option<(bool, Span)> {
+    const NUMBER: &str = "零〇一二兩两三四五六七八九十百千數数幾几半0123456789";
     let chars: Vec<_> = prefix.chars().collect();
     let mut cursor = 0;
     while cursor < chars.len() {
@@ -207,6 +246,15 @@ fn relative_cue(prefix: &str, offset: usize) -> Option<(bool, Span)> {
             cursor += 1;
             continue;
         }
+        if compound
+            && matches!(chars.get(cursor), Some('.' | '點' | '点'))
+            && chars.get(cursor + 1).is_some_and(|ch| NUMBER.contains(*ch))
+        {
+            cursor += 1;
+            while cursor < chars.len() && NUMBER.contains(chars[cursor]) {
+                cursor += 1;
+            }
+        }
         if matches!(chars.get(cursor), Some('多' | '餘' | '余')) {
             cursor += 1;
         }
@@ -216,17 +264,25 @@ fn relative_cue(prefix: &str, offset: usize) -> Option<(bool, Span)> {
                 cursor += 1;
             }
         }
-        for unit in UNITS {
+        for unit in units {
             let mut suffix = chars[cursor..].iter().copied();
             if !unit.chars().all(|ch| suffix.next() == Some(ch)) {
                 continue;
             }
-            if let Some(marker @ ('前' | '後' | '后')) = suffix.next() {
+            let mut marker = suffix.next();
+            let lead = usize::from(compound && matches!(marker, Some('之' | '以')));
+            if lead == 1 {
+                marker = suffix.next();
+            }
+            if let Some(marker @ ('前' | '後' | '后')) = marker {
+                if compound && matches!(suffix.next(), Some('前' | '後' | '后')) {
+                    continue;
+                }
                 return Some((
                     marker == '前',
                     Span {
                         start_char: offset + start,
-                        end_char: offset + cursor + unit.chars().count() + 1,
+                        end_char: offset + cursor + unit.chars().count() + lead + 1,
                     },
                 ));
             }

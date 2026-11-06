@@ -1738,3 +1738,250 @@ fn cross_paragraph_precedence_does_not_guess_the_prior_action() -> anyhow::Resul
     }
     Ok(())
 }
+
+#[test]
+fn cue_first_keeps_written_markers_without_any_proposals() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseOrderCueKind, ClauseScope};
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for (source, marker, kind) in [
+        (
+            "𠮷。隨後，守衛打開窗戶。",
+            "隨後",
+            ClauseOrderCueKind::Sequence,
+        ),
+        (
+            "不知過了多久後，守衛打開窗戶。",
+            "不知過了多久後",
+            ClauseOrderCueKind::Elapsed,
+        ),
+        (
+            "過了片刻之後，守衛打開窗戶。",
+            "過了片刻之後",
+            ClauseOrderCueKind::Elapsed,
+        ),
+        (
+            "𠮷。一盞茶的工夫之後，守衛打開窗戶。",
+            "一盞茶的工夫之後",
+            ClauseOrderCueKind::Elapsed,
+        ),
+        (
+            "三年前，守衛打開窗戶。",
+            "三年前",
+            ClauseOrderCueKind::Reference,
+        ),
+        (
+            "三點五分鐘後，守衛打開窗戶。",
+            "三點五分鐘後",
+            ClauseOrderCueKind::Elapsed,
+        ),
+    ] {
+        let (linked, cues) = analyzer.link_clause_candidates_with_cues(source, "", &[]);
+        assert!(linked.clauses.is_empty(), "{source}");
+        assert!(linked.rejected.is_empty(), "{source}");
+        let [cue] = cues.as_slice() else {
+            panic!("expected one written cue for {source}");
+        };
+        assert_eq!(cue.kind, kind);
+        assert_eq!(cue.cue, linking_span(source, marker, 0));
+        assert_eq!(cue.paired_cue, None);
+        assert_eq!(cue.scope, ClauseScope::Narrated);
+        assert_eq!((cue.before, cue.after), (None, None));
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_first_keeps_narrator_time_separate_and_binds_written_pair() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    let source = "匠人關上木門。三年前，守衛打開窗戶。";
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "關上", 0)),
+            ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ],
+    );
+    assert_eq!(cues.len(), 1);
+    assert_eq!(cues[0].kind, ClauseOrderCueKind::Reference);
+    assert_eq!((cues[0].before, cues[0].after), (None, None));
+
+    let source = "匠人先關上木門，再打開窗戶。";
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "關上", 0)),
+            ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ],
+    );
+    assert_eq!(cues.len(), 1);
+    assert_eq!(cues[0].kind, ClauseOrderCueKind::FirstThen);
+    assert_eq!(cues[0].paired_cue, Some(linking_span(source, "先", 0)));
+    assert_eq!(cues[0].cue, linking_span(source, "再", 0));
+    assert_eq!((cues[0].before, cues[0].after), (Some(0), Some(1)));
+    Ok(())
+}
+
+#[test]
+fn cue_first_resolves_only_present_and_unambiguous_endpoints() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "岑棠關上木門。\r\n\r\n隨後守衛打開窗戶。";
+    let prior = ClauseCandidate::new(linking_span(source, "關上", 0));
+    let following = ClauseCandidate::new(linking_span(source, "打開", 0));
+    for (proposals, expected) in [
+        (vec![prior], (Some(0), None)),
+        (vec![following], (None, Some(0))),
+        (vec![prior, prior, following], (None, Some(2))),
+        (vec![prior, following, following], (Some(0), None)),
+    ] {
+        let (linked, cues) = analyzer.link_clause_candidates_with_cues(source, "", &proposals);
+        assert_eq!(linked.clauses.len(), proposals.len());
+        assert!(linked.rejected.is_empty());
+        let [cue] = cues.as_slice() else {
+            panic!("expected one cue regardless of missing or duplicate proposals");
+        };
+        assert_eq!(cue.kind, ClauseOrderCueKind::Sequence);
+        assert_eq!(cue.cue, linking_span(source, "隨後", 0));
+        assert_eq!((cue.before, cue.after), expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_first_binds_the_exact_reverse_order_heads() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind, ClauseScope};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "岑棠關上了木門之前，守衛打開窗戶。";
+    let exact_prior = ClauseCandidate::new(linking_span(source, "關上", 0));
+    let exact_following = ClauseCandidate::new(linking_span(source, "打開", 0));
+    let prior_prefix = ClauseCandidate::new(linking_span(source, "關", 0));
+    let following_with_object = ClauseCandidate::new(linking_span(source, "打開窗戶", 0));
+    let (linked, cues) = analyzer.link_clause_candidates_with_cues(
+        source,
+        "",
+        &[
+            following_with_object,
+            exact_prior,
+            prior_prefix,
+            exact_following,
+        ],
+    );
+    assert_eq!(linked.clauses.len(), 4);
+    let [cue] = cues.as_slice() else {
+        panic!("expected one attached before cue");
+    };
+    assert_eq!(cue.kind, ClauseOrderCueKind::Before);
+    assert_eq!(cue.scope, ClauseScope::Narrated);
+    assert_eq!(cue.cue, linking_span(source, "之前", 0));
+    assert_eq!(cue.paired_cue, None);
+    assert_eq!((cue.before, cue.after), (Some(3), Some(1)));
+
+    let (_, partial) = analyzer.link_clause_candidates_with_cues(source, "", &[exact_prior]);
+    let [cue] = partial.as_slice() else {
+        panic!("expected the before cue without the following proposal");
+    };
+    assert_eq!((cue.before, cue.after), (None, Some(0)));
+    Ok(())
+}
+
+#[test]
+fn cue_first_does_not_turn_titles_or_quoted_words_into_narrated_order() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseScope};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("隨後號", "隨後號"), ("天亮之前", "天亮之前")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "岑棠把寫著「隨後」的牌子取出。",
+        "岑棠閱讀天亮之前，守衛打開窗戶。",
+        "岑棠關上木門，隨後號進港。",
+        "岑棠接著繩子，守衛打開窗戶。",
+        "先祖關上木門，再打開窗戶。",
+        "匠人先關上木門，守衛再三打開窗戶。",
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(source, "", &[]);
+        assert!(cues.is_empty(), "{source}");
+    }
+    let title = "隨後守衛打開窗戶。";
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(title, title, &[]);
+    assert!(cues.is_empty());
+
+    let source = "岑棠說道：「隨後守衛打開窗戶。」";
+    let proposal = ClauseCandidate::new(linking_span(source, "打開", 0));
+    let (_, cues) = analyzer.link_clause_candidates_with_cues(source, "", &[proposal]);
+    assert!(cues.iter().all(|cue| {
+        cue.scope != ClauseScope::Narrated && (cue.before.is_none() || cue.after.is_none())
+    }));
+    Ok(())
+}
+
+#[test]
+fn cue_first_leaves_unwritten_endpoints_open() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門"), ("事故記錄", "事故記錄")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, marker, prior, kind, expected) in [
+        (
+            "岑棠拿出事故記錄。事後守衛打開窗戶。",
+            "事後",
+            "拿出",
+            ClauseOrderCueKind::Reference,
+            (None, None),
+        ),
+        (
+            "岑棠關上木門。以後，守衛打開窗戶。",
+            "以後",
+            "關上",
+            ClauseOrderCueKind::Reference,
+            (None, None),
+        ),
+        (
+            "岑棠關上木門。隨後守衛打開窗戶的時間還沒到。",
+            "隨後",
+            "關上",
+            ClauseOrderCueKind::Sequence,
+            (Some(0), None),
+        ),
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, prior, 0)),
+                ClauseCandidate::new(linking_span(source, "打開", 0)),
+            ],
+        );
+        let [cue] = cues.as_slice() else {
+            panic!("expected one exact cue for {source}");
+        };
+        assert_eq!(cue.kind, kind, "{source}");
+        assert_eq!(cue.cue, linking_span(source, marker, 0));
+        assert_eq!((cue.before, cue.after), expected, "{source}");
+    }
+    Ok(())
+}

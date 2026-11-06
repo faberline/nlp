@@ -5,6 +5,15 @@ use super::{
     split_units, starts_any, temporal_shift, track_quote, trim_clause_end,
 };
 
+mod cues;
+
+pub use cues::{ClauseOrderCue, ClauseOrderCueKind};
+
+pub(super) enum TemporalOutput<'a> {
+    Precedence(&'a mut Vec<ClausePrecedence>),
+    Cues(&'a mut Vec<ClauseOrderCue>),
+}
+
 /// A proposed predicate and optional role ranges in the original chapter.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ClauseCandidate {
@@ -209,9 +218,9 @@ pub(super) fn link(
     chapter_text: &str,
     title: &str,
     candidates: &[ClauseCandidate],
-    precedence: Option<&mut Vec<ClausePrecedence>>,
+    temporal: Option<TemporalOutput<'_>>,
 ) -> LinkedClauses {
-    if candidates.is_empty() {
+    if candidates.is_empty() && !matches!(temporal, Some(TemporalOutput::Cues(_))) {
         return LinkedClauses::default();
     }
     let mut source = Source::new(chapter_text);
@@ -313,8 +322,8 @@ pub(super) fn link(
             result.results.push(link);
         }
     }
-    if let Some(precedence) = precedence {
-        precedence.extend(clause_precedence(
+    match temporal {
+        Some(TemporalOutput::Precedence(precedence)) => precedence.extend(clause_precedence(
             &source,
             &analyzer.lexicon,
             &units,
@@ -322,7 +331,16 @@ pub(super) fn link(
             &frames,
             &by_unit,
             &result.clauses,
-        ));
+        )),
+        Some(TemporalOutput::Cues(output)) => output.extend(cues::resolve(
+            &source,
+            &analyzer.lexicon,
+            &units,
+            &scopes,
+            &frames,
+            &result.clauses,
+        )),
+        None => {}
     }
     result
 }
@@ -733,16 +751,24 @@ fn repeated_paragraph_subject<'a>(
         .then_some(noun)
 }
 
+fn known_action_head(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    clause: &ScopedClause,
+) -> bool {
+    let head = source.slice(&clause.candidate.predicate);
+    clause.result_complement.is_some()
+        || written_change(head)
+        || predicate(head, lexicon).is_some_and(|(_, offset, verb)| offset == 0 && verb == head)
+}
+
 fn written_prior_head(
     source: &Source<'_>,
     lexicon: &super::Lexicon<'_>,
     clause: &ScopedClause,
     repeated_subject: bool,
 ) -> bool {
-    let head = source.slice(&clause.candidate.predicate);
-    (clause.result_complement.is_some()
-        || written_change(head)
-        || predicate(head, lexicon).is_some_and(|(_, offset, verb)| offset == 0 && verb == head))
+    known_action_head(source, lexicon, clause)
         && (repeated_subject
             || clause.actor_evidence.is_some()
             || clause.candidate.predicate.start_char == clause.clause.start_char)

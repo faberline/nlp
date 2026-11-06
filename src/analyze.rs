@@ -8,7 +8,8 @@ mod linking;
 mod speech;
 
 pub use linking::{
-    ClauseCandidate, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses, ScopedClause,
+    ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClausePrecedence, ClauseResultLink,
+    ClauseScope, LinkedClauses, ScopedClause,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1540,8 +1541,35 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
         candidates: &[ClauseCandidate],
     ) -> (LinkedClauses, Vec<ClausePrecedence>) {
         let mut precedence = Vec::new();
-        let clauses = linking::link(self, chapter_text, title, candidates, Some(&mut precedence));
+        let clauses = linking::link(
+            self,
+            chapter_text,
+            title,
+            candidates,
+            Some(linking::TemporalOutput::Precedence(&mut precedence)),
+        );
         (clauses, precedence)
+    }
+
+    /// Discover written order cues and bind each side when the source supports it.
+    ///
+    /// An empty candidate slice still returns cues with their original ranges.
+    /// Endpoint indices refer to the accepted clauses in the first return value.
+    pub fn link_clause_candidates_with_cues(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+    ) -> (LinkedClauses, Vec<ClauseOrderCue>) {
+        let mut cues = Vec::new();
+        let clauses = linking::link(
+            self,
+            chapter_text,
+            title,
+            candidates,
+            Some(linking::TemporalOutput::Cues(&mut cues)),
+        );
+        (clauses, cues)
     }
 
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {

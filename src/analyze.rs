@@ -524,9 +524,12 @@ fn directly_attributed(
     })
 }
 
-fn ends_with_question_particle(text: &str) -> bool {
+fn trim_clause_end(text: &str) -> &str {
     text.trim_end_matches(|ch: char| ch.is_whitespace() || "。.!！,，;；…".contains(ch))
-        .ends_with(['嗎', '吗'])
+}
+
+fn ends_with_question_particle(text: &str) -> bool {
+    trim_clause_end(text).ends_with(['嗎', '吗'])
 }
 
 fn append_reported_actions(
@@ -891,6 +894,224 @@ fn object_after(
         .map(|(_, _, canonical)| canonical.to_owned())
 }
 
+/// Source ranges for a structured event in an analysis.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub struct ClauseFrame {
+    /// Index into the analysis's event list.
+    pub event_index: usize,
+    /// The original verb or verb phrase.
+    pub predicate: Span,
+    /// The written subject, when present. It can be present without a resolved actor.
+    pub actor_surface: Option<Span>,
+    /// The person or object that the action affects.
+    pub patient: Span,
+    /// The stated result, when the text links it to the action.
+    pub result: Option<Span>,
+}
+
+struct DisposalFrame<'lexicon> {
+    kind: &'static str,
+    verb: &'static str,
+    predicate: Span,
+    actor_surface: Option<Span>,
+    actor: Option<Actor>,
+    patient: Span,
+    patient_name: Option<&'lexicon str>,
+    result: Option<Span>,
+    completed: bool,
+    blocked: bool,
+}
+
+fn nominal_measure(text: &str) -> Option<&str> {
+    let rest =
+        text.trim_start_matches(|ch: char| "一二三四五六七八九十兩两幾几0123456789".contains(ch));
+    (rest.len() < text.len()).then_some(())?;
+    [
+        '扇', '本', '卷', '條', '条', '張', '张', '塊', '块', '片', '枚', '個', '个', '只', '件',
+        '根', '盞', '盏', '把', '面', '台', '臺',
+    ]
+    .into_iter()
+    .find_map(|classifier| rest.strip_prefix(classifier))
+    .map(str::trim_start)
+}
+
+fn result_value(source: &Source<'_>, start: usize, end: usize, markers: &[&str]) -> Option<Span> {
+    let text = source.text[start..end].trim_start();
+    if text.contains(['？', '?'])
+        || ends_with_question_particle(text)
+        || trim_clause_end(text).ends_with('吧')
+    {
+        return None;
+    }
+    let text = text.strip_prefix('了').unwrap_or(text).trim_start();
+    let tail = markers
+        .iter()
+        .find_map(|marker| text.strip_prefix(marker))?;
+    let value = trim_clause_end(tail.trim_start());
+    if !value.chars().any(char::is_alphanumeric)
+        || value.chars().count() > 24
+        || ends_any(value, &["次", "遍", "趟", "回"])
+        || value.chars().any(|ch| quote_end(ch).is_some())
+        || contains_any(value, HYPOTHETICAL)
+    {
+        return None;
+    }
+    let start = end - tail.trim_start().len();
+    Some(source.span(start, start + value.len()))
+}
+
+fn disposal_clause_frame<'lexicon>(
+    source: &Source<'_>,
+    unit: &Unit,
+    next: Option<&Unit>,
+    lexicon: &Lexicon<'lexicon>,
+) -> Option<DisposalFrame<'lexicon>> {
+    let text = source.slice(&unit.evidence);
+    if unit.quote
+        || !text.contains(['把', '將', '将'])
+        || text.chars().any(|ch| quote_end(ch).is_some())
+    {
+        return None;
+    }
+    let base = source.bytes[unit.evidence.start_char];
+    let end = source.bytes[unit.evidence.end_char];
+    let negations = &[
+        "沒有", "没有", "沒能", "没能", "未能", "不能", "不要", "別", "别", "沒", "没", "未", "不",
+    ];
+    let modifiers = &[
+        "當即", "当即", "隨即", "随即", "立即", "急忙", "連忙", "连忙", "趕忙", "赶忙", "並也",
+        "并也", "便", "就", "先", "又", "也",
+    ];
+    text.match_indices(['把', '將', '将'])
+        .find_map(|(marker, word)| {
+            let lead = text[..marker].trim_end();
+            if source.has_speech(lead) || (word == "把" && lead.ends_with('一')) {
+                return None;
+            }
+            let exact_actor = source
+                .first_name(base, base + lead.len(), lexicon)
+                .filter(|&(offset, surface, _)| offset == 0 && surface.len() == lead.len())
+                .map(|hit| actor_at(source, base, hit));
+            let subject = negations
+                .iter()
+                .chain(modifiers)
+                .find_map(|modifier| lead.strip_suffix(modifier))
+                .unwrap_or(lead)
+                .trim_end();
+            let actor_surface = source.trim(base, base + subject.len()).filter(|span| {
+                let text = source.slice(span);
+                !CONTINUATIONS.contains(&text)
+                    && !matches!(text, "但是" | "然而" | "可是" | "請" | "请")
+            });
+            let actor = exact_actor.or_else(|| {
+                actor_surface.and_then(|span| {
+                    let start = source.bytes[span.start_char];
+                    let end = source.bytes[span.end_char];
+                    let hit = source.first_name(start, end, lexicon)?;
+                    let prefix = source.text[start..start + hit.0].trim();
+                    let suffix = source.text[start + hit.0 + hit.1.len()..end].trim();
+                    ((matches!(
+                        prefix,
+                        "" | "如果"
+                            | "假如"
+                            | "若是"
+                            | "若"
+                            | "請"
+                            | "请"
+                            | "忽然"
+                            | "突然"
+                            | "剛才"
+                            | "刚才"
+                            | "但是"
+                            | "然而"
+                            | "可是"
+                    ) || CONTINUATIONS.contains(&prefix))
+                        && (matches!(
+                            suffix,
+                            "" | "已" | "已經" | "已经" | "早已" | "剛剛" | "刚刚"
+                        ) || PLANNED.contains(&suffix)))
+                    .then(|| actor_at(source, start, hit))
+                })
+            });
+            if actor.is_none() && (predicate(lead, lexicon).is_some() || subject.contains('的')) {
+                return None;
+            }
+            let actor_surface = actor.as_ref().map(|actor| actor.evidence).or(actor_surface);
+            let body = text[marker + word.len()..].trim_start();
+            let (kind, verb, predicate, patient, patient_name) = std::iter::once(body)
+                .chain(nominal_measure(body))
+                .flat_map(|phrase| {
+                    lexicon.objects.iter().chain(lexicon.actors).filter_map(
+                        move |&(surface, canonical)| {
+                            let tail = phrase.strip_prefix(surface)?.trim_start();
+                            if surface.is_empty() {
+                                return None;
+                            }
+                            let (kind, offset, verb) = predicate(tail, lexicon)?;
+                            if !matches!(
+                                tail[..offset].trim_end(),
+                                "" | "輕輕" | "轻轻" | "緩緩" | "缓缓" | "慢慢" | "小心地" | "用力"
+                            ) {
+                                return None;
+                            }
+                            let patient_start = end - phrase.len();
+                            let verb_start = end - tail.len() + offset;
+                            Some((
+                                kind,
+                                verb,
+                                source.span(verb_start, verb_start + verb.len()),
+                                source.span(patient_start, patient_start + surface.len()),
+                                canonical,
+                            ))
+                        },
+                    )
+                })
+                .max_by_key(|(_, _, _, patient, _)| patient.end_char - patient.start_char)?;
+            let verb_end = source.bytes[predicate.end_char];
+            let result = result_value(source, verb_end, end, &["成", "為", "为"]).or_else(|| {
+                let next = next.filter(|next| {
+                    !next.quote && next.sentence == unit.sentence && text.ends_with(['，', ','])
+                })?;
+                let patient = source.slice(&patient);
+                let result_clause = source.slice(&next.evidence);
+                result_clause.strip_prefix(patient)?;
+                result_value(
+                    source,
+                    source.bytes[next.evidence.start_char] + patient.len(),
+                    source.bytes[next.evidence.end_char],
+                    &["裂成", "斷成", "断成", "變成", "变成", "化為", "化为"],
+                )
+            });
+            let tail = source.text[verb_end..end].trim_start();
+            let completed = tail
+                .strip_prefix('了')
+                .is_some_and(|tail| trim_clause_end(tail).is_empty());
+            let surface = source.slice(&patient);
+            let conflicting_patient = lexicon
+                .objects
+                .iter()
+                .chain(lexicon.actors)
+                .any(|&(form, canonical)| form == surface && canonical != patient_name);
+            Some(DisposalFrame {
+                kind,
+                verb,
+                predicate,
+                actor_surface,
+                actor,
+                patient,
+                patient_name: (!conflicting_patient).then_some(patient_name),
+                result,
+                completed: completed || result.is_some(),
+                blocked: ends_any(lead, negations)
+                    || lead.trim_start().starts_with(['請', '请'])
+                    || tail.strip_prefix('了').unwrap_or(tail).starts_with('的')
+                    || text.contains(['？', '?'])
+                    || ends_with_question_particle(text)
+                    || trim_clause_end(text).ends_with('吧'),
+            })
+        })
+}
+
 fn transformed_patient<'source>(
     source: &Source<'source>,
     previous: &Unit,
@@ -1177,7 +1398,26 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
 
     /// Analyze one chapter. Evidence counts Unicode scalar values in the original text.
     pub fn analyze(&self, chapter_text: &str, title: &str) -> Analysis {
-        analyze_chapter(chapter_text, title, &self.lexicon, Some(self))
+        analyze_chapter(chapter_text, title, &self.lexicon, Some(self), None)
+    }
+
+    /// Analyze a chapter and return source ranges for recognized disposal clauses.
+    ///
+    /// The ranges count Unicode scalar values in the original chapter text.
+    pub fn analyze_with_clause_frames(
+        &self,
+        chapter_text: &str,
+        title: &str,
+    ) -> (Analysis, Vec<ClauseFrame>) {
+        let mut frames = Vec::new();
+        let analysis = analyze_chapter(
+            chapter_text,
+            title,
+            &self.lexicon,
+            Some(self),
+            Some(&mut frames),
+        );
+        (analysis, frames)
     }
 
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {
@@ -1246,7 +1486,7 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
 
 /// Analyze one chapter while preserving offsets into its original text.
 pub fn analyze(chapter_text: &str, title: &str, lexicon: &Lexicon<'_>) -> Analysis {
-    analyze_chapter(chapter_text, title, lexicon, None)
+    analyze_chapter(chapter_text, title, lexicon, None, None)
 }
 
 fn analyze_chapter(
@@ -1254,6 +1494,7 @@ fn analyze_chapter(
     title: &str,
     lexicon: &Lexicon<'_>,
     narrative: Option<&NarrativeAnalyzer<'_>>,
+    mut clause_frames: Option<&mut Vec<ClauseFrame>>,
 ) -> Analysis {
     let mut source = Source::new(chapter_text);
     let units = split_units(&mut source, title, lexicon, narrative);
@@ -1276,16 +1517,38 @@ fn analyze_chapter(
             context = context_for(text, context);
         }
         let realm = realm(text, sentence, lexicon);
-        let pred = predicate(text, lexicon);
+        let start = source.bytes[unit.evidence.start_char];
+        let frame = if narrative.is_some() && realm.is_none() {
+            disposal_clause_frame(&source, unit, units.get(index + 1), lexicon)
+        } else {
+            None
+        };
+        let pred = frame
+            .as_ref()
+            .map(|frame| {
+                (
+                    frame.kind,
+                    source.bytes[frame.predicate.start_char] - start,
+                    frame.verb,
+                )
+            })
+            .or_else(|| predicate(text, lexicon));
         let earlier = &source.text
             [source.bytes[unit.sentence.start_char]..source.bytes[unit.evidence.start_char]];
-        let subject = if unit.quote {
+        let subject = if let Some(frame) = &frame {
+            frame.actor.clone()
+        } else if unit.quote {
             speech_actor(&source, unit, lexicon)
         } else {
             named_subject(&source, &unit.evidence, lexicon)
         };
+        let explicit_subject = frame.as_ref().is_some_and(|frame| {
+            frame
+                .actor_surface
+                .is_some_and(|surface| !matches!(source.slice(&surface), "他" | "她"))
+        });
         let mut available_actor = subject.or_else(|| {
-            if unit.quote {
+            if unit.quote || explicit_subject {
                 None
             } else {
                 focus.as_ref()?.carry(unit, text, lexicon)
@@ -1308,9 +1571,16 @@ fn analyze_chapter(
                 pred.map_or("action", |value| value.0)
             },
         );
-        let start = source.bytes[unit.evidence.start_char];
+        if let Some(frame) = &frame {
+            status = match status {
+                "occurred" if frame.blocked => "uncertain",
+                "uncertain" if frame.completed && !frame.blocked => "occurred",
+                _ => status,
+            };
+        }
         if narrative.is_some()
             && !unit.quote
+            && frame.as_ref().is_none_or(|frame| !frame.blocked)
             && realm.is_none()
             && status == "uncertain"
             && let Some((_, offset, _)) = pred
@@ -1334,7 +1604,7 @@ fn analyze_chapter(
                     last_reference: unit.evidence,
                     sentence: unit.sentence.start_char,
                 });
-            } else if introduces_subject(text) {
+            } else if explicit_subject || introduces_subject(text) {
                 focus = None;
             }
         }
@@ -1413,9 +1683,14 @@ fn analyze_chapter(
         } else if let Some(realm) = realm {
             ("realm_change", Some(realm.target.to_owned()))
         } else if let Some((kind, offset, word)) = pred.filter(|_| !unit.quote) {
+            let object = if kind == "movement" || frame.is_none() {
+                object_after(&source, unit.evidence, offset, word, kind, lexicon)
+            } else {
+                None
+            };
             (
                 kind,
-                object_after(&source, unit.evidence, offset, word, kind, lexicon),
+                object.or_else(|| frame.as_ref()?.patient_name.map(str::to_owned)),
             )
         } else {
             continue;
@@ -1426,6 +1701,37 @@ fn analyze_chapter(
                 || actor.evidence.end_char > evidence[0].end_char)
         {
             evidence.push(actor.evidence);
+        }
+        let mut action_span = unit.evidence;
+        if let Some(frame) = &frame {
+            let result_span = frame
+                .result
+                .filter(|span| status == "occurred" || span.end_char <= unit.evidence.end_char);
+            if let Some(span) = result_span {
+                action_span.end_char = action_span.end_char.max(span.end_char);
+            }
+            for span in [
+                frame.actor_surface,
+                Some(frame.predicate),
+                Some(frame.patient),
+                result_span,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !evidence.contains(&span) {
+                    evidence.push(span);
+                }
+            }
+            if let Some(frames) = &mut clause_frames {
+                frames.push(ClauseFrame {
+                    event_index: result.events.len(),
+                    predicate: frame.predicate,
+                    actor_surface: frame.actor_surface,
+                    patient: frame.patient,
+                    result: result_span,
+                });
+            }
         }
         if narrative.is_some()
             && kind == "action"
@@ -1458,7 +1764,7 @@ fn analyze_chapter(
                 status: status.into(),
                 actor: available_actor.map(|actor| actor.name.to_owned()),
                 object,
-                action: excerpt(text),
+                action: excerpt(source.slice(&action_span)),
                 evidence,
                 recap: context == "flashback" || contains_any(text, RECALL),
             },

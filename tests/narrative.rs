@@ -452,3 +452,211 @@ fn detached_continuation_stops_at_subject_and_context_boundaries() -> anyhow::Re
     }
     Ok(())
 }
+
+#[test]
+fn disposal_frame_anchors_the_verb_after_a_lexical_patient() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("喬汐", "喬汐"), ("簡悠", "簡悠"), ("裴湛", "裴舟")],
+        objects: &[("放下號", "試航機"), ("纸匣", "紙匣"), ("紙匣", "紙匣")],
+        ..Lexicon::default()
+    };
+    for (locale, clause, actor, verb, patient, canonical) in [
+        (
+            Locale::ChineseTaiwan,
+            "喬汐把一台放下號放下了。",
+            "喬汐",
+            "放下",
+            "放下號",
+            "試航機",
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "簡悠將裴湛推開了。",
+            "簡悠",
+            "推開",
+            "裴湛",
+            "裴舟",
+        ),
+        (
+            Locale::ChineseChina,
+            "簡悠将纸匣取出了。",
+            "簡悠",
+            "取出",
+            "纸匣",
+            "紙匣",
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "忽然簡悠把紙匣取出了。",
+            "簡悠",
+            "取出",
+            "紙匣",
+            "紙匣",
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "簡悠已經把紙匣取出了。",
+            "簡悠",
+            "取出",
+            "紙匣",
+            "紙匣",
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let source = format!("𠮷。{clause}");
+        let result = analyzer.analyze(&source, "");
+        assert_eq!(result.events.len(), 1, "{source}");
+        let event = &result.events[0];
+        assert_eq!(event.status, "occurred");
+        assert_eq!(event.actor.as_deref(), Some(actor));
+        assert_eq!(event.object.as_deref(), Some(canonical));
+        assert_eq!(
+            event
+                .evidence
+                .iter()
+                .map(|span| original(&source, *span))
+                .collect::<Vec<_>>(),
+            [clause, actor, verb, patient]
+        );
+        assert_eq!(event.evidence[0].start_char, 2);
+        let verb_start = source[..source.rfind(verb).unwrap()].chars().count();
+        assert_eq!(
+            event.evidence[2],
+            Span {
+                start_char: verb_start,
+                end_char: verb_start + verb.chars().count(),
+            }
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn disposal_completion_does_not_require_a_named_actor() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("簡悠", "簡悠"), ("裴湛", "裴湛")],
+        objects: &[("紙匣", "紙匣"), ("纸匣", "紙匣")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, actor_surface, verb, patient) in [
+        ("一名匠人把紙匣取出了。", "一名匠人", "取出", "紙匣"),
+        ("一名守衛将裴湛推開了。", "一名守衛", "推開", "裴湛"),
+    ] {
+        let result = analyzer.analyze(source, "");
+        let event = result.events.first().unwrap();
+        assert_eq!(event.status, "occurred", "{source}");
+        assert_eq!(event.actor, None, "{source}");
+        assert_eq!(event.object.as_deref(), Some(patient), "{source}");
+        assert_eq!(
+            event
+                .evidence
+                .iter()
+                .map(|span| original(source, *span))
+                .collect::<Vec<_>>(),
+            [source, actor_surface, verb, patient]
+        );
+    }
+
+    for source in [
+        "簡悠把紙匣取出了嗎。",
+        "簡悠把紙匣取出吧。",
+        "簡悠沒把紙匣取出。",
+        "若簡悠把紙匣取出了。",
+        "「我把紙匣取出了。」簡悠說道。",
+    ] {
+        let result = analyzer.analyze(source, "");
+        assert!(
+            result.events.iter().all(|event| event.status != "occurred"),
+            "{source}"
+        );
+    }
+    for source in [
+        "簡悠抬手，一名匠人把紙匣取出了。",
+        "簡悠和裴湛把紙匣取出了。",
+    ] {
+        let result = analyzer.analyze(source, "");
+        let event = result.events.last().unwrap();
+        assert_eq!(event.status, "occurred", "{source}");
+        assert_eq!(event.actor, None, "{source}");
+    }
+    let source = "簡悠抬手，連忙把紙匣取出。";
+    let (result, frames) = analyzer.analyze_with_clause_frames(source, "");
+    let frame = &frames[0];
+    assert_eq!(frame.actor_surface, None);
+    assert_eq!(
+        result.events[frame.event_index].actor.as_deref(),
+        Some("簡悠")
+    );
+    assert_eq!(
+        result.events[frame.event_index].object.as_deref(),
+        Some("紙匣")
+    );
+    let (result, frames) = analyzer.analyze_with_clause_frames("請把紙匣取出。", "");
+    assert_eq!(frames[0].actor_surface, None);
+    assert_ne!(result.events[frames[0].event_index].status, "occurred");
+    for source in ["簡悠将取出纸匣。", "簡悠一把取出紙匣。"] {
+        let result = analyzer.analyze(source, "");
+        assert!(
+            result.events.iter().all(|event| event.evidence.len() == 1),
+            "{source}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn disposal_result_requires_the_same_patient_in_the_next_clause() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("澄漪", "澄漪")],
+        objects: &[("薄陶盒", "薄陶盒"), ("帆布", "帆布")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "𠮷。澄漪抬手。澄漪把薄陶盒打開了，薄陶盒裂成兩片薄屑。";
+    let (result, frames) = analyzer.analyze_with_clause_frames(source, "");
+    let [frame] = frames.as_slice() else {
+        panic!("expected one structured clause");
+    };
+    assert_eq!(frame.event_index, 1);
+    assert_eq!(original(source, frame.actor_surface.unwrap()), "澄漪");
+    assert_eq!(original(source, frame.predicate), "打開");
+    assert_eq!(original(source, frame.patient), "薄陶盒");
+    assert_eq!(original(source, frame.result.unwrap()), "兩片薄屑");
+    let event = &result.events[frame.event_index];
+    assert_eq!(event.actor.as_deref(), Some("澄漪"));
+    assert_eq!(event.object.as_deref(), Some("薄陶盒"));
+    assert_eq!(original(source, event.evidence[0]), "澄漪把薄陶盒打開了，");
+    assert!(event.action.contains("裂成兩片薄屑"));
+    assert!(
+        event
+            .evidence
+            .iter()
+            .any(|span| original(source, *span) == "兩片薄屑")
+    );
+
+    let source = "澄漪把帆布割開成兩片。";
+    let (result, frames) = analyzer.analyze_with_clause_frames(source, "");
+    let frame = &frames[0];
+    assert_eq!(original(source, frame.result.unwrap()), "兩片");
+    assert_eq!(
+        result.events[frame.event_index].object.as_deref(),
+        Some("帆布")
+    );
+
+    for source in [
+        "澄漪把薄陶盒打開了。薄陶盒裂成兩片薄屑。",
+        "澄漪把薄陶盒打開了，旁邊的瓷扣裂成兩片薄屑。",
+        "澄漪把薄陶盒打開了，薄陶盒蓋裂成兩片薄屑。",
+        "澄漪把薄陶盒打開了，薄陶盒可能裂成兩片薄屑。",
+        "澄漪把薄陶盒打開了，薄陶盒裂成兩片薄屑嗎？",
+        "澄漪把薄陶盒打開了兩次。",
+    ] {
+        let result = analyzer.analyze(source, "");
+        let event = result.events.first().unwrap();
+        assert_eq!(event.object.as_deref(), Some("薄陶盒"), "{source}");
+        assert_eq!(event.evidence.len(), 4, "{source}");
+        assert!(!event.action.contains("兩片薄屑"), "{source}");
+    }
+    Ok(())
+}

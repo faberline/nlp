@@ -14,7 +14,7 @@ pub mod tokenizer;
 pub use analyze::{
     ClauseCandidate, ClauseFrame, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint,
     ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses, NarrativeAnalyzer,
-    RankedClauseOrderCue, ScopedClause, SpeechAct, SpeechActKind, analyze,
+    RankedClauseOrderCue, ScopedClause, SpeechAct, SpeechActKind, VerifiedClauseHead, analyze,
 };
 pub use faberline_nlp_cnl as cnl;
 use serde::{Deserialize, Serialize};

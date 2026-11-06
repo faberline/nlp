@@ -10,6 +10,7 @@ mod speech;
 pub use linking::{
     ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, ClausePrecedence,
     ClauseResultLink, ClauseScope, LinkedClauses, RankedClauseOrderCue, ScopedClause,
+    VerifiedClauseHead,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1581,13 +1582,27 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
         title: &str,
         candidates: &[ClauseCandidate],
     ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
+        self.link_clause_candidates_with_ranked_cues_and_heads(chapter_text, title, candidates, &[])
+    }
+
+    /// Rank endpoints with optional action heads independently verified by the caller.
+    /// These heads can add alternatives for cues the analyzer has found. The cue inventory,
+    /// cue kinds, strict endpoint decisions, and linked clauses are independent of the hints.
+    /// Invalid or conflicting ranges for a candidate are ignored.
+    pub fn link_clause_candidates_with_ranked_cues_and_heads(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+        heads: &[VerifiedClauseHead],
+    ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
         let mut cues = Vec::new();
         let clauses = linking::link(
             self,
             chapter_text,
             title,
             candidates,
-            Some(linking::TemporalOutput::RankedCues(&mut cues)),
+            Some(linking::TemporalOutput::RankedCues(&mut cues, heads)),
         );
         (clauses, cues)
     }

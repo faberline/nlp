@@ -33,6 +33,20 @@ A Rust library for finding candidate events and ordering them in Chinese narrati
 
 Call `analyze` with the source text, its title, and a `Lexicon`. The caller supplies character names, alternate names, places, objects, rank terms, and publisher footer markers. The result includes events, text sections, and items that need review.
 
+Use `NarrativeAnalyzer` to use locale-aware sentence breaks and match character names and aliases as whole tokens. Reuse the analyzer across chapters of the same work. It keeps a quote with its speaker tag when the tag immediately follows on the same line. Evidence still uses character offsets into the original input.
+
+```rust
+use faberline_nlp::{Lexicon, NarrativeAnalyzer, text::Locale};
+
+let lexicon = Lexicon {
+    actors: &[("韓立", "韓立")],
+    ..Lexicon::default()
+};
+let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+let result = analyzer.analyze("「先走！」韓立說道。他抬手。", "");
+assert_eq!(result.sections[0].units[0].speaker.as_deref(), Some("韓立"));
+```
+
 Call `timeline::build` with the texts and their candidate events. The function sorts the input by document number. Document numbers must be unique. The result includes the original event order, proposed story order, and the source spans for each relation.
 
 AlterVerse Lab is the first consumer. It handles book import, chapter checkpoints, and storyboard exports. It runs the full novel comparison with its local corpus.

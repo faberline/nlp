@@ -1,0 +1,165 @@
+use faberline_nlp::{Lexicon, NarrativeAnalyzer, Span, analyze, text::Locale};
+
+fn original(text: &str, span: Span) -> String {
+    text.chars()
+        .skip(span.start_char)
+        .take(span.end_char - span.start_char)
+        .collect()
+}
+
+#[test]
+fn attributes_nested_dialogue_without_looking_across_lines() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("韓立", "韓立"), ("韩立", "韓立"), ("𠮷", "𠮷")],
+        ..Lexicon::default()
+    };
+    for (locale, quote, tag, unbound_quote) in [
+        (
+            Locale::ChineseTaiwan,
+            "「先走。記住『等我！』」",
+            "韓立說道。",
+            "「別回頭！」",
+        ),
+        (
+            Locale::ChineseChina,
+            "“先走。记住‘等我！’”",
+            "韩立说道。",
+            "“别回头！”",
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let text = format!("{quote}{tag}𠮷抬手。{unbound_quote}\r\n{tag}");
+        let result = analyzer.analyze(&text, "");
+        let dialogue = result
+            .sections
+            .iter()
+            .flat_map(|section| &section.units)
+            .filter(|unit| unit.kind == "dialogue")
+            .map(|unit| (original(&text, unit.evidence), unit.speaker.as_deref()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            dialogue,
+            [
+                (quote.to_owned(), Some("韓立")),
+                (unbound_quote.to_owned(), None)
+            ]
+        );
+        let action = result
+            .events
+            .iter()
+            .find(|event| event.actor.as_deref() == Some("𠮷"))
+            .unwrap();
+        let start_char = quote.chars().count() + tag.chars().count();
+        assert_eq!(
+            action.evidence[0],
+            Span {
+                start_char,
+                end_char: start_char + 4,
+            }
+        );
+        assert_eq!(original(&text, action.evidence[0]), "𠮷抬手。");
+    }
+    Ok(())
+}
+
+#[test]
+fn keeps_speaker_tags_and_retains_text_with_crossed_quotes() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("韓立", "韓立")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for text in [
+        "「先走！」韓立說道。",
+        "「先走！」韓立揮手，低聲說道。",
+        "（「先走！」）韓立說道。",
+        "「先走！」韓立說道：「不要回頭！」",
+    ] {
+        let result = analyzer.analyze(text, "");
+        let first_quote = result
+            .sections
+            .iter()
+            .flat_map(|section| &section.units)
+            .find(|unit| unit.kind == "dialogue")
+            .unwrap();
+        assert_eq!(original(text, first_quote.evidence), "「先走！」");
+        assert_eq!(first_quote.speaker.as_deref(), Some("韓立"), "{text}");
+    }
+
+    let text = "「『甲」乙』韓立抬手。";
+    let result = analyzer.analyze(text, "");
+    assert_eq!(result.events[0].actor.as_deref(), Some("韓立"));
+    assert_eq!(original(text, result.events[0].evidence[0]), text);
+    Ok(())
+}
+
+#[test]
+fn carries_a_pronoun_past_a_line_footer_and_ignores_the_chapter_footer() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("韓立", "韓立"), ("沈牧", "沈牧")],
+        objects: &[("令牌", "令牌")],
+        footers: &["<!end-chapter>"],
+        line_footers: &["<LINE>"],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let text = "\u{feff}試章\r\n韓立抬手。<LINE>沈牧收起令牌。\r\n他取出令牌。<!END-CHAPTER>\r\n沈牧抬手。";
+    let result = analyzer.analyze(text, "試章");
+    let units = result
+        .sections
+        .iter()
+        .flat_map(|section| &section.units)
+        .map(|unit| original(text, unit.evidence))
+        .collect::<Vec<_>>();
+    assert_eq!(units, ["韓立抬手。", "他取出令牌。"]);
+    assert_eq!(result.events.len(), 2);
+    let continued = &result.events[1];
+    assert_eq!(continued.actor.as_deref(), Some("韓立"));
+    assert_eq!(continued.object.as_deref(), Some("令牌"));
+    assert_eq!(original(text, continued.evidence[1]), "韓立");
+    Ok(())
+}
+
+#[test]
+fn protects_a_place_token_that_contains_an_actor_name() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("青木", "青木")],
+        places: &["青木城"],
+        ..Lexicon::default()
+    };
+    let text = "青木城出現。青木抬手。";
+    let legacy = analyze(text, "", &lexicon);
+    assert_eq!(legacy.events[0].actor.as_deref(), Some("青木"));
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let result = analyzer.analyze(text, "");
+    assert_eq!(result.events.len(), 2);
+    assert_eq!(result.events[0].actor, None);
+    assert_eq!(result.events[1].actor.as_deref(), Some("青木"));
+    Ok(())
+}
+
+#[test]
+fn uses_locale_sentence_breaks_in_event_analysis() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("青木", "青木"), ("沈牧", "沈牧")],
+        ..Lexicon::default()
+    };
+    let text = "青木抬手. 沈牧出現。";
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let result = analyzer.analyze(text, "");
+    let events = result
+        .events
+        .iter()
+        .map(|event| (event.actor.as_deref(), original(text, event.evidence[0])))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        events,
+        [
+            (Some("青木"), "青木抬手.".to_owned()),
+            (Some("沈牧"), "沈牧出現。".to_owned()),
+        ]
+    );
+    assert_eq!(analyze(text, "", &lexicon).events.len(), 1);
+    Ok(())
+}

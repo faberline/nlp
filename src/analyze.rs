@@ -1,16 +1,24 @@
+use std::collections::HashMap;
+
 use crate::language::*;
+use crate::text::{Analyzer, Locale, TokenKind};
 use crate::{Analysis, Event, Lexicon, Review, Span, TextSection, TextUnit};
 
 struct Source<'a> {
     text: &'a str,
     bytes: Vec<usize>,
+    actor_tokens: Option<Vec<(usize, usize)>>,
 }
 
 impl<'a> Source<'a> {
     fn new(text: &'a str) -> Self {
         let mut bytes: Vec<_> = text.char_indices().map(|(offset, _)| offset).collect();
         bytes.push(text.len());
-        Self { text, bytes }
+        Self {
+            text,
+            bytes,
+            actor_tokens: None,
+        }
     }
 
     fn slice(&self, span: &Span) -> &'a str {
@@ -37,6 +45,20 @@ impl<'a> Source<'a> {
             self.span(start, start + body.len())
         })
     }
+
+    fn first_name<'lexicon>(
+        &self,
+        start: usize,
+        end: usize,
+        lexicon: &Lexicon<'lexicon>,
+    ) -> Option<(usize, &'lexicon str, &'lexicon str)> {
+        let Some(tokens) = &self.actor_tokens else {
+            return first_name(&self.text[start..end], lexicon);
+        };
+        let &(offset, actor) = tokens.get(tokens.partition_point(|&(offset, _)| offset < start))?;
+        let (word, name) = lexicon.actors[actor];
+        (offset + word.len() <= end).then_some((offset - start, word, name))
+    }
 }
 
 fn contains_any(text: &str, terms: &[&str]) -> bool {
@@ -62,18 +84,25 @@ fn quote_end(ch: char) -> Option<char> {
     }
 }
 
+fn track_quote(text: &str, offset: usize, ch: char, stack: &mut Vec<char>) -> bool {
+    if stack.last() == Some(&ch) {
+        stack.pop();
+    } else if let Some(end) = quote_end(ch)
+        && text[offset + ch.len_utf8()..].contains(end)
+    {
+        stack.push(end);
+    } else {
+        return false;
+    }
+    true
+}
+
 fn split_outside_quotes(text: &str, boundary: impl Fn(char) -> bool) -> Vec<(usize, usize)> {
     let mut ranges = Vec::new();
     let mut stack = Vec::new();
     let mut start = 0;
     for (offset, ch) in text.char_indices() {
-        if stack.last() == Some(&ch) {
-            stack.pop();
-        } else if let Some(end) = quote_end(ch)
-            && text[offset + ch.len_utf8()..].contains(end)
-        {
-            stack.push(end);
-        } else if stack.is_empty() && boundary(ch) {
+        if !track_quote(text, offset, ch, &mut stack) && stack.is_empty() && boundary(ch) {
             let end = offset + ch.len_utf8();
             ranges.push((start, end));
             start = end;
@@ -176,7 +205,12 @@ fn append_sentence(
     append_narration(source, units, &sentence, start + next, end, first_in_line);
 }
 
-fn split_units(source: &Source<'_>, title: &str, lexicon: &Lexicon<'_>) -> Vec<Unit> {
+fn split_units(
+    source: &mut Source<'_>,
+    title: &str,
+    lexicon: &Lexicon<'_>,
+    narrative: Option<&NarrativeAnalyzer<'_>>,
+) -> Vec<Unit> {
     let end = earliest(&source.text.to_ascii_lowercase(), lexicon.footers)
         .map_or(source.text.len(), |(offset, _)| offset);
     let mut units = Vec::new();
@@ -200,6 +234,10 @@ fn split_units(source: &Source<'_>, title: &str, lexicon: &Lexicon<'_>) -> Vec<U
             .filter_map(|marker| line.find(marker))
             .min()
             .unwrap_or(line.len());
+        if let Some(narrative) = narrative {
+            narrative.append_line(source, &mut units, line_start, &line[..end]);
+            continue;
+        }
         let mut first_in_line = true;
         for (left, right) in split_outside_quotes(&line[..end], |ch| {
             matches!(ch, '。' | '！' | '？' | '!' | '?')
@@ -240,8 +278,9 @@ fn actor_at(source: &Source<'_>, base: usize, hit: (usize, &str, &str)) -> Actor
 
 fn named_subject(source: &Source<'_>, span: &Span, lexicon: &Lexicon<'_>) -> Option<Actor> {
     let text = source.slice(span);
-    let Some(hit) = first_name(text, lexicon) else {
-        return title_subject(source, source.bytes[span.start_char], text, lexicon);
+    let start = source.bytes[span.start_char];
+    let Some(hit) = source.first_name(start, start + text.len(), lexicon) else {
+        return title_subject(source, start, text, lexicon);
     };
     let prefix = &text[..hit.0];
     let suffix = &text[hit.0 + hit.1.len()..];
@@ -270,9 +309,9 @@ fn named_subject(source: &Source<'_>, span: &Span, lexicon: &Lexicon<'_>) -> Opt
             ],
         )
     {
-        Some(actor_at(source, source.bytes[span.start_char], hit))
+        Some(actor_at(source, start, hit))
     } else {
-        title_subject(source, source.bytes[span.start_char], text, lexicon)
+        title_subject(source, start, text, lexicon)
     }
 }
 
@@ -338,24 +377,37 @@ fn title_subject(
     })
 }
 
+fn named_speaker_after(
+    source: &Source<'_>,
+    start: usize,
+    end: usize,
+    lexicon: &Lexicon<'_>,
+) -> Option<Actor> {
+    let after = &source.text[start..end];
+    if let Some(hit) = source.first_name(start, end, lexicon) {
+        let phrase = &after[hit.0 + hit.1.len()..];
+        if after[..hit.0].chars().count() < 6 && contains_any(phrase, SPEECH) {
+            return Some(actor_at(source, start, hit));
+        }
+    }
+    None
+}
+
 fn speech_actor(source: &Source<'_>, unit: &Unit, lexicon: &Lexicon<'_>) -> Option<Actor> {
     let left = source.bytes[unit.sentence.start_char];
     let right = source.bytes[unit.sentence.end_char];
     let start = source.bytes[unit.evidence.start_char];
     let end = source.bytes[unit.evidence.end_char];
-    let after = &source.text[end..right];
-    if let Some(hit) = first_name(after, lexicon) {
-        let phrase = &after[hit.0 + hit.1.len()..];
-        if after[..hit.0].chars().count() < 6 && contains_any(phrase, SPEECH) {
-            return Some(actor_at(source, end, hit));
-        }
+    if let Some(actor) = named_speaker_after(source, end, right, lexicon) {
+        return Some(actor);
     }
     let before = &source.text[left..start];
-    if let Some(hit) = first_name(before, lexicon)
+    if let Some(hit) = source.first_name(left, start, lexicon)
         && contains_any(&before[hit.0 + hit.1.len()..], SPEECH)
     {
         return Some(actor_at(source, left, hit));
     }
+    let after = &source.text[end..right];
     if contains_any(after, SPEECH)
         && let Some(actor) = title_subject(source, end, after, lexicon)
     {
@@ -375,7 +427,8 @@ fn speech_actor(source: &Source<'_>, unit: &Unit, lexicon: &Lexicon<'_>) -> Opti
             .next()
             .unwrap_or_default();
         if contains_any(lead, &["面容", "面孔", "容貌"])
-            && let Some(hit) = first_name(identity, lexicon)
+            && let Some(hit) =
+                source.first_name(end + offset, end + offset + identity.len(), lexicon)
         {
             return Some(actor_at(source, end + offset, hit));
         }
@@ -652,18 +705,21 @@ fn event_status(
 }
 
 fn object_after(
-    text: &str,
+    source: &Source<'_>,
+    evidence: Span,
     offset: usize,
     word: &str,
     kind: &str,
     lexicon: &Lexicon<'_>,
 ) -> Option<String> {
-    let tail = &text[offset + word.len()..];
+    let start = source.bytes[evidence.start_char] + offset + word.len();
+    let end = source.bytes[evidence.end_char];
+    let tail = &source.text[start..end];
     if kind == "movement" {
         return place_name(tail, lexicon).map(str::to_owned);
     }
     if matches!(kind, "encounter" | "combat")
-        && let Some((_, _, name)) = first_name(tail, lexicon)
+        && let Some((_, _, name)) = source.first_name(start, end, lexicon)
     {
         return Some(name.into());
     }
@@ -830,10 +886,119 @@ impl Focus {
     }
 }
 
+/// Reuse the same locale and work vocabulary across chapters.
+pub struct NarrativeAnalyzer<'lexicon> {
+    segmenter: Analyzer,
+    lexicon: Lexicon<'lexicon>,
+    actors: HashMap<&'lexicon str, usize>,
+}
+
+impl<'lexicon> NarrativeAnalyzer<'lexicon> {
+    /// Build a sentence and word analyzer with the work's surface spellings.
+    ///
+    /// Spellings must be nonempty and have no surrounding whitespace or line breaks.
+    pub fn new(locale: Locale, lexicon: &Lexicon<'lexicon>) -> anyhow::Result<Self> {
+        let mut actors = HashMap::new();
+        for (index, &(word, _)) in lexicon.actors.iter().enumerate() {
+            actors.entry(word).or_insert(index);
+        }
+        let terms: Vec<_> = lexicon
+            .actors
+            .iter()
+            .chain(lexicon.objects)
+            .chain(lexicon.ranks)
+            .map(|&(word, _)| word)
+            .chain(lexicon.places.iter().copied())
+            .collect();
+        Ok(Self {
+            segmenter: Analyzer::with_terms(locale, &terms)?,
+            lexicon: *lexicon,
+            actors,
+        })
+    }
+
+    /// Analyze one chapter. Evidence counts Unicode scalar values in the original text.
+    pub fn analyze(&self, chapter_text: &str, title: &str) -> Analysis {
+        analyze_chapter(chapter_text, title, &self.lexicon, Some(self))
+    }
+
+    fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {
+        let sentences = self.segmenter.analyze(line);
+        let actor_tokens = source.actor_tokens.get_or_insert_with(Vec::new);
+        actor_tokens.extend(sentences.iter().flat_map(|sentence| {
+            sentence
+                .tokens
+                .iter()
+                .filter(|token| token.kind == TokenKind::Term)
+                .filter_map(|token| {
+                    let &actor = self.actors.get(token.text)?;
+                    Some((base + token.bytes.start, actor))
+                })
+        }));
+
+        let mut stack = Vec::new();
+        let mut start = 0;
+        let mut scanned = 0;
+        let mut first_in_line = true;
+        for (index, sentence) in sentences.iter().enumerate() {
+            let end = sentence.bytes.end;
+            let mut closed_quote = false;
+            for (offset, ch) in line[scanned..end].char_indices() {
+                if stack.len() == 1 && stack.last() == Some(&ch) {
+                    closed_quote = true;
+                } else if !ch.is_whitespace() && !matches!(ch, ')' | '）' | ']' | '】') {
+                    closed_quote = false;
+                }
+                track_quote(line, scanned + offset, ch, &mut stack);
+            }
+            scanned = end;
+            if !stack.is_empty() {
+                continue;
+            }
+            if closed_quote
+                && let Some(next) = sentences.get(index + 1)
+                && self.has_speaker_tag(source, base + next.bytes.start, next.text)
+            {
+                continue;
+            }
+            append_sentence(source, units, base + start, base + end, &mut first_in_line);
+            start = end;
+        }
+        if start < scanned {
+            append_sentence(
+                source,
+                units,
+                base + start,
+                base + scanned,
+                &mut first_in_line,
+            );
+        }
+    }
+
+    fn has_speaker_tag(&self, source: &Source<'_>, start: usize, text: &str) -> bool {
+        let clause = text
+            .split(|ch| matches!(ch, '；' | ';') || quote_end(ch).is_some())
+            .next()
+            .unwrap_or(text);
+        contains_any(clause, SPEECH)
+            && (named_speaker_after(source, start, start + clause.len(), &self.lexicon).is_some()
+                || title_subject(source, start, clause, &self.lexicon).is_some())
+    }
+}
+
 /// Analyze one chapter while preserving offsets into its original text.
 pub fn analyze(chapter_text: &str, title: &str, lexicon: &Lexicon<'_>) -> Analysis {
-    let source = Source::new(chapter_text);
-    let units = split_units(&source, title, lexicon);
+    analyze_chapter(chapter_text, title, lexicon, None)
+}
+
+fn analyze_chapter(
+    chapter_text: &str,
+    title: &str,
+    lexicon: &Lexicon<'_>,
+    narrative: Option<&NarrativeAnalyzer<'_>>,
+) -> Analysis {
+    let mut source = Source::new(chapter_text);
+    let units = split_units(&mut source, title, lexicon, narrative);
     let mut result = Analysis::default();
     let mut context = "main";
     let mut focus: Option<Focus> = None;
@@ -963,7 +1128,10 @@ pub fn analyze(chapter_text: &str, title: &str, lexicon: &Lexicon<'_>) -> Analys
         } else if let Some(realm) = realm {
             ("realm_change", Some(realm.target.to_owned()))
         } else if let Some((kind, offset, word)) = pred.filter(|_| !unit.quote) {
-            (kind, object_after(text, offset, word, kind, lexicon))
+            (
+                kind,
+                object_after(&source, unit.evidence, offset, word, kind, lexicon),
+            )
         } else {
             continue;
         };

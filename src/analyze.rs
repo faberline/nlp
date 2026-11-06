@@ -11,7 +11,7 @@ pub use linking::{
     ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue, ClauseOrderCueKind,
     ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
     ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses,
-    RankedClauseOrderCue, ScopedClause, VerifiedClauseEvidence, VerifiedClauseHead,
+    RankedClauseOrderCue, ReadingAction, ScopedClause, VerifiedClauseEvidence, VerifiedClauseHead,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1518,6 +1518,13 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
     /// actions in that text occurred.
     pub fn discover_speech_acts(&self, chapter_text: &str, title: &str) -> Vec<SpeechAct> {
         speech::discover(self, chapter_text, title)
+    }
+
+    /// Find completed reading and checking actions with an explicit known subject and direct object.
+    /// The actor and the whole object must be grounded in the supplied vocabulary.
+    /// These source ranges are returned separately from chapter events and temporal links.
+    pub fn discover_reading_actions(&self, chapter_text: &str, title: &str) -> Vec<ReadingAction> {
+        linking::discover_reading_actions(self, chapter_text, title)
     }
 
     /// Anchor a batch of candidate ranges to clauses in the original chapter.

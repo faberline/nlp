@@ -3614,3 +3614,123 @@ fn verified_single_character_action_ranks_with_its_subject() -> anyhow::Result<(
     }
     Ok(())
 }
+
+#[test]
+fn discovers_completed_reading_and_checking_with_exact_source_roles() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("阿梨", "林梨"), ("小罗", "羅青")],
+        objects: &[
+            ("名冊", "名冊"),
+            ("名册", "名冊"),
+            ("清單", "清單"),
+            ("老師留下的名冊", "名冊"),
+            ("木門", "木門"),
+            ("信", "信"),
+        ],
+        ..Lexicon::default()
+    };
+    let traditional = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let simplified = NarrativeAnalyzer::new(Locale::ChineseChina, &lexicon)?;
+    for (analyzer, alias, canonical, predicate, completion, object) in [
+        (&traditional, "阿梨", "林梨", "翻閱", Some("了"), "名冊"),
+        (&traditional, "阿梨", "林梨", "核對", Some("了"), "一張清單"),
+        (&traditional, "阿梨", "林梨", "讀", Some("了"), "一封信"),
+        (&traditional, "阿梨", "林梨", "讀完", None, "名冊"),
+        (
+            &traditional,
+            "阿梨",
+            "林梨",
+            "查閱",
+            Some("了"),
+            "老師留下的名冊",
+        ),
+        (&simplified, "小罗", "羅青", "查阅", Some("了"), "名册"),
+    ] {
+        let clause = format!(
+            "{alias}{predicate}{}{object}。",
+            completion.unwrap_or_default()
+        );
+        let source = format!("𠮷。\r\n{clause}");
+        let actions = analyzer.discover_reading_actions(&source, "");
+        let [action] = actions.as_slice() else {
+            panic!("expected one reading action for {source}");
+        };
+        assert_eq!(action.clause, linking_span(&source, &clause, 0));
+        assert_eq!(action.actor, canonical);
+        assert_eq!(action.actor_surface, linking_span(&source, alias, 0));
+        assert_eq!(action.predicate, linking_span(&source, predicate, 0));
+        assert_eq!(action.object, linking_span(&source, object, 0));
+        assert_eq!(
+            action.completion,
+            completion.map(|text| linking_span(&source, text, 0))
+        );
+    }
+
+    let source = "阿梨翻閱了名冊。隨後阿梨打開了木門。";
+    assert_eq!(traditional.discover_reading_actions(source, "").len(), 1);
+    let analysis = traditional.analyze(source, "");
+    let [opening] = analysis.events.as_slice() else {
+        panic!("expected only the existing opening event in default analysis");
+    };
+    assert_eq!(opening.action, "隨後阿梨打開了木門。");
+    let (_, cues) = traditional.link_clause_candidates_with_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "翻閱", 0)),
+            ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ],
+    );
+    let [cue] = cues.as_slice() else {
+        panic!("expected one sequence cue");
+    };
+    assert_eq!((cue.before, cue.after), (None, Some(1)));
+    Ok(())
+}
+
+#[test]
+fn reading_discovery_requires_direct_narrated_action_and_grounded_roles() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("阿梨", "林梨"), ("小羅", "羅青")],
+        objects: &[
+            ("名冊", "名冊"),
+            ("了然", "了然"),
+            ("然", "然"),
+            ("煙火", "煙火"),
+        ],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "守衛說：「阿梨翻閱了名冊。」",
+        "守衛說：「等等。\n阿梨翻閱了名冊。」",
+        "守衛說：「等等。\n阿梨翻閱了名冊。",
+        "守衛寫道：\n阿梨翻閱了名冊。",
+        "如果停電，阿梨讀完名冊。",
+        "據說，阿梨翻閱了名冊。",
+        "守衛聲稱，阿梨翻閱了名冊。",
+        "守衛夢見，阿梨翻閱了名冊。",
+        "阿梨打算讀完名冊。",
+        "阿梨沒有讀完名冊。",
+        "阿梨翻閱了名冊的記錄遺失了。",
+        "小羅看見阿梨翻閱了名冊。",
+        "阿梨讓小羅讀完名冊。",
+        "守衛翻閱了名冊。",
+        "阿梨翻閱了航海日誌。",
+        "阿梨查閱了然。",
+        "阿梨翻閱名冊。",
+        "阿梨讀完名冊，務必交回。",
+        "阿梨讀完名冊！",
+        "阿梨翻閱了名冊，就能找到線索。",
+        "阿梨翻閱名冊了。",
+        "阿梨看完煙火。",
+    ] {
+        assert!(
+            analyzer.discover_reading_actions(source, "").is_empty(),
+            "{source}"
+        );
+    }
+    Ok(())
+}

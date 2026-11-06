@@ -6,12 +6,15 @@ use super::{
 };
 
 mod cues;
+mod reading;
 
 pub use cues::{
     ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue, ClauseOrderCueKind,
     ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
     ClauseOrderWindow, RankedClauseOrderCue, VerifiedClauseEvidence, VerifiedClauseHead,
 };
+pub use reading::ReadingAction;
+pub(super) use reading::discover as discover_reading_actions;
 
 pub(super) enum TemporalOutput<'a> {
     Precedence(&'a mut Vec<ClausePrecedence>),
@@ -248,7 +251,7 @@ pub(super) fn link(
     }
     let mut source = Source::new(chapter_text);
     let units = split_units(&mut source, title, &analyzer.lexicon, Some(analyzer));
-    let scopes = scopes_for_units(&source, &units);
+    let scopes = scopes_for_units(&source, &units, false);
     let frames: Vec<_> = units
         .iter()
         .enumerate()
@@ -1482,11 +1485,16 @@ const LINK_NEGATIONS: &[&str] = &[
     "無法", "无法", "不能", "不要", "別", "别", "沒", "没", "未", "不",
 ];
 
-fn scope_quotes(source: &Source<'_>, units: &[Unit]) -> Vec<Span> {
+fn scope_quotes(source: &Source<'_>, units: &[Unit], include_open_quote: bool) -> Vec<Span> {
     let (Some(first), Some(last)) = (units.first(), units.last()) else {
         return Vec::new();
     };
-    let base = source.bytes[first.evidence.start_char];
+    // A malformed leading quotation may be outside the retained units.
+    let base = if include_open_quote {
+        0
+    } else {
+        source.bytes[first.evidence.start_char]
+    };
     let text = &source.text[base..source.bytes[last.evidence.end_char]];
     let mut quotes = Vec::new();
     let mut stack = Vec::new();
@@ -1503,7 +1511,11 @@ fn scope_quotes(source: &Source<'_>, units: &[Unit]) -> Vec<Span> {
         {
             stack.push(end);
         } else if !track_quote(text, offset, ch, &mut stack) {
-            continue;
+            if include_open_quote && let Some(end) = quote_end(ch) {
+                stack.push(end);
+            } else {
+                continue;
+            }
         }
         if depth == 0 && !stack.is_empty() {
             opening = Some(offset);
@@ -1512,6 +1524,9 @@ fn scope_quotes(source: &Source<'_>, units: &[Unit]) -> Vec<Span> {
         {
             quotes.push(source.span(base + start, base + offset + ch.len_utf8()));
         }
+    }
+    if include_open_quote && let Some(start) = opening {
+        quotes.push(source.span(base + start, base + text.len()));
     }
     quotes
 }
@@ -1541,13 +1556,17 @@ fn scope_cues(
         .collect()
 }
 
-fn scopes_for_units(source: &Source<'_>, units: &[Unit]) -> Vec<UnitScope> {
+fn scopes_for_units(
+    source: &Source<'_>,
+    units: &[Unit],
+    include_open_quote: bool,
+) -> Vec<UnitScope> {
     let mut dream = None;
     let mut report = None;
     let mut condition = None;
     let mut sentence = None;
     let mut states = Vec::with_capacity(units.len());
-    let quotes = scope_quotes(source, units);
+    let quotes = scope_quotes(source, units, include_open_quote);
     for unit in units {
         if sentence != Some(unit.sentence) {
             report = None;

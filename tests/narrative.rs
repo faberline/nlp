@@ -300,3 +300,91 @@ fn excludes_speech_without_a_directly_attributed_completed_action() -> anyhow::R
     }
     Ok(())
 }
+
+#[test]
+fn assigns_each_quote_to_its_own_preposed_speaker() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("楊苒", "楊苒"), ("寧衡", "寧衡")],
+        objects: &[("救生繩", "救生繩")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "楊苒說道：「請快來幫忙」，寧衡答道：「我取出了救生繩。」";
+    let result = analyzer.analyze(source, "");
+    let dialogue: Vec<_> = result
+        .sections
+        .iter()
+        .flat_map(|section| &section.units)
+        .filter(|unit| unit.kind == "dialogue")
+        .map(|unit| (original(source, unit.evidence), unit.speaker.as_deref()))
+        .collect();
+    assert_eq!(
+        dialogue,
+        [
+            ("「請快來幫忙」".to_owned(), Some("楊苒")),
+            ("「我取出了救生繩。」".to_owned(), Some("寧衡")),
+        ]
+    );
+
+    let reported: Vec<_> = result
+        .events
+        .iter()
+        .filter(|event| event.status == "reported")
+        .collect();
+    assert_eq!(reported.len(), 1);
+    let event = reported[0];
+    assert_eq!(event.actor.as_deref(), Some("寧衡"));
+    assert_eq!(event.object.as_deref(), Some("救生繩"));
+    let claim_start = "楊苒說道：「請快來幫忙」，寧衡答道：「".chars().count();
+    let speaker_start = "楊苒說道：「請快來幫忙」，".chars().count();
+    assert_eq!(
+        event.evidence,
+        [
+            Span {
+                start_char: claim_start,
+                end_char: claim_start + "我取出了救生繩。".chars().count(),
+            },
+            Span {
+                start_char: speaker_start,
+                end_char: speaker_start + "寧衡".chars().count(),
+            },
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn rejects_question_dream_and_unspoken_claims() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("楊苒", "楊苒")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let reported: Vec<_> = [
+        "「我取出了救生繩嗎。」楊苒說道。",
+        "楊苒夢見自己說道：「我取出了救生繩。」",
+        "楊苒本想開口說「我取出了救生繩。」卻忍住了。",
+    ]
+    .into_iter()
+    .filter(|source| {
+        analyzer
+            .analyze(source, "")
+            .events
+            .iter()
+            .any(|event| event.status == "reported")
+    })
+    .collect();
+    assert!(reported.is_empty(), "{reported:?}");
+
+    let source = "「我取出了救生繩。」楊苒說道。";
+    let result = analyzer.analyze(source, "");
+    let event = result
+        .events
+        .iter()
+        .find(|event| event.status == "reported")
+        .unwrap();
+    assert_eq!(event.actor.as_deref(), Some("楊苒"));
+    assert_eq!(original(source, event.evidence[0]), "我取出了救生繩。");
+    assert_eq!(original(source, event.evidence[1]), "楊苒");
+    Ok(())
+}

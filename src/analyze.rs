@@ -124,6 +124,7 @@ fn split_outside_quotes(text: &str, boundary: impl Fn(char) -> bool) -> Vec<(usi
 struct Unit {
     evidence: Span,
     sentence: Span,
+    speech_context: Span,
     quote: bool,
     first_in_line: bool,
 }
@@ -143,6 +144,7 @@ fn append_narration(
             units.push(Unit {
                 evidence,
                 sentence: *sentence,
+                speech_context: *sentence,
                 quote: false,
                 first_in_line: std::mem::take(first_in_line),
             });
@@ -172,6 +174,7 @@ fn append_sentence(
     let mut stack = Vec::new();
     let mut open_at = 0;
     let mut next = 0;
+    let mut previous_quote: Option<usize> = None;
     for (offset, ch) in text.char_indices() {
         if stack.last() == Some(&ch) {
             stack.pop();
@@ -184,6 +187,17 @@ fn append_sentence(
                     &text[next..open_at],
                     &text[end_quote..],
                 ) {
+                    let evidence = source.span(start + open_at, start + end_quote);
+                    let mut speech_context = sentence;
+                    if source.actor_tokens.is_some() {
+                        speech_context.start_char = source
+                            .span(start + next, start + next)
+                            .start_char
+                            .max(sentence.start_char);
+                        if let Some(index) = previous_quote {
+                            units[index].speech_context.end_char = evidence.start_char;
+                        }
+                    }
                     append_narration(
                         source,
                         units,
@@ -192,9 +206,11 @@ fn append_sentence(
                         start + open_at,
                         first_in_line,
                     );
+                    previous_quote = Some(units.len());
                     units.push(Unit {
-                        evidence: source.span(start + open_at, start + end_quote),
+                        evidence,
                         sentence,
+                        speech_context,
                         quote: true,
                         first_in_line: std::mem::take(first_in_line),
                     });
@@ -402,31 +418,49 @@ fn named_speaker_after(
 }
 
 fn speech_actor(source: &Source<'_>, unit: &Unit, lexicon: &Lexicon<'_>) -> Option<Actor> {
-    let left = source.bytes[unit.sentence.start_char];
-    let right = source.bytes[unit.sentence.end_char];
+    let left = source.bytes[unit.speech_context.start_char];
+    let right = source.bytes[unit.speech_context.end_char];
     let start = source.bytes[unit.evidence.start_char];
     let end = source.bytes[unit.evidence.end_char];
+    let before = &source.text[left..start];
+    let after = &source.text[end..right];
+    let named_before = || {
+        let hit = source.first_name(left, start, lexicon)?;
+        source
+            .has_speech(&before[hit.0 + hit.1.len()..])
+            .then(|| actor_at(source, left, hit))
+    };
+    let title_before = || {
+        source
+            .has_speech(before)
+            .then(|| title_subject(source, left, before, lexicon))
+            .flatten()
+    };
+    // A tag that introduces the next quote must not replace this quote's explicit speaker.
+    if unit.speech_context.end_char < unit.sentence.end_char
+        && let Some(actor) = named_before().or_else(title_before)
+    {
+        return Some(actor);
+    }
     if let Some(actor) = named_speaker_after(source, end, right, lexicon) {
         return Some(actor);
     }
-    let before = &source.text[left..start];
-    if let Some(hit) = source.first_name(left, start, lexicon)
-        && source.has_speech(&before[hit.0 + hit.1.len()..])
-    {
-        return Some(actor_at(source, left, hit));
+    if let Some(actor) = named_before() {
+        return Some(actor);
     }
-    let after = &source.text[end..right];
     if source.has_speech(after)
         && let Some(actor) = title_subject(source, end, after, lexicon)
     {
         return Some(actor);
     }
-    if source.has_speech(before)
-        && let Some(actor) = title_subject(source, left, before, lexicon)
-    {
+    if let Some(actor) = title_before() {
         return Some(actor);
     }
-    let right = source.bytes[(unit.evidence.end_char + 165).min(source.bytes.len() - 1)];
+    let right = if unit.speech_context.end_char < unit.sentence.end_char {
+        right
+    } else {
+        source.bytes[(unit.evidence.end_char + 165).min(source.bytes.len() - 1)]
+    };
     let remainder = &source.text[end..right];
     if let Some((offset, _)) = remainder.match_indices("正是").next() {
         let lead = &remainder[..offset];
@@ -458,11 +492,13 @@ fn directly_attributed(
     lexicon: &Lexicon<'_>,
 ) -> bool {
     let tag_end = if actor.evidence.start_char >= unit.evidence.end_char {
-        unit.sentence.end_char
+        unit.speech_context.end_char
     } else {
         unit.evidence.start_char
     };
-    if actor.evidence.start_char < unit.sentence.start_char || actor.evidence.end_char > tag_end {
+    if actor.evidence.start_char < unit.speech_context.start_char
+        || actor.evidence.end_char > tag_end
+    {
         return false;
     }
     let start = source.bytes[actor.evidence.end_char];
@@ -473,9 +509,24 @@ fn directly_attributed(
         .map(|(offset, _)| offset)
         .min();
     cue.is_some_and(|offset| {
+        let lead = &tag[..offset];
         source.first_name(start, start + offset, lexicon).is_none()
-            && !contains_any(&tag[..offset], &["聽", "听", "看著", "看着"])
+            && !actual_dream(lead)
+            && !contains_any(lead, PLANNED)
+            && !contains_any(
+                lead,
+                &[
+                    "聽", "听", "看著", "看着", "本想", "原想", "正想", "差點", "差点", "險些",
+                    "险些",
+                ],
+            )
+            && !ends_any(lead.trim_end(), &["想", "欲", "要"])
     })
+}
+
+fn ends_with_question_particle(text: &str) -> bool {
+    text.trim_end_matches(|ch: char| ch.is_whitespace() || "。.!！,，;；…".contains(ch))
+        .ends_with(['嗎', '吗'])
 }
 
 fn append_reported_actions(
@@ -491,7 +542,11 @@ fn append_reported_actions(
     let start = source.bytes[unit.evidence.start_char + 1];
     let end = source.bytes[unit.evidence.end_char - 1];
     let body = &source.text[start..end];
-    if body.contains(['？', '?']) || contains_any(body, HYPOTHETICAL) || actual_dream(body) {
+    if body.contains(['？', '?'])
+        || ends_with_question_particle(body)
+        || contains_any(body, HYPOTHETICAL)
+        || actual_dream(body)
+    {
         return;
     }
     for (left, right) in split_outside_quotes(body, |ch| {
@@ -528,7 +583,7 @@ fn append_reported_actions(
                 | "剛才"
                 | "刚才"
         ) || !(word.ends_with('了') || tail.starts_with('了') || experienced)
-            || clause.ends_with(['嗎', '吗'])
+            || ends_with_question_particle(clause)
             || contains_any(clause, PLANNED)
             || realm(clause, body, lexicon).is_some()
         {
@@ -1283,6 +1338,7 @@ fn analyze_chapter(
         if narrative.is_some()
             && unit.quote
             && !thought
+            && context != "dream"
             && let Some(actor) = available_actor.as_ref()
         {
             append_reported_actions(&source, unit, actor, lexicon, &mut result.events);

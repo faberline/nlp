@@ -8,9 +8,10 @@ mod linking;
 mod speech;
 
 pub use linking::{
-    ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, ClausePrecedence,
-    ClauseResultLink, ClauseScope, LinkedClauses, RankedClauseOrderCue, ScopedClause,
-    VerifiedClauseEvidence, VerifiedClauseHead,
+    ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue, ClauseOrderCueKind,
+    ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
+    ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses,
+    RankedClauseOrderCue, ScopedClause, VerifiedClauseEvidence, VerifiedClauseHead,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1640,6 +1641,40 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
             Some(linking::TemporalOutput::RankedCues(&mut cues, evidence)),
         );
         (clauses, cues)
+    }
+
+    /// Return ranked cues and explain the requested endpoint decisions.
+    ///
+    /// Probes use cue ranges in the original chapter and indices in `candidates`.
+    /// Diagnostics follow the order of `probes`. Probes do not affect cue discovery,
+    /// ranking, binding, or the linked clauses.
+    pub fn link_clause_candidates_with_cue_diagnostics(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+        evidence: &[VerifiedClauseEvidence],
+        probes: &[ClauseOrderProbe],
+    ) -> (
+        LinkedClauses,
+        Vec<RankedClauseOrderCue>,
+        Vec<ClauseOrderDiagnostic>,
+    ) {
+        let mut cues = Vec::new();
+        let mut diagnostics = Vec::new();
+        let clauses = linking::link(
+            self,
+            chapter_text,
+            title,
+            candidates,
+            Some(linking::TemporalOutput::DiagnosedCues {
+                cues: &mut cues,
+                diagnostics: &mut diagnostics,
+                evidence,
+                probes,
+            }),
+        );
+        (clauses, cues, diagnostics)
     }
 
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {

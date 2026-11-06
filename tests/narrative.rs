@@ -3010,3 +3010,352 @@ fn ranked_evidence_distinguishes_local_placement_and_completion() -> anyhow::Res
     }
     Ok(())
 }
+
+#[test]
+fn cue_diagnostics_keep_sparse_probe_order_and_original_windows() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe, ClauseOrderSide,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("羅盤", "羅盤"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "𠮷。守衛收起了羅盤。隨後工人打開了窗戶。三年後，守衛離開了。";
+    let invalid = Span {
+        start_char: usize::MAX,
+        end_char: usize::MAX,
+    };
+    let sequence = linking_span(source, "隨後", 0);
+    assert_eq!(sequence.start_char, 10);
+    let candidates = [
+        ClauseCandidate::new(invalid),
+        ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ClauseCandidate::new(linking_span(source, "收起", 0)),
+        ClauseCandidate::new(linking_span(source, "離開", 0)),
+    ];
+    let probe = |cue, side, input_index| ClauseOrderProbe {
+        cue,
+        side,
+        input_index,
+    };
+    let after = probe(sequence, ClauseOrderSide::After, 1);
+    let probes = [
+        after,
+        probe(
+            linking_span(source, "三年後", 0),
+            ClauseOrderSide::Before,
+            3,
+        ),
+        probe(sequence, ClauseOrderSide::Before, 1),
+        probe(sequence, ClauseOrderSide::After, 0),
+        probe(sequence, ClauseOrderSide::Before, 2),
+        after,
+        probe(sequence, ClauseOrderSide::After, usize::MAX),
+        probe(invalid, ClauseOrderSide::Before, 2),
+    ];
+    let (linked, cues, diagnostics) =
+        analyzer.link_clause_candidates_with_cue_diagnostics(source, "", &candidates, &[], &probes);
+    let baseline = analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates);
+    assert_eq!((linked, cues), baseline);
+    assert_eq!(baseline.0.rejected, [0]);
+    let [
+        later,
+        reference,
+        outside,
+        rejected,
+        earlier,
+        repeated,
+        unknown,
+        missing,
+    ] = diagnostics.as_slice()
+    else {
+        panic!("expected one diagnostic per requested probe");
+    };
+    assert!(
+        diagnostics
+            .iter()
+            .zip(&probes)
+            .all(|(row, probe)| row.probe == *probe)
+    );
+    assert_eq!(later, repeated);
+    assert_eq!(reference.advisory, ClauseOrderAdvisory::ReferenceOnly);
+    assert!(reference.windows.is_empty());
+    assert_eq!(outside.advisory, ClauseOrderAdvisory::OutsideUnit);
+    assert_eq!(outside.accepted_clause, Some(0));
+    assert_eq!(rejected.advisory, ClauseOrderAdvisory::CandidateRejected);
+    assert_eq!(rejected.accepted_clause, None);
+    assert_eq!(unknown.advisory, ClauseOrderAdvisory::UnknownCandidate);
+    assert_eq!(unknown.accepted_clause, None);
+    assert_eq!(missing.advisory, ClauseOrderAdvisory::CueNotFound);
+    assert!(missing.windows.is_empty());
+    for row in [reference, outside, rejected, unknown, missing] {
+        assert_eq!(row.binding, ClauseOrderBinding::NotEvaluated);
+        assert_eq!(row.rank, None);
+    }
+    for (row, accepted, unit, window) in [
+        (earlier, 1, "守衛收起了羅盤。", "守衛收起了羅盤"),
+        (later, 0, "隨後工人打開了窗戶。", "工人打開了窗戶。"),
+    ] {
+        assert_eq!(row.accepted_clause, Some(accepted));
+        assert_eq!(row.advisory, ClauseOrderAdvisory::Admitted);
+        assert_eq!(row.binding, ClauseOrderBinding::Bound);
+        assert_eq!(row.rank, Some(0));
+        let [observed] = row.windows.as_slice() else {
+            panic!("expected one source window for {unit}");
+        };
+        assert_eq!(original(source, observed.unit), unit);
+        assert_eq!(original(source, observed.window), window);
+        assert_eq!(observed.written_head, None);
+        assert_eq!(observed.required_head, None);
+        assert!(!observed.advisory_only);
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_diagnostics_report_before_windows_in_chronological_order() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe, ClauseOrderSide,
+    };
+
+    let lexicon = Lexicon {
+        places: &["石室"],
+        objects: &[("羅盤", "羅盤"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, written, required, binding) in [
+        (
+            "𠮷。在守衛收起羅盤之前，工人打開了窗戶。",
+            "收起",
+            "收起",
+            ClauseOrderBinding::MissingCompletion,
+        ),
+        (
+            "𠮷。在守衛回到了石室之前，工人打開了窗戶。",
+            "回到了",
+            "回到",
+            ClauseOrderBinding::Bound,
+        ),
+    ] {
+        let written_head = linking_span(source, written, 0);
+        let required_head = linking_span(source, required, 0);
+        let candidates = [
+            ClauseCandidate::new(written_head),
+            ClauseCandidate::new(linking_span(source, "打開", 0)),
+        ];
+        let cue = linking_span(source, "之前", 0);
+        let probes = [
+            ClauseOrderProbe {
+                cue,
+                side: ClauseOrderSide::Before,
+                input_index: 1,
+            },
+            ClauseOrderProbe {
+                cue,
+                side: ClauseOrderSide::After,
+                input_index: 0,
+            },
+        ];
+        let (linked, cues, diagnostics) = analyzer.link_clause_candidates_with_cue_diagnostics(
+            source,
+            "",
+            &candidates,
+            &[],
+            &probes,
+        );
+        assert_eq!(
+            (linked, cues),
+            analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates),
+            "{source}"
+        );
+        let [earlier, later] = diagnostics.as_slice() else {
+            panic!("expected both chronological sides for {source}");
+        };
+        assert_eq!(earlier.accepted_clause, Some(1), "{source}");
+        assert_eq!(earlier.binding, ClauseOrderBinding::Bound, "{source}");
+        assert_eq!(later.accepted_clause, Some(0), "{source}");
+        assert_eq!(later.advisory, ClauseOrderAdvisory::Admitted, "{source}");
+        assert_eq!(later.binding, binding, "{source}");
+        let ([following], [anchored]) = (earlier.windows.as_slice(), later.windows.as_slice())
+        else {
+            panic!("expected one window on each side for {source}");
+        };
+        assert_eq!(original(source, following.window), "工人打開了窗戶。");
+        assert_eq!(following.written_head, None, "{source}");
+        assert_eq!(anchored.written_head, Some(written_head), "{source}");
+        assert_eq!(anchored.required_head, Some(required_head), "{source}");
+        assert_eq!(anchored.window.end_char, cue.start_char, "{source}");
+        assert!(original(source, anchored.unit).ends_with("之前，"));
+    }
+    Ok(())
+}
+
+#[test]
+fn cue_diagnostics_report_both_attempts_when_crossing_one_description() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe, ClauseOrderSide,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("羅盤", "羅盤")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "守衛收起了羅盤。屋內仍然寂靜。隨後工人打開窗戶。";
+    let candidates = [ClauseCandidate::new(linking_span(source, "收起", 0))];
+    let (linked, ranked, diagnostics) = analyzer.link_clause_candidates_with_cue_diagnostics(
+        source,
+        "",
+        &candidates,
+        &[],
+        &[ClauseOrderProbe {
+            cue: linking_span(source, "隨後", 0),
+            side: ClauseOrderSide::Before,
+            input_index: 0,
+        }],
+    );
+    assert_eq!(
+        (linked, ranked),
+        analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates)
+    );
+    let [row] = diagnostics.as_slice() else {
+        panic!("expected one diagnostic");
+    };
+    assert_eq!(row.advisory, ClauseOrderAdvisory::Admitted);
+    assert_eq!(row.binding, ClauseOrderBinding::AdvisoryOnly);
+    let [immediate, earlier] = row.windows.as_slice() else {
+        panic!("expected the immediate and advisory windows");
+    };
+    assert_eq!(original(source, immediate.window), "屋內仍然寂靜");
+    assert!(!immediate.advisory_only);
+    assert_eq!(original(source, earlier.window), "守衛收起了羅盤");
+    assert!(earlier.advisory_only);
+    Ok(())
+}
+
+#[test]
+fn cue_diagnostics_distinguish_admission_from_the_display_limit() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe, ClauseOrderSide,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "隨後工人打開了窗戶。";
+    let candidates = [ClauseCandidate::new(linking_span(source, "打開", 0)); 7];
+    let cue = linking_span(source, "隨後", 0);
+    let probes = [
+        ClauseOrderProbe {
+            cue,
+            side: ClauseOrderSide::After,
+            input_index: 6,
+        },
+        ClauseOrderProbe {
+            cue,
+            side: ClauseOrderSide::After,
+            input_index: 0,
+        },
+        ClauseOrderProbe {
+            cue,
+            side: ClauseOrderSide::Before,
+            input_index: 0,
+        },
+    ];
+    let (_, ranked, diagnostics) =
+        analyzer.link_clause_candidates_with_cue_diagnostics(source, "", &candidates, &[], &probes);
+    assert_eq!(ranked[0].after_alternatives.len(), 5);
+    assert_eq!(ranked[0].order.after, None);
+    let [omitted, displayed, no_window] = diagnostics.as_slice() else {
+        panic!("expected one diagnostic per requested probe");
+    };
+    for row in [omitted, displayed] {
+        assert_eq!(row.advisory, ClauseOrderAdvisory::Admitted);
+        assert_eq!(row.binding, ClauseOrderBinding::Competing);
+    }
+    assert_eq!(omitted.rank, None);
+    assert_eq!(displayed.rank, Some(0));
+    assert_eq!(no_window.advisory, ClauseOrderAdvisory::NoWindow);
+    assert!(no_window.windows.is_empty());
+    Ok(())
+}
+
+#[test]
+fn cue_diagnostics_distinguish_verified_placement_tail_and_scope_filters() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe,
+        ClauseOrderSide, VerifiedClauseEvidence, VerifiedClauseHead,
+    };
+
+    let lexicon = Lexicon {
+        objects: &[("燈火", "燈火"), ("羅盤", "羅盤"), ("窗戶", "窗戶")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, word, reason) in [
+        (
+            "隨後工人演練熄滅燈火。",
+            "熄滅",
+            ClauseOrderAdvisory::SubjectBridge,
+        ),
+        (
+            "隨後守衛熄滅燈火又走出石室。",
+            "熄滅",
+            ClauseOrderAdvisory::Tail,
+        ),
+        (
+            "守衛收起羅盤隨後熄滅燈火。",
+            "收起",
+            ClauseOrderAdvisory::OutsideAnchor,
+        ),
+        (
+            "隨後守衛假裝熄滅了燈火。",
+            "熄滅",
+            ClauseOrderAdvisory::ScopeOrLexicalGuard,
+        ),
+        (
+            "守衛說：「隨後工人打開了窗戶。」",
+            "打開",
+            ClauseOrderAdvisory::NonNarrated,
+        ),
+    ] {
+        let head = linking_span(source, word, 0);
+        let (linked, ranked, diagnostics) = analyzer.link_clause_candidates_with_cue_diagnostics(
+            source,
+            "",
+            &[ClauseCandidate::new(head)],
+            &[VerifiedClauseEvidence {
+                head: VerifiedClauseHead {
+                    input_index: 0,
+                    head,
+                },
+                subject: None,
+            }],
+            &[ClauseOrderProbe {
+                cue: linking_span(source, "隨後", 0),
+                side: ClauseOrderSide::After,
+                input_index: 0,
+            }],
+        );
+        assert!(linked.rejected.is_empty(), "{source}");
+        let ([cue], [row]) = (ranked.as_slice(), diagnostics.as_slice()) else {
+            panic!("expected one cue and one diagnostic for {source}");
+        };
+        assert!(cue.after_alternatives.is_empty(), "{source}");
+        assert_eq!(row.accepted_clause, Some(0), "{source}");
+        assert_eq!(row.advisory, reason, "{source}");
+        assert_eq!(row.rank, None, "{source}");
+        assert_eq!(row.binding, ClauseOrderBinding::NotEvaluated, "{source}");
+        assert_eq!(
+            row.windows.len(),
+            usize::from(reason != ClauseOrderAdvisory::NonNarrated),
+            "{source}"
+        );
+    }
+    Ok(())
+}

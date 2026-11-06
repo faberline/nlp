@@ -8,8 +8,9 @@ use super::{
 mod cues;
 
 pub use cues::{
-    ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, RankedClauseOrderCue,
-    VerifiedClauseEvidence, VerifiedClauseHead,
+    ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue, ClauseOrderCueKind,
+    ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
+    ClauseOrderWindow, RankedClauseOrderCue, VerifiedClauseEvidence, VerifiedClauseHead,
 };
 
 pub(super) enum TemporalOutput<'a> {
@@ -19,6 +20,12 @@ pub(super) enum TemporalOutput<'a> {
         &'a mut Vec<RankedClauseOrderCue>,
         &'a [VerifiedClauseEvidence],
     ),
+    DiagnosedCues {
+        cues: &'a mut Vec<RankedClauseOrderCue>,
+        diagnostics: &'a mut Vec<ClauseOrderDiagnostic>,
+        evidence: &'a [VerifiedClauseEvidence],
+        probes: &'a [ClauseOrderProbe],
+    },
 }
 
 /// A proposed predicate and optional role ranges in the original chapter.
@@ -230,7 +237,11 @@ pub(super) fn link(
     if candidates.is_empty()
         && !matches!(
             temporal,
-            Some(TemporalOutput::Cues(_) | TemporalOutput::RankedCues(..))
+            Some(
+                TemporalOutput::Cues(_)
+                    | TemporalOutput::RankedCues(..)
+                    | TemporalOutput::DiagnosedCues { .. }
+            )
         )
     {
         return LinkedClauses::default();
@@ -366,6 +377,26 @@ pub(super) fn link(
             &result.clauses,
             evidence,
         )),
+        Some(TemporalOutput::DiagnosedCues {
+            cues,
+            diagnostics,
+            evidence,
+            probes,
+        }) => {
+            (*cues, *diagnostics) = cues::resolve_diagnosed(
+                &source,
+                &analyzer.lexicon,
+                &units,
+                &scopes,
+                &frames,
+                &result.clauses,
+                cues::DiagnosticInput {
+                    evidence,
+                    probes,
+                    candidate_count: candidates.len(),
+                },
+            );
+        }
         None => {}
     }
     result

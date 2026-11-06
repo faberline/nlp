@@ -12,10 +12,11 @@ pub mod timeline;
 pub mod tokenizer;
 
 pub use analyze::{
-    ClauseCandidate, ClauseFrame, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint,
-    ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses, NarrativeAnalyzer,
-    RankedClauseOrderCue, ScopedClause, SpeechAct, SpeechActKind, VerifiedClauseEvidence,
-    VerifiedClauseHead, analyze,
+    ClauseCandidate, ClauseFrame, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue,
+    ClauseOrderCueKind, ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe,
+    ClauseOrderSide, ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope,
+    LinkedClauses, NarrativeAnalyzer, RankedClauseOrderCue, ScopedClause, SpeechAct, SpeechActKind,
+    VerifiedClauseEvidence, VerifiedClauseHead, analyze,
 };
 pub use faberline_nlp_cnl as cnl;
 use serde::{Deserialize, Serialize};

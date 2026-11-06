@@ -85,6 +85,84 @@ pub struct VerifiedClauseEvidence {
     pub subject: Option<Span>,
 }
 
+/// Chronological side of a written cue, independent of where the action appears in the text.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClauseOrderSide {
+    Before,
+    After,
+}
+
+/// Explain one candidate against one side of an exact written cue.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClauseOrderProbe {
+    pub cue: Span,
+    pub side: ClauseOrderSide,
+    /// Index in the original candidate slice, including rejected proposals.
+    pub input_index: usize,
+}
+
+/// A window the resolver searched for this side. All ranges count Unicode scalar values.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClauseOrderWindow {
+    pub unit: Span,
+    /// Source from the applicable anchor to the end of the local evidence, or the prefix
+    /// up to a cue or trimmed unit end for an end anchor.
+    pub window: Span,
+    /// Exact written anchor the strict rule requires when the construction fixes the head.
+    pub written_head: Option<Span>,
+    /// Normalized written head used for matching advisory alternatives.
+    pub required_head: Option<Span>,
+    /// This window was searched only to offer alternatives.
+    pub advisory_only: bool,
+}
+
+/// Outcome of the advisory candidate checks, before applying the display limit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClauseOrderAdvisory {
+    Admitted,
+    CueNotFound,
+    ReferenceOnly,
+    NonNarrated,
+    UnknownCandidate,
+    CandidateRejected,
+    NoWindow,
+    OutsideUnit,
+    OutsideAnchor,
+    ScopeOrLexicalGuard,
+    HeadNotRecognized,
+    SubjectBridge,
+    Tail,
+}
+
+/// Strict outcome, separate from whether the candidate reached the advisory ranking.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClauseOrderBinding {
+    NotEvaluated,
+    AdvisoryOnly,
+    /// This construction requires written completion. In a pair either side may supply
+    /// the missing evidence.
+    MissingCompletion,
+    UngroundedTail,
+    SubjectBridge,
+    Competing,
+    SameClause,
+    Bound,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClauseOrderDiagnostic {
+    pub probe: ClauseOrderProbe,
+    pub accepted_clause: Option<usize>,
+    pub windows: Vec<ClauseOrderWindow>,
+    pub advisory: ClauseOrderAdvisory,
+    /// Zero-based rank in the returned side list. An admitted candidate can be outside the limit.
+    pub rank: Option<usize>,
+    pub binding: ClauseOrderBinding,
+}
+
 use ClauseOrderCueKind::{After, Before, Elapsed, FirstThen, Reference, Sequence};
 
 const MORE_SEQUENCE: &[&str] = &[
@@ -148,7 +226,7 @@ enum Placement {
     Paired {
         first: Span,
         heads: [Span; 2],
-        realized: bool,
+        blocked: Option<ClauseOrderBinding>,
     },
 }
 
@@ -557,11 +635,11 @@ fn written_pair(
     if left.sentence != right.sentence || !source.slice(&left.evidence).ends_with(['，', ',']) {
         return None;
     }
-    let (first, left_head, second, right_head, realized) = if let Some((second, right_head)) =
+    let (first, left_head, second, right_head, blocked) = if let Some((second, right_head)) =
         paired_action(source, lexicon, right, &["再"])
         && let Some((first, left_head)) = paired_action(source, lexicon, left, &["先"])
     {
-        (first, left_head, second, right_head, true)
+        (first, left_head, second, right_head, None)
     } else {
         let (second, right_head) = paired_action(source, lexicon, right, &["就", "便", "即"])?;
         let (first, left_head) = paired_action(
@@ -574,20 +652,27 @@ fn written_pair(
         )?;
         let left_text = source.slice(&left.evidence);
         let left_end = source.bytes[left.evidence.start_char] + trim_clause_end(left_text).len();
-        let realized = grounded_action_tail(
+        let blocked = if !grounded_action_tail(
             source,
             lexicon,
             ClauseCandidate::new(left_head),
             left_end,
             true,
-        ) && completion_after_head(source, lexicon, left_head, left_end)
-            && completion_after_head(
+        ) {
+            Some(ClauseOrderBinding::UngroundedTail)
+        } else if !completion_after_head(source, lexicon, left_head, left_end)
+            || !completion_after_head(
                 source,
                 lexicon,
                 right_head,
                 source.bytes[right.evidence.end_char],
-            );
-        (first, left_head, second, right_head, realized)
+            )
+        {
+            Some(ClauseOrderBinding::MissingCompletion)
+        } else {
+            None
+        };
+        (first, left_head, second, right_head, blocked)
     };
     Some(WrittenCue {
         kind: FirstThen,
@@ -595,7 +680,7 @@ fn written_pair(
         placement: Placement::Paired {
             first,
             heads: [left_head, right_head],
-            realized,
+            blocked,
         },
     })
 }
@@ -610,8 +695,22 @@ enum Anchor {
     Head {
         written: Span,
         end: usize,
-        eligible: bool,
+        blocked: Option<ClauseOrderBinding>,
     },
+}
+
+#[derive(Clone, Copy)]
+struct Search {
+    unit: usize,
+    anchor: Anchor,
+}
+
+#[derive(Default)]
+struct CueTrace {
+    before: Option<Search>,
+    after: Option<Search>,
+    earlier_fallback: Option<Search>,
+    after_resolved: Option<usize>,
 }
 
 #[derive(Default)]
@@ -819,13 +918,14 @@ impl Resolver<'_, '_> {
         unit: usize,
         index: usize,
         anchor: Anchor,
-    ) -> Option<ClauseOrderEndpoint> {
+    ) -> Result<ClauseOrderEndpoint, ClauseOrderAdvisory> {
         let clause = &self.clauses[index];
         let head = self
             .verified_heads
             .get(&clause.input_index)
             .copied()
-            .flatten()?;
+            .flatten()
+            .ok_or(ClauseOrderAdvisory::HeadNotRecognized)?;
         let source = self.source;
         let lexicon = self.lexicon;
         let start = source.bytes[head.start_char];
@@ -835,15 +935,17 @@ impl Resolver<'_, '_> {
             Anchor::End { end, .. } | Anchor::Head { end, .. } => end,
             Anchor::Start(_) => unit_end,
         };
-        if end > evidence_end
-            || !self.allowed_endpoint(unit, clause)
+        if end > evidence_end || matches!(anchor, Anchor::Start(from) if from > start) {
+            return Err(ClauseOrderAdvisory::OutsideAnchor);
+        }
+        if !self.allowed_endpoint(unit, clause)
             || inside_lexical_term(source, lexicon, clause.clause, head)
         {
-            return None;
+            return Err(ClauseOrderAdvisory::ScopeOrLexicalGuard);
         }
         let tail = &source.text[end..evidence_end];
         if tail.trim_start().starts_with('的') || nominalized_tail(tail) {
-            return None;
+            return Err(ClauseOrderAdvisory::ScopeOrLexicalGuard);
         }
         let earlier_end =
             matches!(anchor, Anchor::End { attached, .. } if attached != Some(Before));
@@ -888,21 +990,27 @@ impl Resolver<'_, '_> {
             Anchor::Start(from) => bridge(from),
             Anchor::Head { written, .. } => head == written_head(source, written),
         };
-        if !placed
-            || (!matches!(anchor, Anchor::Head { .. })
-                && !grounded_action_tail(
-                    source,
-                    lexicon,
-                    ClauseCandidate::new(head),
-                    evidence_end,
-                    true,
-                )
-                && !simple_action_tail(trim_clause_end(tail).trim(), lexicon))
+        if !placed {
+            return Err(if matches!(anchor, Anchor::Head { .. }) {
+                ClauseOrderAdvisory::OutsideAnchor
+            } else {
+                ClauseOrderAdvisory::SubjectBridge
+            });
+        }
+        if !matches!(anchor, Anchor::Head { .. })
+            && !grounded_action_tail(
+                source,
+                lexicon,
+                ClauseCandidate::new(head),
+                evidence_end,
+                true,
+            )
+            && !simple_action_tail(trim_clause_end(tail).trim(), lexicon)
         {
-            return None;
+            return Err(ClauseOrderAdvisory::Tail);
         }
         let (completion, argument) = head_evidence(source, lexicon, clause, head, evidence_end);
-        Some(ClauseOrderEndpoint {
+        Ok(ClauseOrderEndpoint {
             clause: index,
             head,
             completion,
@@ -912,147 +1020,171 @@ impl Resolver<'_, '_> {
         })
     }
 
-    fn select(&self, unit: usize, anchor: Anchor) -> Endpoints {
+    fn recognized_endpoint(
+        &self,
+        unit: usize,
+        index: usize,
+        anchor: Anchor,
+    ) -> Result<(ClauseOrderEndpoint, Option<ClauseOrderBinding>), ClauseOrderAdvisory> {
         let source = self.source;
         let lexicon = self.lexicon;
+        let clause = &self.clauses[index];
+        let proposed = clause.candidate.predicate;
+        let proposed_start = source.bytes[proposed.start_char];
+        let proposed_end = source.bytes[proposed.end_char];
+        let unit_end = source.bytes[clause.clause.end_char];
+        if !self.allowed_endpoint(unit, clause) {
+            return Err(ClauseOrderAdvisory::ScopeOrLexicalGuard);
+        }
+        let evidence_end = match anchor {
+            Anchor::End { end, .. } | Anchor::Head { end, .. } => end,
+            Anchor::Start(_) => unit_end,
+        };
+        if proposed_end > evidence_end {
+            return Err(ClauseOrderAdvisory::OutsideAnchor);
+        }
+        let text = source.slice(&proposed);
+        let exact = known_action_head(source, lexicon, clause);
+        let (head, lexical_head) = if exact {
+            (written_head(source, proposed), true)
+        } else if let Some((_, offset, word)) = predicate(text, lexicon) {
+            if offset != 0 {
+                return Err(ClauseOrderAdvisory::HeadNotRecognized);
+            }
+            let head = source.span(proposed_start, proposed_start + word.len());
+            if !grounded_action_tail(
+                source,
+                lexicon,
+                ClauseCandidate::new(head),
+                proposed_end,
+                true,
+            ) || inside_lexical_term(source, lexicon, clause.clause, head)
+            {
+                return Err(ClauseOrderAdvisory::HeadNotRecognized);
+            }
+            (written_head(source, head), true)
+        } else {
+            let lexical_head = predicate(&source.text[proposed_start..evidence_end], lexicon)
+                .is_some_and(|(_, offset, word)| {
+                    offset == 0
+                        && word.len() > text.len()
+                        && written_head(
+                            source,
+                            source.span(proposed_start, proposed_start + word.len()),
+                        ) == proposed
+                });
+            (proposed, lexical_head)
+        };
+        let (completion, argument) = head_evidence(source, lexicon, clause, head, evidence_end);
+        if !lexical_head
+            && (completion.is_none()
+                || argument.is_none()
+                || clause.actor_evidence.is_none()
+                || text.chars().count() > 4
+                || !text.chars().all(char::is_alphabetic)
+                || text.starts_with(['是', '有'])
+                || text
+                    .chars()
+                    .any(|ch| "零一二三四五六七八九十百千萬万兩两歲岁".contains(ch)))
+        {
+            return Err(ClauseOrderAdvisory::HeadNotRecognized);
+        }
+        let blocked = match anchor {
+            Anchor::End { end, attached } => {
+                let strict_grounded =
+                    exact && grounded_action_tail(source, lexicon, clause.candidate, end, true);
+                let grounded = strict_grounded
+                    || grounded_action_tail(source, lexicon, ClauseCandidate::new(head), end, true);
+                let lead = source.bytes[clause.clause.start_char];
+                let main_head = clause.actor_evidence.is_some()
+                    || head.start_char == clause.clause.start_char
+                    || (lexical_head
+                        && grounded
+                        && (temporal_bridge(source, lexicon, lead, proposed_start, None)
+                            .is_some()
+                            || lexical_argument(source, lexicon, lead, proposed_start).is_some()));
+                let tail = trim_clause_end(&source.text[source.bytes[head.end_char]..end]).trim();
+                if !main_head {
+                    return Err(ClauseOrderAdvisory::SubjectBridge);
+                }
+                if !grounded && !simple_action_tail(tail, lexicon) {
+                    return Err(ClauseOrderAdvisory::Tail);
+                }
+                if !exact {
+                    Some(ClauseOrderBinding::AdvisoryOnly)
+                } else if !strict_grounded {
+                    Some(ClauseOrderBinding::UngroundedTail)
+                } else if !written_prior_head(source, lexicon, clause, false) {
+                    Some(ClauseOrderBinding::SubjectBridge)
+                } else if attached == Some(Before)
+                    && !completion_after_head(source, lexicon, head, end)
+                {
+                    Some(ClauseOrderBinding::MissingCompletion)
+                } else {
+                    None
+                }
+            }
+            Anchor::Start(start) => {
+                if start > proposed_start {
+                    return Err(ClauseOrderAdvisory::OutsideAnchor);
+                }
+                let direct =
+                    temporal_bridge(source, lexicon, start, proposed_start, None).is_some();
+                if !direct
+                    && (!lexical_head
+                        || lexical_argument(source, lexicon, start, proposed_start).is_none())
+                {
+                    return Err(ClauseOrderAdvisory::SubjectBridge);
+                }
+                if !exact {
+                    Some(ClauseOrderBinding::AdvisoryOnly)
+                } else if !direct {
+                    Some(ClauseOrderBinding::SubjectBridge)
+                } else {
+                    None
+                }
+            }
+            Anchor::Head {
+                written, blocked, ..
+            } => {
+                if head != written_head(source, written) {
+                    return Err(ClauseOrderAdvisory::OutsideAnchor);
+                }
+                if exact && proposed == written {
+                    blocked
+                } else {
+                    Some(ClauseOrderBinding::AdvisoryOnly)
+                }
+            }
+        };
+        Ok((
+            ClauseOrderEndpoint {
+                clause: index,
+                head,
+                completion,
+                argument,
+                lexical_head,
+                eligible: blocked.is_none(),
+            },
+            blocked,
+        ))
+    }
+
+    fn select(&self, unit: usize, anchor: Anchor) -> Endpoints {
         let Some(indices) = self.indices.get(unit) else {
             return Endpoints::default();
         };
         let mut alternatives: Vec<_> = indices
             .iter()
             .filter_map(|&index| {
-                let clause = &self.clauses[index];
-                let proposed = clause.candidate.predicate;
-                let proposed_start = source.bytes[proposed.start_char];
-                let proposed_end = source.bytes[proposed.end_char];
-                let unit_end = source.bytes[clause.clause.end_char];
-                if !self.allowed_endpoint(unit, clause) {
-                    return None;
-                }
-                let evidence_end = match anchor {
-                    Anchor::End { end, .. } | Anchor::Head { end, .. } => end,
-                    Anchor::Start(_) => unit_end,
-                };
-                if proposed_end > evidence_end {
-                    return None;
-                }
-                let text = source.slice(&proposed);
-                let exact = known_action_head(source, lexicon, clause);
-                let (head, lexical_head) = if exact {
-                    (written_head(source, proposed), true)
-                } else if let Some((_, offset, word)) = predicate(text, lexicon) {
-                    if offset != 0 {
-                        return None;
-                    }
-                    let head = source.span(proposed_start, proposed_start + word.len());
-                    if !grounded_action_tail(
-                        source,
-                        lexicon,
-                        ClauseCandidate::new(head),
-                        proposed_end,
-                        true,
-                    ) || inside_lexical_term(source, lexicon, clause.clause, head)
-                    {
-                        return None;
-                    }
-                    (written_head(source, head), true)
-                } else {
-                    let lexical_head =
-                        predicate(&source.text[proposed_start..evidence_end], lexicon).is_some_and(
-                            |(_, offset, word)| {
-                                offset == 0
-                                    && word.len() > text.len()
-                                    && written_head(
-                                        source,
-                                        source.span(proposed_start, proposed_start + word.len()),
-                                    ) == proposed
-                            },
-                        );
-                    (proposed, lexical_head)
-                };
-                let (completion, argument) =
-                    head_evidence(source, lexicon, clause, head, evidence_end);
-                if !lexical_head
-                    && (completion.is_none()
-                        || argument.is_none()
-                        || clause.actor_evidence.is_none()
-                        || text.chars().count() > 4
-                        || !text.chars().all(char::is_alphabetic)
-                        || text.starts_with(['是', '有'])
-                        || text
-                            .chars()
-                            .any(|ch| "零一二三四五六七八九十百千萬万兩两歲岁".contains(ch)))
-                {
-                    return None;
-                }
-                let eligible = match anchor {
-                    Anchor::End { end, attached } => {
-                        let strict_grounded = exact
-                            && grounded_action_tail(source, lexicon, clause.candidate, end, true);
-                        let grounded = strict_grounded
-                            || grounded_action_tail(
-                                source,
-                                lexicon,
-                                ClauseCandidate::new(head),
-                                end,
-                                true,
-                            );
-                        let lead = source.bytes[clause.clause.start_char];
-                        let main_head = clause.actor_evidence.is_some()
-                            || head.start_char == clause.clause.start_char
-                            || (lexical_head
-                                && grounded
-                                && (temporal_bridge(source, lexicon, lead, proposed_start, None)
-                                    .is_some()
-                                    || lexical_argument(source, lexicon, lead, proposed_start)
-                                        .is_some()));
-                        let tail =
-                            trim_clause_end(&source.text[source.bytes[head.end_char]..end]).trim();
-                        if !main_head || (!grounded && !simple_action_tail(tail, lexicon)) {
-                            return None;
-                        }
-                        strict_grounded
-                            && written_prior_head(source, lexicon, clause, false)
-                            && (attached != Some(Before)
-                                || completion_after_head(source, lexicon, head, end))
-                    }
-                    Anchor::Start(start) => {
-                        if start > proposed_start {
-                            return None;
-                        }
-                        let direct =
-                            temporal_bridge(source, lexicon, start, proposed_start, None).is_some();
-                        if !direct
-                            && (!lexical_head
-                                || lexical_argument(source, lexicon, start, proposed_start)
-                                    .is_none())
-                        {
-                            return None;
-                        }
-                        exact && direct
-                    }
-                    Anchor::Head {
-                        written, eligible, ..
-                    } => {
-                        if head != written_head(source, written) {
-                            return None;
-                        }
-                        exact && proposed == written && eligible
-                    }
-                };
-                Some(ClauseOrderEndpoint {
-                    clause: index,
-                    head,
-                    completion,
-                    argument,
-                    lexical_head,
-                    eligible,
-                })
+                self.recognized_endpoint(unit, index, anchor)
+                    .ok()
+                    .map(|(option, _)| option)
             })
             .collect();
         if !self.verified_heads.is_empty() {
             for &index in indices {
-                if let Some(option) = self.verified_endpoint(unit, index, anchor)
+                if let Ok(option) = self.verified_endpoint(unit, index, anchor)
                     && !alternatives
                         .iter()
                         .any(|old| old.clause == index && old.head == option.head)
@@ -1115,35 +1247,31 @@ impl Resolver<'_, '_> {
                 .contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
     }
 
-    fn prior(&self, owner: usize) -> Endpoints {
-        let Some(left) = owner.checked_sub(1) else {
-            return Endpoints::default();
-        };
+    fn prior(&self, owner: usize) -> Option<Search> {
+        let left = owner.checked_sub(1)?;
         if !self.adjacent(left, owner) {
-            return Endpoints::default();
+            return None;
         }
         self.at_unit_end(left)
     }
 
-    fn at_unit_end(&self, left: usize) -> Endpoints {
+    fn at_unit_end(&self, left: usize) -> Option<Search> {
         let clause = self.units[left].evidence;
         let text = self.source.slice(&clause);
         if !text.ends_with(['。', '.', '，', ',', '；', ';']) {
-            return Endpoints::default();
+            return None;
         }
-        self.select(
-            left,
-            Anchor::End {
+        Some(Search {
+            unit: left,
+            anchor: Anchor::End {
                 end: self.source.bytes[clause.start_char] + trim_clause_end(text).len(),
                 attached: None,
             },
-        )
+        })
     }
 
-    fn prior_across_description(&self, owner: usize, cue: WrittenCue) -> Vec<ClauseOrderEndpoint> {
-        let Some(earlier) = owner.checked_sub(2) else {
-            return Vec::new();
-        };
+    fn prior_across_description(&self, owner: usize, cue: WrittenCue) -> Option<Search> {
+        let earlier = owner.checked_sub(2)?;
         let gap = owner - 1;
         let source = self.source;
         let middle = &self.units[gap];
@@ -1171,7 +1299,7 @@ impl Resolver<'_, '_> {
                     || known_action_head(source, self.lexicon, clause)
             })
         {
-            return Vec::new();
+            return None;
         }
         let following = if matches!(cue.placement, Placement::Detached) {
             self.units
@@ -1185,9 +1313,9 @@ impl Resolver<'_, '_> {
         }
         .trim_start();
         if scene_transition(following) || temporal_shift(following).is_some() {
-            return Vec::new();
+            return None;
         }
-        self.at_unit_end(earlier).into_advisory()
+        self.at_unit_end(earlier)
     }
 
     fn subject_before_sequence(&self, owner: usize, start: usize, after: &Endpoints) -> bool {
@@ -1215,7 +1343,7 @@ impl Resolver<'_, '_> {
             })
     }
 
-    fn following(&self, owner: usize, detached: bool) -> Endpoints {
+    fn following(&self, owner: usize, detached: bool) -> Option<Search> {
         let right = owner + 1;
         if !self.adjacent(owner, right)
             || (detached && self.units[right].sentence != self.units[owner].sentence)
@@ -1225,15 +1353,20 @@ impl Resolver<'_, '_> {
                     .slice(&self.units[owner].evidence)
                     .ends_with(['，', ',', '；', ';']))
         {
-            return Endpoints::default();
+            return None;
         }
-        self.select(
-            right,
-            Anchor::Start(self.source.bytes[self.units[right].evidence.start_char]),
-        )
+        Some(Search {
+            unit: right,
+            anchor: Anchor::Start(self.source.bytes[self.units[right].evidence.start_char]),
+        })
     }
 
-    fn bind(&self, owner: usize, cue: WrittenCue) -> RankedClauseOrderCue {
+    fn bind(
+        &self,
+        owner: usize,
+        cue: WrittenCue,
+        record_trace: impl FnOnce(CueTrace),
+    ) -> RankedClauseOrderCue {
         let start = self.source.bytes[cue.span.start_char];
         let end = self.source.bytes[cue.span.end_char];
         // Scope the marker at its end so negation inside 不知過了多久 is not a clause operator.
@@ -1252,98 +1385,118 @@ impl Resolver<'_, '_> {
             )
             .0;
         }
-        let (mut before, after) = if scope != ClauseScope::Narrated || cue.kind == Reference {
-            (Endpoints::default(), Endpoints::default())
-        } else {
-            match cue.placement {
-                Placement::Leading => (self.prior(owner), self.select(owner, Anchor::Start(end))),
-                Placement::Interior => (
-                    self.select(
-                        owner,
-                        Anchor::End {
-                            end: start,
-                            attached: None,
-                        },
+        let search = |unit, anchor| Some(Search { unit, anchor });
+        let (before_search, after_search) =
+            if scope != ClauseScope::Narrated || cue.kind == Reference {
+                (None, None)
+            } else {
+                match cue.placement {
+                    Placement::Leading => (self.prior(owner), search(owner, Anchor::Start(end))),
+                    Placement::Interior => (
+                        search(
+                            owner,
+                            Anchor::End {
+                                end: start,
+                                attached: None,
+                            },
+                        ),
+                        search(owner, Anchor::Start(end)),
                     ),
-                    self.select(owner, Anchor::Start(end)),
-                ),
-                Placement::Detached => (self.prior(owner), self.following(owner, true)),
-                Placement::Attached => {
-                    let anchor = self.select(
-                        owner,
-                        Anchor::End {
-                            end: start,
-                            attached: Some(cue.kind),
-                        },
-                    );
-                    let following = self.following(owner, false);
-                    if cue.kind == Before {
-                        (following, anchor)
-                    } else {
-                        (anchor, following)
+                    Placement::Detached => (self.prior(owner), self.following(owner, true)),
+                    Placement::Attached => {
+                        let anchor = search(
+                            owner,
+                            Anchor::End {
+                                end: start,
+                                attached: Some(cue.kind),
+                            },
+                        );
+                        let following = self.following(owner, false);
+                        if cue.kind == Before {
+                            (following, anchor)
+                        } else {
+                            (anchor, following)
+                        }
                     }
-                }
-                Placement::EventBound {
-                    head,
-                    grounded,
-                    trailing,
-                    ..
-                } => {
-                    let realized = cue.kind != Before
-                        || completion_after_head(self.source, self.lexicon, head, start);
-                    let anchor = self.select(
-                        owner,
-                        Anchor::Head {
-                            written: head,
-                            end: start,
-                            eligible: grounded && realized,
-                        },
-                    );
-                    let following = if trailing {
-                        self.following(owner, false)
-                    } else {
-                        self.select(owner, Anchor::Start(end))
-                    };
-                    if cue.kind == Before {
-                        (following, anchor)
-                    } else {
-                        (anchor, following)
+                    Placement::EventBound {
+                        head,
+                        grounded,
+                        trailing,
+                        ..
+                    } => {
+                        let blocked = if !grounded {
+                            Some(ClauseOrderBinding::UngroundedTail)
+                        } else if cue.kind == Before
+                            && !completion_after_head(self.source, self.lexicon, head, start)
+                        {
+                            Some(ClauseOrderBinding::MissingCompletion)
+                        } else {
+                            None
+                        };
+                        let anchor = search(
+                            owner,
+                            Anchor::Head {
+                                written: head,
+                                end: start,
+                                blocked,
+                            },
+                        );
+                        let following = if trailing {
+                            self.following(owner, false)
+                        } else {
+                            search(owner, Anchor::Start(end))
+                        };
+                        if cue.kind == Before {
+                            (following, anchor)
+                        } else {
+                            (anchor, following)
+                        }
                     }
+                    Placement::Paired { heads, blocked, .. } => (
+                        search(
+                            owner - 1,
+                            Anchor::Head {
+                                written: heads[0],
+                                end: self.source.bytes[self.units[owner - 1].evidence.end_char],
+                                blocked,
+                            },
+                        ),
+                        search(
+                            owner,
+                            Anchor::Head {
+                                written: heads[1],
+                                end: self.source.bytes[self.units[owner].evidence.end_char],
+                                blocked,
+                            },
+                        ),
+                    ),
                 }
-                Placement::Paired {
-                    heads, realized, ..
-                } => (
-                    self.select(
-                        owner - 1,
-                        Anchor::Head {
-                            written: heads[0],
-                            end: self.source.bytes[self.units[owner - 1].evidence.end_char],
-                            eligible: realized,
-                        },
-                    ),
-                    self.select(
-                        owner,
-                        Anchor::Head {
-                            written: heads[1],
-                            end: self.source.bytes[self.units[owner].evidence.end_char],
-                            eligible: realized,
-                        },
-                    ),
-                ),
-            }
-        };
+            };
+        let select = |search: Search| self.select(search.unit, search.anchor);
+        let mut before = before_search.map(select).unwrap_or_default();
+        let after = after_search.map(select).unwrap_or_default();
+        let mut earlier_fallback = None;
         if scope == ClauseScope::Narrated && cue.kind == Sequence && before.alternatives.is_empty()
         {
-            before.alternatives = match cue.placement {
+            earlier_fallback = match cue.placement {
                 Placement::Leading | Placement::Detached => {
                     self.prior_across_description(owner, cue)
                 }
                 Placement::Interior if self.subject_before_sequence(owner, start, &after) => {
-                    self.prior(owner).into_advisory()
+                    self.prior(owner)
                 }
-                _ => Vec::new(),
+                _ => None,
             };
+            if let Some(search) = earlier_fallback {
+                before.alternatives = select(search).into_advisory();
+            }
         }
+        record_trace(CueTrace {
+            before: before_search,
+            after: after_search,
+            earlier_fallback,
+            after_resolved: after.resolved,
+        });
         let (paired_cue, construction_start) = match cue.placement {
             Placement::Paired { first, .. } => (Some(first), Some(first.start_char)),
             Placement::EventBound { opening, head, .. } => {
@@ -1371,6 +1524,182 @@ impl Resolver<'_, '_> {
             after_alternatives: after.alternatives,
         }
     }
+
+    fn diagnostic_window(&self, search: Search, advisory_only: bool) -> ClauseOrderWindow {
+        let unit = self.units[search.unit].evidence;
+        let source = self.source;
+        let (window, written_head) = match search.anchor {
+            Anchor::Start(start) => (source.span(start, source.bytes[unit.end_char]), None),
+            Anchor::End { end, .. } => (source.span(source.bytes[unit.start_char], end), None),
+            Anchor::Head { written, end, .. } => (
+                source.span(source.bytes[written.start_char], end),
+                Some(written),
+            ),
+        };
+        ClauseOrderWindow {
+            unit,
+            window,
+            written_head,
+            required_head: written_head.map(|head| self::written_head(source, head)),
+            advisory_only,
+        }
+    }
+
+    fn explain(
+        &self,
+        cue: &RankedClauseOrderCue,
+        trace: &CueTrace,
+        diagnostic: &mut ClauseOrderDiagnostic,
+    ) {
+        let (searches, options, resolved) = match diagnostic.probe.side {
+            ClauseOrderSide::Before => (
+                [
+                    trace.before.map(|search| (search, false)),
+                    trace.earlier_fallback.map(|search| (search, true)),
+                ],
+                &cue.before_alternatives,
+                cue.order.before,
+            ),
+            ClauseOrderSide::After => (
+                [trace.after.map(|search| (search, false)), None],
+                &cue.after_alternatives,
+                cue.order.after,
+            ),
+        };
+        diagnostic.windows = searches
+            .into_iter()
+            .flatten()
+            .map(|(search, advisory_only)| self.diagnostic_window(search, advisory_only))
+            .collect();
+        let Some(index) = diagnostic.accepted_clause else {
+            return;
+        };
+        if cue.order.scope != ClauseScope::Narrated {
+            diagnostic.advisory = ClauseOrderAdvisory::NonNarrated;
+            return;
+        }
+        if cue.order.kind == Reference {
+            diagnostic.advisory = ClauseOrderAdvisory::ReferenceOnly;
+            return;
+        }
+        let clause = &self.clauses[index];
+        let Some((search, advisory_only)) = searches
+            .into_iter()
+            .flatten()
+            .find(|(search, _)| self.units[search.unit].evidence == clause.clause)
+        else {
+            diagnostic.advisory = if diagnostic.windows.is_empty() {
+                ClauseOrderAdvisory::NoWindow
+            } else {
+                ClauseOrderAdvisory::OutsideUnit
+            };
+            return;
+        };
+        // Reuse the selector checks for this one requested candidate. This also sees
+        // candidates below the display limit, including strict competitors.
+        let blocked = match self.recognized_endpoint(search.unit, index, search.anchor) {
+            Ok((_, blocked)) => blocked,
+            Err(builtin_reason) => {
+                let verified = self
+                    .verified_heads
+                    .get(&clause.input_index)
+                    .is_some_and(Option::is_some);
+                let assessment = if verified {
+                    self.verified_endpoint(search.unit, index, search.anchor)
+                } else {
+                    Err(builtin_reason)
+                };
+                match assessment {
+                    Ok(_) => Some(ClauseOrderBinding::AdvisoryOnly),
+                    Err(reason) => {
+                        diagnostic.advisory = reason;
+                        return;
+                    }
+                }
+            }
+        };
+        diagnostic.advisory = ClauseOrderAdvisory::Admitted;
+        diagnostic.rank = options.iter().position(|option| option.clause == index);
+        diagnostic.binding = if advisory_only {
+            ClauseOrderBinding::AdvisoryOnly
+        } else if let Some(blocked) = blocked {
+            blocked
+        } else if resolved == Some(index) {
+            ClauseOrderBinding::Bound
+        } else if diagnostic.probe.side == ClauseOrderSide::After
+            && trace.after_resolved == Some(index)
+        {
+            ClauseOrderBinding::SameClause
+        } else {
+            ClauseOrderBinding::Competing
+        };
+    }
+}
+
+pub(super) struct DiagnosticInput<'a> {
+    pub(super) evidence: &'a [VerifiedClauseEvidence],
+    pub(super) probes: &'a [ClauseOrderProbe],
+    pub(super) candidate_count: usize,
+}
+
+struct Diagnostics {
+    by_cue: HashMap<(usize, usize), Vec<usize>>,
+    reports: Vec<ClauseOrderDiagnostic>,
+}
+
+impl Diagnostics {
+    fn new(input: &DiagnosticInput<'_>, clauses: &[ScopedClause]) -> Self {
+        let mut by_cue = HashMap::<_, Vec<_>>::new();
+        let reports = input
+            .probes
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(index, probe)| {
+                by_cue
+                    .entry((probe.cue.start_char, probe.cue.end_char))
+                    .or_default()
+                    .push(index);
+                let accepted_clause = clauses
+                    .binary_search_by_key(&probe.input_index, |clause| clause.input_index)
+                    .ok();
+                let advisory = if probe.input_index >= input.candidate_count {
+                    ClauseOrderAdvisory::UnknownCandidate
+                } else if accepted_clause.is_none() {
+                    ClauseOrderAdvisory::CandidateRejected
+                } else {
+                    ClauseOrderAdvisory::CueNotFound
+                };
+                ClauseOrderDiagnostic {
+                    probe,
+                    accepted_clause,
+                    windows: Vec::new(),
+                    advisory,
+                    rank: None,
+                    binding: ClauseOrderBinding::NotEvaluated,
+                }
+            })
+            .collect();
+        Self { by_cue, reports }
+    }
+
+    fn bind(
+        &mut self,
+        resolver: &Resolver<'_, '_>,
+        owner: usize,
+        cue: WrittenCue,
+    ) -> RankedClauseOrderCue {
+        let key = (cue.span.start_char, cue.span.end_char);
+        let Some(indices) = self.by_cue.get(&key) else {
+            return resolver.bind(owner, cue, |_| {});
+        };
+        let mut trace = CueTrace::default();
+        let ranked = resolver.bind(owner, cue, |observed| trace = observed);
+        for &index in indices {
+            resolver.explain(&ranked, &trace, &mut self.reports[index]);
+        }
+        ranked
+    }
 }
 
 fn record_boundary(boundaries: &mut HashMap<usize, Option<Span>>, input_index: usize, span: Span) {
@@ -1393,6 +1722,57 @@ pub(super) fn resolve<'a>(
     clauses: &[ScopedClause],
     evidence: &[VerifiedClauseEvidence],
 ) -> Vec<RankedClauseOrderCue> {
+    resolve_inner::<false>(
+        source,
+        lexicon,
+        units,
+        scopes,
+        frames,
+        clauses,
+        DiagnosticInput {
+            evidence,
+            probes: &[],
+            candidate_count: 0,
+        },
+    )
+    .0
+}
+
+pub(super) fn resolve_diagnosed<'a>(
+    source: &Source<'_>,
+    lexicon: &'a Lexicon<'a>,
+    units: &[Unit],
+    scopes: &[UnitScope],
+    frames: &[Option<DisposalFrame<'a>>],
+    clauses: &[ScopedClause],
+    input: DiagnosticInput<'_>,
+) -> (Vec<RankedClauseOrderCue>, Vec<ClauseOrderDiagnostic>) {
+    if input.probes.is_empty() {
+        return (
+            resolve(
+                source,
+                lexicon,
+                units,
+                scopes,
+                frames,
+                clauses,
+                input.evidence,
+            ),
+            Vec::new(),
+        );
+    }
+    resolve_inner::<true>(source, lexicon, units, scopes, frames, clauses, input)
+}
+
+fn resolve_inner<'a, const DIAGNOSE: bool>(
+    source: &Source<'_>,
+    lexicon: &'a Lexicon<'a>,
+    units: &[Unit],
+    scopes: &[UnitScope],
+    frames: &[Option<DisposalFrame<'a>>],
+    clauses: &[ScopedClause],
+    input: DiagnosticInput<'_>,
+) -> (Vec<RankedClauseOrderCue>, Vec<ClauseOrderDiagnostic>) {
     let mut indices = vec![Vec::new(); units.len()];
     for (index, clause) in clauses.iter().enumerate() {
         let unit = units.partition_point(|unit| unit.evidence.end_char <= clause.clause.start_char);
@@ -1403,7 +1783,7 @@ pub(super) fn resolve<'a>(
     for &VerifiedClauseEvidence {
         head: VerifiedClauseHead { input_index, head },
         subject,
-    } in evidence
+    } in input.evidence
     {
         let Ok(index) = clauses.binary_search_by_key(&input_index, |clause| clause.input_index)
         else {
@@ -1441,19 +1821,29 @@ pub(super) fn resolve<'a>(
         verified_heads,
         verified_subjects,
     };
+    let mut diagnostics = DIAGNOSE.then(|| Diagnostics::new(&input, clauses));
+    let mut bind = |owner, cue| match diagnostics.as_mut() {
+        Some(diagnostics) => diagnostics.bind(&resolver, owner, cue),
+        None => resolver.bind(owner, cue, |_| {}),
+    };
     let mut result = Vec::new();
     for (owner, unit) in units.iter().enumerate() {
         result.extend(
             written_cues(source, lexicon, unit, &scopes[owner])
                 .into_iter()
-                .map(|cue| resolver.bind(owner, cue)),
+                .map(|cue| bind(owner, cue)),
         );
         if owner > 0
             && let Some(cue) = written_pair(source, lexicon, &units[owner - 1], unit)
         {
-            result.push(resolver.bind(owner, cue));
+            result.push(bind(owner, cue));
         }
     }
     result.sort_by_key(|cue| cue.order.cue.start_char);
-    result
+    (
+        result,
+        diagnostics
+            .map(|diagnostics| diagnostics.reports)
+            .unwrap_or_default(),
+    )
 }

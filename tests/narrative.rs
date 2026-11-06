@@ -163,3 +163,58 @@ fn uses_locale_sentence_breaks_in_event_analysis() -> anyhow::Result<()> {
     assert_eq!(analyze(text, "", &lexicon).events.len(), 1);
     Ok(())
 }
+
+#[test]
+fn links_a_passive_action_to_the_transformed_object() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        ..Lexicon::default()
+    };
+    for (locale, transformation, action) in [
+        (Locale::ChineseTaiwan, "一撮礦砂凝成薄片，", "隨即被取出。"),
+        (Locale::ChineseChina, "一撮矿砂凝成薄片，", "随即被取出。"),
+    ] {
+        let source = format!("𠮷。岑棠抬手，{transformation}{action}");
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let result = analyzer.analyze(&source, "");
+        let event = result
+            .events
+            .iter()
+            .find(|event| event.action == action)
+            .unwrap();
+        assert_eq!(event.actor.as_deref(), Some("岑棠"));
+        assert_eq!(event.object.as_deref(), Some("薄片"));
+        assert_eq!(event.status, "occurred");
+        assert_eq!(original(&source, event.evidence[0]), action);
+        assert_eq!(original(&source, event.evidence[1]), "岑棠");
+        assert_eq!(original(&source, event.evidence[2]), transformation);
+        assert_eq!(
+            analyze(&source, "", &lexicon).events.last().unwrap().object,
+            None
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn requires_a_linked_transformation_and_an_omitted_passive_object() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "岑棠抬手，一撮礦砂凝成薄片。隨即被取出。",
+        "岑棠抬手，一撮礦砂凝成薄片；隨即被取出。",
+        "岑棠抬手，一撮礦砂未凝成薄片，隨即被取出。",
+        "岑棠抬手，一撮礦砂差點凝成薄片，隨即被取出。",
+        "岑棠抬手，「一撮礦砂凝成薄片！」隨即被取出。",
+        "岑棠抬手，一撮礦砂凝成薄片，陶珠被取出。",
+        "岑棠抬手，一撮礦砂凝成薄片，隨即取出。",
+        "岑棠抬手，一撮礦砂堆在桌上，隨即被取出。",
+    ] {
+        let result = analyzer.analyze(source, "");
+        assert_eq!(result.events.last().unwrap().object, None, "{source}");
+    }
+    Ok(())
+}

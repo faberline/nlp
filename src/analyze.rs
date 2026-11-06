@@ -733,6 +733,60 @@ fn object_after(
         .map(|(_, _, canonical)| canonical.to_owned())
 }
 
+fn transformed_patient<'source>(
+    source: &Source<'source>,
+    previous: &Unit,
+    unit: &Unit,
+    predicate_start: usize,
+) -> Option<&'source str> {
+    if previous.quote || previous.sentence != unit.sentence {
+        return None;
+    }
+    let prefix = source.slice(&unit.evidence)[..predicate_start]
+        .trim_end()
+        .strip_suffix('被')?
+        .trim();
+    if !matches!(
+        prefix,
+        "" | "頓時" | "顿时" | "隨即" | "随即" | "旋即" | "立即" | "立刻"
+    ) {
+        return None;
+    }
+    let clause = source.slice(&previous.evidence).strip_suffix(['，', ','])?;
+    let (offset, word) = earliest(clause, &["化為", "化为", "變成", "变成", "凝成", "融成"])?;
+    let lead = clause[..offset].trim();
+    let patient = clause[offset + word.len()..].trim();
+    if lead.is_empty()
+        || ends_any(
+            lead,
+            &[
+                "不",
+                "未",
+                "沒",
+                "没",
+                "無法",
+                "无法",
+                "不能",
+                "不會",
+                "不会",
+                "不可能",
+                "幾乎",
+                "几乎",
+                "差點",
+                "差点",
+            ],
+        )
+        || contains_any(lead, PLANNED)
+        || patient.chars().any(|ch| quote_end(ch).is_some())
+    {
+        return None;
+    }
+    patient
+        .chars()
+        .any(char::is_alphanumeric)
+        .then_some(patient)
+}
+
 fn excerpt(text: &str) -> String {
     let mut chars = text.chars();
     let mut result: String = chars.by_ref().take(88).collect();
@@ -1002,7 +1056,7 @@ fn analyze_chapter(
     let mut result = Analysis::default();
     let mut context = "main";
     let mut focus: Option<Focus> = None;
-    for unit in units {
+    for (index, unit) in units.iter().enumerate() {
         let text = source.slice(&unit.evidence);
         let sentence = source.slice(&unit.sentence);
         if !text.chars().any(|ch| ch.is_alphanumeric()) {
@@ -1020,7 +1074,7 @@ fn analyze_chapter(
         let realm = realm(text, sentence, lexicon);
         let pred = predicate(text, lexicon);
         let subject = if unit.quote {
-            speech_actor(&source, &unit, lexicon)
+            speech_actor(&source, unit, lexicon)
         } else {
             named_subject(&source, &unit.evidence, lexicon)
         };
@@ -1028,7 +1082,7 @@ fn analyze_chapter(
             if unit.quote {
                 None
             } else {
-                focus.as_ref()?.carry(&unit, text, lexicon)
+                focus.as_ref()?.carry(unit, text, lexicon)
             }
         });
         if !unit.quote {
@@ -1123,7 +1177,7 @@ fn analyze_chapter(
         if !unit.quote {
             possible_aliases(&source, &unit.evidence, &mut result.reviews, lexicon);
         }
-        let (kind, object) = if thought {
+        let (kind, mut object) = if thought {
             continue;
         } else if let Some(realm) = realm {
             ("realm_change", Some(realm.target.to_owned()))
@@ -1141,6 +1195,18 @@ fn analyze_chapter(
                 || actor.evidence.end_char > evidence[0].end_char)
         {
             evidence.push(actor.evidence);
+        }
+        if narrative.is_some()
+            && kind == "action"
+            && status == "occurred"
+            && object.is_none()
+            && let Some((_, offset, _)) = pred
+            && let Some(previous) = index.checked_sub(1).map(|index| &units[index])
+            && let Some(patient) = transformed_patient(&source, previous, unit, offset)
+        {
+            object = Some(patient.to_owned());
+            // Keep the action as the first span for timeline ordering.
+            evidence.push(previous.evidence);
         }
         if kind == "realm_change" && status == "uncertain" {
             let (kind, detail) = if available_actor.is_none() {

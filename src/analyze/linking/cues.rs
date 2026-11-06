@@ -1,8 +1,8 @@
 use super::{
     ClauseCandidate, ClauseScope, DisposalFrame, SEQUENCE, ScopedClause, Source, Span, Unit,
     UnitScope, candidate_scope, elapsed_order_cue, grounded_action_tail, inside_lexical_term,
-    known_action_head, local_line_gap, predicate, temporal_bridge, temporal_endpoint,
-    trim_clause_end, written_prior_head,
+    known_action_head, local_line_gap, nominal_measure, predicate, temporal_bridge,
+    temporal_endpoint, trim_clause_end, written_prior_head,
 };
 use crate::Lexicon;
 
@@ -32,6 +32,33 @@ pub struct ClauseOrderCue {
     pub before: Option<usize>,
     /// Index of the later action in the accepted clauses, when resolved.
     pub after: Option<usize>,
+}
+
+/// An order cue and the available source evidence for each side.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct RankedClauseOrderCue {
+    #[serde(flatten)]
+    pub order: ClauseOrderCue,
+    /// Up to five source-supported alternatives for the earlier action, strongest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub before_alternatives: Vec<ClauseOrderEndpoint>,
+    /// Up to five source-supported alternatives for the later action, strongest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after_alternatives: Vec<ClauseOrderEndpoint>,
+}
+
+/// The source evidence for one possible endpoint of an order cue.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ClauseOrderEndpoint {
+    /// Index into the accepted clauses. Its proposed predicate can include more than the head.
+    pub clause: usize,
+    pub head: Span,
+    pub completion: Option<Span>,
+    pub argument: Option<Span>,
+    /// The analyzer recognizes this head independently of the proposed action.
+    pub lexical_head: bool,
+    /// The evidence meets the binding rule for this side. Competing options can leave it open.
+    pub eligible: bool,
 }
 
 use ClauseOrderCueKind::{After, Before, Elapsed, FirstThen, Reference, Sequence};
@@ -165,7 +192,18 @@ fn lexical_head(
     .then_some(head)
 }
 
-fn spatial_order_tail(source: &Source<'_>, lexicon: &Lexicon<'_>, unit: &Unit, end: usize) -> bool {
+#[derive(Clone, Copy)]
+enum SpatialTail {
+    Landmark,
+    Possible,
+}
+
+fn spatial_order_tail(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    unit: &Unit,
+    end: usize,
+) -> Option<SpatialTail> {
     let start = source_lead(source, unit, end);
     let before = source.text[start..end].trim();
     let noun = |text: &str| {
@@ -177,29 +215,33 @@ fn spatial_order_tail(source: &Source<'_>, lexicon: &Lexicon<'_>, unit: &Unit, e
             )
     };
     if noun(before) {
-        return true;
+        return Some(SpatialTail::Landmark);
     }
-    let Some((offset, marker)) = before
+    let (offset, marker) = before
         .rmatch_indices(['在', '於', '于', '到', '向', '朝', '往'])
-        .next()
-    else {
-        return false;
-    };
+        .next()?;
     let lead = &before[..offset];
     let landmark = before[offset + marker.len()..].trim();
     if landmark.is_empty() || matches!(landmark, "那" | "這" | "这" | "此" | "其") {
-        return false;
+        return None;
     }
+    let location = if noun(landmark) {
+        SpatialTail::Landmark
+    } else {
+        SpatialTail::Possible
+    };
     if marker == "到" {
-        return lead.ends_with([
+        return (lead.ends_with([
             '走', '跑', '飛', '飞', '回', '來', '来', '抵', '趕', '赶', '推', '拉', '移', '站',
             '放', '搬', '擺', '摆', '送',
-        ]) && predicate(landmark, lexicon).is_none();
+        ]) && predicate(landmark, lexicon).is_none())
+        .then_some(location);
     }
-    noun(landmark)
+    (noun(landmark)
         || (matches!(marker, "向" | "朝" | "往")
             || lead.ends_with(['站', '坐', '停', '躲', '蹲', '靠', '位']))
-            && predicate(landmark, lexicon).is_none()
+            && predicate(landmark, lexicon).is_none())
+    .then_some(location)
 }
 
 fn event_bound(
@@ -226,7 +268,7 @@ fn event_bound(
     let (opening, head) = if let Some(framed) = framed {
         framed
     } else {
-        if !trailing || spatial_order_tail(source, lexicon, unit, end) {
+        if !trailing || spatial_order_tail(source, lexicon, unit, end).is_some() {
             return None;
         }
         (None, lexical_head(source, lexicon, unit, start, end)?)
@@ -312,8 +354,12 @@ fn written_cues(
                 }
                 if let Some(event) = event_bound(source, lexicon, unit, span, end == body.len()) {
                     add(start, end, kind, event);
-                } else if spatial_order_tail(source, lexicon, unit, base + start) {
-                    continue;
+                } else if let Some(spatial) =
+                    spatial_order_tail(source, lexicon, unit, base + start)
+                {
+                    if matches!(spatial, SpatialTail::Possible) {
+                        add(start, end, Reference, placement);
+                    }
                 } else if !matches!(placement, Placement::Leading | Placement::Detached)
                     && end == body.len()
                 {
@@ -435,12 +481,30 @@ fn paired_action(
     })
 }
 
+fn written_head(source: &Source<'_>, lexical: Span) -> Span {
+    let Some((stem, tail)) = source.slice(&lexical).split_once('了') else {
+        return lexical;
+    };
+    if !stem.is_empty()
+        && matches!(
+            tail,
+            "" | "下來" | "下来" | "過去" | "过去" | "上去" | "起來" | "起来"
+        )
+    {
+        let start = source.bytes[lexical.start_char];
+        source.span(start, start + stem.len())
+    } else {
+        lexical
+    }
+}
+
 fn completion_after_head(
     source: &Source<'_>,
     lexicon: &Lexicon<'_>,
     head: Span,
     end: usize,
 ) -> bool {
+    let head = written_head(source, head);
     let tail = &source.text[source.bytes[head.end_char]..end];
     let body = trim_clause_end(tail);
     body.trim_start()
@@ -512,7 +576,76 @@ fn written_pair(
 enum Anchor {
     End(usize),
     Start(usize),
-    Head(Span),
+    Head {
+        written: Span,
+        end: usize,
+        eligible: bool,
+    },
+}
+
+#[derive(Default)]
+struct Endpoints {
+    resolved: Option<usize>,
+    alternatives: Vec<ClauseOrderEndpoint>,
+}
+
+fn lexical_argument(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    start: usize,
+    end: usize,
+) -> Option<Span> {
+    let span = source.trim(start, end)?;
+    let text = source.slice(&span);
+    let noun = nominal_measure(text).unwrap_or(text);
+    if noun.is_empty()
+        || !(lexicon
+            .objects
+            .iter()
+            .chain(lexicon.actors)
+            .any(|&(word, _)| word == noun)
+            || lexicon.places.contains(&noun))
+    {
+        return None;
+    }
+    let end = source.bytes[span.end_char];
+    Some(source.span(end - noun.len(), end))
+}
+
+fn head_evidence(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    clause: &ScopedClause,
+    head: Span,
+    end: usize,
+) -> (Option<Span>, Option<Span>) {
+    let start = source.bytes[head.end_char];
+    let body = trim_clause_end(&source.text[start..end]);
+    let end = start + body.len();
+    let Some(span) = source.trim(start, end) else {
+        return (None, clause.patient_evidence);
+    };
+    let text = source.slice(&span);
+    let start = source.bytes[span.start_char];
+    let end = source.bytes[span.end_char];
+    if let Some(argument) = lexical_argument(source, lexicon, start, end) {
+        return (None, Some(argument));
+    }
+    if let Some(rest) = text.strip_prefix('了') {
+        let after = start + '了'.len_utf8();
+        if !rest.starts_with(['解', '然', '卻', '却', '去', '來', '来']) {
+            let argument =
+                lexical_argument(source, lexicon, after, end).or(clause.patient_evidence);
+            return (Some(source.span(start, after)), argument);
+        }
+    }
+    if text.ends_with('了') {
+        let marker = end - '了'.len_utf8();
+        if let Some(argument) = lexical_argument(source, lexicon, start, marker) {
+            return (Some(source.span(marker, end)), Some(argument));
+        }
+    }
+    (None, clause.patient_evidence)
 }
 
 struct Resolver<'a, 'source> {
@@ -526,60 +659,207 @@ struct Resolver<'a, 'source> {
 }
 
 impl Resolver<'_, '_> {
-    fn select(&self, unit: usize, anchor: Anchor) -> Option<usize> {
+    fn select(&self, unit: usize, anchor: Anchor) -> Endpoints {
         let source = self.source;
         let lexicon = self.lexicon;
-        let mut candidates = self.indices.get(unit)?.iter().copied().filter(|&index| {
-            let clause = &self.clauses[index];
-            let head = clause.candidate.predicate;
-            let tail = source.slice(&Span {
-                start_char: head.end_char,
-                end_char: clause.clause.end_char,
-            });
-            temporal_endpoint(
-                source,
-                clause,
-                &self.units[unit],
-                &self.scopes[unit],
-                self.frames[unit].as_ref(),
-            ) && !inside_lexical_term(source, lexicon, clause.clause, head)
-                && !super::contains_any(
-                    tail,
-                    &[
-                        "的時間",
-                        "的时间",
-                        "的時機",
-                        "的时机",
-                        "的時候",
-                        "的时候",
-                        "的日子",
-                        "的前提",
-                        "的傳聞",
-                        "的传闻",
-                        "的消息",
-                        "的說法",
-                        "的说法",
-                    ],
-                )
-                && match anchor {
+        let Some(indices) = self.indices.get(unit) else {
+            return Endpoints::default();
+        };
+        let mut alternatives: Vec<_> = indices
+            .iter()
+            .filter_map(|&index| {
+                let clause = &self.clauses[index];
+                let proposed = clause.candidate.predicate;
+                let proposed_start = source.bytes[proposed.start_char];
+                let proposed_end = source.bytes[proposed.end_char];
+                let unit_end = source.bytes[clause.clause.end_char];
+                let tail = &source.text[proposed_end..unit_end];
+                let through_head =
+                    &source.text[source.bytes[clause.clause.start_char]..proposed_end];
+                if !temporal_endpoint(
+                    source,
+                    clause,
+                    &self.units[unit],
+                    &self.scopes[unit],
+                    self.frames[unit].as_ref(),
+                ) || inside_lexical_term(source, lexicon, clause.clause, proposed)
+                    || super::contains_any(
+                        through_head,
+                        &[
+                            "假裝", "假装", "佯裝", "佯装", "裝作", "装作", "謊稱", "谎称", "假稱",
+                            "假称",
+                        ],
+                    )
+                    || super::contains_any(
+                        tail,
+                        &[
+                            "的時間",
+                            "的时间",
+                            "的時機",
+                            "的时机",
+                            "的時候",
+                            "的时候",
+                            "的日子",
+                            "的前提",
+                            "的傳聞",
+                            "的传闻",
+                            "的消息",
+                            "的說法",
+                            "的说法",
+                        ],
+                    )
+                {
+                    return None;
+                }
+                let evidence_end = match anchor {
+                    Anchor::End(end) | Anchor::Head { end, .. } => end,
+                    Anchor::Start(_) => unit_end,
+                };
+                if proposed_end > evidence_end {
+                    return None;
+                }
+                let text = source.slice(&proposed);
+                let exact = known_action_head(source, lexicon, clause);
+                let (head, lexical_head) = if exact {
+                    (written_head(source, proposed), true)
+                } else if let Some((_, offset, word)) = predicate(text, lexicon) {
+                    if offset != 0 {
+                        return None;
+                    }
+                    let head = source.span(proposed_start, proposed_start + word.len());
+                    if !grounded_action_tail(
+                        source,
+                        lexicon,
+                        ClauseCandidate::new(head),
+                        proposed_end,
+                        true,
+                    ) || inside_lexical_term(source, lexicon, clause.clause, head)
+                    {
+                        return None;
+                    }
+                    (written_head(source, head), true)
+                } else {
+                    let lexical_head =
+                        predicate(&source.text[proposed_start..evidence_end], lexicon).is_some_and(
+                            |(_, offset, word)| {
+                                offset == 0
+                                    && word.len() > text.len()
+                                    && written_head(
+                                        source,
+                                        source.span(proposed_start, proposed_start + word.len()),
+                                    ) == proposed
+                            },
+                        );
+                    (proposed, lexical_head)
+                };
+                let (completion, argument) =
+                    head_evidence(source, lexicon, clause, head, evidence_end);
+                if !lexical_head
+                    && (completion.is_none()
+                        || argument.is_none()
+                        || clause.actor_evidence.is_none()
+                        || text.chars().count() > 4
+                        || !text.chars().all(char::is_alphabetic)
+                        || text.starts_with(['是', '有'])
+                        || text
+                            .chars()
+                            .any(|ch| "零一二三四五六七八九十百千萬万兩两歲岁".contains(ch)))
+                {
+                    return None;
+                }
+                let eligible = match anchor {
                     Anchor::End(end) => {
-                        let bound = source.bytes[head.end_char] <= end
+                        let strict_grounded = exact
                             && grounded_action_tail(source, lexicon, clause.candidate, end, true);
-                        bound && written_prior_head(source, lexicon, clause, false)
+                        let grounded = strict_grounded
+                            || grounded_action_tail(
+                                source,
+                                lexicon,
+                                ClauseCandidate::new(head),
+                                end,
+                                true,
+                            );
+                        let lead = source.bytes[clause.clause.start_char];
+                        let main_head = clause.actor_evidence.is_some()
+                            || head.start_char == clause.clause.start_char
+                            || (lexical_head
+                                && grounded
+                                && (temporal_bridge(source, lexicon, lead, proposed_start, None)
+                                    .is_some()
+                                    || lexical_argument(source, lexicon, lead, proposed_start)
+                                        .is_some()));
+                        let tail =
+                            trim_clause_end(&source.text[source.bytes[head.end_char]..end]).trim();
+                        if !main_head
+                            || (!grounded
+                                && (tail.chars().count() > 24
+                                    || predicate(tail, lexicon).is_some()
+                                    || super::contains_any(
+                                        tail,
+                                        &["再", "又", "才", "便", "後", "后", "同時", "同时"],
+                                    )))
+                        {
+                            return None;
+                        }
+                        strict_grounded && written_prior_head(source, lexicon, clause, false)
                     }
                     Anchor::Start(start) => {
-                        let end = source.bytes[head.start_char];
-                        start <= end
-                            && known_action_head(source, lexicon, clause)
-                            && temporal_bridge(source, lexicon, start, end, None).is_some()
+                        if start > proposed_start {
+                            return None;
+                        }
+                        let direct =
+                            temporal_bridge(source, lexicon, start, proposed_start, None).is_some();
+                        if !direct
+                            && (!lexical_head
+                                || lexical_argument(source, lexicon, start, proposed_start)
+                                    .is_none())
+                        {
+                            return None;
+                        }
+                        exact && direct
                     }
-                    Anchor::Head(written) => {
-                        head == written && known_action_head(source, lexicon, clause)
+                    Anchor::Head {
+                        written, eligible, ..
+                    } => {
+                        if head != written_head(source, written) {
+                            return None;
+                        }
+                        exact && proposed == written && eligible
                     }
-                }
+                };
+                Some(ClauseOrderEndpoint {
+                    clause: index,
+                    head,
+                    completion,
+                    argument,
+                    lexical_head,
+                    eligible,
+                })
+            })
+            .collect();
+        let mut eligible = alternatives.iter().filter(|option| option.eligible);
+        let resolved = eligible
+            .next()
+            .filter(|_| eligible.next().is_none())
+            .map(|option| option.clause);
+        alternatives.sort_by_key(|option| {
+            use std::cmp::Reverse;
+            (
+                Reverse(option.eligible),
+                Reverse(option.lexical_head),
+                Reverse(option.completion.is_some()),
+                Reverse(option.argument.is_some()),
+                Reverse(option.head == self.clauses[option.clause].candidate.predicate),
+                option.head.start_char,
+                option.head.end_char,
+                option.clause,
+            )
         });
-        let only = candidates.next()?;
-        candidates.next().is_none().then_some(only)
+        alternatives.truncate(5);
+        Endpoints {
+            resolved,
+            alternatives,
+        }
     }
 
     fn adjacent(&self, left: usize, right: usize) -> bool {
@@ -597,15 +877,17 @@ impl Resolver<'_, '_> {
         }
     }
 
-    fn prior(&self, owner: usize) -> Option<usize> {
-        let left = owner.checked_sub(1)?;
+    fn prior(&self, owner: usize) -> Endpoints {
+        let Some(left) = owner.checked_sub(1) else {
+            return Endpoints::default();
+        };
         if !self.adjacent(left, owner) {
-            return None;
+            return Endpoints::default();
         }
         let clause = self.units[left].evidence;
         let text = self.source.slice(&clause);
         if !text.ends_with(['。', '.', '，', ',', '；', ';']) {
-            return None;
+            return Endpoints::default();
         }
         self.select(
             left,
@@ -613,7 +895,7 @@ impl Resolver<'_, '_> {
         )
     }
 
-    fn following(&self, owner: usize, detached: bool) -> Option<usize> {
+    fn following(&self, owner: usize, detached: bool) -> Endpoints {
         let right = owner + 1;
         if !self.adjacent(owner, right)
             || (detached && self.units[right].sentence != self.units[owner].sentence)
@@ -623,7 +905,7 @@ impl Resolver<'_, '_> {
                     .slice(&self.units[owner].evidence)
                     .ends_with(['，', ',', '；', ';']))
         {
-            return None;
+            return Endpoints::default();
         }
         self.select(
             right,
@@ -631,7 +913,7 @@ impl Resolver<'_, '_> {
         )
     }
 
-    fn bind(&self, owner: usize, cue: WrittenCue) -> ClauseOrderCue {
+    fn bind(&self, owner: usize, cue: WrittenCue) -> RankedClauseOrderCue {
         let start = self.source.bytes[cue.span.start_char];
         let end = self.source.bytes[cue.span.end_char];
         // Scope the marker at its end so negation inside 不知過了多久 is not a clause operator.
@@ -651,7 +933,7 @@ impl Resolver<'_, '_> {
             .0;
         }
         let (before, after) = if scope != ClauseScope::Narrated || cue.kind == Reference {
-            (None, None)
+            (Endpoints::default(), Endpoints::default())
         } else {
             match cue.placement {
                 Placement::Leading => (self.prior(owner), self.select(owner, Anchor::Start(end))),
@@ -677,9 +959,14 @@ impl Resolver<'_, '_> {
                 } => {
                     let realized = cue.kind != Before
                         || completion_after_head(self.source, self.lexicon, head, start);
-                    let anchor = (grounded && realized)
-                        .then(|| self.select(owner, Anchor::Head(head)))
-                        .flatten();
+                    let anchor = self.select(
+                        owner,
+                        Anchor::Head {
+                            written: head,
+                            end: start,
+                            eligible: grounded && realized,
+                        },
+                    );
                     let following = if trailing {
                         self.following(owner, false)
                     } else {
@@ -692,16 +979,25 @@ impl Resolver<'_, '_> {
                     }
                 }
                 Placement::Paired {
-                    heads,
-                    realized: true,
-                    ..
+                    heads, realized, ..
                 } => (
-                    self.select(owner - 1, Anchor::Head(heads[0])),
-                    self.select(owner, Anchor::Head(heads[1])),
+                    self.select(
+                        owner - 1,
+                        Anchor::Head {
+                            written: heads[0],
+                            end: self.source.bytes[self.units[owner - 1].evidence.end_char],
+                            eligible: realized,
+                        },
+                    ),
+                    self.select(
+                        owner,
+                        Anchor::Head {
+                            written: heads[1],
+                            end: self.source.bytes[self.units[owner].evidence.end_char],
+                            eligible: realized,
+                        },
+                    ),
                 ),
-                Placement::Paired {
-                    realized: false, ..
-                } => (None, None),
             }
         };
         let (paired_cue, construction_start) = match cue.placement {
@@ -711,7 +1007,7 @@ impl Resolver<'_, '_> {
             }
             _ => (None, None),
         };
-        ClauseOrderCue {
+        let order = ClauseOrderCue {
             kind: cue.kind,
             cue: cue.span,
             paired_cue,
@@ -720,8 +1016,15 @@ impl Resolver<'_, '_> {
                 end_char: cue.span.end_char,
             }),
             scope,
-            before,
-            after: after.filter(|&after| Some(after) != before),
+            before: before.resolved,
+            after: after
+                .resolved
+                .filter(|&after| Some(after) != before.resolved),
+        };
+        RankedClauseOrderCue {
+            order,
+            before_alternatives: before.alternatives,
+            after_alternatives: after.alternatives,
         }
     }
 }
@@ -733,7 +1036,7 @@ pub(super) fn resolve<'a>(
     scopes: &[UnitScope],
     frames: &[Option<DisposalFrame<'a>>],
     clauses: &[ScopedClause],
-) -> Vec<ClauseOrderCue> {
+) -> Vec<RankedClauseOrderCue> {
     let mut indices = vec![Vec::new(); units.len()];
     for (index, clause) in clauses.iter().enumerate() {
         let unit = units.partition_point(|unit| unit.evidence.end_char <= clause.clause.start_char);
@@ -761,6 +1064,6 @@ pub(super) fn resolve<'a>(
             result.push(resolver.bind(owner, cue));
         }
     }
-    result.sort_by_key(|cue| cue.cue.start_char);
+    result.sort_by_key(|cue| cue.order.cue.start_char);
     result
 }

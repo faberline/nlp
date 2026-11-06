@@ -8,8 +8,8 @@ mod linking;
 mod speech;
 
 pub use linking::{
-    ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClausePrecedence, ClauseResultLink,
-    ClauseScope, LinkedClauses, ScopedClause,
+    ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, ClausePrecedence,
+    ClauseResultLink, ClauseScope, LinkedClauses, RankedClauseOrderCue, ScopedClause,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1568,6 +1568,26 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
             title,
             candidates,
             Some(linking::TemporalOutput::Cues(&mut cues)),
+        );
+        (clauses, cues)
+    }
+
+    /// Discover written cues and return up to five evidenced alternatives for each side.
+    ///
+    /// The ranking is advisory. A side binds only when one candidate meets its binding rule.
+    pub fn link_clause_candidates_with_ranked_cues(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+    ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
+        let mut cues = Vec::new();
+        let clauses = linking::link(
+            self,
+            chapter_text,
+            title,
+            candidates,
+            Some(linking::TemporalOutput::RankedCues(&mut cues)),
         );
         (clauses, cues)
     }

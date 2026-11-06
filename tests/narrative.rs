@@ -2188,3 +2188,199 @@ fn cue_first_rejects_spatial_landmarks_and_nonactual_pairs() -> anyhow::Result<(
     assert_eq!((cue.before, cue.after), (Some(1), None));
     Ok(())
 }
+
+#[test]
+fn ranked_cues_offer_an_unlisted_action_with_written_evidence() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("羅盤", "羅盤"), ("燈火", "燈火")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "岑棠收起羅盤。隨後守衛熄滅了燈火。";
+    let candidates = [
+        ClauseCandidate::new(linking_span(source, "收起", 0)),
+        ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+    ];
+    let (linked, cues) = analyzer.link_clause_candidates_with_ranked_cues(source, "", &candidates);
+    let [cue] = cues.as_slice() else {
+        panic!("expected one cue")
+    };
+    assert_eq!((cue.order.before, cue.order.after), (Some(0), None));
+    let [option] = cue.after_alternatives.as_slice() else {
+        panic!("expected one written action")
+    };
+    assert_eq!(option.clause, 1);
+    assert_eq!(option.head, linking_span(source, "熄滅", 0));
+    assert_eq!(option.completion, Some(linking_span(source, "了", 0)));
+    assert_eq!(option.argument, Some(linking_span(source, "燈火", 0)));
+    assert!(!option.lexical_head);
+    assert!(!option.eligible);
+    assert_eq!(linked.clauses[option.clause].candidate, candidates[1]);
+    let (old, orders) = analyzer.link_clause_candidates_with_cues(source, "", &candidates);
+    assert_eq!(linked, old);
+    assert_eq!(orders, [cue.order]);
+    Ok(())
+}
+
+#[test]
+fn ranked_cues_split_lexical_heads_from_wider_proposals_and_completion() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        objects: &[("窗戶", "窗戶"), ("地圖", "地圖"), ("過濾器", "過濾器")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, full, shorter, head, argument, chosen) in [
+        (
+            "隨後守衛打開了窗戶。",
+            "打開了窗戶",
+            "打開",
+            "打開",
+            "窗戶",
+            1,
+        ),
+        ("隨後守衛發現了地圖。", "發現了", "發現", "發現", "地圖", 0),
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, full, 0)),
+                ClauseCandidate::new(linking_span(source, shorter, 0)),
+            ],
+        );
+        let [cue] = cues.as_slice() else {
+            panic!("expected one cue for {source}")
+        };
+        assert_eq!(cue.order.after, Some(chosen));
+        let [exact, alternative] = cue.after_alternatives.as_slice() else {
+            panic!("expected two ranked source ranges for {source}")
+        };
+        assert_eq!(exact.clause, chosen);
+        assert!(exact.eligible);
+        assert!(!alternative.eligible);
+        for option in [exact, alternative] {
+            assert!(option.lexical_head);
+            assert_eq!(option.head, linking_span(source, head, 0));
+            assert_eq!(option.completion, Some(linking_span(source, "了", 0)));
+            assert_eq!(option.argument, Some(linking_span(source, argument, 0)));
+        }
+    }
+    let source = "追了上去。隨後守衛收起地圖。";
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "追了上去", 0)),
+            ClauseCandidate::new(linking_span(source, "收起", 0)),
+        ],
+    );
+    let [cue] = cues.as_slice() else {
+        panic!("expected one cue")
+    };
+    assert_eq!((cue.order.before, cue.order.after), (Some(0), Some(1)));
+    let [option] = cue.before_alternatives.as_slice() else {
+        panic!("expected the written directional action")
+    };
+    assert_eq!(option.head, linking_span(source, "追", 0));
+    assert_eq!(option.completion, Some(linking_span(source, "了", 0)));
+    assert_eq!(option.argument, None);
+    let source = "隨後守衛收起過濾器。";
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+        source,
+        "",
+        &[ClauseCandidate::new(linking_span(source, "收起", 0))],
+    );
+    let [option] = cues[0].after_alternatives.as_slice() else {
+        panic!("expected the written object")
+    };
+    assert_eq!(option.completion, None);
+    assert_eq!(option.argument, Some(linking_span(source, "過濾器", 0)));
+    Ok(())
+}
+
+#[test]
+fn ranked_cues_explain_an_uncompleted_before_anchor_and_competing_inputs() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("韓立", "韓立"), ("張鐵", "張鐵")],
+        objects: &[("石室", "石室"), ("地圖", "地圖")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "韓立走出石室之前，張鐵收起了地圖。";
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "走出", 0)),
+            ClauseCandidate::new(linking_span(source, "收起", 0)),
+        ],
+    );
+    let [cue] = cues.as_slice() else {
+        panic!("expected one before cue")
+    };
+    assert_eq!((cue.order.before, cue.order.after), (Some(1), None));
+    let [option] = cue.after_alternatives.as_slice() else {
+        panic!("expected an unresolved action")
+    };
+    assert_eq!(option.head, linking_span(source, "走出", 0));
+    assert_eq!(option.argument, Some(linking_span(source, "石室", 0)));
+    assert_eq!(option.completion, None);
+    assert!(!option.eligible);
+
+    let source = "隨後張鐵收起了地圖。";
+    let action = ClauseCandidate::new(linking_span(source, "收起", 0));
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(source, "", &[action; 7]);
+    let [cue] = cues.as_slice() else {
+        panic!("expected one sequence cue")
+    };
+    assert_eq!(cue.order.after, None);
+    assert_eq!(cue.after_alternatives.len(), 5);
+    assert!(cue.after_alternatives.iter().all(|option| option.eligible));
+    Ok(())
+}
+
+#[test]
+fn ranked_cues_leave_nonactual_and_spatial_readings_out_of_endpoint_lists() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseOrderCueKind};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("燈火", "燈火")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, head) in [
+        ("隨後岑棠四十歲了。", "四十歲"),
+        ("隨後守衛熄滅了燈火的傳聞四處流傳。", "熄滅"),
+        ("如果岑棠收起了燈火，隨後守衛熄滅了燈火。", "熄滅"),
+        ("隨後守衛沒有熄滅燈火。", "熄滅"),
+        ("隨後守衛假裝熄滅了燈火。", "假裝熄滅"),
+        ("隨後守衛謊稱熄滅了燈火。", "謊稱熄滅"),
+    ] {
+        let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(
+            source,
+            "",
+            &[ClauseCandidate::new(linking_span(source, head, 0))],
+        );
+        assert!(
+            cues.iter()
+                .all(|cue| cue.before_alternatives.is_empty() && cue.after_alternatives.is_empty()),
+            "{source}"
+        );
+    }
+    let source = "岑棠走到陌生巷口之前，守衛收起燈火。";
+    let (_, cues) = analyzer.link_clause_candidates_with_ranked_cues(source, "", &[]);
+    let [cue] = cues.as_slice() else {
+        panic!("expected the ambiguous written reference")
+    };
+    assert_eq!(cue.order.kind, ClauseOrderCueKind::Reference);
+    assert_eq!((cue.order.before, cue.order.after), (None, None));
+    Ok(())
+}

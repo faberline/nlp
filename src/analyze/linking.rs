@@ -7,11 +7,12 @@ use super::{
 
 mod cues;
 
-pub use cues::{ClauseOrderCue, ClauseOrderCueKind};
+pub use cues::{ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, RankedClauseOrderCue};
 
 pub(super) enum TemporalOutput<'a> {
     Precedence(&'a mut Vec<ClausePrecedence>),
     Cues(&'a mut Vec<ClauseOrderCue>),
+    RankedCues(&'a mut Vec<RankedClauseOrderCue>),
 }
 
 /// A proposed predicate and optional role ranges in the original chapter.
@@ -220,7 +221,12 @@ pub(super) fn link(
     candidates: &[ClauseCandidate],
     temporal: Option<TemporalOutput<'_>>,
 ) -> LinkedClauses {
-    if candidates.is_empty() && !matches!(temporal, Some(TemporalOutput::Cues(_))) {
+    if candidates.is_empty()
+        && !matches!(
+            temporal,
+            Some(TemporalOutput::Cues(_) | TemporalOutput::RankedCues(_))
+        )
+    {
         return LinkedClauses::default();
     }
     let mut source = Source::new(chapter_text);
@@ -332,7 +338,19 @@ pub(super) fn link(
             &by_unit,
             &result.clauses,
         )),
-        Some(TemporalOutput::Cues(output)) => output.extend(cues::resolve(
+        Some(TemporalOutput::Cues(output)) => output.extend(
+            cues::resolve(
+                &source,
+                &analyzer.lexicon,
+                &units,
+                &scopes,
+                &frames,
+                &result.clauses,
+            )
+            .into_iter()
+            .map(|cue| cue.order),
+        ),
+        Some(TemporalOutput::RankedCues(output)) => output.extend(cues::resolve(
             &source,
             &analyzer.lexicon,
             &units,

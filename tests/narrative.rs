@@ -1565,7 +1565,7 @@ fn ordinary_precedence_abstains_at_ambiguous_scope_and_anchor_boundaries() -> an
         "岑棠記下關上木門的建議，隨後守衛熄滅燈火。",
         "岑棠關上木門，隨後熄滅燈火號進港。",
         "岑棠關上木門，「隨後守衛熄滅燈火。」",
-        "岑棠關上木門。\r\n隨後守衛熄滅燈火。",
+        "岑棠關上木門。\r\n\r\n\r\n隨後守衛熄滅燈火。",
         "岑棠關上木門，另一邊，隨後守衛熄滅燈火。",
         "岑棠關上木門。次日，隨後守衛熄滅燈火。",
         "岑棠關上木門，守衛同時熄滅燈火。",
@@ -1597,5 +1597,143 @@ fn ordinary_precedence_abstains_at_ambiguous_scope_and_anchor_boundaries() -> an
         ],
     );
     assert!(order.is_empty());
+    Ok(())
+}
+
+#[test]
+fn ordinary_precedence_accepts_a_grounded_cue_across_one_paragraph_gap() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, cue, reversed) in [
+        ("𠮷。岑棠關上木門。\r\n隨後守衛熄滅燈火。", "隨後", false),
+        (
+            "岑棠關上木門。\n\n下一刻，守衛便熄滅燈火。",
+            "下一刻",
+            false,
+        ),
+        ("岑棠關上木門了。\r\n\r\n守衛隨即熄滅燈火。", "隨即", false),
+        (
+            "岑棠關上了木門。\n\n片刻后，守衛熄滅燈火。",
+            "片刻后",
+            false,
+        ),
+        (
+            "岑棠關上了木門。\n\n過了半晌，守衛熄滅燈火。",
+            "過了半晌",
+            false,
+        ),
+        ("岑棠關上木門之前，\n\n守衛熄滅燈火。", "之前", true),
+        ("岑棠關上木門，然後守衛便熄滅燈火。", "然後", false),
+    ] {
+        let (linked, order) = analyzer.link_clause_candidates_with_precedence(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "關上", 0)),
+                ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+            ],
+        );
+        let [edge] = order.as_slice() else {
+            panic!("expected one temporal relation for {source}");
+        };
+        assert!(linked.results.is_empty());
+        assert_eq!(
+            (edge.before, edge.after),
+            if reversed { (1, 0) } else { (0, 1) }
+        );
+        assert_eq!(edge.cue, linking_span(source, cue, 0));
+        assert_eq!(edge.paired_cue, None);
+    }
+    for (noun, expected) in [("光影", 1), ("光球", 0)] {
+        let source = format!("一團光影浮現而出。\n\n隨即{noun}凝聚成圓環。");
+        let (_, order) = analyzer.link_clause_candidates_with_precedence(
+            &source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(&source, "浮現", 0)),
+                ClauseCandidate::new(linking_span(&source, "凝聚", 0)),
+            ],
+        );
+        assert_eq!(order.len(), expected, "{source}");
+        if let Some(edge) = order.first() {
+            assert_eq!(edge.cue, linking_span(&source, "隨即", 0));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn cross_paragraph_precedence_does_not_guess_the_prior_action() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門")],
+        line_footers: &["本行略"],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "岑棠關上木門。\n\n\n隨後守衛熄滅燈火。",
+        "岑棠關上木門。\n本行略\n隨後守衛熄滅燈火。",
+        "岑棠關上木門。\n\n夜色沉沉。\n\n隨後守衛熄滅燈火。",
+        "岑棠關上木門。\n\n另一邊，隨即守衛熄滅燈火。",
+        "岑棠關上木門。\n\n與此同時，守衛熄滅燈火。",
+        "岑棠關上木門。\n\n三年前，守衛熄滅燈火。",
+        "岑棠關上木門。\n\n「下一刻，守衛熄滅燈火。」",
+        "有人聲稱，岑棠關上木門。\n\n下一刻，守衛熄滅燈火。",
+        "據傳，岑棠關上木門。\n\n下一刻，守衛熄滅燈火。",
+        "假如岑棠關上木門。\n\n下一刻，守衛熄滅燈火。",
+        "岑棠等候關上木門的時機。\n\n隨後守衛熄滅燈火。",
+        "岑棠關上木門後又在門外敲鐘。\n\n隨後守衛熄滅燈火。",
+        "岑棠關上木門\n\n下一刻，守衛熄滅燈火。",
+        "岑棠關上木門，隨後，\n\n守衛熄滅燈火。",
+    ] {
+        let (_, order) = analyzer.link_clause_candidates_with_precedence(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "關上", 0)),
+                ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+            ],
+        );
+        assert!(order.is_empty(), "{source}");
+    }
+    for source in [
+        "岑棠關上木門後又敲鐘。\n\n隨後守衛熄滅燈火。",
+        "岑棠關上木門後又敲鐘之前，\n\n守衛熄滅燈火。",
+    ] {
+        let mut prior = ClauseCandidate::new(linking_span(source, "關上", 0));
+        prior.patient = Some(linking_span(source, "木門後又敲鐘", 0));
+        let (_, order) = analyzer.link_clause_candidates_with_precedence(
+            source,
+            "",
+            &[prior, ClauseCandidate::new(linking_span(source, "熄滅", 0))],
+        );
+        assert!(order.is_empty(), "{source}");
+    }
+    for (source, head) in [
+        ("雨聲。\n\n下一刻，守衛熄滅燈火。", "雨聲"),
+        (
+            "關上木門的時機。\n\n下一刻，守衛熄滅燈火。",
+            "關上木門的時機",
+        ),
+    ] {
+        let (_, order) = analyzer.link_clause_candidates_with_precedence(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, head, 0)),
+                ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+            ],
+        );
+        assert!(order.is_empty(), "{source}");
+    }
     Ok(())
 }

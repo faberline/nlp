@@ -235,7 +235,7 @@ fn relative_cue(prefix: &str, offset: usize) -> Option<(bool, Span)> {
     None
 }
 
-fn indefinite_duration(text: &str) -> bool {
+pub(crate) fn indefinite_duration(text: &str) -> bool {
     let elapsed = text.strip_suffix(['後', '后']).unwrap_or(text);
     let lead = elapsed.strip_prefix("不知").unwrap_or(elapsed);
     let Some(duration) = lead

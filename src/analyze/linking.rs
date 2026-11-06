@@ -341,16 +341,36 @@ const SEQUENCE: &[&str] = &[
     "接著",
     "接着",
     "旋即",
+    "下一刻",
+    "接下來",
+    "接下来",
 ];
+
+fn elapsed_order_cue(text: &str) -> bool {
+    crate::timeline::indefinite_duration(text)
+        || ["之後", "之后", "後", "后"].iter().any(|suffix| {
+            text.strip_suffix(suffix).is_some_and(|duration| {
+                matches!(
+                    duration,
+                    "片刻" | "半晌" | "少頃" | "少顷" | "不久" | "一會兒" | "一会儿"
+                )
+            })
+        })
+}
 
 fn temporal_boundary(source: &Source<'_>, unit: &Unit, scope: &UnitScope) -> bool {
     let sentence = source.slice(&unit.sentence);
     let text = source.slice(&unit.evidence);
+    let elapsed = sentence
+        .split_once(['，', ','])
+        .is_some_and(|(cue, _)| elapsed_order_cue(cue.trim()));
     unit.quote
         || !scope.quotes.is_empty()
-        || temporal_shift(sentence).is_some()
-        || temporal_shift(text).is_some()
+        || (temporal_shift(sentence).is_some() && !elapsed)
+        || (temporal_shift(text).is_some()
+            && !(elapsed && unit.evidence.start_char == unit.sentence.start_char))
         || sentence.contains(['？', '?'])
+        || sentence.contains(['\u{2028}', '\u{2029}'])
         || ends_with_question_particle(sentence)
         || trim_clause_end(sentence).ends_with('吧')
         || contains_any(sentence, HYPOTHETICAL)
@@ -413,6 +433,12 @@ fn temporal_endpoint(
                 "承认，",
                 "否認，",
                 "否认，",
+                "聲稱，",
+                "声称，",
+                "據傳",
+                "据传",
+                "講，",
+                "讲，",
             ],
         )
         && !contains_any(text, THOUGHT)
@@ -433,6 +459,8 @@ fn temporal_endpoint(
                 "的可能",
                 "的辦法",
                 "的办法",
+                "之勢",
+                "之势",
             ],
         )
         && !scope.cues.iter().any(|cue| {
@@ -491,11 +519,38 @@ fn temporal_subject(source: &Source<'_>, lexicon: &super::Lexicon<'_>, span: Spa
             .is_some_and(|(offset, alias, _)| offset == 0 && alias == text)
 }
 
+fn temporal_bridge(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    start: usize,
+    end: usize,
+    shared_subject: Option<&str>,
+) -> Option<bool> {
+    let Some(span) = source.trim(start, end) else {
+        return Some(false);
+    };
+    let text = source.slice(&span);
+    if shared_subject == Some(text) || temporal_subject(source, lexicon, span) {
+        return Some(true);
+    }
+    let subject = text
+        .strip_suffix(['便', '就', '即', '又', '已'])?
+        .trim_end();
+    if subject.is_empty() {
+        return Some(false);
+    }
+    let start = source.bytes[span.start_char];
+    (shared_subject == Some(subject)
+        || temporal_subject(source, lexicon, source.span(start, start + subject.len())))
+    .then_some(true)
+}
+
 fn leading_order_cue(
     source: &Source<'_>,
     lexicon: &super::Lexicon<'_>,
     clause: &ScopedClause,
     words: &[&str],
+    shared_subject: Option<&str>,
 ) -> Option<(Span, bool)> {
     let start = source.bytes[clause.clause.start_char];
     let end = source.bytes[clause.candidate.predicate.start_char];
@@ -510,10 +565,14 @@ fn leading_order_cue(
         lead.match_indices(word).find_map(|(offset, _)| {
             let cue = start + offset;
             let after = cue + word.len();
-            let subject = match (source.trim(start, cue), source.trim(after, end)) {
-                (None, None) => false,
-                (Some(span), None) | (None, Some(span))
-                    if temporal_subject(source, lexicon, span) =>
+            let subject = match (
+                source.trim(start, cue),
+                temporal_bridge(source, lexicon, after, end, shared_subject),
+            ) {
+                (None, Some(subject)) => subject,
+                (Some(span), Some(false))
+                    if shared_subject == Some(source.slice(&span))
+                        || temporal_subject(source, lexicon, span) =>
                 {
                     true
                 }
@@ -528,6 +587,7 @@ fn attached_order_cue(
     source: &Source<'_>,
     lexicon: &super::Lexicon<'_>,
     clause: &ScopedClause,
+    cross_line: bool,
 ) -> Option<(Span, bool)> {
     let text = source.slice(&clause.clause);
     if !text.ends_with(['，', ',', '；', ';']) {
@@ -546,36 +606,181 @@ fn attached_order_cue(
     .find(|(word, _)| body.ends_with(word))?;
     let cue_end = source.bytes[clause.clause.start_char] + body.len();
     let cue_start = cue_end - word.len();
+    grounded_action_tail(source, lexicon, clause, cue_start, cross_line)
+        .then(|| (source.span(cue_start, cue_end), backward))
+}
+
+fn grounded_action_tail(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    clause: &ScopedClause,
+    end: usize,
+    require_grounded: bool,
+) -> bool {
     let head_end = source.bytes[clause.candidate.predicate.end_char];
-    let tail = source.text.get(head_end..cue_start)?.trim();
-    let object = tail.strip_prefix(['了', '過', '过']).unwrap_or(tail).trim();
-    if !object.is_empty() {
-        let object = nominal_measure(object).unwrap_or(object);
-        if object.is_empty() {
-            return None;
-        }
-        let end = head_end + source.text[head_end..cue_start].trim_end().len();
-        let patient = source.span(end - object.len(), end);
-        if !(clause.candidate.patient.or(clause.candidate.theme) == Some(patient)
-            || lexicon
-                .objects
-                .iter()
-                .chain(lexicon.actors)
-                .any(|&(word, _)| word == object)
-            || lexicon.places.contains(&object))
-        {
-            return None;
+    let Some(tail) = source.text.get(head_end..end) else {
+        return false;
+    };
+    let tail = tail.trim_end();
+    let body = tail.trim_start();
+    if require_grounded && body.starts_with(['著', '着']) {
+        return false;
+    }
+    let object = body
+        .strip_prefix(['了', '過', '过', '著', '着'])
+        .unwrap_or(body)
+        .trim_start();
+    if matches!(
+        object,
+        "" | "一下"
+            | "一眼"
+            | "一聲"
+            | "一声"
+            | "一遍"
+            | "下來"
+            | "下来"
+            | "下去"
+            | "過來"
+            | "过来"
+            | "過去"
+            | "过去"
+            | "起來"
+            | "起来"
+            | "而出"
+            | "而來"
+            | "而来"
+    ) {
+        return true;
+    }
+    let object_start = head_end + tail.len() - object.len();
+    std::iter::once(object)
+        .chain(object.strip_suffix('了').map(str::trim_end))
+        .any(|phrase| {
+            let noun = nominal_measure(phrase).unwrap_or(phrase);
+            if noun.is_empty() {
+                return false;
+            }
+            let end = object_start + phrase.len();
+            let patient = source.span(end - noun.len(), end);
+            (!require_grounded
+                && clause.candidate.patient.or(clause.candidate.theme) == Some(patient))
+                || lexicon
+                    .objects
+                    .iter()
+                    .chain(lexicon.actors)
+                    .any(|&(word, _)| word == noun)
+                || lexicon.places.contains(&noun)
+        })
+}
+
+fn local_line_gap(source: &Source<'_>, left: Span, right: Span) -> bool {
+    let gap = source.slice(&Span {
+        start_char: left.end_char,
+        end_char: right.start_char,
+    });
+    let mut breaks = 0;
+    for part in gap.split_inclusive('\n') {
+        let text = if let Some(line) = part.strip_suffix('\n') {
+            breaks += 1;
+            line.strip_suffix('\r').unwrap_or(line)
+        } else {
+            part
+        };
+        if !text.trim_matches([' ', '\t', '\u{3000}']).is_empty() {
+            return false;
         }
     }
-    Some((source.span(cue_start, cue_end), backward))
+    (1..=2).contains(&breaks)
+}
+
+fn repeated_paragraph_subject<'a>(
+    source: &Source<'a>,
+    earlier: &ScopedClause,
+    later: &ScopedClause,
+) -> Option<&'a str> {
+    let lead = |clause: &ScopedClause| {
+        source
+            .slice(&Span {
+                start_char: clause.clause.start_char,
+                end_char: clause.candidate.predicate.start_char,
+            })
+            .trim()
+    };
+    let before = lead(earlier);
+    if !before.starts_with('一') {
+        return None;
+    }
+    let noun = nominal_measure(before)
+        .or_else(|| before.strip_prefix('一')?.strip_prefix(['團', '团']))?;
+    if !(2..=8).contains(&noun.chars().count()) || !noun.chars().all(char::is_alphanumeric) {
+        return None;
+    }
+    let after = lead(later);
+    std::iter::once(after)
+        .chain(
+            after
+                .strip_suffix(['便', '就', '即', '又', '已'])
+                .map(str::trim_end),
+        )
+        .any(|stem| {
+            let mention = SEQUENCE
+                .iter()
+                .find_map(|cue| stem.strip_prefix(cue).or_else(|| stem.strip_suffix(cue)))
+                .unwrap_or(stem)
+                .trim();
+            noun == mention
+        })
+        .then_some(noun)
+}
+
+fn written_prior_head(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    clause: &ScopedClause,
+    repeated_subject: bool,
+) -> bool {
+    let head = source.slice(&clause.candidate.predicate);
+    if clause.result_complement.is_some()
+        || written_change(head)
+        || predicate(head, lexicon).is_some_and(|(_, offset, verb)| offset == 0 && verb == head)
+    {
+        return repeated_subject
+            || clause.actor_evidence.is_some()
+            || clause.candidate.predicate.start_char == clause.clause.start_char;
+    }
+    let tail = source.slice(&Span {
+        start_char: clause.candidate.predicate.end_char,
+        end_char: clause.clause.end_char,
+    });
+    clause.actor_evidence.is_some()
+        && (1..=4).contains(&head.chars().count())
+        && !head.contains('的')
+        && tail.trim_start().starts_with(['了', '過', '过'])
+}
+
+fn written_prior_action(
+    source: &Source<'_>,
+    lexicon: &super::Lexicon<'_>,
+    clause: &ScopedClause,
+    repeated_subject: bool,
+) -> bool {
+    let text = source.slice(&clause.clause);
+    text.ends_with(['。', '.', '，', ',', '；', ';'])
+        && grounded_action_tail(
+            source,
+            lexicon,
+            clause,
+            source.bytes[clause.clause.start_char] + trim_clause_end(text).len(),
+            true,
+        )
+        && written_prior_head(source, lexicon, clause, repeated_subject)
 }
 
 fn detached_order_cue(source: &Source<'_>, unit: &Unit) -> Option<Span> {
     let text = source.slice(&unit.evidence);
     let cue = text.strip_suffix(['，', ','])?.trim_end();
     let start = source.bytes[unit.evidence.start_char];
-    SEQUENCE
-        .contains(&cue)
+    (SEQUENCE.contains(&cue) || elapsed_order_cue(cue) || matches!(cue, "之後" | "之后"))
         .then(|| source.span(start, start + cue.len()))
 }
 
@@ -593,14 +798,10 @@ fn clause_precedence(
         let UnitCandidates::One(after) = *slot else {
             continue;
         };
-        if units[right].first_in_line {
-            continue;
-        }
         let (left, detached) = if matches!(by_unit[right - 1], UnitCandidates::One(_)) {
             (right - 1, None)
         } else if right >= 2
             && matches!(by_unit[right - 1], UnitCandidates::None)
-            && !units[right - 1].first_in_line
             && units[right - 1].sentence == units[right].sentence
             && !temporal_boundary(source, &units[right - 1], &scopes[right - 1])
             && let Some(cue) = detached_order_cue(source, &units[right - 1])
@@ -628,36 +829,68 @@ fn clause_precedence(
         }
         let earlier = &clauses[before];
         let later = &clauses[after];
+        let cue_unit_index = if detached.is_some() { right - 1 } else { right };
+        let cross_line = units[cue_unit_index].first_in_line;
+        if cross_line && !local_line_gap(source, earlier.clause, units[cue_unit_index].evidence) {
+            continue;
+        }
         let same_sentence = units[left].sentence == units[right].sentence;
-        let leading = leading_order_cue(source, lexicon, later, SEQUENCE).map(|(cue, _)| cue);
-        let attached = same_sentence
-            .then(|| attached_order_cue(source, lexicon, earlier))
+        let shared_subject = cross_line
+            .then(|| repeated_paragraph_subject(source, earlier, later))
+            .flatten();
+        let leading =
+            leading_order_cue(source, lexicon, later, SEQUENCE, shared_subject).map(|(cue, _)| cue);
+        let wrapped = cross_line && source.slice(&earlier.clause).ends_with(['，', ',']);
+        let attached = (same_sentence || wrapped)
+            .then(|| attached_order_cue(source, lexicon, earlier, cross_line))
             .flatten();
         if (detached.is_some() || attached.is_some())
-            && source
-                .trim(
-                    source.bytes[later.clause.start_char],
-                    source.bytes[later.candidate.predicate.start_char],
-                )
-                .is_some_and(|subject| !temporal_subject(source, lexicon, subject))
+            && temporal_bridge(
+                source,
+                lexicon,
+                source.bytes[later.clause.start_char],
+                source.bytes[later.candidate.predicate.start_char],
+                shared_subject,
+            )
+            .is_none()
         {
             continue;
         }
         let (cue, paired_cue, backward) = match (detached, leading, attached) {
             (Some(cue), None, None) | (None, Some(cue), None) => (cue, None, false),
             (None, None, Some((cue, backward))) => (cue, None, backward),
-            (None, None, None) if same_sentence => {
-                let Some((first, true)) = leading_order_cue(source, lexicon, earlier, &["先"])
+            (None, None, None) if same_sentence || wrapped => {
+                let Some((first, true)) =
+                    leading_order_cue(source, lexicon, earlier, &["先"], None)
                 else {
                     continue;
                 };
-                let Some((cue, _)) = leading_order_cue(source, lexicon, later, &["再"]) else {
+                let Some((cue, _)) =
+                    leading_order_cue(source, lexicon, later, &["再"], shared_subject)
+                else {
                     continue;
                 };
                 (cue, Some(first), false)
             }
             _ => continue,
         };
+        let needs_prior_action = cross_line
+            || detached.is_some_and(|cue| {
+                let text = source.slice(&cue);
+                elapsed_order_cue(text) || matches!(text, "之後" | "之后")
+            });
+        if needs_prior_action
+            && attached.is_none()
+            && !written_prior_action(source, lexicon, earlier, shared_subject.is_some())
+        {
+            continue;
+        }
+        if cross_line
+            && attached.is_some()
+            && !written_prior_head(source, lexicon, earlier, shared_subject.is_some())
+        {
+            continue;
+        }
         let cue_unit = if detached.is_some() {
             units[right - 1].evidence
         } else if attached.is_some() {

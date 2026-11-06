@@ -6,6 +6,7 @@ use super::{
 };
 
 mod cues;
+mod observation;
 mod reading;
 
 pub use cues::{
@@ -13,6 +14,8 @@ pub use cues::{
     ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
     ClauseOrderWindow, RankedClauseOrderCue, VerifiedClauseEvidence, VerifiedClauseHead,
 };
+pub use observation::DurationObservation;
+pub(super) use observation::discover as discover_duration_observations;
 pub use reading::ReadingAction;
 pub(super) use reading::discover as discover_reading_actions;
 

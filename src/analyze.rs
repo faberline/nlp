@@ -10,8 +10,9 @@ mod speech;
 pub use linking::{
     ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue, ClauseOrderCueKind,
     ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe, ClauseOrderSide,
-    ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses,
-    RankedClauseOrderCue, ReadingAction, ScopedClause, VerifiedClauseEvidence, VerifiedClauseHead,
+    ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope, DurationObservation,
+    LinkedClauses, RankedClauseOrderCue, ReadingAction, ScopedClause, VerifiedClauseEvidence,
+    VerifiedClauseHead,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1525,6 +1526,16 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
     /// These source ranges are returned separately from chapter events and temporal links.
     pub fn discover_reading_actions(&self, chapter_text: &str, title: &str) -> Vec<ReadingAction> {
         linking::discover_reading_actions(self, chapter_text, title)
+    }
+
+    /// Find observations with a written completion marker and an explicit short duration.
+    /// The evidence is separate from chapter events and temporal links.
+    pub fn discover_duration_observations(
+        &self,
+        chapter_text: &str,
+        title: &str,
+    ) -> Vec<DurationObservation> {
+        linking::discover_duration_observations(self, chapter_text, title)
     }
 
     /// Anchor a batch of candidate ranges to clauses in the original chapter.

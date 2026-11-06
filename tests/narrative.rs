@@ -3734,3 +3734,128 @@ fn reading_discovery_requires_direct_narrated_action_and_grounded_roles() -> any
     }
     Ok(())
 }
+
+#[test]
+fn duration_observations_keep_written_actor_verb_and_time() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("阿蘭", "林蘭"), ("小羅", "羅青")],
+        objects: &[("木門", "木門")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, clause, predicate, duration, subject, actor) in [
+        (
+            "𠮷。阿蘭看了半晌。",
+            "阿蘭看了半晌。",
+            "看",
+            "半晌",
+            Some("阿蘭"),
+            Some("林蘭"),
+        ),
+        (
+            "阿蘭打開木門。\r\n看了片刻。",
+            "看了片刻。",
+            "看",
+            "片刻",
+            None,
+            None,
+        ),
+        (
+            "她觀看了片刻。",
+            "她觀看了片刻。",
+            "觀看",
+            "片刻",
+            Some("她"),
+            None,
+        ),
+        (
+            "阿蘭翻閱了一會兒。",
+            "阿蘭翻閱了一會兒。",
+            "翻閱",
+            "一會兒",
+            Some("阿蘭"),
+            Some("林蘭"),
+        ),
+        (
+            "阿蘭看了半晌，接著起身。",
+            "阿蘭看了半晌，",
+            "看",
+            "半晌",
+            Some("阿蘭"),
+            Some("林蘭"),
+        ),
+        (
+            "阿蘭看了半晌，也不知看出了什麼。",
+            "阿蘭看了半晌，",
+            "看",
+            "半晌",
+            Some("阿蘭"),
+            Some("林蘭"),
+        ),
+    ] {
+        let observations = analyzer.discover_duration_observations(source, "");
+        let [observation] = observations.as_slice() else {
+            panic!("expected one bounded observation for {source}");
+        };
+        assert_eq!(observation.clause, linking_span(source, clause, 0));
+        assert_eq!(observation.predicate, linking_span(source, predicate, 0));
+        assert_eq!(observation.completion, linking_span(source, "了", 0));
+        assert_eq!(observation.duration, linking_span(source, duration, 0));
+        assert_eq!(observation.actor.as_deref(), actor);
+        assert_eq!(
+            observation.actor_surface,
+            subject.map(|text| linking_span(source, text, 0))
+        );
+        assert_eq!(observation.object, None);
+    }
+
+    let source = "阿蘭看了片刻，小羅看了半晌。";
+    let observations = analyzer.discover_duration_observations(source, "");
+    let [first, second] = observations.as_slice() else {
+        panic!("expected a separate observation for each written actor");
+    };
+    assert_eq!(first.actor.as_deref(), Some("林蘭"));
+    assert_eq!(second.actor.as_deref(), Some("羅青"));
+    assert_eq!(second.clause, linking_span(source, "小羅看了半晌。", 0));
+    Ok(())
+}
+
+#[test]
+fn duration_observations_reject_nonactual_and_continuing_looks() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("阿蘭", "林蘭"), ("小羅", "羅青")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "守衛說：「阿蘭看了半晌。」",
+        "守衛說：「等等。\n阿蘭看了半晌。」",
+        "如果燈亮了，阿蘭看了片刻，便能認出方向。",
+        "阿蘭原想看了半晌再走。",
+        "原本打算，阿蘭看了半晌。",
+        "阿蘭看了半晌，接著就可以起身。",
+        "阿蘭看了半晌，接著她務必起身。",
+        "阿蘭看了多久？",
+        "阿蘭看了半晌嗎。",
+        "阿蘭看了三遍。",
+        "阿蘭看了半晌的記錄遺失了。",
+        "阿蘭讓小羅看了半晌。",
+        "阿蘭盯著窗外，看了半晌。",
+        "阿蘭繼續看了半晌。",
+    ] {
+        assert!(
+            analyzer
+                .discover_duration_observations(source, "")
+                .is_empty(),
+            "{source}"
+        );
+    }
+
+    let source = "阿蘭看了半晌，繼續看了片刻。";
+    let observations = analyzer.discover_duration_observations(source, "");
+    let [first] = observations.as_slice() else {
+        panic!("expected only the original observation");
+    };
+    assert_eq!(first.duration, linking_span(source, "半晌", 0));
+    Ok(())
+}

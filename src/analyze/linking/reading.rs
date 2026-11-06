@@ -108,15 +108,10 @@ fn follows_report(source: &Source<'_>, unit: &Unit) -> bool {
             })
 }
 
-fn reading_action(
-    source: &Source<'_>,
-    lexicon: &Lexicon<'_>,
-    unit: &Unit,
-    scope: &UnitScope,
-) -> Option<ReadingAction> {
+pub(super) fn asserted_unit(source: &Source<'_>, unit: &Unit, scope: &UnitScope) -> bool {
     let text = source.slice(&unit.evidence);
     let sentence = source.slice(&unit.sentence);
-    if unit.quote
+    !(unit.quote
         || !scope.quotes.is_empty()
         || sentence.contains(['？', '?'])
         || ends_with_question_particle(sentence)
@@ -132,10 +127,19 @@ fn reading_action(
             ],
         )
         || text.contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
-        || follows_report(source, unit)
-    {
+        || follows_report(source, unit))
+}
+
+fn reading_action(
+    source: &Source<'_>,
+    lexicon: &Lexicon<'_>,
+    unit: &Unit,
+    scope: &UnitScope,
+) -> Option<ReadingAction> {
+    if !asserted_unit(source, unit, scope) {
         return None;
     }
+    let text = source.slice(&unit.evidence);
 
     let lead = continuation(text).unwrap_or(text).trim_start();
     let start = source.bytes[unit.evidence.end_char] - lead.len();

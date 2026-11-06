@@ -15,8 +15,8 @@ pub use analyze::{
     ClauseCandidate, ClauseFrame, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderCue,
     ClauseOrderCueKind, ClauseOrderDiagnostic, ClauseOrderEndpoint, ClauseOrderProbe,
     ClauseOrderSide, ClauseOrderWindow, ClausePrecedence, ClauseResultLink, ClauseScope,
-    LinkedClauses, NarrativeAnalyzer, RankedClauseOrderCue, ReadingAction, ScopedClause, SpeechAct,
-    SpeechActKind, VerifiedClauseEvidence, VerifiedClauseHead, analyze,
+    DurationObservation, LinkedClauses, NarrativeAnalyzer, RankedClauseOrderCue, ReadingAction,
+    ScopedClause, SpeechAct, SpeechActKind, VerifiedClauseEvidence, VerifiedClauseHead, analyze,
 };
 pub use faberline_nlp_cnl as cnl;
 use serde::{Deserialize, Serialize};

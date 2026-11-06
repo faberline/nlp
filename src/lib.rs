@@ -11,7 +11,7 @@ pub mod timeline;
 #[cfg(feature = "model-tokenizer")]
 pub mod tokenizer;
 
-pub use analyze::{ClauseFrame, NarrativeAnalyzer, analyze};
+pub use analyze::{ClauseFrame, NarrativeAnalyzer, SpeechAct, SpeechActKind, analyze};
 pub use faberline_nlp_cnl as cnl;
 use serde::{Deserialize, Serialize};
 

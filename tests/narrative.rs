@@ -722,3 +722,178 @@ fn disposal_frames_keep_actors_for_modifiers_and_continuing_pronouns() -> anyhow
     }
     Ok(())
 }
+
+#[test]
+fn discovers_quote_local_acts_and_a_postposed_speaker() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind::{Question, Statement};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠"), ("寧衡", "寧衡"), ("宁衡", "寧衡")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source =
+        "𠮷。岑棠說道：「雨已停。」寧衡問道：「橋面能走嗎？」\r\n「我會先等一等。」寧衡說道。";
+    let acts = analyzer.discover_speech_acts(source, "");
+    assert_eq!(acts.len(), 3);
+    for (act, (kind, cue, speaker, payload)) in acts.iter().zip([
+        (Statement, "說道", "岑棠", "雨已停。"),
+        (Question, "問道", "寧衡", "橋面能走嗎？"),
+        (Statement, "說道", "寧衡", "我會先等一等。"),
+    ]) {
+        assert_eq!(act.kind, kind);
+        assert_eq!(original(source, act.cue), cue);
+        assert_eq!(act.speaker.as_deref(), Some(speaker));
+        assert_eq!(original(source, act.speaker_surface.unwrap()), speaker);
+        assert_eq!(original(source, act.payload), payload);
+    }
+    assert!(acts[0].cue.end_char <= acts[0].payload.start_char);
+    assert!(acts[2].payload.end_char <= acts[2].cue.start_char);
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseChina, &lexicon)?;
+    let source = "𠮷。“桥面能走吗？”宁衡问道。";
+    let acts = analyzer.discover_speech_acts(source, "");
+    let [act] = acts.as_slice() else {
+        panic!("expected one question");
+    };
+    assert_eq!(act.kind, Question);
+    assert_eq!(original(source, act.cue), "问道");
+    assert_eq!(act.speaker.as_deref(), Some("寧衡"));
+    assert_eq!(original(source, act.speaker_surface.unwrap()), "宁衡");
+    assert_eq!(original(source, act.payload), "桥面能走吗？");
+    Ok(())
+}
+
+#[test]
+fn discovers_explicit_unquoted_acts_and_keeps_an_unknown_speaker_surface() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind::{Decision, Refusal, Request, Warning};
+
+    let lexicon = Lexicon {
+        actors: &[("寧衡", "寧衡"), ("岑棠", "岑棠")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "寧衡要求把卷宗留在原處。岑棠拒絕交出鑰匙。\r\n一名守衛警告橋面已鬆動。岑棠決定明天去送信。";
+    let acts = analyzer.discover_speech_acts(source, "");
+    assert_eq!(acts.len(), 4);
+    for (act, (kind, cue, speaker, surface, payload)) in acts.iter().zip([
+        (Request, "要求", Some("寧衡"), "寧衡", "把卷宗留在原處。"),
+        (Refusal, "拒絕", Some("岑棠"), "岑棠", "交出鑰匙。"),
+        (Warning, "警告", None, "一名守衛", "橋面已鬆動。"),
+        (Decision, "決定", Some("岑棠"), "岑棠", "明天去送信。"),
+    ]) {
+        assert_eq!(act.kind, kind);
+        assert_eq!(original(source, act.cue), cue);
+        assert_eq!(act.speaker.as_deref(), speaker);
+        assert_eq!(original(source, act.speaker_surface.unwrap()), surface);
+        assert_eq!(original(source, act.payload), payload);
+    }
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    let source = "一名守衛警告橋面已鬆動。";
+    let acts = analyzer.discover_speech_acts(source, "");
+    let [act] = acts.as_slice() else {
+        panic!("expected one warning without a name list");
+    };
+    assert_eq!(act.kind, Warning);
+    assert_eq!(act.speaker, None);
+    assert_eq!(original(source, act.speaker_surface.unwrap()), "一名守衛");
+    Ok(())
+}
+
+#[test]
+fn a_spoken_hypothetical_payload_is_not_a_legacy_story_event() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind::Statement;
+
+    let lexicon = Lexicon {
+        actors: &[("寧衡", "寧衡")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let payload = "如果雨再大一點，我明天打算取出救生繩。";
+    let source = format!("寧衡說道：「{payload}」");
+    let acts = analyzer.discover_speech_acts(&source, "");
+    let [act] = acts.as_slice() else {
+        panic!("expected one actually spoken statement");
+    };
+    assert_eq!(act.kind, Statement);
+    assert_eq!(original(&source, act.cue), "說道");
+    assert_eq!(original(&source, act.payload), payload);
+    assert!(analyze(&source, "", &lexicon).events.is_empty());
+    assert!(analyzer.analyze(&source, "").events.is_empty());
+    Ok(())
+}
+
+#[test]
+fn excludes_unasserted_speech_and_keeps_the_next_actual_quote() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind::Question;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠"), ("寧衡", "寧衡")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "如果寧衡拒絕交出鑰匙，岑棠就關上房門。",
+        "寧衡打算要求重新檢查橋面。",
+        "寧衡沒有警告橋面已經鬆動。",
+        "如果寧衡說道：「木窗已關上。」",
+        "如果船靠岸，寧衡說道：「木窗已關上。」",
+        "寧衡打算說道：「木窗已關上。」",
+        "寧衡沒有說道：「木窗已關上。」",
+        "岑棠夢見寧衡說道：「木窗已關上。」",
+    ] {
+        assert!(
+            analyzer.discover_speech_acts(source, "").is_empty(),
+            "{source}"
+        );
+    }
+
+    let source = "岑棠打算說道：「門已關上。」寧衡問道：「窗子呢？」";
+    let acts = analyzer.discover_speech_acts(source, "");
+    let [act] = acts.as_slice() else {
+        panic!("expected only the actual second speech act");
+    };
+    assert_eq!(act.kind, Question);
+    assert_eq!(act.speaker.as_deref(), Some("寧衡"));
+    assert_eq!(original(source, act.cue), "問道");
+    assert_eq!(original(source, act.payload), "窗子呢？");
+    Ok(())
+}
+
+#[test]
+fn discovers_performed_quote_acts_without_a_work_name_list() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind::{Decision, Refusal, Request, Statement, Warning};
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for (source, kind, surface) in [
+        ("旅人說道：「請留下卷宗。」", Request, "旅人"),
+        ("旅人說道：「我請求留下卷宗。」", Request, "旅人"),
+        ("「我拒絕交出卷宗！」匠人說道。", Refusal, "匠人"),
+        ("「我拒絕交出卷宗！」匠人森然說道。", Refusal, "匠人"),
+        ("「小心碎石！」他低低的說道。", Warning, "他"),
+        ("他說道：「小心碎石！」", Warning, "他"),
+        ("他說道：「我警告你別上橋。」", Warning, "他"),
+        ("守衛說道：「我決定明天離去。」", Decision, "守衛"),
+        ("旅人說道：「我拒絕了那個提議。」", Statement, "旅人"),
+        ("守衛警告：「小心碎石！」", Warning, "守衛"),
+    ] {
+        let acts = analyzer.discover_speech_acts(source, "");
+        let [act] = acts.as_slice() else {
+            panic!("expected one act for {source}");
+        };
+        assert_eq!(act.kind, kind, "{source}");
+        assert_eq!(act.speaker, None, "{source}");
+        assert_eq!(original(source, act.speaker_surface.unwrap()), surface);
+    }
+    let across_line = "「我拒絕交出卷宗！」\r\n匠人說道。";
+    assert!(analyzer.discover_speech_acts(across_line, "").is_empty());
+    let lexicon = Lexicon {
+        line_footers: &["匠人說道"],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let footer = "「我拒絕交出卷宗！」匠人說道。";
+    assert!(analyzer.discover_speech_acts(footer, "").is_empty());
+    Ok(())
+}

@@ -4,6 +4,10 @@ use crate::language::*;
 use crate::text::{Analyzer, Locale, TokenKind};
 use crate::{Analysis, Event, Lexicon, Review, Span, TextSection, TextUnit};
 
+mod speech;
+
+pub use speech::{SpeechAct, SpeechActKind};
+
 struct Source<'a> {
     text: &'a str,
     bytes: Vec<usize>,
@@ -824,6 +828,19 @@ fn context_for(text: &str, previous: &'static str) -> &'static str {
     }
 }
 
+fn context_for_unit(unit: &Unit, text: &str, previous: &'static str) -> &'static str {
+    if !unit.quote
+        && (unit.first_in_line
+            || actual_dream(text)
+            || (previous == "dream" && contains_any(text, &["醒來", "醒了", "早上起來"]))
+            || contains_any(text, &["回想著", "回想起", "想起了", "回憶起"]))
+    {
+        context_for(text, previous)
+    } else {
+        previous
+    }
+}
+
 fn event_status(
     text: &str,
     earlier: &str,
@@ -1488,6 +1505,14 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
         (analysis, frames)
     }
 
+    /// Find performed speech and decision acts with ranges into the chapter text.
+    ///
+    /// A payload records what the act concerns. It does not assert that the
+    /// actions in that text occurred.
+    pub fn discover_speech_acts(&self, chapter_text: &str, title: &str) -> Vec<SpeechAct> {
+        speech::discover(self, chapter_text, title)
+    }
+
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {
         let sentences = self.segmenter.analyze(line);
         let actor_tokens = source.actor_tokens.get_or_insert_with(Vec::new);
@@ -1576,14 +1601,7 @@ fn analyze_chapter(
             continue;
         }
         let prior_context = context;
-        if !unit.quote
-            && (unit.first_in_line
-                || actual_dream(text)
-                || (context == "dream" && contains_any(text, &["醒來", "醒了", "早上起來"]))
-                || contains_any(text, &["回想著", "回想起", "想起了", "回憶起"]))
-        {
-            context = context_for(text, context);
-        }
+        context = context_for_unit(unit, text, context);
         let realm = realm(text, sentence, lexicon);
         let start = source.bytes[unit.evidence.start_char];
         let frame = if narrative.is_some() && realm.is_none() {

@@ -1,0 +1,458 @@
+use super::{
+    Actor, HYPOTHETICAL, Lexicon, NarrativeAnalyzer, PLANNED, REPORTED, Source, Span, Unit,
+    actual_dream, contains_any, context_for_unit, continuation, earliest, ends_any,
+    ends_with_question_particle, participant_description, quote_end, speech_actor, split_units,
+    starts_any, trim_clause_end,
+};
+
+/// The kind of act performed in the narration.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpeechActKind {
+    Statement,
+    Question,
+    Request,
+    Refusal,
+    Warning,
+    Decision,
+}
+
+/// A performed act and its source evidence.
+///
+/// Ranges count Unicode scalar values. The payload does not assert that any
+/// action discussed in it occurred.
+#[derive(Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SpeechAct {
+    pub kind: SpeechActKind,
+    /// The explicit act cue in the narration.
+    pub cue: Span,
+    /// The written speaker, when the text makes the role clear.
+    pub speaker_surface: Option<Span>,
+    /// The resolved identity, when available.
+    pub speaker: Option<String>,
+    /// The content of the act, without the outer quotation marks.
+    pub payload: Span,
+}
+
+const SPECIALIZED_CUES: &[(SpeechActKind, &[&str])] = &[
+    (
+        SpeechActKind::Request,
+        &["請求", "请求", "要求", "懇求", "恳求", "吩咐"],
+    ),
+    (SpeechActKind::Refusal, &["拒絕", "拒绝", "回絕", "回绝"]),
+    (SpeechActKind::Warning, &["警告", "告誡", "告诫", "提醒"]),
+    (SpeechActKind::Decision, &["決定", "决定"]),
+];
+
+fn specialized_cue(text: &str) -> Option<(usize, &'static str, SpeechActKind)> {
+    SPECIALIZED_CUES
+        .iter()
+        .filter_map(|(kind, words)| earliest(text, words).map(|(at, word)| (at, word, *kind)))
+        .min_by_key(|(at, word, _)| (*at, std::cmp::Reverse(word.len())))
+}
+
+fn assertion_scope(lead: &str, context: &str) -> bool {
+    !matches!(context, "dream" | "reported")
+        && !actual_dream(lead)
+        && !contains_any(lead, HYPOTHETICAL)
+        && !contains_any(lead, PLANNED)
+        && !contains_any(lead, REPORTED)
+        && !contains_any(
+            lead,
+            &[
+                "本想", "原想", "正想", "差點", "差点", "險些", "险些", "沒有", "没有", "未曾",
+                "尚未", "不曾", "從未", "从未", "並未", "并未", "聽見", "听见",
+            ],
+        )
+        && !lead.trim_start().starts_with('若')
+        && !ends_any(
+            lead.trim_end(),
+            &["不", "沒", "没", "未", "想", "欲", "要", "將", "将"],
+        )
+}
+
+fn speaker_from_lead(
+    source: &Source<'_>,
+    start: usize,
+    end: usize,
+    lexicon: &Lexicon<'_>,
+) -> Option<(Span, Option<String>)> {
+    let lead = source.text[start..end]
+        .trim_start_matches(|ch: char| ch.is_whitespace() || matches!(ch, ',' | '，'));
+    let lead = continuation(lead).unwrap_or(lead).trim_start();
+    let base = end - lead.len();
+    if let Some((0, word, identity)) = source.first_name(base, end, lexicon)
+        && matches!(
+            lead[word.len()..].trim(),
+            "" | "低聲"
+                | "低声"
+                | "大聲"
+                | "大声"
+                | "輕聲"
+                | "轻声"
+                | "立刻"
+                | "已"
+                | "已經"
+                | "已经"
+                | "當即"
+                | "当即"
+                | "終於"
+                | "终于"
+        )
+    {
+        return Some((
+            source.span(base, base + word.len()),
+            Some(identity.to_owned()),
+        ));
+    }
+    let subject = lead.trim_end();
+    (matches!(subject, "我" | "他" | "她") || participant_description(subject))
+        .then(|| (source.span(base, base + subject.len()), None))
+}
+
+fn narrated_act(
+    source: &Source<'_>,
+    unit: &Unit,
+    context: &str,
+    lexicon: &Lexicon<'_>,
+) -> Option<SpeechAct> {
+    let text = source.slice(&unit.evidence);
+    if text.chars().any(|ch| quote_end(ch).is_some())
+        || text.contains(['？', '?'])
+        || ends_with_question_particle(text)
+        || trim_clause_end(text).ends_with('吧')
+    {
+        return None;
+    }
+    let (offset, cue, kind) = specialized_cue(text)?;
+    let base = source.bytes[unit.evidence.start_char];
+    let cue_start = base + offset;
+    let cue_end = cue_start + cue.len();
+    let earlier = &source.text[source.bytes[unit.sentence.start_char]..cue_start];
+    if !assertion_scope(earlier, context) {
+        return None;
+    }
+    let (speaker_surface, speaker) = speaker_from_lead(source, base, cue_start, lexicon)?;
+    let tail = text[offset + cue.len()..].trim_start();
+    let content = tail.strip_prefix('了').unwrap_or(tail).trim_start();
+    if content.starts_with(['的', '是', ':', '：'])
+        || !trim_clause_end(content).chars().any(char::is_alphanumeric)
+    {
+        return None;
+    }
+    let end = source.bytes[unit.evidence.end_char];
+    Some(SpeechAct {
+        kind,
+        cue: source.span(cue_start, cue_end),
+        speaker_surface: Some(speaker_surface),
+        speaker,
+        payload: source.span(end - content.len(), end),
+    })
+}
+
+pub(super) fn discover(
+    analyzer: &NarrativeAnalyzer<'_>,
+    chapter_text: &str,
+    title: &str,
+) -> Vec<SpeechAct> {
+    let mut source = Source::new(chapter_text);
+    let units = split_units(&mut source, title, &analyzer.lexicon, Some(analyzer));
+    let mut acts = Vec::new();
+    let mut context = "main";
+    for (index, unit) in units.iter().enumerate() {
+        let text = source.slice(&unit.evidence);
+        if !text.chars().any(char::is_alphanumeric) {
+            continue;
+        }
+        let lead = specialized_cue(text).map_or(text, |(offset, _, _)| &text[..offset]);
+        context = context_for_unit(unit, lead, context);
+        let act = if unit.quote {
+            quoted_act(
+                &source,
+                unit,
+                units.get(index + 1),
+                context,
+                &analyzer.lexicon,
+            )
+        } else if [
+            index.checked_sub(1).and_then(|index| units.get(index)),
+            units.get(index + 1),
+        ]
+        .into_iter()
+        .flatten()
+        .any(|neighbor| neighbor.quote && neighbor.sentence == unit.sentence)
+        {
+            None
+        } else {
+            narrated_act(&source, unit, context, &analyzer.lexicon)
+        };
+        acts.extend(act);
+    }
+    acts
+}
+
+const QUOTED_CUES: &[(&str, SpeechActKind)] = &[
+    ("追問", SpeechActKind::Question),
+    ("追问", SpeechActKind::Question),
+    ("問道", SpeechActKind::Question),
+    ("问道", SpeechActKind::Question),
+    ("問", SpeechActKind::Question),
+    ("问", SpeechActKind::Question),
+    ("宣佈", SpeechActKind::Statement),
+    ("宣布", SpeechActKind::Statement),
+    ("開口道", SpeechActKind::Statement),
+    ("开口道", SpeechActKind::Statement),
+    ("說道", SpeechActKind::Statement),
+    ("说道", SpeechActKind::Statement),
+    ("答道", SpeechActKind::Statement),
+    ("回道", SpeechActKind::Statement),
+    ("笑道", SpeechActKind::Statement),
+    ("喊道", SpeechActKind::Statement),
+    ("叫道", SpeechActKind::Statement),
+    ("喝道", SpeechActKind::Statement),
+    ("說", SpeechActKind::Statement),
+    ("说", SpeechActKind::Statement),
+];
+
+fn quoted_payload_kind(payload: &str) -> SpeechActKind {
+    if payload.ends_with(['？', '?'])
+        || ends_with_question_particle(payload)
+        || starts_any(payload, &["請問", "请问"])
+    {
+        SpeechActKind::Question
+    } else if direct_performative(payload, &["我拒絕", "我拒绝"]) {
+        SpeechActKind::Refusal
+    } else if direct_performative(payload, &["我決定", "我决定"]) {
+        SpeechActKind::Decision
+    } else if (payload.starts_with("小心") && !starts_any(payload, &["小心的", "小心地"]))
+        || direct_performative(payload, &["我警告", "我提醒"])
+    {
+        SpeechActKind::Warning
+    } else if starts_any(payload, &["拜託", "拜托"])
+        || direct_performative(payload, &["我請求", "我请求"])
+        || (payload.starts_with(['請', '请'])
+            && !starts_any(
+                payload,
+                &[
+                    "請柬", "请柬", "請帖", "请帖", "請求", "请求", "請願", "请愿",
+                ],
+            ))
+    {
+        SpeechActKind::Request
+    } else {
+        SpeechActKind::Statement
+    }
+}
+
+fn direct_performative(payload: &str, prefixes: &[&str]) -> bool {
+    prefixes
+        .iter()
+        .find_map(|prefix| payload.strip_prefix(prefix))
+        .is_some_and(|tail| {
+            !tail.starts_with(['了', '過', '过', '的'])
+                && trim_clause_end(tail).chars().any(char::is_alphanumeric)
+        })
+}
+
+fn strip_quoted_manner(text: &str) -> &str {
+    if let Some(subject) = [
+        "輕聲", "轻声", "低聲", "低声", "沉聲", "沉声", "大聲", "大声", "緩緩", "缓缓",
+    ]
+    .iter()
+    .find_map(|modifier| text.strip_suffix(modifier))
+    {
+        return subject.trim_end();
+    }
+    let stem = text.strip_suffix(['的', '地']).unwrap_or(text);
+    let mut ending = stem.char_indices().rev();
+    if let (Some((_, last)), Some((start, first))) = (ending.next(), ending.next())
+        && start > 0
+        && (last == first || last == '然')
+    {
+        return text[..start].trim_end();
+    }
+    text
+}
+
+fn quoted_tag(
+    source: &Source<'_>,
+    base: usize,
+    tag: &str,
+    payload: Span,
+    context: &str,
+    attributed: Option<&Actor>,
+    lexicon: &Lexicon<'_>,
+) -> Option<SpeechAct> {
+    let trimmed = tag.trim();
+    let tag_start = base + tag.len() - tag.trim_start().len();
+    let (lead, cue, kind) = SPECIALIZED_CUES
+        .iter()
+        .flat_map(|(kind, words)| words.iter().map(move |&word| (word, *kind)))
+        .chain(QUOTED_CUES.iter().copied())
+        .find_map(|(cue, kind)| Some((trimmed.strip_suffix(cue)?, cue, kind)))?;
+    if !assertion_scope(lead, context) {
+        return None;
+    }
+    let cue_start = tag_start + lead.len();
+    let lead_start = tag_start + lead.len() - lead.trim_start().len();
+    let lead = lead.trim();
+    let subject = ["忽然", "突然", "當即", "当即", "隨即", "随即"]
+        .iter()
+        .find_map(|modifier| lead.strip_prefix(modifier))
+        .unwrap_or(lead)
+        .trim_start();
+    let subject_start = lead_start + lead.len() - subject.len();
+    let subject = subject.trim_end();
+    let exact_name = source
+        .first_name(subject_start, subject_start + subject.len(), lexicon)
+        .is_some_and(|(offset, word, _)| offset == 0 && word.len() == subject.len());
+    let subject = if exact_name {
+        subject
+    } else {
+        strip_quoted_manner(subject)
+    };
+    let speaker_surface =
+        (!subject.is_empty()).then(|| source.span(subject_start, subject_start + subject.len()));
+    let mut speaker = None;
+    if let Some(surface) = speaker_surface {
+        let subject_end = subject_start + subject.len();
+        if let Some((0, word, canonical)) = source.first_name(subject_start, subject_end, lexicon)
+            && word.len() == subject.len()
+        {
+            speaker = Some(canonical.to_owned());
+        } else if let Some(actor) = attributed.filter(|actor| actor.evidence == surface) {
+            speaker = Some(actor.name.clone());
+        } else if !matches!(subject, "他" | "她" | "有人") && !participant_description(subject)
+        {
+            return None;
+        }
+    }
+    Some(SpeechAct {
+        kind: if matches!(kind, SpeechActKind::Statement) {
+            quoted_payload_kind(source.slice(&payload))
+        } else {
+            kind
+        },
+        cue: source.span(cue_start, cue_start + cue.len()),
+        speaker_surface,
+        speaker,
+        payload,
+    })
+}
+
+fn quoted_act(
+    source: &Source<'_>,
+    unit: &Unit,
+    following: Option<&Unit>,
+    context: &str,
+    lexicon: &Lexicon<'_>,
+) -> Option<SpeechAct> {
+    if !unit.quote || unit.evidence.end_char - unit.evidence.start_char < 3 {
+        return None;
+    }
+    let left = source.bytes[unit.speech_context.start_char];
+    let right = source.bytes[unit.speech_context.end_char];
+    let open = source.bytes[unit.evidence.start_char];
+    let close = source.bytes[unit.evidence.end_char];
+    let before = &source.text[left..open];
+    if !assertion_scope(before, context) {
+        return None;
+    }
+    let payload = source.trim(
+        source.bytes[unit.evidence.start_char + 1],
+        source.bytes[unit.evidence.end_char - 1],
+    )?;
+    let attributed = speech_actor(source, unit, lexicon);
+    let pre_scope = before
+        .trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, ':' | '：' | ',' | '，'));
+    let pre = pre_scope
+        .rsplit(['，', ',', '；', ';'])
+        .next()
+        .unwrap_or(pre_scope);
+    let pre_start = left + pre_scope.len() - pre.len();
+    let pre = quoted_tag(
+        source,
+        pre_start,
+        pre,
+        payload,
+        context,
+        attributed.as_ref(),
+        lexicon,
+    );
+    // An anonymous speaker can follow a sentence break at the closing quote.
+    // The following unit must already have passed chapter and line cleanup.
+    let right = if right == close {
+        following
+            .filter(|next| !next.quote && !next.first_in_line)
+            .filter(|next| {
+                let next_start = source.bytes[next.evidence.start_char];
+                source.text[close..next_start].chars().all(|ch| {
+                    (ch.is_whitespace() && !matches!(ch, '\n' | '\r')) || matches!(ch, '，' | ',')
+                })
+            })
+            .map_or(close, |next| {
+                source.bytes[(unit.evidence.end_char + 32).min(next.evidence.end_char)]
+            })
+    } else {
+        right
+    };
+    let after = &source.text[close..right];
+    let post = after.trim_start_matches(|ch: char| {
+        (ch.is_whitespace() && !matches!(ch, '\n' | '\r')) || matches!(ch, '，' | ',')
+    });
+    let post_start = close + after.len() - post.len();
+    let post_end = post
+        .find(|ch| {
+            matches!(
+                ch,
+                '，' | ','
+                    | '。'
+                    | '.'
+                    | '！'
+                    | '!'
+                    | '？'
+                    | '?'
+                    | '；'
+                    | ';'
+                    | '：'
+                    | ':'
+                    | '\n'
+                    | '\r'
+            ) || quote_end(ch).is_some()
+        })
+        .unwrap_or(post.len());
+    let next_quote = post[post_end..]
+        .chars()
+        .next()
+        .is_some_and(|ch| matches!(ch, '：' | ':') || quote_end(ch).is_some());
+    let post = if next_quote {
+        None
+    } else {
+        quoted_tag(
+            source,
+            post_start,
+            &post[..post_end],
+            payload,
+            context,
+            attributed.as_ref(),
+            lexicon,
+        )
+    };
+    match (pre, post) {
+        (Some(before), Some(after)) => {
+            let before_surface = before.speaker_surface.map(|span| source.slice(&span));
+            let after_surface = after.speaker_surface.map(|span| source.slice(&span));
+            if before_surface.is_none() {
+                Some(after)
+            } else if after_surface.is_none()
+                || before_surface == after_surface
+                || (before.speaker.is_some() && before.speaker == after.speaker)
+            {
+                Some(before)
+            } else {
+                None
+            }
+        }
+        (before, after) => before.or(after),
+    }
+}

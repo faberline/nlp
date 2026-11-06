@@ -295,10 +295,61 @@ fn strip_quoted_manner(text: &str, post_quote: bool) -> &str {
     text
 }
 
+fn numbered_utterance<'a>(lead: &'a str, payload: &str, lexicon: &Lexicon<'_>) -> Option<&'a str> {
+    let phrase = ["一個", "一个", "這個", "这个"]
+        .iter()
+        .find_map(|prefix| lead.strip_prefix(prefix))?;
+    let (description, tail) = ["數字", "数字"]
+        .iter()
+        .find_map(|noun| phrase.split_once(noun))?;
+    if !description.is_empty() {
+        let reaction = description
+            .strip_suffix('的')?
+            .strip_prefix(['令', '讓', '让', '使'])?;
+        let participant = [
+            "無法置信",
+            "无法置信",
+            "難以置信",
+            "难以置信",
+            "不敢相信",
+            "吃驚",
+            "吃惊",
+            "驚訝",
+            "惊讶",
+            "震驚",
+            "震惊",
+        ]
+        .iter()
+        .find_map(|ending| reaction.strip_suffix(ending))?
+        .trim();
+        if participant.is_empty()
+            || !(matches!(participant, "我" | "你" | "他" | "她")
+                || lexicon
+                    .actors
+                    .iter()
+                    .any(|&(alias, _)| alias == participant)
+                || participant_description(participant)
+                || described_speaker(participant))
+        {
+            return None;
+        }
+    }
+    // The label must refer to a number written in this quote.
+    const NUMERALS: &str = "〇零一二兩两三四五六七八九十百千萬万億亿";
+    let payload = trim_clause_end(payload).trim();
+    (payload.chars().any(|ch| ch.is_ascii_digit())
+        || payload.split(|ch| !NUMERALS.contains(ch)).any(|part| {
+            part.starts_with(|ch| "〇零一二兩两三四五六七八九十".contains(ch))
+                && (part == payload || part.chars().count() > 1)
+        }))
+    .then_some(tail)
+}
+
 fn voiced_by(
     source: &Source<'_>,
     lead: &str,
     cue_start: usize,
+    payload: &str,
     lexicon: &Lexicon<'_>,
 ) -> Option<(Span, String)> {
     let base = cue_start - lead.len();
@@ -336,7 +387,8 @@ fn voiced_by(
         "此声",
     ]
     .iter()
-    .find_map(|noun| role.strip_prefix(noun))?
+    .find_map(|noun| role.strip_prefix(noun))
+    .or_else(|| numbered_utterance(role, payload, lexicon))?
     .trim_start();
     let utterance = ["卻", "却", "竟然", "竟", "緩緩", "缓缓", "忽然"]
         .iter()
@@ -406,7 +458,8 @@ fn quoted_tag(
     {
         let cue_start = tag_start + lead.len();
         if assertion_scope(lead, context)
-            && let Some((surface, speaker)) = voiced_by(source, lead, cue_start, lexicon)
+            && let Some((surface, speaker)) =
+                voiced_by(source, lead, cue_start, source.slice(&payload), lexicon)
         {
             return Some(SpeechAct {
                 kind: quoted_payload_kind(source.slice(&payload)),

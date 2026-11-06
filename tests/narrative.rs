@@ -3898,6 +3898,7 @@ fn postposed_speech_keeps_exact_speaker_roles_and_scope() -> anyhow::Result<()> 
         ("灰袍青年說道", "灰袍青年", None, "說道"),
         ("白眉長老說道", "白眉長老", Some("白眉長老"), "說道"),
         ("白眉長老不慌不忙說道", "白眉長老", None, "說道"),
+        ("阿蘭則不慌不忙的說道", "阿蘭", Some("林蘭"), "說道"),
         ("這句話從自明口中說出", "自明", Some("林自明"), "說出"),
     ] {
         let source = format!("𠮷。「快走。」{tag}。");
@@ -3937,6 +3938,72 @@ fn postposed_speech_keeps_exact_speaker_roles_and_scope() -> anyhow::Result<()> 
             .unwrap();
         assert_eq!(act.speaker.as_deref(), Some("林蘭"));
         assert_eq!(act.speaker_surface, Some(linking_span(source, "阿蘭", 0)));
+    }
+    Ok(())
+}
+
+#[test]
+fn postposed_number_quote_uses_the_written_source_not_the_reaction_subject() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[
+            ("阿蘭", "林蘭"),
+            ("阿兰", "林蘭"),
+            ("明", "羅明"),
+            ("自明", "林自明"),
+        ],
+        ..Lexicon::default()
+    };
+    for (locale, payload, tag, cue) in [
+        (
+            Locale::ChineseTaiwan,
+            "只要三十元。",
+            "一個令阿蘭吃驚的數字從自明口中說了出來",
+            "說了出來",
+        ),
+        (
+            Locale::ChineseChina,
+            "只要 25 元。",
+            "这个让阿兰难以置信的数字从自明口中说了出来",
+            "说了出来",
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "七。",
+            "一個使她驚訝的數字從自明口中說出",
+            "說出",
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "七。",
+            "一個數字從自明口中說出",
+            "說出",
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let source = format!("𠮷。\u{201c}{payload}\u{201d}{tag}。");
+        let [act] = analyzer
+            .discover_speech_acts(&source, "")
+            .try_into()
+            .unwrap();
+        assert_eq!(act.speaker.as_deref(), Some("林自明"), "{source}");
+        assert_eq!(act.speaker_surface, Some(linking_span(&source, "自明", 0)));
+        assert_eq!(act.cue, linking_span(&source, cue, 0));
+        assert_eq!(act.payload, linking_span(&source, payload, 0));
+    }
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "「快走。」一個令阿蘭吃驚的數字從自明口中說出。",
+        "「萬一有雨？」一個令阿蘭吃驚的數字從自明口中說出。",
+        "「三十。」另一個令阿蘭吃驚的數字從自明口中說出。",
+        "「三十。」一個令阿蘭吃驚的數字沒能從自明口中說出。",
+        "「三十。」一個令阿蘭吃驚的數字從阿蘭和自明口中說出。",
+        "「三十。」\n一個令阿蘭吃驚的數字從自明口中說出。",
+    ] {
+        assert!(
+            analyzer.discover_speech_acts(source, "").is_empty(),
+            "{source}"
+        );
     }
     Ok(())
 }

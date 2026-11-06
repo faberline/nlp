@@ -2,9 +2,10 @@ use std::collections::HashMap;
 
 use super::{
     ClauseCandidate, ClauseScope, DisposalFrame, SEQUENCE, ScopedClause, Source, Span, Unit,
-    UnitScope, candidate_scope, contained, elapsed_order_cue, grounded_action_tail,
-    inside_lexical_term, known_action_head, local_line_gap, nominal_measure, predicate,
-    temporal_bridge, temporal_endpoint, trim_clause_end, written_prior_head,
+    UnitScope, actor_compatible, candidate_scope, contained, elapsed_order_cue,
+    grounded_action_tail, inside_lexical_term, known_action_head, local_line_gap, nominal_measure,
+    predicate, scene_transition, temporal_boundary, temporal_bridge, temporal_endpoint,
+    temporal_shift, trim_clause_end, written_prior_head,
 };
 use crate::Lexicon;
 
@@ -72,6 +73,16 @@ pub struct VerifiedClauseHead {
     /// This range counts Unicode scalar values and must be a prefix of the proposed predicate.
     /// The caller must verify that it is used as a predicate in context.
     pub head: Span,
+}
+
+/// Caller-verified placement evidence for an advisory endpoint.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct VerifiedClauseEvidence {
+    pub head: VerifiedClauseHead,
+    /// Exact subject phrase in the same original chapter, before the head.
+    /// The caller must verify that this phrase is the subject of the supplied predicate.
+    /// It must agree with any actor range in the candidate and fit the local cue placement.
+    pub subject: Option<Span>,
 }
 
 use ClauseOrderCueKind::{After, Before, Elapsed, FirstThen, Reference, Sequence};
@@ -695,6 +706,51 @@ fn nominalized_tail(tail: &str) -> bool {
     )
 }
 
+const DESCRIPTION_DELIMITERS: &[char] = &['。', '.', '，', ','];
+
+fn static_scene_description(text: &str) -> bool {
+    let Some(body) = text.strip_suffix(DESCRIPTION_DELIMITERS) else {
+        return false;
+    };
+    let Some(state) = [
+        "屋內", "屋内", "房內", "房内", "房中", "室內", "室内", "廳內", "厅内", "殿內", "殿内",
+        "洞內", "洞内", "四周", "周圍", "周围", "周遭", "四下", "窗外", "天色", "光線", "光线",
+    ]
+    .iter()
+    .find_map(|subject| body.strip_prefix(subject)) else {
+        return false;
+    };
+    let state = state.trim();
+    let state = [
+        "仍然", "依然", "仍舊", "仍旧", "依舊", "依旧", "還是", "还是", "十分", "很",
+    ]
+    .iter()
+    .find_map(|modifier| state.strip_prefix(modifier))
+    .unwrap_or(state)
+    .trim_start();
+    let state = state.strip_prefix("一片").unwrap_or(state).trim_start();
+    matches!(
+        state,
+        "寂靜"
+            | "寂静"
+            | "安靜"
+            | "安静"
+            | "寧靜"
+            | "宁静"
+            | "平靜"
+            | "平静"
+            | "靜悄悄"
+            | "静悄悄"
+            | "昏暗"
+            | "陰暗"
+            | "阴暗"
+            | "漆黑"
+            | "明亮"
+            | "陰沉"
+            | "阴沉"
+    )
+}
+
 struct Resolver<'a, 'source> {
     source: &'a Source<'source>,
     lexicon: &'a Lexicon<'a>,
@@ -704,6 +760,7 @@ struct Resolver<'a, 'source> {
     clauses: &'a [ScopedClause],
     indices: Vec<Vec<usize>>,
     verified_heads: HashMap<usize, Option<Span>>,
+    verified_subjects: HashMap<usize, Option<Span>>,
 }
 
 impl Resolver<'_, '_> {
@@ -763,9 +820,24 @@ impl Resolver<'_, '_> {
             return None;
         }
         let bridge = |from| {
-            from <= start
-                && (temporal_bridge(source, lexicon, from, start, None).is_some()
-                    || lexical_argument(source, lexicon, from, start).is_some())
+            if from > start {
+                return false;
+            }
+            let subject = self
+                .verified_subjects
+                .get(&clause.input_index)
+                .and_then(|subject| *subject)
+                .and_then(|subject| {
+                    let lead = source.trim(from, start)?;
+                    let text = source.slice(&subject);
+                    (lead.start_char == subject.start_char
+                        && contained(subject, lead)
+                        && !scene_transition(text)
+                        && temporal_shift(text).is_none())
+                    .then_some(text)
+                });
+            temporal_bridge(source, lexicon, from, start, subject).is_some()
+                || lexical_argument(source, lexicon, from, start).is_some()
         };
         let placed = match anchor {
             Anchor::End { attached, .. } => {
@@ -1000,6 +1072,10 @@ impl Resolver<'_, '_> {
         if !self.adjacent(left, owner) {
             return Endpoints::default();
         }
+        self.at_unit_end(left)
+    }
+
+    fn at_unit_end(&self, left: usize) -> Endpoints {
         let clause = self.units[left].evidence;
         let text = self.source.slice(&clause);
         if !text.ends_with(['。', '.', '，', ',', '；', ';']) {
@@ -1012,6 +1088,62 @@ impl Resolver<'_, '_> {
                 attached: None,
             },
         )
+    }
+
+    fn prior_across_description(&self, owner: usize, cue: WrittenCue) -> Vec<ClauseOrderEndpoint> {
+        let Some(earlier) = owner.checked_sub(2) else {
+            return Vec::new();
+        };
+        let gap = owner - 1;
+        let source = self.source;
+        let middle = &self.units[gap];
+        let current = &self.units[owner];
+        let middle_scope = &self.scopes[gap];
+        if middle.first_in_line
+            || current.first_in_line
+            || !self.adjacent(earlier, gap)
+            || !self.adjacent(gap, owner)
+            || !source
+                .slice(&self.units[earlier].evidence)
+                .ends_with(DESCRIPTION_DELIMITERS)
+            || !static_scene_description(source.slice(&middle.evidence))
+            || temporal_boundary(source, middle, middle_scope)
+            || temporal_boundary(source, current, &self.scopes[owner])
+            || middle_scope.condition.is_some()
+            || middle_scope.dream.is_some()
+            || middle_scope.report.is_some()
+            || !middle_scope.wakes.is_empty()
+            || !middle_scope.cues.is_empty()
+            || self.frames[gap].is_some()
+            || self.indices[gap].iter().any(|&index| {
+                let clause = &self.clauses[index];
+                self.verified_heads
+                    .get(&clause.input_index)
+                    .is_some_and(Option::is_some)
+                    || known_action_head(source, self.lexicon, clause)
+            })
+        {
+            return Vec::new();
+        }
+        let following = if matches!(cue.placement, Placement::Detached) {
+            self.units
+                .get(owner + 1)
+                .map_or("", |unit| source.slice(&unit.evidence))
+        } else {
+            source.slice(&Span {
+                start_char: cue.span.end_char,
+                end_char: current.evidence.end_char,
+            })
+        }
+        .trim_start();
+        if scene_transition(following) || temporal_shift(following).is_some() {
+            return Vec::new();
+        }
+        let mut alternatives = self.at_unit_end(earlier).alternatives;
+        for option in &mut alternatives {
+            option.eligible = false;
+        }
+        alternatives
     }
 
     fn following(&self, owner: usize, detached: bool) -> Endpoints {
@@ -1051,7 +1183,7 @@ impl Resolver<'_, '_> {
             )
             .0;
         }
-        let (before, after) = if scope != ClauseScope::Narrated || cue.kind == Reference {
+        let (mut before, after) = if scope != ClauseScope::Narrated || cue.kind == Reference {
             (Endpoints::default(), Endpoints::default())
         } else {
             match cue.placement {
@@ -1131,6 +1263,13 @@ impl Resolver<'_, '_> {
                 ),
             }
         };
+        if scope == ClauseScope::Narrated
+            && cue.kind == Sequence
+            && matches!(cue.placement, Placement::Leading | Placement::Detached)
+            && before.alternatives.is_empty()
+        {
+            before.alternatives = self.prior_across_description(owner, cue);
+        }
         let (paired_cue, construction_start) = match cue.placement {
             Placement::Paired { first, .. } => (Some(first), Some(first.start_char)),
             Placement::EventBound { opening, head, .. } => {
@@ -1160,6 +1299,17 @@ impl Resolver<'_, '_> {
     }
 }
 
+fn record_boundary(boundaries: &mut HashMap<usize, Option<Span>>, input_index: usize, span: Span) {
+    boundaries
+        .entry(input_index)
+        .and_modify(|previous| {
+            if *previous != Some(span) {
+                *previous = None;
+            }
+        })
+        .or_insert(Some(span));
+}
+
 pub(super) fn resolve<'a>(
     source: &Source<'_>,
     lexicon: &'a Lexicon<'a>,
@@ -1167,7 +1317,7 @@ pub(super) fn resolve<'a>(
     scopes: &[UnitScope],
     frames: &[Option<DisposalFrame<'a>>],
     clauses: &[ScopedClause],
-    heads: &[VerifiedClauseHead],
+    evidence: &[VerifiedClauseEvidence],
 ) -> Vec<RankedClauseOrderCue> {
     let mut indices = vec![Vec::new(); units.len()];
     for (index, clause) in clauses.iter().enumerate() {
@@ -1175,24 +1325,35 @@ pub(super) fn resolve<'a>(
         indices[unit].push(index);
     }
     let mut verified_heads = HashMap::new();
-    for &VerifiedClauseHead { input_index, head } in heads {
+    let mut verified_subjects = HashMap::new();
+    for &VerifiedClauseEvidence {
+        head: VerifiedClauseHead { input_index, head },
+        subject,
+    } in evidence
+    {
         let Ok(index) = clauses.binary_search_by_key(&input_index, |clause| clause.input_index)
         else {
             continue;
         };
-        let proposed = clauses[index].candidate.predicate;
+        let clause = &clauses[index];
+        let proposed = clause.candidate.predicate;
         if head.start_char == proposed.start_char
             && contained(head, proposed)
             && source.slice(&head).chars().all(char::is_alphabetic)
         {
-            verified_heads
-                .entry(input_index)
-                .and_modify(|previous| {
-                    if *previous != Some(head) {
-                        *previous = None;
-                    }
-                })
-                .or_insert(Some(head));
+            record_boundary(&mut verified_heads, input_index, head);
+            if let Some(subject) = subject
+                && subject.end_char <= head.start_char
+                && contained(subject, clause.clause)
+                && actor_compatible(clause.candidate, subject)
+                && source.slice(&subject).trim() == source.slice(&subject)
+                && source
+                    .slice(&subject)
+                    .chars()
+                    .all(|ch| ch.is_alphabetic() || ch.is_whitespace())
+            {
+                record_boundary(&mut verified_subjects, input_index, subject);
+            }
         }
     }
     let resolver = Resolver {
@@ -1204,6 +1365,7 @@ pub(super) fn resolve<'a>(
         clauses,
         indices,
         verified_heads,
+        verified_subjects,
     };
     let mut result = Vec::new();
     for (owner, unit) in units.iter().enumerate() {

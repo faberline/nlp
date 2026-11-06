@@ -9,13 +9,16 @@ mod cues;
 
 pub use cues::{
     ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, RankedClauseOrderCue,
-    VerifiedClauseHead,
+    VerifiedClauseEvidence, VerifiedClauseHead,
 };
 
 pub(super) enum TemporalOutput<'a> {
     Precedence(&'a mut Vec<ClausePrecedence>),
     Cues(&'a mut Vec<ClauseOrderCue>),
-    RankedCues(&'a mut Vec<RankedClauseOrderCue>, &'a [VerifiedClauseHead]),
+    RankedCues(
+        &'a mut Vec<RankedClauseOrderCue>,
+        &'a [VerifiedClauseEvidence],
+    ),
 }
 
 /// A proposed predicate and optional role ranges in the original chapter.
@@ -354,14 +357,14 @@ pub(super) fn link(
             .into_iter()
             .map(|cue| cue.order),
         ),
-        Some(TemporalOutput::RankedCues(output, heads)) => output.extend(cues::resolve(
+        Some(TemporalOutput::RankedCues(output, evidence)) => output.extend(cues::resolve(
             &source,
             &analyzer.lexicon,
             &units,
             &scopes,
             &frames,
             &result.clauses,
-            heads,
+            evidence,
         )),
         None => {}
     }
@@ -424,19 +427,23 @@ fn temporal_boundary(source: &Source<'_>, unit: &Unit, scope: &UnitScope) -> boo
         )
         || (starts_any(text, &["當", "当", "正當", "正当"])
             && trim_clause_end(text).ends_with(['時', '时']))
-        || starts_any(
-            text,
-            &[
-                "另一邊",
-                "另一边",
-                "另一處",
-                "另一处",
-                "畫面一轉",
-                "画面一转",
-                "話分兩頭",
-                "话分两头",
-            ],
-        )
+        || scene_transition(text)
+}
+
+fn scene_transition(text: &str) -> bool {
+    starts_any(
+        text,
+        &[
+            "另一邊",
+            "另一边",
+            "另一處",
+            "另一处",
+            "畫面一轉",
+            "画面一转",
+            "話分兩頭",
+            "话分两头",
+        ],
+    )
 }
 
 fn temporal_endpoint(

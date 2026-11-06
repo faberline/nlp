@@ -10,7 +10,7 @@ mod speech;
 pub use linking::{
     ClauseCandidate, ClauseOrderCue, ClauseOrderCueKind, ClauseOrderEndpoint, ClausePrecedence,
     ClauseResultLink, ClauseScope, LinkedClauses, RankedClauseOrderCue, ScopedClause,
-    VerifiedClauseHead,
+    VerifiedClauseEvidence, VerifiedClauseHead,
 };
 pub use speech::{SpeechAct, SpeechActKind};
 
@@ -1576,13 +1576,20 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
     /// Discover written cues and return up to five evidenced alternatives for each side.
     ///
     /// The ranking is advisory. A side binds only when one candidate meets its binding rule.
+    /// A sequence cue can rank an earlier action across one static description on the same line.
+    /// That earlier alternative is ineligible for binding.
     pub fn link_clause_candidates_with_ranked_cues(
         &self,
         chapter_text: &str,
         title: &str,
         candidates: &[ClauseCandidate],
     ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
-        self.link_clause_candidates_with_ranked_cues_and_heads(chapter_text, title, candidates, &[])
+        self.link_clause_candidates_with_ranked_cues_and_evidence(
+            chapter_text,
+            title,
+            candidates,
+            &[],
+        )
     }
 
     /// Rank endpoints with optional action heads independently verified by the caller.
@@ -1596,13 +1603,41 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
         candidates: &[ClauseCandidate],
         heads: &[VerifiedClauseHead],
     ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
+        let evidence: Vec<_> = heads
+            .iter()
+            .copied()
+            .map(|head| VerifiedClauseEvidence {
+                head,
+                subject: None,
+            })
+            .collect();
+        self.link_clause_candidates_with_ranked_cues_and_evidence(
+            chapter_text,
+            title,
+            candidates,
+            &evidence,
+        )
+    }
+
+    /// Rank endpoints with action heads and optional subjects verified by the caller.
+    ///
+    /// Verify each role in the exact, unmodified chapter text. Ranges count Unicode
+    /// scalar values from the start of that text. The evidence can add alternatives
+    /// without changing the discovered cues, strict endpoints, or linked clauses.
+    pub fn link_clause_candidates_with_ranked_cues_and_evidence(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+        evidence: &[VerifiedClauseEvidence],
+    ) -> (LinkedClauses, Vec<RankedClauseOrderCue>) {
         let mut cues = Vec::new();
         let clauses = linking::link(
             self,
             chapter_text,
             title,
             candidates,
-            Some(linking::TemporalOutput::RankedCues(&mut cues, heads)),
+            Some(linking::TemporalOutput::RankedCues(&mut cues, evidence)),
         );
         (clauses, cues)
     }

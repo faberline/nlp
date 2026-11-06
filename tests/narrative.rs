@@ -3488,8 +3488,7 @@ fn short_paired_cues_keep_a_proven_relative_action_out_of_strict_links() -> anyh
 }
 
 #[test]
-fn verified_subject_and_one_character_action_add_advisory_temporal_evidence() -> anyhow::Result<()>
-{
+fn verified_single_character_action_ranks_with_its_subject() -> anyhow::Result<()> {
     use faberline_nlp::{
         ClauseCandidate, ClauseOrderAdvisory, ClauseOrderBinding, ClauseOrderProbe,
         ClauseOrderSide::{After, Before},
@@ -3501,104 +3500,43 @@ fn verified_subject_and_one_character_action_add_advisory_temporal_evidence() ->
         ..Lexicon::default()
     };
     let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
-    for (source, subject, verb, marker, side, admitted) in [
-        (
-            "𠮷。陶罐一顫之後，守衛打開木門。",
-            "陶罐",
-            "顫",
-            "之後",
-            Before,
-            true,
-        ),
-        (
-            "守衛打開木門。隨即青銅燈一晃。",
-            "青銅燈",
-            "晃",
-            "隨即",
-            After,
-            true,
-        ),
-        (
-            "守衛打開木門。隨即青銅燈一晃動。",
-            "青銅燈",
-            "晃動",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即青銅燈翻轉一晃。",
-            "青銅燈",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即青銅燈一晃的瞬間，天色忽明。",
-            "青銅燈",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即郵差一敲木門的那聲悶響嚇哭了孩子。",
-            "郵差",
-            "敲",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即郵差一敲木匠做的箱子。",
-            "郵差",
-            "敲",
-            "隨即",
-            After,
-            true,
-        ),
-        (
-            "守衛打開木門。隨即郵差假裝一晃。",
-            "郵差",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即\u{b}青銅燈一晃。",
-            "青銅燈",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即青銅\u{85}燈一晃。",
-            "青銅\u{85}燈",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即青銅燈一\u{2028}晃。",
-            "青銅燈",
-            "晃",
-            "隨即",
-            After,
-            false,
-        ),
-        (
-            "守衛打開木門。隨即郵差一敲\u{b}木門。",
-            "郵差",
-            "敲",
-            "隨即",
-            After,
-            false,
-        ),
-    ] {
+    let following = [
+        ("青銅燈一晃。", "青銅燈", "晃", true),
+        ("青銅燈一晃動。", "青銅燈", "晃動", false),
+        ("青銅燈翻轉一晃。", "青銅燈", "晃", false),
+        ("青銅燈一晃的瞬間，天色忽明。", "青銅燈", "晃", false),
+        ("郵差一敲木門的那聲悶響嚇哭了孩子。", "郵差", "敲", false),
+        ("郵差一敲木匠做的箱子。", "郵差", "敲", true),
+        ("郵差假裝一晃。", "郵差", "晃", false),
+        ("\u{b}青銅燈一晃。", "青銅燈", "晃", false),
+        ("青銅\u{85}燈一晃。", "青銅\u{85}燈", "晃", false),
+        ("青銅燈一\u{2028}晃。", "青銅燈", "晃", false),
+        ("郵差一敲\u{b}木門。", "郵差", "敲", false),
+    ];
+    let cases = std::iter::once((
+        "𠮷。陶罐一顫之後，守衛打開木門。".to_owned(),
+        "陶罐",
+        "顫",
+        "之後",
+        Before,
+        true,
+    ))
+    .chain(
+        following
+            .into_iter()
+            .map(|(tail, subject, verb, admitted)| {
+                (
+                    format!("守衛打開木門。隨即{tail}"),
+                    subject,
+                    verb,
+                    "隨即",
+                    After,
+                    admitted,
+                )
+            }),
+    );
+    for (source, subject, verb, marker, side, admitted) in cases {
+        let source = source.as_str();
         let head = linking_span(source, verb, 0);
         let cue = linking_span(source, marker, 0);
         let candidates = [ClauseCandidate::new(head)];

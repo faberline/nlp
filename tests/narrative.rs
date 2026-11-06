@@ -937,6 +937,7 @@ fn links_adjacent_inferred_patient_and_result_spans() -> anyhow::Result<()> {
             panic!("expected one explicit result link for {source}");
         };
         assert_eq!((edge.action, edge.result_clause), (0, 1));
+        assert!(edge.explicit_cause);
         assert_eq!(edge.cue, linking_span(source, "因此", 0));
         assert_eq!(edge.patient_before, linking_span(source, "木門", 0));
         assert_eq!(edge.patient_after, linking_span(source, "木門", 1));
@@ -1123,6 +1124,18 @@ fn clause_roles_anchor_only_an_explicit_local_actor() -> anyhow::Result<()> {
         (Locale::ChineseTaiwan, "寧衡的同伴推開木門。", "推開", None),
         (
             Locale::ChineseTaiwan,
+            "接著寧衡一推開木門。",
+            "推開",
+            Some("寧衡"),
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "一名守衛便推開木門。",
+            "推開",
+            Some("一名守衛"),
+        ),
+        (
+            Locale::ChineseTaiwan,
             "寧衡站定。又推開木門。",
             "推開",
             None,
@@ -1177,5 +1190,120 @@ fn clause_proposals_cannot_hide_negation_or_turn_a_noun_into_a_cue() -> anyhow::
     );
     assert_eq!(linked.clauses.len(), 2);
     assert!(linked.results.is_empty());
+    Ok(())
+}
+
+#[test]
+fn aligned_disposal_proposals_reuse_local_role_and_result_evidence() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseScope};
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("紙條", "紙條")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "岑棠把一張紙條輕輕撕開成兩片。";
+    let action = ClauseCandidate::new(linking_span(source, "撕開", 0));
+    let partial = ClauseCandidate::new(linking_span(source, "撕", 0));
+    let mut conflicting = action;
+    conflicting.patient = Some(linking_span(source, "一張", 0));
+    let linked = analyzer.link_clause_candidates(source, "", &[action, partial, conflicting]);
+    assert!(linked.rejected.is_empty());
+    let [aligned, partial, conflicting] = linked.clauses.as_slice() else {
+        panic!("expected all three source proposals");
+    };
+    assert_eq!(
+        aligned.actor_evidence,
+        Some(linking_span(source, "岑棠", 0))
+    );
+    assert_eq!(
+        aligned.patient_evidence,
+        Some(linking_span(source, "紙條", 0))
+    );
+    assert_eq!(
+        aligned.result_evidence,
+        Some(linking_span(source, "兩片", 0))
+    );
+    assert_eq!(partial.actor_evidence, None);
+    assert_eq!(partial.patient_evidence, None);
+    assert_eq!(conflicting.patient_evidence, None);
+    let source = "岑棠沒有把一張紙條輕輕撕開。";
+    let action = ClauseCandidate::new(linking_span(source, "撕開", 0));
+    let linked = analyzer.link_clause_candidates(source, "", &[action]);
+    assert_eq!(linked.clauses[0].scope, ClauseScope::Negated);
+    assert_eq!(
+        linked.clauses[0].scope_evidence,
+        Some(linking_span(source, "沒有", 0))
+    );
+    Ok(())
+}
+
+#[test]
+fn an_explicit_disposal_result_keeps_its_own_evidence() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("薄陶盒", "薄陶盒")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    let source = "岑棠把薄陶盒打開了，薄陶盒裂成兩片薄屑。";
+    let action = ClauseCandidate::new(linking_span(source, "打開", 0));
+    let result = ClauseCandidate::new(linking_span(source, "裂", 0));
+    let linked = analyzer.link_clause_candidates(source, "", &[action, result]);
+    let [edge] = linked.results.as_slice() else {
+        panic!("expected one explicit disposal result");
+    };
+    assert!(!edge.explicit_cause);
+    assert_eq!(edge.cue, linking_span(source, "裂成", 0));
+    assert_eq!(edge.patient_before, linking_span(source, "薄陶盒", 0));
+    assert_eq!(edge.patient_after, linking_span(source, "薄陶盒", 1));
+    assert_eq!(edge.result, Some(linking_span(source, "兩片薄屑", 0)));
+    assert_eq!(linked.clauses[0].result_evidence, None);
+    let inside_result = ClauseCandidate::new(linking_span(source, "薄屑", 0));
+    let linked = analyzer.link_clause_candidates(source, "", &[action, inside_result]);
+    assert!(linked.results.is_empty());
+    Ok(())
+}
+
+#[test]
+fn terminal_resultative_predicates_keep_written_result_separate() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for (source, verb, patient, result) in [
+        (
+            "將兩具尸體燒成了灰燼。",
+            "燒成",
+            Some("兩具尸體"),
+            Some("灰燼"),
+        ),
+        ("把它壓成了薄板。", "壓成", Some("它"), Some("薄板")),
+        ("湖水化為了冰層。", "化為", None, Some("冰層")),
+        ("將壓成了薄板。", "壓成", None, None),
+        ("把兩片泥坯壓成薄板之前。", "壓成", None, None),
+        ("將那些泥坯瞬間壓成了薄板。", "壓成", None, None),
+        ("把兩片泥坯壓成了薄板嗎？", "壓成", None, None),
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[ClauseCandidate::new(linking_span(source, verb, 0))],
+        );
+        let clause = &linked.clauses[0];
+        assert_eq!(
+            clause.patient_evidence,
+            patient.map(|word| linking_span(source, word, 0)),
+            "{source}"
+        );
+        assert_eq!(
+            clause.result_evidence,
+            result.map(|word| linking_span(source, word, 0)),
+            "{source}"
+        );
+        assert!(linked.results.is_empty());
+    }
     Ok(())
 }

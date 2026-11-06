@@ -203,7 +203,15 @@ pub(in crate::analyze) fn discover(
         }) else {
             continue;
         };
-        let Some(verb) = OBSERVATION_VERBS.iter().find(|verb| lead.ends_with(**verb)) else {
+        let start = source.bytes[unit.evidence.start_char];
+        let marker = start + lead.len();
+        let duration_start = marker + '了'.len_utf8();
+        // Try the whole verb first, but require it to fit the written observer lead.
+        let Some((predicate, observer)) = OBSERVATION_VERBS.iter().find_map(|verb| {
+            let head_start = start + lead.strip_suffix(verb)?.len();
+            let observer = observer(&source, lexicon, unit, head_start)?;
+            Some((source.span(head_start, marker), observer))
+        }) else {
             continue;
         };
         if !asserted_unit(&source, unit, scope)
@@ -213,14 +221,6 @@ pub(in crate::analyze) fn discover(
         {
             continue;
         }
-        let start = source.bytes[unit.evidence.start_char];
-        let marker = start + lead.len();
-        let duration_start = marker + '了'.len_utf8();
-        let head_start = marker - verb.len();
-        let predicate = source.span(head_start, marker);
-        let Some(observer) = observer(&source, lexicon, unit, head_start) else {
-            continue;
-        };
         let candidate = ClauseCandidate {
             actor: observer.surface,
             ..ClauseCandidate::new(predicate)

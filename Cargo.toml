@@ -10,6 +10,7 @@ publish = false
 members = ["cnl"]
 
 [features]
+coreml = ["dep:objc2", "dep:objc2-core-ml", "dep:objc2-foundation", "dep:objc2-natural-language", "dep:serde_json", "dep:tokenizers"]
 model-tokenizer = ["dep:tiktoken-rs"]
 
 [dependencies]
@@ -22,6 +23,14 @@ jieba-rs = "0.11"
 serde = { version = "1", features = ["derive"] }
 tiktoken-rs = { version = "0.9", optional = true }
 unicode-segmentation = "1"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.4", optional = true }
+objc2-core-ml = { version = "0.3.2", optional = true }
+objc2-foundation = { version = "0.3.2", optional = true }
+objc2-natural-language = { version = "0.3.2", optional = true }
+serde_json = { version = "1", optional = true }
+tokenizers = { version = "0.22.2", default-features = false, features = ["fancy-regex"], optional = true }
 
 [dev-dependencies]
 pest = "2.9"

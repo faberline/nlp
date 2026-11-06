@@ -6,6 +6,8 @@
 
 mod analyze;
 mod language;
+#[cfg(all(target_os = "macos", feature = "coreml"))]
+pub mod models;
 pub mod text;
 pub mod timeline;
 #[cfg(feature = "model-tokenizer")]

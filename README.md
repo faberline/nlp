@@ -27,6 +27,67 @@ Sentence and token ranges use UTF-8 bytes from the start of the original input. 
 
 The two Chinese locales share Jieba's dictionary and have separate lists of regional terms. Supply extra terms with `with_terms`. Matches are case-sensitive and stay within one sentence. English matches respect word boundaries.
 
+## Local tagging and semantic search
+
+Enable the `coreml` Cargo feature on macOS 14 or later. Prepare the model assets once. The Rust library runs the models on the Mac.
+
+- `models::Tagger` returns parts of speech and named entities with byte ranges in the original text. Apple Natural Language supplies English part-of-speech labels. Both Chinese locales use the CKIP BERT model, which CKIP trained for Traditional Chinese. Each locale uses its own segmentation.
+- The multilingual entity model covers people (`PER`), places (`LOC`), and organizations (`ORG`) across all three locales. The model can also emit date (`DATE`) labels.
+- `models::SemanticIndex` uses one multilingual E5 model for queries and passages. Insert passages in any of the three locales into the same index. The index stays in memory and compares every passage with the query.
+
+```rust
+use faberline_nlp::{
+    models::{ComputeUnits, SemanticIndex, Tagger},
+    text::Locale,
+};
+
+let assets = std::path::Path::new("/tmp/faberline-nlp-assets");
+let tagger = Tagger::load(Locale::ChineseTaiwan, assets, ComputeUnits::CPUOnly)?;
+let tags = tagger.tag("馬英九到臺北參加國立臺灣大學的活動。")?;
+assert!(tags.entities.iter().any(|span| span.text == "臺北"));
+
+let mut search = SemanticIndex::load(assets, ComputeUnits::CPUOnly)?;
+search.insert("backup", "定期備份資料庫可在硬碟故障後還原資料。")?;
+let hits = search.search("How can I recover data after a hard drive failure?", 1)?;
+assert_eq!(hits[0].id, "backup");
+```
+
+Use `ComputeUnits::All` to let Core ML choose the available hardware. Search accepts up to 256 model tokens per query or passage, including the model's prefix and special tokens. Tagging accepts up to 512 model tokens per sentence. Split longer input before calling these methods. An input that exceeds the limit returns an error.
+
+### Prepare the models
+
+Run these commands on a Mac with Xcode and Python 3.12. Python converts the models once. Rust inference uses the generated files directly. The model files are separate from the Git repository.
+
+| Use | Model | License |
+| --- | --- | --- |
+| Chinese parts of speech | [CKIP BERT base Chinese POS](https://huggingface.co/ckiplab/bert-base-chinese-pos) | GPL-3.0 |
+| Named entities | [Davlan multilingual DistilBERT NER](https://huggingface.co/Davlan/distilbert-base-multilingual-cased-ner-hrl) | AFL-3.0 |
+| Semantic search | [Multilingual E5 small](https://huggingface.co/intfloat/multilingual-e5-small) | MIT |
+
+```sh
+python3.12 -m venv /tmp/faberline-nlp-export
+. /tmp/faberline-nlp-export/bin/activate
+python -m pip install coremltools==9.0 torch==2.7.0 transformers==4.52.4 \
+  numpy==1.26.4 huggingface-hub==0.36.2
+
+weights=/tmp/faberline-nlp-weights
+assets=/tmp/faberline-nlp-assets
+hf download ckiplab/bert-base-chinese-pos config.json vocab.txt pytorch_model.bin \
+  --revision c3f173670d4793f00ce5d23381cbeffa17e4e197 --local-dir "$weights/pos"
+hf download Davlan/distilbert-base-multilingual-cased-ner-hrl \
+  config.json vocab.txt special_tokens_map.json tokenizer_config.json model.safetensors \
+  --revision d421f57d5b1d36b375408588669e9340f9b11a89 --local-dir "$weights/ner"
+hf download intfloat/multilingual-e5-small config.json tokenizer.json model.safetensors \
+  --revision 614241f622f53c4eeff9890bdc4f31cfecc418b3 --local-dir "$weights/e5"
+
+for model in pos ner e5; do
+  python tools/export_coreml.py "$model" "$weights/$model" "$assets"
+  xcrun coremlcompiler compile "$assets/$model.mlpackage" "$assets"
+done
+
+NLP_COREML_ASSETS="$assets" cargo test --locked --features coreml --test coreml -- --ignored
+```
+
 ## Chinese narrative analysis
 
 A Rust library for finding candidate events and ordering them in Chinese narrative text. Results point back to spans in the original text. An end offset is exclusive. Offsets count Unicode scalar values from the start of each input.

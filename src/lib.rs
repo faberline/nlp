@@ -6,6 +6,7 @@
 
 mod analyze;
 mod language;
+pub mod source_view;
 pub mod text;
 pub mod timeline;
 #[cfg(feature = "model-tokenizer")]

@@ -4,8 +4,10 @@ use crate::language::*;
 use crate::text::{Analyzer, Locale, TokenKind};
 use crate::{Analysis, Event, Lexicon, Review, Span, TextSection, TextUnit};
 
+mod linking;
 mod speech;
 
+pub use linking::{ClauseCandidate, ClauseResultLink, ClauseScope, LinkedClauses, ScopedClause};
 pub use speech::{SpeechAct, SpeechActKind};
 
 struct Source<'a> {
@@ -1511,6 +1513,19 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
     /// actions in that text occurred.
     pub fn discover_speech_acts(&self, chapter_text: &str, title: &str) -> Vec<SpeechAct> {
         speech::discover(self, chapter_text, title)
+    }
+
+    /// Anchor a batch of candidate ranges to clauses in the original chapter.
+    ///
+    /// The result preserves candidate scope and explicit local result links.
+    /// It does not add events to the narrative or timeline.
+    pub fn link_clause_candidates(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+    ) -> LinkedClauses {
+        linking::link(self, chapter_text, title, candidates)
     }
 
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {

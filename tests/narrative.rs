@@ -897,3 +897,285 @@ fn discovers_performed_quote_acts_without_a_work_name_list() -> anyhow::Result<(
     assert!(analyzer.discover_speech_acts(footer, "").is_empty());
     Ok(())
 }
+
+fn linking_span(source: &str, text: &str, occurrence: usize) -> Span {
+    let (start, _) = source.match_indices(text).nth(occurrence).unwrap();
+    let start_char = source[..start].chars().count();
+    Span {
+        start_char,
+        end_char: start_char + text.chars().count(),
+    }
+}
+
+#[test]
+fn links_adjacent_inferred_patient_and_result_spans() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseScope};
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for source in [
+        "𠮷。寧衡推開木門，木門因此裂成了兩截。",
+        "𠮷。寧衡推開木門，因此木門裂成了兩截。",
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "推開", 0)),
+                ClauseCandidate::new(linking_span(source, "裂成", 0)),
+            ],
+        );
+        assert!(linked.rejected.is_empty(), "{source}");
+        let [action, result] = linked.clauses.as_slice() else {
+            panic!("expected two clauses for {source}");
+        };
+        assert_eq!((action.input_index, result.input_index), (0, 1));
+        assert_eq!(action.scope, ClauseScope::Narrated);
+        assert_eq!(result.scope, ClauseScope::Narrated);
+        assert!(original(source, action.clause).starts_with("寧衡推開木門"));
+        assert!(original(source, result.clause).ends_with("裂成了兩截。"));
+        let [edge] = linked.results.as_slice() else {
+            panic!("expected one explicit result link for {source}");
+        };
+        assert_eq!((edge.action, edge.result_clause), (0, 1));
+        assert_eq!(edge.cue, linking_span(source, "因此", 0));
+        assert_eq!(edge.patient_before, linking_span(source, "木門", 0));
+        assert_eq!(edge.patient_after, linking_span(source, "木門", 1));
+        assert_eq!(edge.result, Some(linking_span(source, "兩截", 0)));
+    }
+    Ok(())
+}
+
+#[test]
+fn retains_supplied_roles_and_links_in_source_order_after_rejecting_bad_spans() -> anyhow::Result<()>
+{
+    use faberline_nlp::ClauseCandidate;
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    let source = "𠮷。寧衡推開木門，木門因而裂成兩截。";
+    let actor = linking_span(source, "寧衡", 0);
+    let before = linking_span(source, "木門", 0);
+    let after = linking_span(source, "木門", 1);
+    let outcome = linking_span(source, "兩截", 0);
+    let action_predicate = linking_span(source, "推開", 0);
+    let result_predicate = linking_span(source, "裂成", 0);
+    let mut action = ClauseCandidate::new(action_predicate);
+    action.actor = Some(actor);
+    action.patient = Some(before);
+    let mut result = ClauseCandidate::new(result_predicate);
+    result.theme = Some(after);
+    result.result = Some(outcome);
+    let out_of_bounds = ClauseCandidate::new(Span {
+        start_char: 0,
+        end_char: source.chars().count() + 1,
+    });
+    let mut crossed = ClauseCandidate::new(result_predicate);
+    crossed.actor = Some(actor);
+    let empty = ClauseCandidate::new(Span {
+        start_char: action_predicate.start_char,
+        end_char: action_predicate.start_char,
+    });
+    let reversed = ClauseCandidate::new(Span {
+        start_char: result_predicate.end_char,
+        end_char: result_predicate.start_char,
+    });
+
+    let linked = analyzer.link_clause_candidates(
+        source,
+        "",
+        &[result, out_of_bounds, action, crossed, empty, reversed],
+    );
+    assert_eq!(linked.rejected, [1, 3, 4, 5]);
+    let [result, action] = linked.clauses.as_slice() else {
+        panic!("expected both valid inputs to survive");
+    };
+    assert_eq!((result.input_index, action.input_index), (0, 2));
+    assert_eq!(result.candidate.theme, Some(after));
+    assert_eq!(result.candidate.result, Some(outcome));
+    assert_eq!(action.candidate.actor, Some(actor));
+    assert_eq!(action.candidate.patient, Some(before));
+    let [edge] = linked.results.as_slice() else {
+        panic!("expected one result link independent of input order");
+    };
+    assert_eq!((edge.action, edge.result_clause), (1, 0));
+    assert_eq!(edge.cue, linking_span(source, "因而", 0));
+    assert_eq!((edge.patient_before, edge.patient_after), (before, after));
+    assert_eq!(edge.result, Some(outcome));
+    Ok(())
+}
+
+#[test]
+fn scopes_each_clause_without_borrowing_assertion_from_its_neighbors() -> anyhow::Result<()> {
+    use faberline_nlp::{
+        ClauseCandidate,
+        ClauseScope::{Conditional, Dream, Narrated, Negated, Planned, Quoted, Reported},
+    };
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for (source, predicate, scope, marker) in [
+        ("寧衡推開木門。", "推開", Narrated, None),
+        ("寧衡不但推開木門，還關上窗。", "推開", Narrated, None),
+        (
+            "寧衡說道：「別動！」，隨即推開木門。",
+            "推開",
+            Narrated,
+            None,
+        ),
+        ("寧衡說道：「我推開了木門。」", "推開", Quoted, None),
+        (
+            "若寧衡推開木門，木門就會裂成兩截。",
+            "裂成",
+            Conditional,
+            Some("若"),
+        ),
+        ("寧衡打算推開木門。", "推開", Planned, Some("打算")),
+        ("寧衡沒有推開木門。", "推開", Negated, Some("沒有")),
+        ("據說寧衡推開木門。", "推開", Reported, Some("據說")),
+        ("寧衡夢見自己推開木門。", "推開", Dream, Some("夢見")),
+        (
+            "寧衡夢見自己推開木門。醒來後，寧衡打開木盒。",
+            "打開",
+            Narrated,
+            None,
+        ),
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[ClauseCandidate::new(linking_span(source, predicate, 0))],
+        );
+        let [clause] = linked.clauses.as_slice() else {
+            panic!("expected one candidate to survive for {source}");
+        };
+        assert_eq!(clause.scope, scope, "{source}");
+        if let Some(marker) = marker {
+            assert!(
+                original(source, clause.scope_evidence.unwrap()).contains(marker),
+                "{source}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn rejects_result_links_without_local_asserted_cause_and_same_patient() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    for source in [
+        "寧衡推開木門，後門因此裂成兩截。",
+        "寧衡推開木門，木門隨後裂成兩截。",
+        "寧衡推開木門，門外有人咳嗽，木門因此裂成兩截。",
+        "寧衡推開木門，木門因年久失修而裂成兩截。",
+        "寧衡因此推開木門，木門裂成兩截。",
+        "寧衡推開木門，木門裂成兩截，因此岑棠來看。",
+        "寧衡推開木門，木門因此沒有裂成兩截。",
+        "寧衡沒有把木門推開，木門因此裂成兩截。",
+        "寧衡打算把木門推開，木門因此裂成兩截。",
+        "若寧衡推開木門，木門因此裂成兩截。",
+        "據說寧衡推開木門，木門因此裂成兩截。",
+        "寧衡推開木門，岑棠說道：「木門因此裂成兩截。」",
+        "岑棠說道：「事情是這樣。\n寧衡推開木門，木門因此裂成兩截。\n後來有人來修。」",
+        "寧衡推開木門。\r\n木門因此裂成兩截。",
+        "寧衡推開木門，木門因此裂成兩截嗎？",
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "推開", 0)),
+                ClauseCandidate::new(linking_span(source, "裂成", 0)),
+            ],
+        );
+        assert_eq!(linked.clauses.len(), 2, "{source}");
+        assert!(linked.results.is_empty(), "{source}");
+    }
+    Ok(())
+}
+
+#[test]
+fn clause_roles_anchor_only_an_explicit_local_actor() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("寧衡", "寧衡"), ("宁衡", "寧衡")],
+        ..Lexicon::default()
+    };
+    for (locale, source, predicate, actor) in [
+        (
+            Locale::ChineseTaiwan,
+            "𠮷。寧衡推開木門。",
+            "推開",
+            Some("寧衡"),
+        ),
+        (
+            Locale::ChineseChina,
+            "据说宁衡推开木门。",
+            "推开",
+            Some("宁衡"),
+        ),
+        (
+            Locale::ChineseTaiwan,
+            "寧衡沒有推開木門。",
+            "推開",
+            Some("寧衡"),
+        ),
+        (Locale::ChineseTaiwan, "寧衡的同伴推開木門。", "推開", None),
+        (
+            Locale::ChineseTaiwan,
+            "寧衡站定。又推開木門。",
+            "推開",
+            None,
+        ),
+    ] {
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[ClauseCandidate::new(linking_span(source, predicate, 0))],
+        );
+        assert_eq!(
+            linked.clauses[0].actor_evidence,
+            actor.map(|name| linking_span(source, name, 0)),
+            "{source}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn clause_proposals_cannot_hide_negation_or_turn_a_noun_into_a_cue() -> anyhow::Result<()> {
+    use faberline_nlp::{ClauseCandidate, ClauseScope};
+
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &Lexicon::default())?;
+    let source = "寧衡沒有推開木門，木門因此裂成兩截。";
+    let mut actor_masks_cue = ClauseCandidate::new(linking_span(source, "推開", 0));
+    actor_masks_cue.actor = Some(linking_span(source, "寧衡沒有", 0));
+    for action in [
+        actor_masks_cue,
+        ClauseCandidate::new(linking_span(source, "沒有推開", 0)),
+    ] {
+        let linked = analyzer.link_clause_candidates(
+            source,
+            "",
+            &[
+                action,
+                ClauseCandidate::new(linking_span(source, "裂成", 0)),
+            ],
+        );
+        assert_eq!(linked.clauses[0].scope, ClauseScope::Negated);
+        assert!(linked.results.is_empty());
+    }
+    let source = "寧衡要求驗血，驗血結果顯示陰性。";
+    let linked = analyzer.link_clause_candidates(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "要求", 0)),
+            ClauseCandidate::new(linking_span(source, "顯示", 0)),
+        ],
+    );
+    assert_eq!(linked.clauses.len(), 2);
+    assert!(linked.results.is_empty());
+    Ok(())
+}

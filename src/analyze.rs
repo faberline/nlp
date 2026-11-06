@@ -7,7 +7,9 @@ use crate::{Analysis, Event, Lexicon, Review, Span, TextSection, TextUnit};
 mod linking;
 mod speech;
 
-pub use linking::{ClauseCandidate, ClauseResultLink, ClauseScope, LinkedClauses, ScopedClause};
+pub use linking::{
+    ClauseCandidate, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses, ScopedClause,
+};
 pub use speech::{SpeechAct, SpeechActKind};
 
 struct Source<'a> {
@@ -1525,7 +1527,21 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
         title: &str,
         candidates: &[ClauseCandidate],
     ) -> LinkedClauses {
-        linking::link(self, chapter_text, title, candidates)
+        linking::link(self, chapter_text, title, candidates, None)
+    }
+
+    /// Link a batch of candidates and return the local order written in the source.
+    ///
+    /// The precedence links refer to the accepted clauses. This does not build an event timeline.
+    pub fn link_clause_candidates_with_precedence(
+        &self,
+        chapter_text: &str,
+        title: &str,
+        candidates: &[ClauseCandidate],
+    ) -> (LinkedClauses, Vec<ClausePrecedence>) {
+        let mut precedence = Vec::new();
+        let clauses = linking::link(self, chapter_text, title, candidates, Some(&mut precedence));
+        (clauses, precedence)
     }
 
     fn append_line(&self, source: &mut Source<'_>, units: &mut Vec<Unit>, base: usize, line: &str) {

@@ -12,8 +12,8 @@ pub mod timeline;
 pub mod tokenizer;
 
 pub use analyze::{
-    ClauseCandidate, ClauseFrame, ClauseResultLink, ClauseScope, LinkedClauses, NarrativeAnalyzer,
-    ScopedClause, SpeechAct, SpeechActKind, analyze,
+    ClauseCandidate, ClauseFrame, ClausePrecedence, ClauseResultLink, ClauseScope, LinkedClauses,
+    NarrativeAnalyzer, ScopedClause, SpeechAct, SpeechActKind, analyze,
 };
 pub use faberline_nlp_cnl as cnl;
 use serde::{Deserialize, Serialize};

@@ -1475,3 +1475,127 @@ fn local_result_references_keep_the_written_demonstrative_or_pronoun() -> anyhow
     assert!(linked.results.is_empty());
     Ok(())
 }
+
+#[test]
+fn ordinary_precedence_anchors_the_source_cue_and_candidate_indices() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("木門", "木門")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (source, cue, paired, reversed) in [
+        ("𠮷。岑棠關上木門，隨後守衛熄滅燈火。", "隨後", None, false),
+        ("岑棠關上木門。守衛随后熄滅燈火。", "随后", None, false),
+        (
+            "岑棠關上木門，緊接著，守衛熄滅燈火。",
+            "緊接著",
+            None,
+            false,
+        ),
+        ("岑棠關上木門之後，守衛熄滅燈火。", "之後", None, false),
+        ("岑棠關上木門之前，守衛熄滅燈火。", "之前", None, true),
+        ("岑棠先關上木門，再熄滅燈火。", "再", Some("先"), false),
+    ] {
+        let before = ClauseCandidate::new(linking_span(source, "關上", 0));
+        let after = ClauseCandidate::new(linking_span(source, "熄滅", 0));
+        let invalid = ClauseCandidate::new(Span {
+            start_char: 0,
+            end_char: 0,
+        });
+        let candidates = [after, invalid, before];
+        let (linked, order) =
+            analyzer.link_clause_candidates_with_precedence(source, "", &candidates);
+        assert_eq!(
+            linked,
+            analyzer.link_clause_candidates(source, "", &candidates)
+        );
+        assert!(linked.results.is_empty());
+        let [edge] = order.as_slice() else {
+            panic!("expected one temporal relation for {source}");
+        };
+        let input_order = (
+            linked.clauses[edge.before].input_index,
+            linked.clauses[edge.after].input_index,
+        );
+        assert_eq!(
+            input_order,
+            if reversed { (0, 2) } else { (2, 0) },
+            "{source}"
+        );
+        assert_eq!(edge.cue, linking_span(source, cue, 0));
+        assert_eq!(
+            edge.paired_cue,
+            paired.map(|word| linking_span(source, word, 0))
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn ordinary_precedence_abstains_at_ambiguous_scope_and_anchor_boundaries() -> anyhow::Result<()> {
+    use faberline_nlp::ClauseCandidate;
+
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[
+            ("木門", "木門"),
+            ("熄滅燈火號", "熄滅燈火號"),
+            ("木門之前", "木門之前"),
+        ],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "岑棠關上木門，守衛熄滅燈火。",
+        "岑棠關上木門，守衛因此熄滅燈火。",
+        "岑棠關上木門，守衛才熄滅燈火。",
+        "如果岑棠關上木門，隨後守衛熄滅燈火。",
+        "岑棠若關上木門，隨後守衛熄滅燈火。",
+        "每當岑棠關上木門，守衛隨後熄滅燈火。",
+        "岑棠關上木門，隨後守衛熄滅燈火才能通行。",
+        "岑棠沒有關上木門，隨後守衛熄滅燈火。",
+        "岑棠沒有立即關上木門，隨後守衛熄滅燈火。",
+        "岑棠拒絕關上木門，隨後守衛熄滅燈火。",
+        "岑棠關上木門，隨後守衛可能熄滅燈火。",
+        "岑棠說他關上木門，隨後守衛熄滅燈火。",
+        "有人說，岑棠關上木門，隨後守衛熄滅燈火。",
+        "岑棠記下關上木門的建議，隨後守衛熄滅燈火。",
+        "岑棠關上木門，隨後熄滅燈火號進港。",
+        "岑棠關上木門，「隨後守衛熄滅燈火。」",
+        "岑棠關上木門。\r\n隨後守衛熄滅燈火。",
+        "岑棠關上木門，另一邊，隨後守衛熄滅燈火。",
+        "岑棠關上木門。次日，隨後守衛熄滅燈火。",
+        "岑棠關上木門，守衛同時熄滅燈火。",
+        "岑棠一面關上木門，隨後守衛熄滅燈火。",
+        "岑棠關上木門，隨後守衛熄滅燈火了嗎？",
+        "岑棠關上木門的聲音消失之後，守衛熄滅燈火。",
+        "岑棠關上木門之前，守衛熄滅燈火。",
+        "岑棠關上木門，隨後的安排是守衛熄滅燈火。",
+        "先關上木門，再熄滅燈火。",
+    ] {
+        let (_, order) = analyzer.link_clause_candidates_with_precedence(
+            source,
+            "",
+            &[
+                ClauseCandidate::new(linking_span(source, "關上", 0)),
+                ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+            ],
+        );
+        assert!(order.is_empty(), "{source}");
+    }
+    let source = "岑棠先關上木門，隨後守衛熄滅燈火。";
+    let (_, order) = analyzer.link_clause_candidates_with_precedence(
+        source,
+        "",
+        &[
+            ClauseCandidate::new(linking_span(source, "關上", 0)),
+            ClauseCandidate::new(linking_span(source, "關", 0)),
+            ClauseCandidate::new(linking_span(source, "熄滅", 0)),
+        ],
+    );
+    assert!(order.is_empty());
+    Ok(())
+}

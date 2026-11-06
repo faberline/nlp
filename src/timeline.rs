@@ -278,14 +278,15 @@ fn clause_transition(
     None
 }
 
-fn collect<'a>(texts: &[Text<'a>]) -> Result<(Vec<TimelineEvent<'a>>, Precedence)> {
+fn collect<'a>(documents: &[TimelineDocument<'a>]) -> Result<(Vec<TimelineEvent<'a>>, Precedence)> {
     let mut entries: Vec<TimelineEvent<'a>> = Vec::new();
     let mut edges = Precedence::new();
     let mut last: Option<usize> = None;
     let mut recent_outcomes = BTreeMap::new();
-    for source in texts {
-        let chapter = source.document.order;
-        let mut events: Vec<_> = source.document.events.iter().enumerate().collect();
+    for &document in documents {
+        let source = Text::new(document);
+        let chapter = document.order;
+        let mut events: Vec<_> = document.events.iter().enumerate().collect();
         events.sort_by_key(|(index, event)| {
             (event.evidence.first().map(|span| span.start_char), *index)
         });
@@ -356,10 +357,10 @@ fn collect<'a>(texts: &[Text<'a>]) -> Result<(Vec<TimelineEvent<'a>>, Precedence
                     let floor = if same_chapter { old.span.end_char } else { 0 };
                     if near && (same_chapter || same_actor) {
                         let transition = same_chapter
-                            .then(|| clause_transition(source, old, anchor))
+                            .then(|| clause_transition(&source, old, anchor))
                             .flatten();
                         let cue = transition.or_else(|| {
-                            signal(source, anchor, floor)
+                            signal(&source, anchor, floor)
                                 .filter(|(backward, _)| !backward || same_actor)
                         });
                         if let Some((backward, cue)) = cue {
@@ -458,8 +459,7 @@ pub fn build<'a>(documents: &[TimelineDocument<'a>]) -> Result<Timeline<'a>> {
             .all(|pair| pair[0].order != pair[1].order),
         "章節順序不可重複"
     );
-    let texts: Vec<_> = documents.into_iter().map(Text::new).collect();
-    let (events, edges) = collect(&texts)?;
+    let (events, edges) = collect(&documents)?;
     let Story {
         sequence,
         positions,

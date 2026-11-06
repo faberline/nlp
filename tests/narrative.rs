@@ -660,3 +660,65 @@ fn disposal_result_requires_the_same_patient_in_the_next_clause() -> anyhow::Res
     }
     Ok(())
 }
+
+#[test]
+fn disposal_frames_abstain_on_embedded_and_compound_subjects() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠"), ("葉淞", "葉淞")],
+        objects: &[("紙條", "紙條")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (text, status) in [
+        ("岑棠承認葉淞把紙條撕開了。", "uncertain"),
+        ("岑棠勸葉淞把紙條撕開了再離去。", "uncertain"),
+        ("岑棠承認郁冉把紙條撕開了。", "uncertain"),
+        ("一名守衛請陌生人把紙條撕開了。", "uncertain"),
+        ("岑棠和葉淞把紙條撕開了。", "occurred"),
+    ] {
+        let (analysis, frames) = analyzer.analyze_with_clause_frames(text, "");
+        let [frame] = frames.as_slice() else {
+            panic!("expected one disposal action for {text}");
+        };
+        let event = &analysis.events[frame.event_index];
+        assert_eq!(event.status, status, "{text}");
+        assert_eq!(event.actor, None, "{text}");
+        assert_eq!(frame.actor_surface, None, "{text}");
+        assert_eq!(original(text, frame.predicate), "撕開");
+        assert_eq!(original(text, frame.patient), "紙條");
+    }
+    Ok(())
+}
+
+#[test]
+fn disposal_frames_keep_actors_for_modifiers_and_continuing_pronouns() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("岑棠", "岑棠")],
+        objects: &[("紙條", "紙條")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (text, subject) in [
+        ("岑棠抬手，同樣將紙條收起后，便轉身離去。", None),
+        ("岑棠抬手。\r\n然后他將紙條收起。", Some("他")),
+    ] {
+        let (analysis, frames) = analyzer.analyze_with_clause_frames(text, "");
+        let [frame] = frames.as_slice() else {
+            panic!("expected one disposal action for {text}");
+        };
+        let event = &analysis.events[frame.event_index];
+        assert_eq!(event.status, "occurred", "{text}");
+        assert_eq!(event.actor.as_deref(), Some("岑棠"), "{text}");
+        assert_eq!(
+            frame.actor_surface.map(|span| original(text, span)),
+            subject.map(str::to_owned),
+        );
+        assert!(
+            event
+                .evidence
+                .iter()
+                .any(|&span| original(text, span) == "岑棠")
+        );
+    }
+    Ok(())
+}

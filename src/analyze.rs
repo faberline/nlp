@@ -895,13 +895,16 @@ fn object_after(
 }
 
 /// Source ranges for a structured event in an analysis.
+///
+/// The linked event records whether the action occurred and who performed it.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct ClauseFrame {
     /// Index into the analysis's event list.
     pub event_index: usize,
     /// The original verb or verb phrase.
     pub predicate: Span,
-    /// The written subject, when present. It can be present without a resolved actor.
+    /// The source range of a single written subject, even if its identity is unknown.
+    /// Compound or unclear subjects have no range.
     pub actor_surface: Option<Span>,
     /// The person or object that the action affects.
     pub patient: Span,
@@ -915,6 +918,7 @@ struct DisposalFrame<'lexicon> {
     predicate: Span,
     actor_surface: Option<Span>,
     actor: Option<Actor>,
+    inherit_actor: bool,
     patient: Span,
     patient_name: Option<&'lexicon str>,
     result: Option<Span>,
@@ -960,6 +964,44 @@ fn result_value(source: &Source<'_>, start: usize, end: usize, markers: &[&str])
     Some(source.span(start, start + value.len()))
 }
 
+const SUBJECT_CLASSIFIERS: &[&str] = &[
+    "一名", "一位", "這名", "这名", "這位", "这位", "那名", "那位", "這個", "这个", "那個", "那个",
+];
+
+fn participant_description(text: &str) -> bool {
+    let role = SUBJECT_CLASSIFIERS
+        .iter()
+        .find_map(|prefix| text.strip_prefix(prefix))
+        .unwrap_or(text);
+    matches!(
+        role,
+        "人" | "陌生人"
+            | "匠人"
+            | "守衛"
+            | "守卫"
+            | "侍者"
+            | "工人"
+            | "士兵"
+            | "修士"
+            | "學生"
+            | "学生"
+            | "老師"
+            | "老师"
+            | "旅人"
+            | "行人"
+            | "孩子"
+    )
+}
+
+fn coordinated_actors(text: &str, lexicon: &Lexicon<'_>) -> bool {
+    text.split_once(['和', '與', '与', '跟', '及'])
+        .is_some_and(|(left, right)| {
+            [left.trim(), right.trim()]
+                .into_iter()
+                .all(|part| lexicon.actors.iter().any(|&(word, _)| word == part))
+        })
+}
+
 fn disposal_clause_frame<'lexicon>(
     source: &Source<'_>,
     unit: &Unit,
@@ -980,12 +1022,12 @@ fn disposal_clause_frame<'lexicon>(
     ];
     let modifiers = &[
         "當即", "当即", "隨即", "随即", "立即", "急忙", "連忙", "连忙", "趕忙", "赶忙", "並也",
-        "并也", "便", "就", "先", "又", "也",
+        "并也", "同樣", "同样", "便", "就", "先", "又", "也", "亦",
     ];
     text.match_indices(['把', '將', '将'])
         .find_map(|(marker, word)| {
             let lead = text[..marker].trim_end();
-            if source.has_speech(lead) || (word == "把" && lead.ends_with('一')) {
+            if word == "把" && lead.ends_with('一') {
                 return None;
             }
             let exact_actor = source
@@ -1001,6 +1043,7 @@ fn disposal_clause_frame<'lexicon>(
             let actor_surface = source.trim(base, base + subject.len()).filter(|span| {
                 let text = source.slice(span);
                 !CONTINUATIONS.contains(&text)
+                    && !modifiers.contains(&text)
                     && !matches!(text, "但是" | "然而" | "可是" | "請" | "请")
             });
             let actor = exact_actor.or_else(|| {
@@ -1025,7 +1068,8 @@ fn disposal_clause_frame<'lexicon>(
                             | "但是"
                             | "然而"
                             | "可是"
-                    ) || CONTINUATIONS.contains(&prefix))
+                    ) || CONTINUATIONS.contains(&prefix)
+                        || SUBJECT_CLASSIFIERS.contains(&prefix))
                         && (matches!(
                             suffix,
                             "" | "已" | "已經" | "已经" | "早已" | "剛剛" | "刚刚"
@@ -1036,7 +1080,29 @@ fn disposal_clause_frame<'lexicon>(
             if actor.is_none() && (predicate(lead, lexicon).is_some() || subject.contains('的')) {
                 return None;
             }
-            let actor_surface = actor.as_ref().map(|actor| actor.evidence).or(actor_surface);
+            let mut inherit_actor = actor_surface.is_none();
+            let mut unclear_subject = false;
+            let actor_surface = if let Some(actor) = &actor {
+                Some(actor.evidence)
+            } else if let Some(span) = actor_surface {
+                let text = source.slice(&span);
+                let surface = continuation(text).unwrap_or(text).trim_start();
+                let pronoun = matches!(surface, "我" | "你" | "他" | "她" | "它");
+                inherit_actor = matches!(surface, "他" | "她");
+                let end = source.bytes[span.end_char];
+                let start = end - surface.len();
+                if pronoun
+                    || (participant_description(surface)
+                        && source.first_name(start, end, lexicon).is_none())
+                {
+                    Some(source.span(start, end))
+                } else {
+                    unclear_subject = !coordinated_actors(surface, lexicon);
+                    None
+                }
+            } else {
+                None
+            };
             let body = text[marker + word.len()..].trim_start();
             let (kind, verb, predicate, patient, patient_name) = std::iter::once(body)
                 .chain(nominal_measure(body))
@@ -1098,11 +1164,13 @@ fn disposal_clause_frame<'lexicon>(
                 predicate,
                 actor_surface,
                 actor,
+                inherit_actor,
                 patient,
                 patient_name: (!conflicting_patient).then_some(patient_name),
                 result,
                 completed: completed || result.is_some(),
-                blocked: ends_any(lead, negations)
+                blocked: unclear_subject
+                    || ends_any(lead, negations)
                     || lead.trim_start().starts_with(['請', '请'])
                     || tail.strip_prefix('了').unwrap_or(tail).starts_with('的')
                     || text.contains(['？', '?'])
@@ -1542,11 +1610,7 @@ fn analyze_chapter(
         } else {
             named_subject(&source, &unit.evidence, lexicon)
         };
-        let explicit_subject = frame.as_ref().is_some_and(|frame| {
-            frame
-                .actor_surface
-                .is_some_and(|surface| !matches!(source.slice(&surface), "他" | "她"))
-        });
+        let explicit_subject = frame.as_ref().is_some_and(|frame| !frame.inherit_actor);
         let mut available_actor = subject.or_else(|| {
             if unit.quote || explicit_subject {
                 None

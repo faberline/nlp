@@ -1,6 +1,6 @@
 use super::{
-    Actor, HYPOTHETICAL, Lexicon, NarrativeAnalyzer, PLANNED, REPORTED, Source, Span, Unit,
-    actual_dream, contains_any, context_for_unit, continuation, earliest, ends_any,
+    Actor, HYPOTHETICAL, Lexicon, NarrativeAnalyzer, PLANNED, REPORTED, SUBJECT_TITLES, Source,
+    Span, Unit, actual_dream, contains_any, context_for_unit, continuation, earliest, ends_any,
     ends_with_question_particle, participant_description, quote_end, speech_actor, split_units,
     starts_any, trim_clause_end,
 };
@@ -254,7 +254,7 @@ fn direct_performative(payload: &str, prefixes: &[&str]) -> bool {
         })
 }
 
-fn strip_quoted_manner(text: &str) -> &str {
+fn strip_quoted_manner(text: &str, post_quote: bool) -> &str {
     if let Some(subject) = [
         "輕聲", "轻声", "低聲", "低声", "沉聲", "沉声", "大聲", "大声", "緩緩", "缓缓",
     ]
@@ -264,6 +264,27 @@ fn strip_quoted_manner(text: &str) -> &str {
         return subject.trim_end();
     }
     let stem = text.strip_suffix(['的', '地']).unwrap_or(text);
+    if post_quote
+        && let Some(subject) = [
+            "眼珠一轉",
+            "眼珠一转",
+            "神色凝重",
+            "凝重",
+            "不慌不忙",
+            "觀察後",
+            "觀察后",
+            "观察后",
+            "打量後",
+            "打量后",
+        ]
+        .iter()
+        .find_map(|modifier| stem.strip_suffix(modifier))
+    {
+        return subject
+            .strip_suffix(['也', '則', '则'])
+            .unwrap_or(subject)
+            .trim_end();
+    }
     let mut ending = stem.char_indices().rev();
     if let (Some((_, last)), Some((start, first))) = (ending.next(), ending.next())
         && start > 0
@@ -274,17 +295,128 @@ fn strip_quoted_manner(text: &str) -> &str {
     text
 }
 
+fn voiced_by(
+    source: &Source<'_>,
+    lead: &str,
+    cue_start: usize,
+    lexicon: &Lexicon<'_>,
+) -> Option<(Span, String)> {
+    let base = cue_start - lead.len();
+    let lead = lead.trim_end();
+    let role = ["口中", "口裡", "口里"]
+        .iter()
+        .find_map(|suffix| lead.strip_suffix(suffix))?;
+    let utterance = [
+        "這句話",
+        "这句话",
+        "那句話",
+        "那句话",
+        "這幾句話",
+        "这几句话",
+        "這番話",
+        "这番话",
+        "這些話",
+        "这些话",
+        "這話",
+        "这话",
+        "此話",
+        "此话",
+        "這一聲",
+        "这一声",
+        "這聲音",
+        "这声音",
+        "聲音",
+        "声音",
+        "話語",
+        "话语",
+        "此言",
+        "此語",
+        "此语",
+        "此聲",
+        "此声",
+    ]
+    .iter()
+    .find_map(|noun| role.strip_prefix(noun))?
+    .trim_start();
+    let utterance = ["卻", "却", "竟然", "竟", "緩緩", "缓缓", "忽然"]
+        .iter()
+        .find_map(|modifier| utterance.strip_prefix(modifier))
+        .unwrap_or(utterance)
+        .trim_start();
+    let argument = utterance.strip_prefix(['從', '从', '由', '自'])?;
+    let actor = argument.trim();
+    let identity = lexicon
+        .actors
+        .iter()
+        .find(|&&(alias, _)| !alias.is_empty() && alias == actor)?
+        .1;
+    let actor_start = base + role.len() - argument.trim_start().len();
+    Some((
+        source.span(actor_start, actor_start + actor.len()),
+        identity.to_owned(),
+    ))
+}
+
+fn described_speaker(subject: &str) -> bool {
+    const ROLES: &[&str] = &["老者", "青年", "少女", "少婦", "童子", "少年"];
+    let subject = [
+        "一名", "一位", "這名", "这名", "那名", "這位", "这位", "那位",
+    ]
+    .iter()
+    .find_map(|prefix| subject.strip_prefix(prefix))
+    .unwrap_or(subject);
+    ROLES.contains(&subject)
+        || ROLES
+            .iter()
+            .chain(SUBJECT_TITLES)
+            .filter_map(|role| subject.strip_suffix(role))
+            .any(|qualifier| {
+                if matches!(
+                    qualifier,
+                    "高瘦" | "矮胖" | "瘦小" | "瘦削" | "年輕" | "年轻" | "年邁" | "年迈" | "中年"
+                ) {
+                    return true;
+                }
+                let mut chars = qualifier.chars();
+                let (Some(first), Some(last), None) = (chars.next(), chars.next(), chars.next())
+                else {
+                    return false;
+                };
+                ("白黑灰青紅红黃黄藍蓝紫綠绿銀银金素錦锦布儒".contains(first)
+                    && "衣袍衫髮发眉鬚须面臉脸".contains(last))
+                    || (('一'..='龯').contains(&first) && last == '姓')
+            })
+}
+
 fn quoted_tag(
     source: &Source<'_>,
-    base: usize,
-    tag: &str,
+    (base, tag): (usize, &str),
     payload: Span,
     context: &str,
     attributed: Option<&Actor>,
     lexicon: &Lexicon<'_>,
+    post_quote: bool,
 ) -> Option<SpeechAct> {
     let trimmed = tag.trim();
     let tag_start = base + tag.len() - tag.trim_start().len();
+    if post_quote
+        && let Some((lead, cue)) = ["說了出來", "说了出来", "說出口", "说出口", "說出", "说出"]
+            .iter()
+            .find_map(|&cue| Some((trimmed.strip_suffix(cue)?, cue)))
+    {
+        let cue_start = tag_start + lead.len();
+        if assertion_scope(lead, context)
+            && let Some((surface, speaker)) = voiced_by(source, lead, cue_start, lexicon)
+        {
+            return Some(SpeechAct {
+                kind: quoted_payload_kind(source.slice(&payload)),
+                cue: source.span(cue_start, cue_start + cue.len()),
+                speaker_surface: Some(surface),
+                speaker: Some(speaker),
+                payload,
+            });
+        }
+    }
     let (lead, cue, kind) = SPECIALIZED_CUES
         .iter()
         .flat_map(|(kind, words)| words.iter().map(move |&word| (word, *kind)))
@@ -309,7 +441,7 @@ fn quoted_tag(
     let subject = if exact_name {
         subject
     } else {
-        strip_quoted_manner(subject)
+        strip_quoted_manner(subject, post_quote)
     };
     let speaker_surface =
         (!subject.is_empty()).then(|| source.span(subject_start, subject_start + subject.len()));
@@ -322,7 +454,9 @@ fn quoted_tag(
             speaker = Some(canonical.to_owned());
         } else if let Some(actor) = attributed.filter(|actor| actor.evidence == surface) {
             speaker = Some(actor.name.clone());
-        } else if !matches!(subject, "他" | "她" | "有人") && !participant_description(subject)
+        } else if !(matches!(subject, "他" | "她" | "有人")
+            || participant_description(subject)
+            || post_quote && described_speaker(subject))
         {
             return None;
         }
@@ -372,12 +506,12 @@ fn quoted_act(
     let pre_start = left + pre_scope.len() - pre.len();
     let pre = quoted_tag(
         source,
-        pre_start,
-        pre,
+        (pre_start, pre),
         payload,
         context,
         attributed.as_ref(),
         lexicon,
+        false,
     );
     // An anonymous speaker can follow a sentence break at the closing quote.
     // The following unit must already have passed chapter and line cleanup.
@@ -428,15 +562,31 @@ fn quoted_act(
     let post = if next_quote {
         None
     } else {
-        quoted_tag(
+        let tag = (post_start, &post[..post_end]);
+        let same_line = !source.text[close..post_start + post_end]
+            .contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'));
+        let existing = quoted_tag(
             source,
-            post_start,
-            &post[..post_end],
+            tag,
             payload,
             context,
             attributed.as_ref(),
             lexicon,
-        )
+            false,
+        );
+        if existing.is_none() && pre.is_none() && same_line && !tag.1.trim().is_empty() {
+            quoted_tag(
+                source,
+                tag,
+                payload,
+                context,
+                attributed.as_ref(),
+                lexicon,
+                true,
+            )
+        } else {
+            existing
+        }
     };
     match (pre, post) {
         (Some(before), Some(after)) => {

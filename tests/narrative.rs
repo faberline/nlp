@@ -3859,3 +3859,60 @@ fn duration_observations_reject_nonactual_and_continuing_looks() -> anyhow::Resu
     assert_eq!(first.duration, linking_span(source, "半晌", 0));
     Ok(())
 }
+
+#[test]
+fn postposed_speech_keeps_exact_speaker_roles_and_scope() -> anyhow::Result<()> {
+    use faberline_nlp::SpeechActKind;
+
+    let lexicon = Lexicon {
+        actors: &[("阿蘭", "林蘭"), ("明", "羅明"), ("自明", "林自明")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for (tag, surface, speaker, cue) in [
+        ("阿蘭眼珠一轉說道", "阿蘭", Some("林蘭"), "說道"),
+        ("灰袍青年說道", "灰袍青年", None, "說道"),
+        ("白眉長老說道", "白眉長老", Some("白眉長老"), "說道"),
+        ("白眉長老不慌不忙說道", "白眉長老", None, "說道"),
+        ("這句話從自明口中說出", "自明", Some("林自明"), "說出"),
+    ] {
+        let source = format!("𠮷。「快走。」{tag}。");
+        let acts = analyzer.discover_speech_acts(&source, "");
+        let [act] = acts.as_slice() else {
+            panic!("expected one postposed speech act for {source}");
+        };
+        assert_eq!(act.kind, SpeechActKind::Statement, "{source}");
+        assert_eq!(act.speaker.as_deref(), speaker, "{source}");
+        assert_eq!(act.speaker_surface, Some(linking_span(&source, surface, 0)));
+        assert_eq!(act.cue, linking_span(&source, cue, 0));
+        assert_eq!(act.payload, linking_span(&source, "快走。", 0));
+    }
+
+    for source in [
+        "「快走。」阿蘭安慰少女說道。",
+        "「快走。」阿蘭安慰老者說道。",
+        "「快走。」這句話未能從自明口中說出。",
+        "「快走。」這句話若從自明口中說出，情況會不同。",
+        "「快走。」這句話不是從自明口中說出。",
+        "灰袍青年說道：「快走。」",
+        "阿蘭眼珠一轉說道：「快走。」",
+        "「快走。」\u{2028}灰袍青年說道。",
+    ] {
+        assert!(
+            analyzer.discover_speech_acts(source, "").is_empty(),
+            "{source}"
+        );
+    }
+    for source in [
+        "阿蘭說道：「快走。」安慰少女說道。",
+        "阿蘭說道：「快走。」灰袍青年說道。",
+    ] {
+        let [act] = analyzer
+            .discover_speech_acts(source, "")
+            .try_into()
+            .unwrap();
+        assert_eq!(act.speaker.as_deref(), Some("林蘭"));
+        assert_eq!(act.speaker_surface, Some(linking_span(source, "阿蘭", 0)));
+    }
+    Ok(())
+}

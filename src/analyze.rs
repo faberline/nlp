@@ -351,16 +351,17 @@ fn named_subject(source: &Source<'_>, span: &Span, lexicon: &Lexicon<'_>) -> Opt
     }
 }
 
+const SUBJECT_TITLES: &[&str] = &[
+    "護法", "长老", "長老", "仙子", "真人", "老祖", "掌門", "宗主", "堂主", "道友", "居士", "尊者",
+    "大師", "大夫", "老者", "道士", "童子", "魔君", "上人",
+];
+
 fn title_subject(
     source: &Source<'_>,
     base: usize,
     text: &str,
     lexicon: &Lexicon<'_>,
 ) -> Option<Actor> {
-    const TITLES: &[&str] = &[
-        "護法", "长老", "長老", "仙子", "真人", "老祖", "掌門", "宗主", "堂主", "道友", "居士",
-        "尊者", "大師", "大夫", "老者", "道士", "童子", "魔君", "上人",
-    ];
     let lead = text.trim_start_matches(|ch: char| {
         ch.is_whitespace() || matches!(ch, '，' | ',' | '。' | '：' | ':')
     });
@@ -377,7 +378,7 @@ fn title_subject(
     .iter()
     .find_map(|prefix| lead.strip_prefix(prefix))
     .unwrap_or(lead);
-    let (offset, title) = earliest(lead, TITLES)?;
+    let (offset, title) = earliest(lead, SUBJECT_TITLES)?;
     let qualifier = &lead[..offset];
     if !(1..=4).contains(&qualifier.chars().count())
         || !qualifier.chars().all(|ch| ('一'..='龯').contains(&ch))

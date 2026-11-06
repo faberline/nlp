@@ -1102,20 +1102,17 @@ impl Resolver<'_, '_> {
     }
 
     fn same_line_adjacent(&self, left: usize, right: usize) -> bool {
-        let left = &self.units[left];
-        let right = &self.units[right];
-        !right.first_in_line
-            && self
+        let right_unit = &self.units[right];
+        let span = Span {
+            start_char: self.units[left].evidence.start_char,
+            end_char: right_unit.evidence.end_char,
+        };
+        !right_unit.first_in_line
+            && self.adjacent(left, right)
+            && !self
                 .source
-                .slice(&Span {
-                    start_char: left.evidence.end_char,
-                    end_char: right.evidence.start_char,
-                })
-                .chars()
-                .all(|ch| {
-                    ch.is_whitespace()
-                        && !matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
-                })
+                .slice(&span)
+                .contains(|ch| matches!(ch, '\n'..='\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
     }
 
     fn prior(&self, owner: usize) -> Endpoints {

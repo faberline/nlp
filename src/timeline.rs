@@ -385,7 +385,10 @@ fn clause_transition(
     None
 }
 
-fn collect<'a>(documents: &[TimelineDocument<'a>]) -> Result<(Vec<TimelineEvent<'a>>, Precedence)> {
+fn collect<'a>(
+    documents: &[TimelineDocument<'a>],
+    include_indefinite_delays: bool,
+) -> Result<(Vec<TimelineEvent<'a>>, Precedence)> {
     let mut entries: Vec<TimelineEvent<'a>> = Vec::new();
     let mut edges = Precedence::new();
     let mut last: Option<usize> = None;
@@ -468,7 +471,11 @@ fn collect<'a>(documents: &[TimelineDocument<'a>]) -> Result<(Vec<TimelineEvent<
                             .flatten();
                         let cue = transition
                             .or_else(|| {
-                                if !same_chapter || !same_actor || previous + 1 != current {
+                                if !include_indefinite_delays
+                                    || !same_chapter
+                                    || !same_actor
+                                    || previous + 1 != current
+                                {
                                     return None;
                                 }
                                 indefinite_delay(
@@ -570,6 +577,20 @@ fn story_order(size: usize, edges: &Precedence) -> Story {
 
 /// Build the source and story views. Chapter ordinals must be unique.
 pub fn build<'a>(documents: &[TimelineDocument<'a>]) -> Result<Timeline<'a>> {
+    build_timeline(documents, false)
+}
+
+/// Build the source and story views with support for indefinite delay cues.
+pub fn build_with_indefinite_delays<'a>(
+    documents: &[TimelineDocument<'a>],
+) -> Result<Timeline<'a>> {
+    build_timeline(documents, true)
+}
+
+fn build_timeline<'a>(
+    documents: &[TimelineDocument<'a>],
+    include_indefinite_delays: bool,
+) -> Result<Timeline<'a>> {
     let mut documents = documents.to_vec();
     documents.sort_by_key(|document| document.order);
     ensure!(
@@ -578,7 +599,7 @@ pub fn build<'a>(documents: &[TimelineDocument<'a>]) -> Result<Timeline<'a>> {
             .all(|pair| pair[0].order != pair[1].order),
         "章節順序不可重複"
     );
-    let (events, edges) = collect(&documents)?;
+    let (events, edges) = collect(&documents, include_indefinite_delays)?;
     let Story {
         sequence,
         positions,
@@ -706,12 +727,13 @@ mod tests {
             for event in &mut events {
                 event.actor = Some("向蔓".into());
             }
-            let timeline = build(&[TimelineDocument {
+            let documents = [TimelineDocument {
                 order: 1,
                 text,
                 events: &events,
-            }])
-            .unwrap();
+            }];
+            assert!(build(&documents).unwrap().relations.is_empty(), "{text}");
+            let timeline = build_with_indefinite_delays(&documents).unwrap();
             let [edge] = timeline.relations.as_slice() else {
                 panic!("expected one explicit relation for {text}");
             };
@@ -743,7 +765,7 @@ mod tests {
             if intervening.is_some() {
                 events[1].actor = Some("乙".into());
             }
-            let timeline = build(&[TimelineDocument {
+            let timeline = build_with_indefinite_delays(&[TimelineDocument {
                 order: 1,
                 text,
                 events: &events,

@@ -59,7 +59,14 @@ impl<'a> Source<'a> {
         let (word, name) = lexicon.actors[actor];
         (offset + word.len() <= end).then_some((offset - start, word, name))
     }
+
+    fn has_speech(&self, text: &str) -> bool {
+        contains_any(text, SPEECH)
+            || (self.actor_tokens.is_some() && contains_any(text, SPEECH_CONTINUATION))
+    }
 }
+
+const SPEECH_CONTINUATION: &[&str] = &["說下去", "说下去"];
 
 fn contains_any(text: &str, terms: &[&str]) -> bool {
     terms.iter().any(|term| text.contains(term))
@@ -143,11 +150,11 @@ fn append_narration(
     }
 }
 
-fn is_dialogue(body: &str, before: &str, after: &str) -> bool {
+fn is_dialogue(source: &Source<'_>, body: &str, before: &str, after: &str) -> bool {
     contains_any(body, &["。", "！", "？", "!", "?"])
         || (body.chars().count() >= 5
-            && (contains_any(before, SPEECH)
-                || contains_any(after, SPEECH)
+            && (source.has_speech(before)
+                || source.has_speech(after)
                 || (before.trim().is_empty() && after.trim().is_empty())))
 }
 
@@ -172,6 +179,7 @@ fn append_sentence(
                 let open = open_at + text[open_at..].chars().next().unwrap().len_utf8();
                 let end_quote = offset + ch.len_utf8();
                 if is_dialogue(
+                    source,
                     &text[open..offset],
                     &text[next..open_at],
                     &text[end_quote..],
@@ -386,7 +394,7 @@ fn named_speaker_after(
     let after = &source.text[start..end];
     if let Some(hit) = source.first_name(start, end, lexicon) {
         let phrase = &after[hit.0 + hit.1.len()..];
-        if after[..hit.0].chars().count() < 6 && contains_any(phrase, SPEECH) {
+        if after[..hit.0].chars().count() < 6 && source.has_speech(phrase) {
             return Some(actor_at(source, start, hit));
         }
     }
@@ -403,17 +411,17 @@ fn speech_actor(source: &Source<'_>, unit: &Unit, lexicon: &Lexicon<'_>) -> Opti
     }
     let before = &source.text[left..start];
     if let Some(hit) = source.first_name(left, start, lexicon)
-        && contains_any(&before[hit.0 + hit.1.len()..], SPEECH)
+        && source.has_speech(&before[hit.0 + hit.1.len()..])
     {
         return Some(actor_at(source, left, hit));
     }
     let after = &source.text[end..right];
-    if contains_any(after, SPEECH)
+    if source.has_speech(after)
         && let Some(actor) = title_subject(source, end, after, lexicon)
     {
         return Some(actor);
     }
-    if contains_any(before, SPEECH)
+    if source.has_speech(before)
         && let Some(actor) = title_subject(source, left, before, lexicon)
     {
         return Some(actor);
@@ -441,6 +449,101 @@ fn earliest<'a>(text: &str, words: &'a [&'a str]) -> Option<(usize, &'a str)> {
         .iter()
         .filter_map(|word| text.find(word).map(|offset| (offset, *word)))
         .min_by_key(|(offset, word)| (*offset, std::cmp::Reverse(word.len())))
+}
+
+fn directly_attributed(
+    source: &Source<'_>,
+    unit: &Unit,
+    actor: &Actor,
+    lexicon: &Lexicon<'_>,
+) -> bool {
+    let tag_end = if actor.evidence.start_char >= unit.evidence.end_char {
+        unit.sentence.end_char
+    } else {
+        unit.evidence.start_char
+    };
+    if actor.evidence.start_char < unit.sentence.start_char || actor.evidence.end_char > tag_end {
+        return false;
+    }
+    let start = source.bytes[actor.evidence.end_char];
+    let tag = &source.text[start..source.bytes[tag_end]];
+    let cue = [earliest(tag, SPEECH), earliest(tag, SPEECH_CONTINUATION)]
+        .into_iter()
+        .flatten()
+        .map(|(offset, _)| offset)
+        .min();
+    cue.is_some_and(|offset| {
+        source.first_name(start, start + offset, lexicon).is_none()
+            && !contains_any(&tag[..offset], &["聽", "听", "看著", "看着"])
+    })
+}
+
+fn append_reported_actions(
+    source: &Source<'_>,
+    unit: &Unit,
+    actor: &Actor,
+    lexicon: &Lexicon<'_>,
+    events: &mut Vec<Event>,
+) {
+    if !directly_attributed(source, unit, actor, lexicon) {
+        return;
+    }
+    let start = source.bytes[unit.evidence.start_char + 1];
+    let end = source.bytes[unit.evidence.end_char - 1];
+    let body = &source.text[start..end];
+    if body.contains(['？', '?']) || contains_any(body, HYPOTHETICAL) || actual_dream(body) {
+        return;
+    }
+    for (left, right) in split_outside_quotes(body, |ch| {
+        matches!(ch, '，' | ',' | '；' | ';' | '。' | '！' | '？' | '!' | '?')
+    }) {
+        let Some(span) = source.trim(start + left, start + right) else {
+            continue;
+        };
+        let clause = source.slice(&span);
+        let Some((kind, offset, word)) = predicate(clause, lexicon) else {
+            continue;
+        };
+        let lead = clause[..offset].trim();
+        let Some(modifier) = ["我", "讓我", "让我"]
+            .into_iter()
+            .find_map(|subject| lead.strip_prefix(subject))
+        else {
+            continue;
+        };
+        let modifier = modifier.trim();
+        let tail = &clause[offset + word.len()..];
+        let experienced =
+            matches!(modifier, "曾" | "曾經" | "曾经") && tail.starts_with(['過', '过']);
+        if !matches!(
+            modifier,
+            "" | "曾"
+                | "曾經"
+                | "曾经"
+                | "已經"
+                | "已经"
+                | "無意"
+                | "无意"
+                | "碰巧"
+                | "剛才"
+                | "刚才"
+        ) || !(word.ends_with('了') || tail.starts_with('了') || experienced)
+            || clause.ends_with(['嗎', '吗'])
+            || contains_any(clause, PLANNED)
+            || realm(clause, body, lexicon).is_some()
+        {
+            continue;
+        }
+        events.push(Event {
+            kind: kind.to_owned(),
+            status: "reported".into(),
+            actor: Some(actor.name.clone()),
+            object: object_after(source, span, offset, word, kind, lexicon),
+            action: excerpt(clause),
+            evidence: vec![span, actor.evidence],
+            recap: true,
+        });
+    }
 }
 
 fn predicate(text: &str, lexicon: &Lexicon<'_>) -> Option<(&'static str, usize, &'static str)> {
@@ -1034,7 +1137,7 @@ impl<'lexicon> NarrativeAnalyzer<'lexicon> {
             .split(|ch| matches!(ch, '；' | ';') || quote_end(ch).is_some())
             .next()
             .unwrap_or(text);
-        contains_any(clause, SPEECH)
+        source.has_speech(clause)
             && (named_speaker_after(source, start, start + clause.len(), &self.lexicon).is_some()
                 || title_subject(source, start, clause, &self.lexicon).is_some())
     }
@@ -1176,6 +1279,13 @@ fn analyze_chapter(
         });
         if !unit.quote {
             possible_aliases(&source, &unit.evidence, &mut result.reviews, lexicon);
+        }
+        if narrative.is_some()
+            && unit.quote
+            && !thought
+            && let Some(actor) = available_actor.as_ref()
+        {
+            append_reported_actions(&source, unit, actor, lexicon, &mut result.events);
         }
         let (kind, mut object) = if thought {
             continue;

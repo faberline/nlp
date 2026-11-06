@@ -218,3 +218,85 @@ fn requires_a_linked_transformation_and_an_omitted_passive_object() -> anyhow::R
     }
     Ok(())
 }
+
+#[test]
+fn reports_a_completed_first_person_action_with_source_evidence() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("楊苒", "楊苒"), ("杨苒", "楊苒")],
+        objects: &[("救生繩", "救生繩"), ("救生绳", "救生繩")],
+        ..Lexicon::default()
+    };
+    for (locale, quote, claim, tag, speaker) in [
+        (
+            Locale::ChineseTaiwan,
+            "「昨夜浪太大，讓我碰巧取出了一條救生繩……」",
+            "讓我碰巧取出了一條救生繩……",
+            "楊苒停了一會，沒再說下去。",
+            "楊苒",
+        ),
+        (
+            Locale::ChineseChina,
+            "“昨夜浪太大，让我碰巧取出了一条救生绳……”",
+            "让我碰巧取出了一条救生绳……",
+            "杨苒停了一会，没再说下去。",
+            "杨苒",
+        ),
+    ] {
+        let source = format!("𠮷。{quote}{tag}");
+        let analyzer = NarrativeAnalyzer::new(locale, &lexicon)?;
+        let result = analyzer.analyze(&source, "");
+        let event = result
+            .events
+            .iter()
+            .find(|event| event.status == "reported")
+            .unwrap();
+        assert_eq!(event.actor.as_deref(), Some("楊苒"));
+        assert_eq!(event.object.as_deref(), Some("救生繩"));
+        assert_eq!(original(&source, event.evidence[0]), claim);
+        assert_eq!(original(&source, event.evidence[1]), speaker);
+        assert!(
+            result
+                .sections
+                .iter()
+                .flat_map(|section| &section.units)
+                .any(|unit| {
+                    unit.speaker.as_deref() == Some("楊苒")
+                        && original(&source, unit.evidence) == quote
+                })
+        );
+        assert!(
+            analyze(&source, "", &lexicon)
+                .events
+                .iter()
+                .all(|event| event.status != "reported")
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn excludes_speech_without_a_directly_attributed_completed_action() -> anyhow::Result<()> {
+    let lexicon = Lexicon {
+        actors: &[("楊苒", "楊苒"), ("寧衡", "寧衡")],
+        ..Lexicon::default()
+    };
+    let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
+    for source in [
+        "「我取出了救生繩。」",
+        "「他取出了救生繩！」楊苒說道。",
+        "「我明天要取出救生繩。」楊苒說道。",
+        "「我取出了救生繩嗎？」楊苒說道。",
+        "「我取出了救生繩，對嗎？」楊苒說道。",
+        "「我取出過期的救生繩。」楊苒說道。",
+        "「如果浪太大，我取出了救生繩。」楊苒說道。",
+        "「我取出了救生繩。」楊苒聽寧衡說道。",
+        "「我取出了救生繩。」\r\n楊苒說道。",
+    ] {
+        let result = analyzer.analyze(source, "");
+        assert!(
+            result.events.iter().all(|event| event.status != "reported"),
+            "{source}"
+        );
+    }
+    Ok(())
+}

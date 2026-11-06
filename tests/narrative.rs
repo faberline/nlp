@@ -3951,6 +3951,8 @@ fn duration_observations_bound_location_manner_and_modality() -> anyhow::Result<
     let analyzer = NarrativeAnalyzer::new(Locale::ChineseTaiwan, &lexicon)?;
     for (source, surface, actor) in [
         ("阿蘭在窗邊靜靜地看了片刻。", Some("阿蘭"), Some("林蘭")),
+        ("阿蘭在窗邊靜靜的看了片刻。", Some("阿蘭"), Some("林蘭")),
+        ("仔细的看了片刻。", None, None),
         ("在長廊阿蘭仔細看了片刻。", Some("阿蘭"), Some("林蘭")),
         ("在長廊仔細看了片刻。", None, None),
         ("她在窗前看了片刻。", Some("她"), None),
@@ -3980,9 +3982,12 @@ fn duration_observations_bound_location_manner_and_modality() -> anyhow::Result<
         "阿蘭走到長廊看了片刻。",
         "阿蘭在長廊站定看了片刻。",
         "郵差在長廊看了片刻。",
+        "阿蘭的看了片刻。",
+        "阿蘭漫不經心的看了片刻。",
         "差一點，阿蘭在長廊看了半晌。",
         "本可以，阿蘭在長廊看了半晌。",
         "假裝，阿蘭在長廊看了半晌。",
+        "她認真的假裝，靜靜的看了片刻。",
     ] {
         assert!(
             analyzer
@@ -3992,11 +3997,25 @@ fn duration_observations_bound_location_manner_and_modality() -> anyhow::Result<
         );
     }
 
+    let nominal = "她認真的觀察很有用，她看了片刻。";
+    let observations = analyzer.discover_duration_observations(nominal, "");
+    let [observation] = observations.as_slice() else {
+        panic!("expected one observation for {nominal}");
+    };
+    assert_eq!(observation.predicate, linking_span(nominal, "看", 0));
+    assert_eq!(
+        observation.actor_surface,
+        Some(linking_span(nominal, "她", 1))
+    );
+
     let actual = "小羅在窗邊靜靜看了片刻";
     for nonactual in [
         "阿蘭差一點在長廊看了半晌",
         "阿蘭在長廊本可以看了半晌",
         "阿蘭假裝在長廊看了半晌",
+        "阿蘭差一點靜靜的看了半晌",
+        "阿蘭本可以靜靜的看了半晌",
+        "阿蘭假裝靜靜的看了半晌",
     ] {
         for source in [
             format!("{nonactual}，{actual}。"),

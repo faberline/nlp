@@ -156,6 +156,7 @@ fn observer<'a>(
     lexicon: &Lexicon<'a>,
     unit: &Unit,
     head_start: usize,
+    manner_suffixes: &[char],
 ) -> Option<Observer<'a>> {
     let base = source.bytes[unit.evidence.start_char];
     let prefix = source.text[base..head_start].trim_end();
@@ -167,7 +168,10 @@ fn observer<'a>(
             .or_else(|| located_observer(source, lexicon, start, lead))
     };
     parse(lead).or_else(|| {
-        let manner = lead.strip_suffix('地').unwrap_or(lead).trim_end();
+        let manner = lead
+            .strip_suffix(manner_suffixes)
+            .unwrap_or(lead)
+            .trim_end();
         let before = [
             "仔細", "仔细", "細細", "细细", "略微", "稍微", "足足", "靜靜", "静静", "默默", "認真",
             "认真", "專注", "专注", "緩緩", "缓缓", "略",
@@ -194,7 +198,7 @@ fn nonactual_modifier(
             let marker = source.span(marker_start, marker_end);
             ((!detached || marker_end == end)
                 && !inside_lexical_term(source, lexicon, unit.evidence, marker)
-                && observer(source, lexicon, unit, marker_start).is_some())
+                && observer(source, lexicon, unit, marker_start, &['地', '的']).is_some())
             .then_some(marker)
         })
     })
@@ -227,7 +231,9 @@ fn continued_observation(
         .any(|verb| {
             text.match_indices(verb).any(|(offset, word)| {
                 let head = source.span(start + offset, start + offset + word.len());
-                let Some(prior) = observer(source, lexicon, previous, start + offset) else {
+                // A bare observation word after 的 can be a noun, not an earlier action.
+                let Some(prior) = observer(source, lexicon, previous, start + offset, &['地'])
+                else {
                     return false;
                 };
                 let tail = trim_clause_end(&text[offset + word.len()..]).trim();
@@ -327,7 +333,7 @@ pub(in crate::analyze) fn discover(
         // Try the whole verb first, but require it to fit the written observer lead.
         let Some((predicate, observer)) = OBSERVATION_VERBS.iter().find_map(|verb| {
             let head_start = start + lead.strip_suffix(verb)?.len();
-            let observer = observer(&source, lexicon, unit, head_start)?;
+            let observer = observer(&source, lexicon, unit, head_start, &['地', '的'])?;
             Some((source.span(head_start, marker), observer))
         }) else {
             continue;

@@ -1,0 +1,76 @@
+{
+  "ambiguous_agreement": {
+    "gold": 6,
+    "matched": 6
+  },
+  "date": "2026-11-10",
+  "gold_entities": 50,
+  "gold_file": "tests/data/entity_gold.json",
+  "gold_sentences": 54,
+  "gold_sha256": "4fe026635b803d339f805f5b153d3eb0b10ba97e20161e5779c9c39511c9b78c",
+  "layer": "entities",
+  "notes": [
+    "The gold was written by the same author as the rules, so it is not an independent check."
+  ],
+  "per_kind": {
+    "date": {
+      "gold": 11,
+      "matched": 11,
+      "precision": 1.0,
+      "predicted": 11,
+      "recall": 1.0
+    },
+    "email": {
+      "gold": 2,
+      "matched": 2,
+      "precision": 1.0,
+      "predicted": 2,
+      "recall": 1.0
+    },
+    "name": {
+      "gold": 0,
+      "matched": 0,
+      "precision": 1.0,
+      "predicted": 0,
+      "recall": 1.0
+    },
+    "number": {
+      "gold": 21,
+      "matched": 21,
+      "precision": 1.0,
+      "predicted": 21,
+      "recall": 1.0
+    },
+    "quantity": {
+      "gold": 6,
+      "matched": 6,
+      "precision": 1.0,
+      "predicted": 6,
+      "recall": 1.0
+    },
+    "relative_date": {
+      "gold": 4,
+      "matched": 4,
+      "precision": 1.0,
+      "predicted": 4,
+      "recall": 1.0
+    },
+    "time": {
+      "gold": 6,
+      "matched": 6,
+      "precision": 1.0,
+      "predicted": 6,
+      "recall": 1.0
+    },
+    "url": {
+      "gold": 0,
+      "matched": 0,
+      "precision": 1.0,
+      "predicted": 0,
+      "recall": 1.0
+    }
+  },
+  "precision": 1.0,
+  "predicted": 50,
+  "recall": 1.0
+}

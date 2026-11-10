@@ -1,8 +1,9 @@
-# nlp.doc.v1, layer 1
+# nlp.doc.v1, layers 1 and 3
 
 `faberline_nlp::doc` returns a JSON `Document` with paragraphs, sentences, clauses and a
-language tag per span, and the opaque spans (code, formula, heading, list item, citation, URL,
-emoji) that sentences never split. It uses no model and no network.
+language tag per span, the opaque spans (code, formula, heading, list item, citation, URL,
+emoji) that sentences never split, and the entities found by rules. It uses no model and no
+network.
 
 CLI: `nlp_doc` reads UTF-8 text from stdin and prints one JSON document plus a newline. On a
 read error, including invalid UTF-8, it prints `nlp_doc: <error>` to stderr and exits with 1.
@@ -14,22 +15,25 @@ read error, including invalid UTF-8, it prints `nlp_doc: <error>` to stderr and 
   "schema": "nlp.doc.v1",
   "text_chars": 3,
   "text_sha256": "<lowercase hex of SHA-256 over the UTF-8 input bytes>",
-  "options": {},
+  "options": {"names": ["Alice Lee"]},
   "segmentation": {
     "paragraphs": [{"span": {"start_char": 0, "end_char": 3}, "lang": "en"}],
     "sentences": [{"span": {...}, "lang": "en", "paragraph": 0}],
     "clauses": [{"span": {...}, "lang": "en", "sentence": 0}],
     "opaque": [{"kind": "url", "span": {...}}]
   },
-  "unknown": [{"layer": "segmentation", "span": {...}, "reason": "unsupported_language"}]
+  "entities": [{"kind": "date", "span": {...}, "sentence": 0, "value": "2026-11-10"}],
+  "unknown": [{"layer": "entities", "span": {...}, "reason": "ambiguous"}]
 }
 ```
 
+- `options.names` is optional and empty by default (see Entities).
 - `lang` is one of `zh`, `en`, `mixed`, `und`.
 - `reason` is one of `no_model`, `ambiguous`, `low_confidence`, `unsupported_language`,
-  `not_applicable`. Layer 1 only produces `unsupported_language`.
+  `not_applicable`. Layer 1 produces `unsupported_language`. Layer 3 produces `ambiguous`.
 - `sentence.paragraph` indexes `paragraphs`; `clause.sentence` indexes `sentences`.
-- All lists are sorted by start. `unknown` is sorted by span start.
+  `entity.sentence` indexes `sentences`.
+- All lists are sorted by start. `unknown` is sorted by span start, then end, then layer.
 
 ## Offsets
 
@@ -160,10 +164,79 @@ Known limits of opaque spans:
 - Continuation lines of a list item are normal text.
 - No Markdown tables, quotes, links or footnotes.
 
+## Entities (layer 3)
+
+`entities` lists entities found by rules in supported sentences. A sentence whose language is
+unsupported gets no entities. Each entity has a `kind`, a `span`, the `sentence` index, and
+`value` and `unit` when the kind has them. Kinds: `number`, `date`, `relative_date`, `time`,
+`quantity`, `url`, `email`, `name`. The list is sorted by start.
+
+Values (`value` is omitted for kinds that have none):
+
+- `date`: `YYYY-MM-DD`, `YYYY-MM`, `YYYY`, or `--MM-DD` when the year is not given.
+- `time`: 24-hour `HH:MM`. Seconds are part of the span but not the value.
+- `number`: a plain decimal string with no grouping, such as `1000`, `34.5` or `150000000`.
+- `quantity`: the number as in `number`, and `unit` as written. Currency prefixes are
+  lowercased in `unit` (`NT$` gives `nt$`). `%` is the unit for percent.
+- `relative_date`, `url`, `email`, `name`: no value.
+
+Scanners, run at each position of a supported sentence:
+
+- Relative dates: `今天 明天 昨天 後天 前天 今晚 昨晚 今年 明年 去年 這週 本週 上週 下週 這個月
+  上個月 下個月`, and `today tomorrow yesterday tonight`, and `last|this|next` followed by
+  `week|month|year` (ASCII case-insensitive, one space).
+- Dates, all checked for a real calendar day (leap years included):
+  - Chinese: an optional year (four ASCII or Chinese digits then `年`, or `民國N年` which is
+    N+1911), an optional `N月`, and an optional `N日` or `N號`. Year and month need month 1 to 12.
+  - English: `Month D[st|nd|rd|th][,] YYYY`, `Month YYYY`, `Month D`, `D Month YYYY`, `D Month`.
+    Full names and 3-letter names, and `Sept`.
+  - Numeric: `YYYY-MM-DD`, `YYYY/MM/DD`, `YYYY.MM.DD`, `YYYY-MM` (month 1 to 12). `A/B/YYYY` is
+    read by the one part over 12, which is the day. If both parts are 12 or less the candidate is
+    ambiguous. If both are over 12 there is no entity.
+  - An invalid full date such as `2026-13-45` is not a date. Its digits are numbers.
+- Times: `H:MM` with an optional `:SS`, `H點`, `H點M分`, `H點半`, `H am|a.m.|pm|p.m.` (the space
+  before the marker is optional), `noon` (12:00), and the Chinese markers `凌晨 上午 早上 下午
+  晚上 傍晚 中午` placed before the hour. Hour 0 and hours 13 to 24 with no marker are 24-hour. `12 am` is
+  `00:00` and `12 pm` is `12:00`, but `上午 早上 晚上 傍晚` with 12 are ambiguous. `midnight` is
+  ambiguous. An hour of 1 to 12 with no marker is ambiguous, so `3:30` alone is ambiguous.
+- Quantities: a number, then optionally one space, then a unit. Units such as `kg km 分鐘 天
+  days` need a space or none. `g m l` are units only when attached (`5m`, not `5 m`). A currency
+  prefix is `US$ NT$ $ ¥ € £`, and `百分之N` is a percent. A bare English `one` is not a
+  quantity.
+- Numbers: ASCII digits with comma groups of exactly three digits and an optional decimal part.
+  `萬 万` and `億 亿` multiply the number before them (`3萬`, `1.5億`). Chinese numerals are read
+  digit by digit when all are digits (`二〇二六`), and as a standard reading otherwise
+  (`一百零五`). A Chinese numeral run counts only when a measure word follows it, and not after
+  `第`. English number words (`zero` to `nineteen`, tens, `hundred`, `thousand`, `million`,
+  `billion`) joined by a space or hyphen. A bare English `one` is ambiguous. A digit run next to
+  an ASCII letter is not a number (`3rd`, `5pm`).
+- Email: a local part of `A-Za-z0-9._%+-`, then a domain of at least two labels, where the last
+  label is 2 or more ASCII letters.
+- URL: taken from the opaque `url` spans.
+- Name: each entry of `options.names`, matched exactly and case-sensitively, leftmost-longest. An
+  ASCII name must not touch an ASCII letter or digit on either side.
+
+Overlap: entities never start or end inside an inline opaque span. Candidates are sorted by
+start, then longer first, then by priority: `name` 0, `email` and `url` 1, `quantity` 2, `time`
+3, `date` 4, `relative_date` 5, ambiguous 6, `number` 7. A candidate is kept only if it does not
+overlap a kept one.
+
+Ambiguous candidates are not entities. Each one is an `unknown` with layer `entities` and reason
+`ambiguous`. It takes part in overlap resolution, so it can block a `number` inside its span.
+
+Known limits of entities:
+
+- The sentence splitter does not treat `Sept.`, `a.m.` or `p.m.` as abbreviations. A sentence
+  ends after them, so `Sept. 3rd` and `3:30 p.m.` do not resolve as one entity.
+- No model. Names come only from `options.names`. Other proper nouns are not entities.
+- Dates, times and numbers without a marker or unit are only numbers or ambiguous.
+- The gold file `tests/data/entity_gold.json` was written with the same rules, so the receipt
+  `docs/receipts/entities-2026-11-10.json` is a regression check, not an independent measure.
+
 ## Known limits
 
 - Hard-wrapped Chinese text splits at each line break. Rule 4 only keeps a wrap when the next
   line starts lowercase Latin, so Chinese line wraps become sentence boundaries.
 - Japanese, Korean and other scripts are `und` with `unsupported_language`.
-- Only the layer 1 rules above are implemented. There is no model, no network and no
-  abbreviation list beyond the one given.
+- Layers 1 and 3 are rules only. There is no model, no network and no abbreviation list beyond
+  the one given.

@@ -1,5 +1,6 @@
 //! Layer 1 of `nlp.doc.v1`. See `docs/doc-v1.md`.
 
+mod entity;
 mod opaque;
 mod segment;
 
@@ -10,7 +11,11 @@ use sha2::{Digest, Sha256};
 pub const SCHEMA: &str = "nlp.doc.v1";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Options {}
+pub struct Options {
+    /// Names for the name rule. Matched as exact text, leftmost-longest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -84,6 +89,30 @@ pub struct Segmentation {
     pub opaque: Vec<Opaque>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntityKind {
+    Number,
+    Date,
+    RelativeDate,
+    Time,
+    Quantity,
+    Url,
+    Email,
+    Name,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entity {
+    pub kind: EntityKind,
+    pub span: Span,
+    pub sentence: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Document {
     pub schema: String,
@@ -91,6 +120,7 @@ pub struct Document {
     pub text_sha256: String,
     pub options: Options,
     pub segmentation: Segmentation,
+    pub entities: Vec<Entity>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -106,6 +136,8 @@ pub fn analyze_document(text: &str, options: &Options) -> Document {
         opaque: found.iter().map(|f| f.item.clone()).collect(),
     };
     let mut unknown = Vec::new();
+    // Supported sentences only, as (sentence index, span). Unsupported text gets no entities.
+    let mut scanned = Vec::new();
 
     for paragraph in segment::paragraphs(&m) {
         let paragraph_index = seg.paragraphs.len();
@@ -123,6 +155,8 @@ pub fn analyze_document(text: &str, options: &Options) -> Document {
                     span,
                     reason: Reason::UnsupportedLanguage,
                 });
+            } else {
+                scanned.push((sentence_index, span));
             }
             seg.sentences.push(Sentence {
                 span,
@@ -141,6 +175,10 @@ pub fn analyze_document(text: &str, options: &Options) -> Document {
         }
     }
 
+    let (entities, entity_unknown) = entity::extract(&c, &found, &scanned, &options.names);
+    unknown.extend(entity_unknown);
+    unknown.sort_by_key(|u| (u.span.start_char, u.span.end_char, u.layer.clone()));
+
     Document {
         schema: SCHEMA.to_owned(),
         text_chars: c.len(),
@@ -150,6 +188,7 @@ pub fn analyze_document(text: &str, options: &Options) -> Document {
             .collect(),
         options: options.clone(),
         segmentation: seg,
+        entities,
         unknown,
     }
 }

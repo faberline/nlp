@@ -1474,6 +1474,7 @@ fn run() -> Result<()> {
     let resume_enabled = !args.no_resume;
     let doc_options = Options {
         names: args.names.clone(),
+        ..Options::default()
     };
 
     // Verify model bytes ONCE up front when neural backend is active.

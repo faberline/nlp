@@ -83,6 +83,12 @@ so the table does not show them; they do not matter, because no local model is u
 Allowed: public domain (PD), CC0, CC BY, a government licence compatible with CC BY, and
 self-written text. Not allowed: share-alike, non-commercial, no-derivatives, GPL-like or an
 unclear licence. Universal Dependencies treebank text is out; only its label scheme is used.
+
+> **Note (Embedded Lexicon Policy vs. Offline Neural Training Policy):** The rules in this
+> document govern *offline* Layer 4–6 neural training data (which permits `CC BY`). The embedded
+> runtime lexicon (`crates/faberline-nlp/lexicon/data/*.tsv`) enforces a stricter allowlist:
+> `CC BY` / `CC-BY` / `CC BY-SA` / `CC BY-NC` / `CC BY-ND` / `GPL` and unallowlisted web/social
+> scrapes are strictly excluded from the embedded lexicon.
 Sizes come from each source's own metadata as read by the previous session on 2026-11-10; this
 session re-checked only the two CC0 casual sources (the `moztw/cc0-sentences` README says "zh-tw
 sentences release under CC0"; the Common Voice `server/data/en/` folder has a `LICENSE` file and

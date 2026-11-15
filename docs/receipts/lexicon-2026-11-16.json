@@ -2,12 +2,12 @@
   "schema": "nlp.lexicon.receipt.v1",
   "date": "2026-11-16",
   "binary_format": "FNLPLX01",
-  "binary_bytes": 15102029,
-  "total_entries": 350145,
+  "binary_bytes": 15122271,
+  "total_entries": 350906,
   "total_rules": 1389,
   "variants": {
-    "zh-Hant": 69530,
-    "zh-Hans": 73805,
+    "zh-Hant": 69909,
+    "zh-Hans": 74187,
     "en-US": 12591,
     "en-GB": 12648,
     "en": 40761,
@@ -21,15 +21,15 @@
   "tsv_files": [
     {
       "path": "lexicon/data/zh_hant.tsv",
-      "entries": 69530,
-      "bytes": 3069206,
-      "sha256": "e9ee8268aed8a55538d5526eb4e2ff895706739e3346b42fdfd29894933cc41a"
+      "entries": 69909,
+      "bytes": 3082743,
+      "sha256": "371644a07583ccc2ed1f93eb91775f73b46a28903cc94538cc4e1e422224b33b"
     },
     {
       "path": "lexicon/data/zh_hans.tsv",
-      "entries": 73805,
-      "bytes": 3275117,
-      "sha256": "05842d4ea568e65ae3128f813c52f7d6b8d12ed26241d4022c013f23a4c7f4da"
+      "entries": 74187,
+      "bytes": 3287974,
+      "sha256": "6f5c62fa1c57e1f1ada7aa5ffa8da0ff8398c080e14e8fbc377492183c64ced3"
     },
     {
       "path": "lexicon/data/en.tsv",
@@ -146,8 +146,8 @@
       "core_lex_zip_sha256": "e9ac06222f0ce401a0fef9b129e61e93d59e3ff395a1b037f498962ee5b8ad8b"
     }
   ],
-  "lexicon_bin_bytes": 15102029,
-  "lexicon_bin_sha256": "3b534a2f2760232f97a86048b6298ae948c51cf087d505cee5fd692efc44e253",
+  "lexicon_bin_bytes": 15122271,
+  "lexicon_bin_sha256": "4d1bade7387a7c2a131e42e18c4f669bf02d09e0998c8ba0aec648a719efb287",
   "upstream_inputs": {
     "wordnet_3_1": {
       "archive": "wn3.1.dict.tar.gz",

@@ -81,10 +81,11 @@ EXCLUDED_WORDS = {
     "停了下來", "停了下来",
     "有一座",
     "天晚上",
-    "三本",
-    "就会",
-    "要去",
-    "发到",
+    # Qing-PD 1-char shift boundary restorations (origin/main split parity, distinct from C1 source hygiene):
+    "三本",        # NUM+CLF (script-invariant)
+    "就会",        # ADV+AUX (restores origin/main zh-Hans split while preserving origin/main zh-Hant 就會)
+    "要去",        # AUX/VERB+VERB (script-invariant)
+    "發到", "发到",  # VERB+ADP goal complement (symmetric Hant/Hans restoration of origin/main split)
 }
 
 # Curated person names (PROPN, sem=person) that should stay whole.
@@ -427,7 +428,10 @@ def load_gold_pos() -> dict[str, set[str]]:
 
 
 def mine_corpora_npmi(
-    gutenberg_jsonl: Path | None, min_count: int = 10, min_pmi: float = 5.5
+    gutenberg_jsonl: Path | None,
+    min_count: int = 10,
+    min_pmi: float = 5.5,
+    transform_fn=None,
 ) -> tuple[Counter, dict[str, float], int]:
     """Scan allowlisted Project Gutenberg PD JSONL for Han unigram/n-gram counts and high-PMI 2-4 char words."""
     unigrams: Counter = Counter()
@@ -447,6 +451,8 @@ def mine_corpora_npmi(
                 continue
             docs += 1
             text = d.get("text", "")
+            if transform_fn is not None:
+                text = transform_fn(text)
             for run in han_run_re.findall(text):
                 L = len(run)
                 total_chars += L
@@ -785,10 +791,11 @@ def main() -> None:
     print(f"  ZH_DECIDED={len(zh_decided)}, ZH_AMBIGUOUS={len(zh_ambiguous)}, gold_tokens={len(gold_pos)}")
 
     print("Mining allowlisted Project Gutenberg PD zh corpus (NPMI + unigram counts)...")
-    hans_uni: Counter = Counter()
-    hans_mined: dict[str, float] = {}
     hant_uni, hant_mined, hant_docs = mine_corpora_npmi(args.gutenberg_jsonl, min_count=10, min_pmi=5.5)
-    print(f"  zh-Hant PD docs={hant_docs}, mined={len(hant_mined)}; zh-Hans external docs=0")
+    hans_uni, hans_mined, hans_docs = mine_corpora_npmi(
+        args.gutenberg_jsonl, min_count=10, min_pmi=5.5, transform_fn=conv.hant_to_hans
+    )
+    print(f"  zh-Hant PD docs={hant_docs}, mined={len(hant_mined)}; zh-Hans PD-projected docs={hans_docs}, mined={len(hans_mined)}")
 
     print("Loading jieba-rs dict.txt...")
     jieba_entries: dict[str, tuple[int, str]] = {}

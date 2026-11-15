@@ -88,7 +88,11 @@ unclear licence. Universal Dependencies treebank text is out; only its label sch
 > document govern *offline* Layer 4–6 neural training data (which permits `CC BY`). The embedded
 > runtime lexicon (`crates/faberline-nlp/lexicon/data/*.tsv`) enforces a stricter allowlist:
 > `CC BY` / `CC-BY` / `CC BY-SA` / `CC BY-NC` / `CC BY-ND` / `GPL` and unallowlisted web/social
-> scrapes are strictly excluded from the embedded lexicon.
+> scrapes are strictly excluded from the embedded lexicon. For `zh-Hant` and `zh-Hans`, external
+> corpus mining uses only the `150` allowlisted Project Gutenberg PD texts (`gutenberg:23950`,
+> `gutenberg:23962`), applied symmetrically (`raw` for `zh-Hant` and OpenCC `hant_to_hans` for
+> `zh-Hans`), with 5 compositional-bigram boundary restorations in `EXCLUDED_WORDS` (`三本`,
+> `就会`, `要去`, `發到`, `发到`).
 Sizes come from each source's own metadata as read by the previous session on 2026-11-10; this
 session re-checked only the two CC0 casual sources (the `moztw/cc0-sentences` README says "zh-tw
 sentences release under CC0"; the Common Voice `server/data/en/` folder has a `LICENSE` file and

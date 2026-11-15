@@ -7315,13 +7315,109 @@ fn is_case_or_sfp_to_strip(s: &str) -> bool {
 
 fn localize_honorific(name: &str, suffix: &str) -> String {
     match suffix {
-        "さん" => format!("{name}小姐"),
+        // This path already recognized a separate polite suffix. Chinese can
+        // use the rendered name without asserting a gender or changing it.
+        "さん" => name.to_owned(),
         "先生" => format!("{name}老師"),
         "先輩" => format!("{name}前輩"),
         "ちゃん" => format!("小{name}"),
         "くん" => format!("{name}君"),
         "様" | "さま" => format!("{name}大人"),
         _ => format!("{name}{suffix}"),
+    }
+}
+
+#[cfg(test)]
+mod honorific_localization_tests {
+    use super::{
+        Atom, Bunsetsu, BunsetsuRole, Span, TargetVariant, Upos, is_honorific_suffix,
+        render_bunsetsu_np,
+    };
+
+    fn atom(surface: &str, upos: Option<Upos>, is_locked: bool) -> Atom {
+        Atom {
+            span: Span {
+                start_char: 0,
+                end_char: surface.chars().count(),
+            },
+            surface: surface.to_owned(),
+            lemma: None,
+            upos,
+            doc_tok_idx: None,
+            head: None,
+            deprel: String::new(),
+            is_locked,
+        }
+    }
+
+    fn render(atoms: Vec<Atom>) -> String {
+        render_bunsetsu_np(
+            &Bunsetsu {
+                atoms,
+                role: BunsetsuRole::Subj,
+                case_particle: None,
+                sconj_tail: None,
+                sfp_tail: None,
+            },
+            TargetVariant::ZhHant,
+        )
+    }
+
+    #[test]
+    fn renderer_neutral_suffix_preserves_names_and_locked_placeholders() {
+        for name in [
+            atom("林", Some(Upos::Propn), false),
+            atom("[[PH0]]", None, true),
+        ] {
+            let without_suffix = render(vec![name.clone()]);
+            assert!(!without_suffix.is_empty());
+            assert_eq!(
+                render(vec![name, atom("さん", Some(Upos::Noun), false)]),
+                without_suffix
+            );
+        }
+    }
+
+    #[test]
+    fn renderer_preserves_separate_explicit_gender_atoms() {
+        for gender in ["男性", "女性"] {
+            let gender_atom = atom(gender, Some(Upos::Noun), false);
+            let name = atom("林", Some(Upos::Propn), false);
+            let gender_rendered = render(vec![gender_atom.clone()]);
+            let without_suffix = render(vec![gender_atom.clone(), name.clone()]);
+            let with_suffix = render(vec![
+                gender_atom,
+                name,
+                atom("さん", Some(Upos::Noun), false),
+            ]);
+            assert!(!gender_rendered.is_empty());
+            assert!(with_suffix.starts_with(&gender_rendered));
+            assert_eq!(with_suffix, without_suffix);
+        }
+    }
+
+    #[test]
+    fn renderer_preserves_other_titles_and_unrecognized_content() {
+        let name = atom("林", Some(Upos::Propn), false);
+        let rendered_name = render(vec![name.clone()]);
+        assert!(!rendered_name.is_empty());
+        assert_eq!(
+            render(vec![name.clone(), atom("先生", Some(Upos::Noun), false)]),
+            format!("{rendered_name}老師")
+        );
+        let unknown = "§unmapped§";
+        assert_eq!(
+            render(vec![name, atom(unknown, None, false)]),
+            format!("{rendered_name}{unknown}")
+        );
+    }
+
+    #[test]
+    fn san_inside_a_word_is_not_a_separate_suffix() {
+        assert!(is_honorific_suffix("さん"));
+        for word in ["さんま", "お母さん", "たくさん", "さんか"] {
+            assert!(!is_honorific_suffix(word));
+        }
     }
 }
 

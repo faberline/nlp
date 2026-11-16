@@ -3959,8 +3959,10 @@ fn translate_clause_bunsetsus(
     let mut saw_to_sconj = false;
     let mut is_toshitemo_clause = false;
     let mut has_competing_transfer_recipient = false;
+    let meeting_partner = meeting_partner_bunsetsu_index(&bunsetsus);
+    let mut meeting_partners = Vec::new();
 
-    for b in bunsetsus.drain(..) {
+    for (b_index, b) in bunsetsus.drain(..).enumerate() {
         if b.case_particle.as_deref() == Some("へ") && !is_time_or_place_bunsetsu(&b.atoms) {
             has_competing_transfer_recipient = true;
         }
@@ -4001,6 +4003,14 @@ fn translate_clause_bunsetsus(
                 "ぞ" | "ぜ" => Some("啊"),
                 _ => sfp_suffix,
             };
+        }
+
+        if meeting_partner == Some(b_index) {
+            let np = render_bunsetsu_np(&b, target);
+            if !np.is_empty() {
+                meeting_partners.push(format!("跟{np}"));
+                continue;
+            }
         }
 
         match b.role {
@@ -4985,6 +4995,7 @@ fn translate_clause_bunsetsus(
     parts.extend(pre_iobjs);
     parts.extend(others);
     parts.extend(inner_pre_mods);
+    parts.extend(meeting_partners);
     parts.extend(transfer_prefix);
     // 到 already expresses the destination relation of bare 去. Other motion
     // verbs retain their manner: 走到, 跑到.
@@ -6338,33 +6349,97 @@ fn ends_in_coord_to(b: &Bunsetsu) -> bool {
 }
 
 fn is_person_like_bunsetsu(b: &Bunsetsu) -> bool {
-    b.atoms.iter().any(|a| {
-        matches!(a.upos, Some(Upos::Pron | Upos::Propn))
-            || matches!(
-                a.surface.as_str(),
-                "友達"
-                    | "先生"
-                    | "先輩"
-                    | "人"
-                    | "彼"
-                    | "彼女"
-                    | "私"
-                    | "父"
-                    | "母"
-                    | "兄"
-                    | "姉"
-                    | "弟"
-                    | "妹"
-                    | "子供"
-                    | "学生"
-                    | "お父さん"
-                    | "お母さん"
-                    | "お兄さん"
-                    | "お姉さん"
-                    | "おじさん"
-                    | "おばさん"
-            )
-    })
+    b.atoms.iter().any(is_person_like_atom)
+}
+
+fn is_person_like_atom(a: &Atom) -> bool {
+    matches!(a.upos, Some(Upos::Pron | Upos::Propn))
+        || matches!(
+            a.surface.as_str(),
+            "友達"
+                | "先生"
+                | "先輩"
+                | "人"
+                | "彼"
+                | "彼女"
+                | "私"
+                | "父"
+                | "母"
+                | "兄"
+                | "姉"
+                | "弟"
+                | "妹"
+                | "子供"
+                | "学生"
+                | "お父さん"
+                | "お母さん"
+                | "お兄さん"
+                | "お姉さん"
+                | "おじさん"
+                | "おばさん"
+        )
+}
+
+fn meeting_partner_bunsetsu_index(bunsetsus: &[Bunsetsu]) -> Option<usize> {
+    use faberline_nlp::lexicon::SemanticClass;
+
+    // 会う takes a meeting partner, not a transfer recipient. Require a single
+    // lexical verb and an explicit dependency link; do not move arguments
+    // across purpose, passive, causative, or other multiple-verb structures.
+    let mut verbs = bunsetsus
+        .iter()
+        .flat_map(|b| &b.atoms)
+        .filter(|a| a.upos == Some(Upos::Verb));
+    let verb = verbs.next()?;
+    if verb.is_locked
+        || verb.lemma.as_deref().unwrap_or(&verb.surface) != "会う"
+        || verbs.next().is_some()
+        || predicates_has_passive(bunsetsus)
+        || bunsetsus.iter().any(|b| {
+            b.role == BunsetsuRole::Obj
+                || b.atoms.iter().any(|a| {
+                    !a.is_locked
+                        && a.upos == Some(Upos::Aux)
+                        && matches!(a.surface.as_str(), "せる" | "させる" | "せ" | "させ")
+                })
+        })
+    {
+        return None;
+    }
+    let predicate_index = verb.doc_tok_idx?;
+    let mut candidates = bunsetsus.iter().enumerate().filter(|(_, b)| {
+        if !matches!(b.role, BunsetsuRole::IObj | BunsetsuRole::Obl)
+            || b.case_particle.as_deref() != Some("に")
+        {
+            return false;
+        }
+        let Some(head) = b.atoms.iter().rev().find(|a| {
+            !matches!(a.upos, Some(Upos::Adp | Upos::Part | Upos::Punct))
+                && !is_case_or_sfp_to_strip(&a.surface)
+        }) else {
+            return false;
+        };
+        if head.is_locked
+            || head.head != Some(predicate_index)
+            || is_time_or_place_bunsetsu(std::slice::from_ref(head))
+        {
+            return false;
+        }
+        // A proper noun can name a place. Use explicit person metadata or a
+        // known human role/pronoun; keep unknown names on their existing path.
+        match faberline_nlp::lexicon::lookup_ja(&head.surface).and_then(|hit| hit.sem_class) {
+            Some(SemanticClass::Person) => true,
+            Some(_) => false,
+            None if head.upos == Some(Upos::Pron) => matches!(
+                head.surface.as_str(),
+                "私" | "わたし" | "僕" | "俺" | "あなた" | "君" | "彼" | "彼女" | "誰" | "どなた"
+            ),
+            None if head.upos == Some(Upos::Propn) => false,
+            None => is_person_like_atom(head),
+        }
+    });
+    let (index, _) = candidates.next()?;
+    candidates.next().is_none().then_some(index)
 }
 
 fn is_noun_bunsetsu(b: &Bunsetsu) -> bool {
@@ -7132,6 +7207,68 @@ fn predicates_has_passive(predicates: &[Bunsetsu]) -> bool {
                     || a.surface.ends_with("された"))
         })
     })
+}
+
+#[cfg(test)]
+mod meeting_partner_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    fn translate(source: &str) -> String {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        analyze_and_translate(
+            source,
+            &options,
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("CPU rules translate the control sentence")
+        .target_text
+    }
+
+    #[test]
+    fn ni_marks_a_meeting_partner_instead_of_a_recipient() {
+        assert_eq!(translate("私は先生に会いました。"), "我跟老師見面了。");
+        assert_eq!(translate("私は兄に会います。"), "我跟哥哥見面。");
+        assert_eq!(translate("妹と会います。"), "跟妹妹見面。");
+    }
+
+    #[test]
+    fn meeting_negation_precedes_the_partner_phrase() {
+        assert_eq!(translate("先生に会わなかった。"), "沒有跟老師見面。");
+    }
+
+    #[test]
+    fn a_meeting_keeps_its_place_and_its_modified_person_head() {
+        let place = translate("東京で先生に会った。");
+        assert!(place.contains("在東京跟老師見面"), "{place}");
+        assert!(!place.contains("跟東京"), "{place}");
+        let modified = translate("会社の先生に会った。");
+        assert!(modified.contains("跟公司的老師見面"), "{modified}");
+        let time = translate("三時に先生に会った。");
+        assert!(time.contains("跟老師見面"), "{time}");
+        assert!(!time.contains("跟三時"), "{time}");
+    }
+
+    #[test]
+    fn letters_and_motion_keep_their_existing_ni_roles() {
+        assert_eq!(translate("先生に手紙を書いた。"), "給老師寫了信。");
+        assert_eq!(translate("学校に行った。"), "去到學校了。");
+        let purpose = translate("先生に会いに行った。");
+        assert!(!purpose.contains("跟老師"), "{purpose}");
+        let causative = translate("先生に会わせた。");
+        assert!(!causative.contains("跟老師"), "{causative}");
+    }
+
+    #[test]
+    fn a_following_letter_clause_keeps_its_recipient() {
+        let output = translate("先生に会って、兄に手紙を書いた。");
+        assert!(output.contains("跟老師見面"), "{output}");
+        assert!(output.contains("給哥哥寫"), "{output}");
+        assert!(!output.contains("跟哥哥"), "{output}");
+    }
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
   "schema": "nlp.lexicon.receipt.v1",
   "date": "2026-11-16",
   "binary_format": "FNLPLX01",
-  "binary_bytes": 15124438,
+  "binary_bytes": 15124775,
   "total_entries": 350906,
   "total_rules": 1389,
   "variants": {
@@ -40,8 +40,8 @@
     {
       "path": "lexicon/data/ja.tsv",
       "entries": 70827,
-      "bytes": 3032218,
-      "sha256": "e0b414d2b047eec4958c954984d7da9e6ab03147e47e24daf87fa7e2ad42c731"
+      "bytes": 3033602,
+      "sha256": "a453795d25f22cc5e59b2d01f4c681dc1ca760e9ed2dbd567b373023fb902378"
     },
     {
       "path": "lexicon/data/ja_inflect.tsv",
@@ -146,8 +146,8 @@
       "core_lex_zip_sha256": "e9ac06222f0ce401a0fef9b129e61e93d59e3ff395a1b037f498962ee5b8ad8b"
     }
   ],
-  "lexicon_bin_bytes": 15124438,
-  "lexicon_bin_sha256": "ed91380631d031c7f742013d0485bef1a56c6f425c438a6a4f20657dcfd1c462",
+  "lexicon_bin_bytes": 15124775,
+  "lexicon_bin_sha256": "011fd92031e5ba85756cae889c3c67749a8bcf83c5e29aa925b8428df2565d94",
   "upstream_inputs": {
     "wordnet_3_1": {
       "archive": "wn3.1.dict.tar.gz",
@@ -281,6 +281,20 @@
       "path": "tools/lexicon_build/data/zh_modern_mit_v1.tsv",
       "bytes": 478,
       "sha256": "388e3366d11fa8d1b9ae71edf39de755321c3d584a34f4337049a26b0ff85e92"
+    },
+    "l1b_propn_mit_v1": {
+      "selection_list": {
+        "path": "tools/lexicon_build/data/l1b_propn_selection_150.tsv",
+        "bytes": 9036,
+        "sha256": "555660d611f1b669e5f0160a0cade09854ac9b099be474f88e757efc420082fd"
+      },
+      "mit_glosses": {
+        "path": "tools/lexicon_build/data/l1b_propn_mit_v1.tsv",
+        "bytes": 16123,
+        "sha256": "3ba391132997f3b1d49420d15ca6ee37bcc010a64e6885eb40d4d31291f6f422"
+      },
+      "glossed_rows": 49,
+      "unglossed_doubt_rows": 101
     },
     "opencc_tables": [
       {

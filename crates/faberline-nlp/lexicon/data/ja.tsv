@@ -10397,7 +10397,7 @@
 アウフヘーベン	ja	589	-	NOUN|VERB	-	揚棄	src=first_party_mit
 アウレリウス	ja	686	PROPN	PROPN	-	-	sem=person
 アウン	ja	688	PROPN	PROPN	-	-	sem=person
-アウンサンスーチー	ja	570	PROPN	PROPN	-	-	sem=person
+アウンサンスーチー	ja	570	PROPN	PROPN	-	翁山蘇姬	sem=person;src=first_party_mit
 アウンモイ川	ja	541	PROPN	PROPN	-	-	-
 アエル	ja	642	PROPN	PROPN	-	-	sem=location
 アエロフロート	ja	777	PROPN	PROPN	-	-	sem=organization
@@ -10634,7 +10634,7 @@
 アシモフ	ja	673	PROPN	PROPN	-	-	sem=person
 アシヤユカ	ja	567	PROPN	PROPN	-	-	sem=person
 アシュダウン	ja	673	PROPN	PROPN	-	-	sem=person
-アシュリー	ja	568	PROPN	PROPN	-	-	sem=person
+アシュリー	ja	568	PROPN	PROPN	-	艾希莉	sem=person;src=first_party_mit
 アシュレ	ja	563	PROPN	PROPN	-	-	sem=person
 アシリベツの滝	ja	541	PROPN	PROPN	-	-	-
 アシード	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -10744,7 +10744,7 @@
 アダック	ja	782	PROPN	PROPN	-	-	sem=organization
 アダプタ	ja	533	NOUN	NOUN	-	-	-
 アダプター	ja	533	NOUN	NOUN	-	-	-
-アダム	ja	570	PROPN	PROPN	-	-	sem=person
+アダム	ja	570	PROPN	PROPN	-	亞當	sem=person;src=first_party_mit
 アダムス	ja	673	PROPN	PROPN	-	-	sem=person
 アダムネット	ja	782	PROPN	PROPN	-	-	sem=organization
 アダリン	ja	533	NOUN	NOUN	-	-	-
@@ -10993,7 +10993,7 @@
 アペンデージ	ja	533	NOUN	NOUN	-	-	-
 アホウドリ	ja	533	NOUN	NOUN	-	-	-
 アボカド	ja	533	NOUN	NOUN	-	-	-
-アボット	ja	567	PROPN	PROPN	-	-	sem=person
+アボット	ja	567	PROPN	PROPN	-	亞伯特	sem=person;src=first_party_mit
 アボート	ja	533	NOUN	NOUN	-	-	-
 アボ鼻	ja	541	PROPN	PROPN	-	-	-
 アポ	ja	532	NOUN	NOUN	-	-	-
@@ -11255,7 +11255,7 @@
 アレキサンドリア	ja	642	PROPN	PROPN	-	-	sem=location
 アレキナイ川	ja	541	PROPN	PROPN	-	-	-
 アレクサンダー	ja	689	PROPN	PROPN	-	-	sem=person
-アレクサンドラ	ja	567	PROPN	PROPN	-	-	sem=person
+アレクサンドラ	ja	567	PROPN	PROPN	-	亞歷山德拉	sem=person;src=first_party_mit
 アレクサンドリア	ja	642	PROPN	PROPN	-	-	sem=location
 アレクサンドル	ja	688	PROPN	PROPN	-	-	sem=person
 アレグレット	ja	533	NOUN	NOUN	-	-	-
@@ -11375,7 +11375,7 @@
 アンドン	ja	533	NOUN	NOUN	-	-	-
 アンドール	ja	782	PROPN	PROPN	-	-	sem=organization
 アンド山	ja	541	PROPN	PROPN	-	-	-
-アンナ	ja	570	PROPN	PROPN	-	-	sem=person
+アンナ	ja	570	PROPN	PROPN	-	安娜	sem=person;src=first_party_mit
 アンナプルナ	ja	642	PROPN	PROPN	-	-	sem=location
 アンニュイ	ja	533	NOUN	NOUN	-	-	-
 アンネ	ja	681	PROPN	PROPN	-	-	sem=person
@@ -12037,7 +12037,7 @@
 ウィズウェイストジャパン	ja	782	PROPN	PROPN	-	-	sem=organization
 ウィズナー	ja	673	PROPN	PROPN	-	-	sem=person
 ウィリアム	ja	692	PROPN	PROPN	-	-	sem=person
-ウィリアムズ	ja	565	PROPN	PROPN	-	-	sem=person
+ウィリアムズ	ja	565	PROPN	PROPN	-	威廉斯	sem=person;src=first_party_mit
 ウィルス	ja	533	NOUN	NOUN	-	-	-
 ウィルスン	ja	673	PROPN	PROPN	-	-	sem=person
 ウィルソン	ja	670	PROPN	PROPN	-	-	sem=person
@@ -13566,7 +13566,7 @@
 オートレース	ja	529	NOUN	NOUN	-	-	-
 オート三輪車	ja	533	NOUN	NOUN	-	-	-
 オードブル	ja	533	NOUN	NOUN	-	-	-
-オードリー	ja	570	PROPN	PROPN	-	-	sem=person
+オードリー	ja	570	PROPN	PROPN	-	奧黛麗	sem=person;src=first_party_mit
 オーナンバ	ja	782	PROPN	PROPN	-	-	sem=organization
 オーナー	ja	529	NOUN	NOUN	-	-	-
 オーニシ	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -13754,7 +13754,7 @@
 カザニ	ja	642	PROPN	PROPN	-	-	sem=location
 カザフ	ja	643	PROPN	PROPN	-	-	sem=location
 カザフスタン	ja	418	PROPN	PROPN	-	-	sem=location
-カザルス	ja	569	PROPN	PROPN	-	-	sem=person
+カザルス	ja	569	PROPN	PROPN	-	卡薩爾斯	sem=person;src=first_party_mit
 カシ	ja	522	NOUN	NOUN	-	-	-
 カシアス	ja	689	PROPN	PROPN	-	-	sem=person
 カシオ	ja	788	PROPN	PROPN	-	-	sem=organization
@@ -14095,7 +14095,7 @@
 カホル	ja	689	PROPN	PROPN	-	-	sem=person
 カボチャ	ja	530	NOUN	NOUN	-	-	-
 カポック	ja	533	NOUN	NOUN	-	-	-
-カポール	ja	546	PROPN	PROPN	-	-	sem=person
+カポール	ja	546	PROPN	PROPN	-	卡普爾	sem=person;src=first_party_mit
 カマ	ja	540	NOUN	NOUN	-	-	-
 カマイタチ	ja	533	NOUN	NOUN	-	-	-
 カマエ鼻	ja	541	PROPN	PROPN	-	-	-
@@ -14195,7 +14195,7 @@
 カラザ	ja	533	NOUN	NOUN	-	-	-
 カラシ	ja	504	-	NOUN|PROPN	-	-	-
 カラシナ	ja	533	NOUN	NOUN	-	-	-
-カラジッチ	ja	565	PROPN	PROPN	-	-	sem=person
+カラジッチ	ja	565	PROPN	PROPN	-	卡拉季奇	sem=person;src=first_party_mit
 カラス	ja	532	NOUN	NOUN	-	-	-
 カラスウリ	ja	533	NOUN	NOUN	-	-	-
 カラスガイ	ja	533	NOUN	NOUN	-	-	-
@@ -14308,7 +14308,7 @@
 カルメ焼き	ja	533	NOUN	NOUN	-	-	-
 カルラ	ja	689	PROPN	PROPN	-	-	sem=person
 カルルス	ja	642	PROPN	PROPN	-	-	sem=location
-カルロス	ja	568	PROPN	PROPN	-	-	sem=person
+カルロス	ja	568	PROPN	PROPN	-	卡洛斯	sem=person;src=first_party_mit
 カルーチ	ja	541	PROPN	PROPN	-	-	-
 カレイ	ja	533	NOUN	NOUN	-	-	-
 カレイド	ja	533	NOUN	NOUN	-	-	-
@@ -14463,7 +14463,7 @@
 カードマン	ja	529	NOUN	NOUN	-	-	-
 カーナビ	ja	533	NOUN	NOUN	-	-	-
 カーニバル	ja	532	NOUN	NOUN	-	-	-
-カーネギー	ja	555	PROPN	PROPN	-	-	sem=person
+カーネギー	ja	555	PROPN	PROPN	-	卡內基	sem=person;src=first_party_mit
 カーネギー国際平和財団	ja	879	PROPN	PROPN	-	-	sem=organization
 カーネル	ja	533	NOUN	NOUN	-	-	-
 カーネーション	ja	532	NOUN	NOUN	-	-	-
@@ -14589,7 +14589,7 @@
 ガブり	ja	300	ADV	ADV	-	-	-
 ガブガブ	ja	637	ADV	ADV	-	-	-
 ガブリ	ja	308	ADV	ADV	-	-	-
-ガブリエラ	ja	528	PROPN	PROPN	-	-	sem=person
+ガブリエラ	ja	528	PROPN	PROPN	-	加布里埃拉	sem=person;src=first_party_mit
 ガブ飲み	ja	589	-	NOUN|VERB	-	猛灌	src=first_party_mit
 ガホウ	ja	533	NOUN	NOUN	-	-	-
 ガボット	ja	533	NOUN	NOUN	-	-	-
@@ -14682,7 +14682,7 @@
 ガーデス	ja	541	PROPN	PROPN	-	-	-
 ガーデン	ja	540	NOUN	NOUN	-	-	-
 ガード	ja	601	-	NOUN|VERB	-	防禦	src=first_party_mit
-ガードナー	ja	570	PROPN	PROPN	-	-	sem=person
+ガードナー	ja	570	PROPN	PROPN	-	賈德納	sem=person;src=first_party_mit
 ガードマン	ja	527	NOUN	NOUN	-	-	-
 ガードル	ja	533	NOUN	NOUN	-	-	-
 ガードレール	ja	532	NOUN	NOUN	-	-	-
@@ -15704,7 +15704,7 @@
 クレイグ	ja	687	PROPN	PROPN	-	-	sem=person
 クレオ	ja	783	PROPN	PROPN	-	-	sem=organization
 クレオソート	ja	533	NOUN	NOUN	-	-	-
-クレオパトラ	ja	569	PROPN	PROPN	-	-	sem=person
+クレオパトラ	ja	569	PROPN	PROPN	-	克麗奧佩脫拉	sem=person;src=first_party_mit
 クレオン	ja	533	NOUN	NOUN	-	-	-
 クレコ島	ja	541	PROPN	PROPN	-	-	-
 クレシア	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -15866,7 +15866,7 @@
 クーニャン	ja	533	NOUN	NOUN	-	-	-
 クーパー	ja	673	PROPN	PROPN	-	-	sem=person
 クープ	ja	541	PROPN	PROPN	-	-	-
-クーベルタン	ja	566	PROPN	PROPN	-	-	sem=person
+クーベルタン	ja	566	PROPN	PROPN	-	古柏坦	sem=person;src=first_party_mit
 クーペ	ja	533	NOUN	NOUN	-	-	-
 クーポン	ja	533	NOUN	NOUN	-	-	-
 クーラ	ja	533	NOUN	NOUN	-	-	-
@@ -15882,7 +15882,7 @@
 グアノ	ja	532	NOUN	NOUN	-	-	-
 グアム	ja	637	PROPN	PROPN	-	-	sem=location
 グイグイ	ja	298	ADV	ADV	-	-	-
-グエン	ja	532	PROPN	PROPN	-	-	sem=person
+グエン	ja	532	PROPN	PROPN	-	阮	sem=person;src=first_party_mit
 グシャグシャ	ja	637	ADV	ADV	-	-	-
 グシャッと	ja	637	ADV	ADV	-	-	-
 グスグズ	ja	533	NOUN	NOUN	-	-	-
@@ -16347,7 +16347,7 @@
 ゲンコツ	ja	533	NOUN	NOUN	-	-	-
 ゲンゴロウ	ja	533	NOUN	NOUN	-	-	-
 ゲンゴロウブナ	ja	533	NOUN	NOUN	-	-	-
-ゲンシャー	ja	570	PROPN	PROPN	-	-	sem=person
+ゲンシャー	ja	570	PROPN	PROPN	-	根舍	sem=person;src=first_party_mit
 ゲンジ	ja	532	NOUN	NOUN	-	-	-
 ゲンジツ	ja	528	NOUN	NOUN	-	-	-
 ゲンジボタル	ja	533	NOUN	NOUN	-	-	-
@@ -17232,7 +17232,7 @@
 ゴースト	ja	533	NOUN	NOUN	-	-	-
 ゴーストップ	ja	533	NOUN	NOUN	-	-	-
 ゴーディ	ja	663	PROPN	PROPN	-	-	sem=person
-ゴードン	ja	430	PROPN	PROPN	-	-	sem=person
+ゴードン	ja	430	PROPN	PROPN	-	高登	sem=person;src=first_party_mit
 ゴーヤ	ja	533	NOUN	NOUN	-	-	-
 ゴーリキー	ja	642	PROPN	PROPN	-	-	sem=location
 ゴール	ja	530	NOUN	NOUN	-	-	-
@@ -17470,7 +17470,7 @@
 サッシュ	ja	533	NOUN	NOUN	-	-	-
 サッチ	ja	589	-	NOUN|VERB	-	察知	src=first_party_mit
 サッチャルベツ川	ja	541	PROPN	PROPN	-	-	-
-サッチャー	ja	570	PROPN	PROPN	-	-	sem=person
+サッチャー	ja	570	PROPN	PROPN	-	柴契爾	sem=person;src=first_party_mit
 サッテベツ川	ja	541	PROPN	PROPN	-	-	-
 サットウ	ja	589	-	NOUN|VERB	-	-	-
 サッパ	ja	589	-	NOUN|VERB	-	撒播	src=first_party_mit
@@ -17803,7 +17803,7 @@
 サンデーフォークプロモーション	ja	782	PROPN	PROPN	-	-	sem=organization
 サンデー毎日	ja	539	PROPN	PROPN	-	-	-
 サントウナ	ja	533	NOUN	NOUN	-	-	-
-サントス	ja	545	PROPN	PROPN	-	-	sem=person
+サントス	ja	545	PROPN	PROPN	-	桑托斯	sem=person;src=first_party_mit
 サントドミンゴ	ja	638	PROPN	PROPN	-	-	sem=location
 サントドミンゴ自治大学	ja	782	PROPN	PROPN	-	-	sem=organization
 サントニン	ja	533	NOUN	NOUN	-	-	-
@@ -18934,7 +18934,7 @@
 シラルトロ沼	ja	541	PROPN	PROPN	-	-	-
 シラン	ja	533	NOUN	NOUN	-	-	-
 シランプリ	ja	533	NOUN	NOUN	-	-	-
-シラー	ja	569	PROPN	PROPN	-	-	sem=person
+シラー	ja	569	PROPN	PROPN	-	席勒	sem=person;src=first_party_mit
 シラーエフ	ja	673	PROPN	PROPN	-	-	sem=person
 シリア	ja	447	PROPN	PROPN	-	-	sem=location
 シリアパルミラ	ja	500	PROPN	PROPN	-	-	-
@@ -19179,7 +19179,7 @@
 シーケンストラッキング	ja	533	NOUN	NOUN	-	-	-
 シーケーディコントロールズ	ja	782	PROPN	PROPN	-	-	sem=organization
 シーサイド	ja	533	NOUN	NOUN	-	-	-
-シーザー	ja	569	PROPN	PROPN	-	-	sem=person
+シーザー	ja	569	PROPN	PROPN	-	凱撒	sem=person;src=first_party_mit
 シーシー	ja	1448	NOUN	NOUN	-	-	sem=quantity
 シーシーアイ	ja	782	PROPN	PROPN	-	-	sem=organization
 シージーシー	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -19720,7 +19720,7 @@
 ジョン	ja	669	PROPN	PROPN	-	-	sem=person
 ジョンイル	ja	681	PROPN	PROPN	-	-	sem=person
 ジョンストン	ja	683	PROPN	PROPN	-	-	-
-ジョンソン	ja	442	PROPN	PROPN	-	-	sem=person
+ジョンソン	ja	442	PROPN	PROPN	-	強森	sem=person;src=first_party_mit
 ジョンソンエンドジョンソン	ja	782	PROPN	PROPN	-	-	sem=organization
 ジョンブル	ja	533	NOUN	NOUN	-	-	-
 ジョン万次郎	ja	570	PROPN	PROPN	-	-	sem=person
@@ -19988,7 +19988,7 @@
 スクランブル	ja	533	NOUN	NOUN	-	-	-
 スクリプター	ja	533	NOUN	NOUN	-	-	-
 スクリプト	ja	533	NOUN	NOUN	-	-	-
-スクリャービン	ja	569	PROPN	PROPN	-	-	sem=person
+スクリャービン	ja	569	PROPN	PROPN	-	史克里亞賓	sem=person;src=first_party_mit
 スクリュー	ja	533	NOUN	NOUN	-	-	-
 スクリーニング	ja	589	-	NOUN|VERB	-	篩選	src=first_party_mit
 スクリーン	ja	534	NOUN	NOUN	-	-	-
@@ -20136,7 +20136,7 @@
 スタートエレメント	ja	533	NOUN	NOUN	-	-	-
 スタートライン	ja	532	NOUN	NOUN	-	-	-
 スターナ	ja	532	PROPN	PROPN	-	-	-
-スターリン	ja	563	PROPN	PROPN	-	-	sem=person
+スターリン	ja	563	PROPN	PROPN	-	史達林	sem=person;src=first_party_mit
 スターリング	ja	533	NOUN	NOUN	-	-	-
 スターン	ja	541	PROPN	PROPN	-	-	-
 スター精密	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -20432,7 +20432,7 @@
 スミエ	ja	689	PROPN	PROPN	-	-	sem=person
 スミクラ	ja	782	PROPN	PROPN	-	-	sem=organization
 スミコ	ja	721	PROPN	PROPN	-	-	sem=person
-スミス	ja	525	PROPN	PROPN	-	-	sem=person
+スミス	ja	525	PROPN	PROPN	-	史密斯	sem=person;src=first_party_mit
 スミズミ	ja	533	NOUN	NOUN	-	-	-
 スミソ	ja	533	NOUN	NOUN	-	-	-
 スミソニアン	ja	686	PROPN	PROPN	-	-	sem=organization
@@ -22377,7 +22377,7 @@
 ダナン	ja	642	PROPN	PROPN	-	-	sem=location
 ダニ	ja	570	NOUN	NOUN	-	-	-
 ダニエル	ja	667	PROPN	PROPN	-	-	sem=person
-ダニエルソン	ja	542	PROPN	PROPN	-	-	sem=person
+ダニエルソン	ja	542	PROPN	PROPN	-	丹尼爾森	sem=person;src=first_party_mit
 ダニー	ja	689	PROPN	PROPN	-	-	sem=person
 ダバ	ja	533	NOUN	NOUN	-	-	-
 ダバオ	ja	642	PROPN	PROPN	-	-	sem=location
@@ -23425,7 +23425,7 @@
 テレホンカード	ja	531	NOUN	NOUN	-	-	-
 テレホンクラブ	ja	511	NOUN	NOUN	-	-	-
 テレホンメガネ	ja	782	PROPN	PROPN	-	-	sem=organization
-テレマン	ja	557	PROPN	PROPN	-	-	sem=person
+テレマン	ja	557	PROPN	PROPN	-	泰勒曼	sem=person;src=first_party_mit
 テレマーク	ja	533	NOUN	NOUN	-	-	-
 テレメトリ	ja	533	NOUN	NOUN	-	-	-
 テレメトリデータ	ja	533	NOUN	NOUN	-	-	-
@@ -24790,7 +24790,7 @@
 ナベヅル	ja	533	NOUN	NOUN	-	-	-
 ナホトカ	ja	642	PROPN	PROPN	-	-	sem=location
 ナポリ	ja	575	PROPN	PROPN	-	-	sem=location
-ナポレオン	ja	569	PROPN	PROPN	-	-	sem=person
+ナポレオン	ja	569	PROPN	PROPN	-	拿破崙	sem=person;src=first_party_mit
 ナマ	ja	560	-	ADV|NOUN|PROPN	-	-	-
 ナマケモノ	ja	533	NOUN	NOUN	-	-	-
 ナマコ	ja	533	NOUN	NOUN	-	-	-
@@ -24919,7 +24919,7 @@
 ニコニコ堂	ja	782	PROPN	PROPN	-	-	sem=organization
 ニコフ	ja	782	PROPN	PROPN	-	-	sem=organization
 ニコラ	ja	533	NOUN	NOUN	-	-	-
-ニコライ	ja	556	PROPN	PROPN	-	-	sem=person
+ニコライ	ja	556	PROPN	PROPN	-	尼古拉	sem=person;src=first_party_mit
 ニコル	ja	673	PROPN	PROPN	-	-	sem=person
 ニコン	ja	780	PROPN	PROPN	-	-	sem=organization
 ニサク鼻	ja	541	PROPN	PROPN	-	-	-
@@ -25133,7 +25133,7 @@
 ニュー相馬ク	ja	783	PROPN	PROPN	-	-	sem=organization
 ニョウ	ja	526	NOUN	NOUN	-	-	-
 ニラ	ja	532	NOUN	NOUN	-	-	-
-ニルス	ja	549	PROPN	PROPN	-	-	sem=person
+ニルス	ja	549	PROPN	PROPN	-	尼爾斯	sem=person;src=first_party_mit
 ニルバーナ	ja	540	PROPN	PROPN	-	-	-
 ニレ	ja	533	NOUN	NOUN	-	-	-
 ニレコ	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -25482,7 +25482,7 @@
 ノーヒット	ja	529	NOUN	NOUN	-	-	-
 ノーフォーク	ja	646	PROPN	PROPN	-	-	sem=location
 ノーベリウム	ja	533	NOUN	NOUN	-	-	-
-ノーベル	ja	471	PROPN	PROPN	-	-	sem=person
+ノーベル	ja	471	PROPN	PROPN	-	諾貝爾	sem=person;src=first_party_mit
 ノーボギー	ja	533	NOUN	NOUN	-	-	-
 ノーマ	ja	689	PROPN	PROPN	-	-	sem=person
 ノーマルヒル	ja	532	NOUN	NOUN	-	-	-
@@ -25948,7 +25948,7 @@
 ハンショウ	ja	533	NOUN	NOUN	-	-	-
 ハンス	ja	689	PROPN	PROPN	-	-	sem=person
 ハンスト	ja	532	NOUN	NOUN	-	-	-
-ハンセン	ja	569	PROPN	PROPN	-	-	sem=person
+ハンセン	ja	569	PROPN	PROPN	-	韓森	sem=person;src=first_party_mit
 ハンセン病	ja	533	NOUN	NOUN	-	-	-
 ハンター	ja	531	NOUN	NOUN	-	-	-
 ハンダ	ja	545	NOUN	NOUN	-	-	-
@@ -26207,7 +26207,7 @@
 バット	ja	533	NOUN	NOUN	-	-	-
 バットマン	ja	537	PROPN	PROPN	-	-	-
 バッドニュース	ja	782	PROPN	PROPN	-	-	sem=organization
-バッハ	ja	564	PROPN	PROPN	-	-	sem=person
+バッハ	ja	564	PROPN	PROPN	-	巴哈	sem=person;src=first_party_mit
 バッファ	ja	533	NOUN	NOUN	-	-	-
 バッファメモリ	ja	533	NOUN	NOUN	-	-	-
 バッファリング	ja	533	NOUN	NOUN	-	-	-
@@ -26219,7 +26219,7 @@
 バディ	ja	534	NOUN	NOUN	-	-	-
 バディシステム	ja	533	NOUN	NOUN	-	-	-
 バトミントン	ja	533	NOUN	NOUN	-	-	-
-バトラー	ja	546	PROPN	PROPN	-	-	sem=person
+バトラー	ja	546	PROPN	PROPN	-	巴特勒	sem=person;src=first_party_mit
 バトル	ja	532	NOUN	NOUN	-	-	-
 バトン	ja	543	NOUN	NOUN	-	-	-
 バトンタッチ	ja	578	-	NOUN|VERB	-	交棒	src=first_party_mit
@@ -27349,7 +27349,7 @@
 ピンはね	ja	589	-	NOUN|VERB	-	抽成	src=first_party_mit
 ピンぼけ	ja	589	-	NOUN|VERB	-	失焦	src=first_party_mit
 ピンアップ	ja	533	NOUN	NOUN	-	-	-
-ピンカートン	ja	549	PROPN	PROPN	-	-	sem=person
+ピンカートン	ja	549	PROPN	PROPN	-	平克頓	sem=person;src=first_party_mit
 ピンク	ja	474	NOUN	NOUN	-	-	-
 ピンクシート	ja	509	PROPN	PROPN	-	-	-
 ピンクハウス	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -27448,7 +27448,7 @@
 ファミリー百貨	ja	782	PROPN	PROPN	-	-	sem=organization
 ファミリー音楽産業	ja	782	PROPN	PROPN	-	-	sem=organization
 ファミール	ja	782	PROPN	PROPN	-	-	sem=organization
-ファラデー	ja	561	PROPN	PROPN	-	-	sem=person
+ファラデー	ja	561	PROPN	PROPN	-	法拉第	sem=person;src=first_party_mit
 ファル	ja	783	PROPN	PROPN	-	-	sem=organization
 ファルカン	ja	669	PROPN	PROPN	-	-	sem=person
 ファルコバイオシステムズ	ja	782	PROPN	PROPN	-	-	sem=organization
@@ -28121,7 +28121,7 @@
 ブヨ	ja	533	NOUN	NOUN	-	-	-
 ブヨブヨ	ja	637	ADV	ADV	-	-	-
 ブラ	ja	540	NOUN	NOUN	-	-	-
-ブライアン	ja	550	PROPN	PROPN	-	-	sem=person
+ブライアン	ja	550	PROPN	PROPN	-	布萊恩	sem=person;src=first_party_mit
 ブライアント	ja	663	PROPN	PROPN	-	-	sem=person
 ブライダル	ja	533	NOUN	NOUN	-	-	-
 ブライトン	ja	642	PROPN	PROPN	-	-	sem=location
@@ -28954,7 +28954,7 @@
 ペルー	ja	387	-	NOUN|PROPN	-	-	sem=location
 ペルーソル	ja	533	NOUN	NOUN	-	-	-
 ペレ	ja	753	PROPN	PROPN	-	-	sem=person
-ペレイラ	ja	487	PROPN	PROPN	-	-	sem=person
+ペレイラ	ja	487	PROPN	PROPN	-	佩雷拉	sem=person;src=first_party_mit
 ペレス	ja	700	PROPN	PROPN	-	-	sem=person
 ペレストロイカ	ja	511	NOUN	NOUN	-	-	-
 ペロペロ	ja	637	ADV	ADV	-	-	-
@@ -30400,7 +30400,7 @@
 マーティン	ja	673	PROPN	PROPN	-	-	sem=person
 マードック	ja	673	PROPN	PROPN	-	-	sem=person
 マーナハン	ja	533	NOUN	NOUN	-	-	-
-マーフィー	ja	564	PROPN	PROPN	-	-	sem=person
+マーフィー	ja	564	PROPN	PROPN	-	墨菲	sem=person;src=first_party_mit
 マーブル	ja	533	NOUN	NOUN	-	-	-
 マーボー	ja	533	NOUN	NOUN	-	-	-
 マーマレード	ja	533	NOUN	NOUN	-	-	-
@@ -31315,7 +31315,7 @@
 モルモット	ja	533	NOUN	NOUN	-	-	-
 モレ	ja	541	NOUN	NOUN	-	-	-
 モレシャン	ja	673	PROPN	PROPN	-	-	sem=person
-モレノ	ja	551	PROPN	PROPN	-	-	sem=person
+モレノ	ja	551	PROPN	PROPN	-	莫雷諾	sem=person;src=first_party_mit
 モロ	ja	622	PROPN	PROPN	-	-	sem=person
 モロさ	ja	516	NOUN	NOUN	-	-	-
 モロに	ja	636	ADV	ADV	-	-	-
@@ -32088,7 +32088,7 @@
 ラジカセ	ja	533	NOUN	NOUN	-	-	-
 ラジブ	ja	673	PROPN	PROPN	-	-	sem=person
 ラス	ja	568	NOUN	NOUN	-	-	-
-ラスキ	ja	567	PROPN	PROPN	-	-	sem=person
+ラスキ	ja	567	PROPN	PROPN	-	拉斯基	sem=person;src=first_party_mit
 ラスク	ja	533	NOUN	NOUN	-	-	-
 ラスタ	ja	533	NOUN	NOUN	-	-	-
 ラスタとんねるず	ja	541	PROPN	PROPN	-	-	-
@@ -32161,7 +32161,7 @@
 ラフキン	ja	689	PROPN	PROPN	-	-	sem=person
 ラフサンジャニ	ja	670	PROPN	PROPN	-	-	sem=person
 ラフトクラフト	ja	782	PROPN	PROPN	-	-	sem=organization
-ラフマニノフ	ja	568	PROPN	PROPN	-	-	sem=person
+ラフマニノフ	ja	568	PROPN	PROPN	-	拉赫曼尼諾夫	sem=person;src=first_party_mit
 ラブ	ja	562	NOUN	NOUN	-	-	-
 ラブコール	ja	532	NOUN	NOUN	-	-	-
 ラブシーン	ja	522	NOUN	NOUN	-	-	-
@@ -32833,7 +32833,7 @@
 レオタード	ja	532	NOUN	NOUN	-	-	-
 レオタール	ja	673	PROPN	PROPN	-	-	sem=person
 レオナ	ja	690	PROPN	PROPN	-	-	sem=person
-レオナルド	ja	562	PROPN	PROPN	-	-	sem=person
+レオナルド	ja	562	PROPN	PROPN	-	李奧納多	sem=person;src=first_party_mit
 レオマ	ja	782	PROPN	PROPN	-	-	sem=organization
 レオロジー	ja	533	NOUN	NOUN	-	-	-
 レオン	ja	674	PROPN	PROPN	-	-	sem=person
@@ -32939,7 +32939,7 @@
 レパートリー	ja	532	NOUN	NOUN	-	-	-
 レビ	ja	674	PROPN	PROPN	-	-	sem=person
 レビュー	ja	587	-	NOUN|VERB	-	評論	src=first_party_mit
-レビー	ja	551	PROPN	PROPN	-	-	sem=person
+レビー	ja	551	PROPN	PROPN	-	李維	sem=person;src=first_party_mit
 レフ	ja	533	NOUN	NOUN	-	-	-
 レフェリー	ja	532	NOUN	NOUN	-	-	-
 レフスム	ja	570	PROPN	PROPN	-	-	sem=person
@@ -33119,7 +33119,7 @@
 ロゾー	ja	642	PROPN	PROPN	-	-	sem=location
 ロダイ	ja	533	NOUN	NOUN	-	-	-
 ロダム	ja	672	PROPN	PROPN	-	-	sem=person
-ロダン	ja	539	PROPN	PROPN	-	-	sem=person
+ロダン	ja	539	PROPN	PROPN	-	羅丹	sem=person;src=first_party_mit
 ロダン美術館	ja	865	PROPN	PROPN	-	-	sem=organization
 ロッカン	ja	533	NOUN	NOUN	-	-	-
 ロッカー	ja	521	NOUN	NOUN	-	-	-
@@ -33175,7 +33175,7 @@
 ロボティックス	ja	533	NOUN	NOUN	-	-	-
 ロマネスク	ja	533	NOUN	NOUN	-	-	-
 ロマノフ	ja	539	PROPN	PROPN	-	-	-
-ロマリオ	ja	561	PROPN	PROPN	-	-	sem=person
+ロマリオ	ja	561	PROPN	PROPN	-	羅馬里奧	sem=person;src=first_party_mit
 ロマン	ja	522	NOUN	NOUN	-	-	-
 ロマンス	ja	534	NOUN	NOUN	-	-	-
 ロマンスグレー	ja	533	NOUN	NOUN	-	-	-

@@ -729,3 +729,51 @@ fn c1_hygiene_en_and_zh_pos_lemma_and_entity_regressions() {
         );
     }
 }
+
+#[test]
+fn ja_l1b_katakana_propn_glosses_and_doubt_preservation() {
+    for (surface, expected) in [
+        ("サッチャー", "柴契爾"),
+        ("バッハ", "巴哈"),
+        ("ファラデー", "法拉第"),
+        ("アウンサンスーチー", "翁山蘇姬"),
+        ("ジョンソン", "強森"),
+        ("ゴードン", "高登"),
+        ("ノーベル", "諾貝爾"),
+        ("ナポレオン", "拿破崙"),
+        ("クレオパトラ", "克麗奧佩脫拉"),
+        ("ラフマニノフ", "拉赫曼尼諾夫"),
+    ] {
+        assert_eq!(
+            lexicon::ja::lookup_ja_gloss(surface, Some(Upos::Propn)),
+            Some(expected),
+            "{surface} expected {expected}"
+        );
+    }
+
+    // UNGLOSSED_DOUBT rows must remain unglossed.
+    for doubt_surface in [
+        "クローン",
+        "エストラゴン",
+        "ミエ",
+        "ジャミロクワイ",
+        "サンタクロース",
+    ] {
+        assert_eq!(
+            lexicon::ja::lookup_ja_gloss(doubt_surface, Some(Upos::Propn)),
+            None,
+            "{doubt_surface} must remain unglossed"
+        );
+    }
+
+    // Untouched homographs / locations outside L1b scope.
+    assert_eq!(
+        lexicon::ja::lookup_ja_gloss("三重", Some(Upos::Propn)),
+        Some("三重")
+    );
+    assert_eq!(
+        lexicon::ja::lookup_ja_gloss("ソフィア", Some(Upos::Propn)),
+        None
+    );
+    assert_eq!(lexicon::ja::lookup_ja_gloss("サラ", None), None);
+}

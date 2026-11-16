@@ -1,0 +1,152 @@
+# First-party MIT Japanese katakana PROPN (sem=person) -> Taiwan zh-Hant glosses (L1b batch 1, 150 rows)
+rank	surface	variant	decided_upos	upos_mask	status	new_counterpart	reason
+1	ゴードン	ja	PROPN	PROPN	GLOSSED	高登	standard Taiwan zh-Hant transliteration for Gordon
+2	ジョンソン	ja	PROPN	PROPN	GLOSSED	強森	standard Taiwan zh-Hant transliteration for Johnson
+3	ノーベル	ja	PROPN	PROPN	GLOSSED	諾貝爾	standard Taiwan zh-Hant transliteration for Nobel
+4	ペレイラ	ja	PROPN	PROPN	GLOSSED	佩雷拉	standard Taiwan zh-Hant transliteration for Pereira
+5	スミス	ja	PROPN	PROPN	GLOSSED	史密斯	standard Taiwan zh-Hant transliteration for Smith
+6	ガブリエラ	ja	PROPN	PROPN	GLOSSED	加布里埃拉	standard Taiwan zh-Hant transliteration for Gabriela
+7	ナオ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese given name with multiple valid kanji readings
+8	グエン	ja	PROPN	PROPN	GLOSSED	阮	standard Taiwan zh-Hant surname for Nguyen
+9	ミチコ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese given name with multiple valid kanji readings
+10	ロダン	ja	PROPN	PROPN	GLOSSED	羅丹	standard Taiwan zh-Hant transliteration for Rodin
+11	サバハ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	place/title homograph and uncertain person transliteration
+12	ジューン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	month/common-noun homograph (June)
+13	ダニエルソン	ja	PROPN	PROPN	GLOSSED	丹尼爾森	standard Taiwan zh-Hant transliteration for Danielson
+14	エアロ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common loanword/prefix homograph (aero)
+15	サントス	ja	PROPN	PROPN	GLOSSED	桑托斯	standard Taiwan zh-Hant transliteration for Santos
+16	マリオ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	brand/character homograph with competing Taiwan forms
+17	カポール	ja	PROPN	PROPN	GLOSSED	卡普爾	standard Taiwan zh-Hant transliteration for Kapoor
+18	バトラー	ja	PROPN	PROPN	GLOSSED	巴特勒	standard Taiwan zh-Hant transliteration for Butler
+19	サンタクロース	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	folklore/holiday figure rather than standard person name
+20	ヨリ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	Japanese particle/noun homograph and uncertain kanji reading
+21	タカゲン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese nickname/name with uncertain kanji
+22	ニルス	ja	PROPN	PROPN	GLOSSED	尼爾斯	standard Taiwan zh-Hant transliteration for Nils
+23	ピンカートン	ja	PROPN	PROPN	GLOSSED	平克頓	standard Taiwan zh-Hant transliteration for Pinkerton
+24	ブライアン	ja	PROPN	PROPN	GLOSSED	布萊恩	standard Taiwan zh-Hant transliteration for Brian/Bryan
+25	トラックスラー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+26	モレノ	ja	PROPN	PROPN	GLOSSED	莫雷諾	standard Taiwan zh-Hant transliteration for Moreno
+27	レビー	ja	PROPN	PROPN	GLOSSED	李維	standard Taiwan zh-Hant transliteration for Levy
+28	クレイ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common-noun homograph (clay) and transliteration ambiguity
+29	イシイ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese surname with multiple valid kanji readings
+30	カーネギー	ja	PROPN	PROPN	GLOSSED	卡內基	standard Taiwan zh-Hant transliteration for Carnegie
+31	ニコライ	ja	PROPN	PROPN	GLOSSED	尼古拉	standard Taiwan zh-Hant transliteration for Nikolai
+32	ムアン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	place/administrative-term homograph and uncertain person name
+33	テレマン	ja	PROPN	PROPN	GLOSSED	泰勒曼	standard Taiwan zh-Hant transliteration for Telemann
+34	ミエ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese given name/place homograph with uncertain kanji
+35	タウト	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common-word homograph (taut) and less common surname
+36	マイズ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	ambiguous/obscure surname (Mize vs Mays)
+37	ゴドー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	literary title/character homograph (Godot)
+38	ファラデー	ja	PROPN	PROPN	GLOSSED	法拉第	standard Taiwan zh-Hant transliteration for Faraday
+39	ヤンメイズ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated/obscure foreign name without established Taiwan form
+40	ロマリオ	ja	PROPN	PROPN	GLOSSED	羅馬里奧	standard Taiwan zh-Hant transliteration for Romario
+41	コスチャ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	diminutive name with competing Taiwan zh-Hant spellings
+42	ペイビン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+43	ルイスエンリケ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated multi-word full name without delimiter
+44	レオナルド	ja	PROPN	PROPN	GLOSSED	李奧納多	standard Taiwan zh-Hant transliteration for Leonardo
+45	アシュレ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	spelling variant / obscure surname without established Taiwan form
+46	スターリン	ja	PROPN	PROPN	GLOSSED	史達林	standard Taiwan zh-Hant transliteration for Stalin
+47	サザランド	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Sutherland
+48	バッハ	ja	PROPN	PROPN	GLOSSED	巴哈	standard Taiwan zh-Hant transliteration for Bach
+49	ブロリン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Brolin
+50	マーフィー	ja	PROPN	PROPN	GLOSSED	墨菲	standard Taiwan zh-Hant transliteration for Murphy
+51	ウィリアムズ	ja	PROPN	PROPN	GLOSSED	威廉斯	standard Taiwan zh-Hant transliteration for Williams
+52	カラジッチ	ja	PROPN	PROPN	GLOSSED	卡拉季奇	standard Taiwan zh-Hant transliteration for Karadzic
+53	スベンソン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana spelling variant and competing Taiwan forms for Svensson
+54	アジズプール	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+55	アリフィン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+56	エィンデン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	rare katakana spelling variant / obscure surname
+57	エンブラッド	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+58	クーベルタン	ja	PROPN	PROPN	GLOSSED	古柏坦	standard Taiwan zh-Hant transliteration for Coubertin
+59	シーダーブラッド	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+60	フェルツマン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname with competing Taiwan zh-Hant forms
+61	アシヤユカ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated katakana Japanese full name with uncertain kanji
+62	アペル	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	ambiguous/obscure surname without single established Taiwan form
+63	アボット	ja	PROPN	PROPN	GLOSSED	亞伯特	standard Taiwan zh-Hant transliteration for Abbott
+64	アレクサンドラ	ja	PROPN	PROPN	GLOSSED	亞歷山德拉	standard Taiwan zh-Hant transliteration for Alexandra
+65	コレッタ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	less common given name with competing Taiwan zh-Hant spellings
+66	シグペン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+67	ジャミロクワイ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	music group name rather than person
+68	バルガス	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Vargas
+69	ラスキ	ja	PROPN	PROPN	GLOSSED	拉斯基	standard Taiwan zh-Hant transliteration for Laski
+70	ヴァンデン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	surname particle fragment (Vanden)
+71	アシュリー	ja	PROPN	PROPN	GLOSSED	艾希莉	standard Taiwan zh-Hant transliteration for Ashley
+72	ウォーラステイン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana spelling variant with competing Taiwan forms for Wallerstein
+73	エミリオ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Emilio
+74	オルホフスキー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+75	カルロス	ja	PROPN	PROPN	GLOSSED	卡洛斯	standard Taiwan zh-Hant transliteration for Carlos
+76	ゴルビー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	colloquial nickname rather than standard person name
+77	ステファノプロス	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Stephanopoulos
+78	スマノフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+79	チャルー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+80	ハテナ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common Japanese word homograph (hatena)
+81	プロヒューモ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	less common surname with competing Taiwan zh-Hant spellings
+82	ボラバラ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+83	ラフマニノフ	ja	PROPN	PROPN	GLOSSED	拉赫曼尼諾夫	standard Taiwan zh-Hant transliteration for Rachmaninoff
+84	ワレンバーグ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Wallenberg
+85	アイーダ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	opera title/character homograph (Aida)
+86	アレアー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+87	エゴロフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Egorov
+88	カザルス	ja	PROPN	PROPN	GLOSSED	卡薩爾斯	standard Taiwan zh-Hant transliteration for Casals
+89	カフェルニコフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant vowel spellings for Kafelnikov
+90	カブース	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Qaboos
+91	クレオパトラ	ja	PROPN	PROPN	GLOSSED	克麗奧佩脫拉	standard Taiwan zh-Hant transliteration for Cleopatra
+92	クレモンティーヌ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan spellings and fruit/brand homograph
+93	クローデル	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Claudel
+94	シバイ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common Japanese noun homograph (shibai)
+95	シラー	ja	PROPN	PROPN	GLOSSED	席勒	standard Taiwan zh-Hant transliteration for Schiller
+96	シンデレラ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	fairy-tale title/character homograph (Cinderella)
+97	シーザー	ja	PROPN	PROPN	GLOSSED	凱撒	standard Taiwan zh-Hant transliteration for Caesar
+98	スクリャービン	ja	PROPN	PROPN	GLOSSED	史克里亞賓	standard Taiwan zh-Hant transliteration for Scriabin
+99	ティエン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	ambiguous romanized name without single established Taiwan form
+100	ドルジ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	multi-origin name with competing Taiwan zh-Hant forms
+101	ナシド	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+102	ナポレオン	ja	PROPN	PROPN	GLOSSED	拿破崙	standard Taiwan zh-Hant transliteration for Napoleon
+103	ハリク	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+104	ハンセン	ja	PROPN	PROPN	GLOSSED	韓森	standard Taiwan zh-Hant transliteration for Hansen
+105	ビョルクマン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Bjorkman
+106	ファイツ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+107	プレトニョフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Pletnev
+108	ボルハ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Borja
+109	ポテチン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+110	マスリ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+111	アイディド	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	spelling variant of Aidid without single established Taiwan form
+112	アイディード	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	spelling variant of Aidid without single established Taiwan form
+113	アウンサンスーチー	ja	PROPN	PROPN	GLOSSED	翁山蘇姬	standard Taiwan zh-Hant transliteration for Aung San Suu Kyi
+114	アグスティネ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	spelling variant / obscure name without established Taiwan form
+115	アタエフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+116	アダム	ja	PROPN	PROPN	GLOSSED	亞當	standard Taiwan zh-Hant transliteration for Adam
+117	アブトゥルハノフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+118	アブラティク	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+119	アベズバエフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+120	アベマリア	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	religious hymn/title rather than person
+121	アラー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	deity/religious term rather than person
+122	アルフォンシウス	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	less common Latinized name with competing Taiwan spellings
+123	アルワン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+124	アンドレオッチ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Andreotti
+125	アンナ	ja	PROPN	PROPN	GLOSSED	安娜	standard Taiwan zh-Hant transliteration for Anna
+126	イグスキサ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+127	ウインタース	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana spelling variant and competing Taiwan forms for Winters
+128	エストラゴン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	herb homograph (tarragon) and literary character
+129	エネスコ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Enescu
+130	エリサゼリン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated/obscure name without established Taiwan form
+131	エリスマン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+132	エルヴェシウス	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Helvetius
+133	オッツェ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+134	オードリー	ja	PROPN	PROPN	GLOSSED	奧黛麗	standard Taiwan zh-Hant transliteration for Audrey
+135	オールドリッチ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Aldrich
+136	カーン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	multi-origin surname/title homograph (Khan/Kahn/Caan)
+137	ガダルカナルタカ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated Japanese stage name in katakana
+138	ガルブレイス	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Galbraith
+139	ガードナー	ja	PROPN	PROPN	GLOSSED	賈德納	standard Taiwan zh-Hant transliteration for Gardner
+140	キャッスルマン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	rare surname/eponym without single established Taiwan person form
+141	クマル	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana spelling variant of Kumar
+142	クローン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	common loanword homograph (clone)
+143	グヒティン	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure name without single established Taiwan zh-Hant form
+144	ケンジャエフ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	obscure surname without single established Taiwan zh-Hant form
+145	ゲンシャー	ja	PROPN	PROPN	GLOSSED	根舍	standard Taiwan zh-Hant transliteration for Genscher
+146	ゲーリック	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	competing Taiwan zh-Hant transliterations for Gehrig
+147	コシミハル	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	concatenated katakana Japanese full name with uncertain kanji
+148	ゴクミ	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	katakana Japanese celebrity nickname
+149	ゴルデンハー	ja	PROPN	PROPN	UNGLOSSED_DOUBT	-	rare surname/eponym without single established Taiwan person form
+150	サッチャー	ja	PROPN	PROPN	GLOSSED	柴契爾	standard Taiwan zh-Hant transliteration for Thatcher

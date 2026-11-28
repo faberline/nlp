@@ -3646,6 +3646,81 @@ fn a_split_verbatim_quote_and_its_counted_reading_form_one_translated_sentence()
 }
 
 #[test]
+fn split_counted_copy_preserves_the_destination_and_the_following_glossary_match() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+
+    for (index, location, noun, quotation, next) in [
+        (1, "標價牌", "値札", "「割引、特価。」", 24),
+        (8, "告示牌", "案内板", "「割引。」", 23),
+    ] {
+        let row = &cases[index];
+        let source = row["jp"].as_str().unwrap();
+        let mut glossary: TranslationGlossary =
+            serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        for label in [location, "臨時展示牌"] {
+            if label != location {
+                glossary.objects.push(GlossaryEntry {
+                    canonical: noun.to_owned(),
+                    surfaces: vec![noun.to_owned()],
+                    targets: BTreeMap::from([(TargetVariant::ZhHant, label.to_owned())]),
+                    ..GlossaryEntry::default()
+                });
+            }
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_valid_ja_zh_doc(source, &result);
+            let [copy, confirmation] = result.sentences.as_slice() else {
+                panic!(
+                    "expected separate copy and confirmation sentences: {}",
+                    result.target_text
+                );
+            };
+            assert_eq!(
+                copy.target_text,
+                format!("{label}上的{quotation}是逐字抄上去的。")
+            );
+            assert_eq!(copy.source_span.end_char, next);
+            assert_eq!(confirmation.source_span.start_char, next);
+            assert_eq!(confirmation.target_text, "確認了折扣。");
+            assert_eq!(
+                result.glossary_hits.len(),
+                1 + usize::from(label != location)
+            );
+            let hit = result.glossary_hits.last().unwrap();
+            assert_eq!(hit.sentence, Some(confirmation.sentence));
+            assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+            assert_eq!(
+                hit.source_span,
+                Span {
+                    start_char: next,
+                    end_char: next + 2
+                }
+            );
+            assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+            if label != location {
+                let hit = &result.glossary_hits[0];
+                assert_eq!(hit.sentence, Some(copy.sentence));
+                assert_eq!(hit.kind, GlossaryKind::Object);
+                assert_eq!(slice_chars(source, hit.source_span), noun);
+                assert_eq!(slice_chars(&result.target_text, hit.target_span), label);
+            }
+        }
+    }
+    let speech = &cases[2];
+    let source = speech["jp"].as_str().unwrap();
+    let glossary = serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert!(!result.target_text.contains("逐字抄上去"));
+    assert_eq!(result.glossary_hits.len(), 2);
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

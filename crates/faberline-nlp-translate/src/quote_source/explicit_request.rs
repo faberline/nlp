@@ -29,12 +29,7 @@ fn read_aloud(after_object: &[char]) -> Option<(bool, &[char])> {
 
 /// Render the completed action after a separately analyzed verbatim quote.
 pub(crate) fn counted_reading_tail(after: &[char]) -> Option<&'static str> {
-    let amount = after_clause_comma(after_prefix(after, "と")?);
-    let (&('一' | '1' | '１'), unit) = amount.split_first()? else {
-        return None;
-    };
-    after_character_unit(unit)?;
-    let (as_written, verb) = read_aloud(after_clause_comma(after_character_step(amount)?))?;
+    let (as_written, verb) = read_aloud(counted_quote_action(after)?)?;
     let tail = ["読みました", "読んだ", "読み上げました", "読み上げた"]
         .iter()
         .find_map(|form| after_prefix(verb, form))?;
@@ -45,6 +40,48 @@ pub(crate) fn counted_reading_tail(after: &[char]) -> Option<&'static str> {
         ([], true) => Some("是照原樣逐字念出來的"),
         _ => None,
     }
+}
+
+fn counted_quote_action(after: &[char]) -> Option<&[char]> {
+    let amount = after_clause_comma(after_prefix(after, "と")?);
+    let (&('一' | '1' | '１'), unit) = amount.split_first()? else {
+        return None;
+    };
+    after_character_unit(unit)?;
+    after_character_step(amount).map(after_clause_comma)
+}
+
+pub(crate) fn counted_copy_tail(after: &[char]) -> Option<&'static str> {
+    let verb = counted_quote_action(after)?;
+    let tail = after_prefix(verb, "書き写しました").or_else(|| after_prefix(verb, "書き写した"))?;
+    match trim_space_end(tail) {
+        ['。'] => Some("是逐字抄上去的。"),
+        [] => Some("是逐字抄上去的"),
+        _ => None,
+    }
+}
+
+/// Recognize an explicit surface used as the destination of a copying act.
+pub(crate) fn copy_destination(chars: &[char], span: Span) -> Option<(Span, &'static str)> {
+    let source = &chars[span.start_char..span.end_char];
+    let noun = source
+        .strip_suffix(&['に', 'は'])
+        .or_else(|| source.strip_suffix(&['に']))?;
+    let label = match noun {
+        ['値', '札'] => "標價牌",
+        ['案', '内', '板'] => "告示牌",
+        ['紙'] => "紙",
+        ['用', '紙'] => "用紙",
+        ['黒', '板'] => "黑板",
+        _ => return None,
+    };
+    Some((
+        Span {
+            start_char: span.start_char,
+            end_char: span.start_char + noun.len(),
+        },
+        label,
+    ))
 }
 
 fn reading_question(after: &[char]) -> Option<&[char]> {

@@ -1026,9 +1026,36 @@ fn quotes_exact_writing(
     } else {
         None
     };
+    let first_in_quote = syntax
+        .tokens
+        .partition_point(|t| t.span.start_char < quote.start_char);
+    let end_of_quote = syntax
+        .tokens
+        .partition_point(|t| t.span.start_char < quote.end_char);
+    let words = &syntax.tokens[first_in_quote..end_of_quote];
+    // Punctuation inside a quote can end the analysis sentence before と or
+    // を. The adjacent case particle begins the outer clause and marks only
+    // the immediately preceding quote.
+    let split_operand = quote == last
+        && words
+            .last()
+            .is_some_and(|word| word.sentence < verb.sentence)
+        && marker.span.start_char + 1 == start
+        && marker.span.end_char == start
+        && marker.sentence == verb.sentence
+        && marker.upos == Some(Upos::Adp);
+    // A bare と across that break can name what is read aloud. Require the
+    // adjacent character count and a link to the same voice or reading verb.
+    let split_counted_reading = split_operand
+        && particle == 'と'
+        && voice.is_some()
+        && after_character_step(after_clause_comma(tail)).is_some()
+        && syntax
+            .head(first - 1)
+            .is_some_and(|head| head == predicate || syntax.head(predicate) == Some(head));
     let reads_word = (voice.is_some()
         || matches!(verb.lemma.as_deref(), Some("読む" | "読み上げる")))
-        && (named_object.is_some() || particle == 'を');
+        && (named_object.is_some() || particle == 'を' || split_counted_reading);
     // In 「X」と同じ意味の語を…書く the following 語 is the object. In
     // 「X」という語を the word name identifies X as that object.
     if ((writes && particle != 'を') || reads_word)
@@ -1048,12 +1075,6 @@ fn quotes_exact_writing(
         return FormMatch::Unspecified;
     }
 
-    let first_in_quote = syntax
-        .tokens
-        .partition_point(|t| t.span.start_char < quote.start_char);
-    let end_of_quote = syntax
-        .tokens
-        .partition_point(|t| t.span.start_char < quote.end_char);
     let japanese_contrast = (first..predicate).find_map(|japanese| {
         let target = &syntax.tokens[japanese];
         if syntax.head(japanese) != Some(predicate)
@@ -1087,24 +1108,9 @@ fn quotes_exact_writing(
             .head(i)
             .is_some_and(|head| head == predicate || japanese_contrast == Some(head))
     };
-    let words = &syntax.tokens[first_in_quote..end_of_quote];
     let Some(opening_word) = words.first() else {
         return FormMatch::Unspecified;
     };
-    // Punctuation inside a quote can end the analysis sentence before と or
-    // を. The adjacent case particle then begins the outer clause, whose first
-    // predicate we already checked. It marks only the immediately preceding quote.
-    let split_operand = quote == last
-        && words
-            .last()
-            .is_some_and(|word| word.sentence < verb.sentence)
-        && first.checked_sub(1).is_some_and(|i| {
-            let case = &syntax.tokens[i];
-            case.span.start_char + 1 == start
-                && case.span.end_char == start
-                && case.sentence == verb.sentence
-                && case.upos == Some(Upos::Adp)
-        });
     // A quote may attach through the count or its unchanged manner.
     let counted_copy_attachment = copies
         && particle == 'と'
@@ -2539,6 +2545,48 @@ mod tests {
                 "{source}"
             );
             assert_eq!(result.glossary_hits.is_empty(), literal, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_terminal_period_in_verbatim_reading_does_not_release_the_quoted_words() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/data/ja_zh/quoted_writing_boundary_dev_v1.json"
+        ))
+        .unwrap();
+        let cases = fixture["items"].as_array().unwrap();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (index, literal, expected_hits) in [(0, true, 1), (2, false, 2), (3, false, 1)] {
+            let row = &cases[index];
+            let source = row["jp"].as_str().unwrap();
+            let glossary = serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                result.target_text.contains("「特価。」"),
+                literal,
+                "{source}"
+            );
+            assert_eq!(result.glossary_hits.len(), expected_hits, "{source}");
+            if literal {
+                let hit = &result.glossary_hits[0];
+                assert_eq!(
+                    hit.source_span,
+                    super::Span {
+                        start_char: 21,
+                        end_char: 23,
+                    }
+                );
+                assert_eq!(
+                    result
+                        .target_text
+                        .chars()
+                        .skip(hit.target_span.start_char)
+                        .take(hit.target_span.end_char - hit.target_span.start_char)
+                        .collect::<String>(),
+                    "特價"
+                );
+            }
         }
     }
 

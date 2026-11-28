@@ -1,0 +1,490 @@
+{
+  "schema": "faberline.nlp.ja_zh.quoted_writing_boundary_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "visibility": "development-visible",
+  "review_status": "pending_independent_adoption",
+  "source": "https://github.com/faberline/nlp/issues/322",
+  "source_main": "3d024b72e780a7715f13f80f4b46fc3cb8320633",
+  "source_tree": "f0fece9da78f3b3b1ce520f83cca6e80f5983831",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "source_url": "https://github.com/faberline/nlp/issues/322"
+  },
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "quoted-writing-01-period-read-bare-to",
+      "jp": "「特価。」と一字ずつ声に出して読みました。特価を確認しました。",
+      "zh_hant": "逐字念出「特価。」後，確認了特價。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "特価", "surfaces": ["特価"], "targets": {"zh-Hant": "特價"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "特価",
+          "kind": "domain_term",
+          "role": "ordinary_word_after_verbatim_reading",
+          "source_range": {"paragraph_index": 0, "text": "特価", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "特價", "occurrence": 1}
+        }
+      ],
+      "expected_glossary_exclusions": [
+        {
+          "canonical": "特価",
+          "kind": "verbatim_read_aloud_payload_with_period",
+          "source_range": {"paragraph_index": 0, "text": "特価。", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "特価。", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "保留引號中的日文原字與句點；裸 と 連接逐字朗讀的內容。",
+        "引號外的 特価 是一般詞語，依呼叫者詞表譯為特價。",
+        "不要求朗讀者把句點的名稱念出來。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明句點是否實際發聲。",
+        "原文未說明確認的是哪一項特價。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-02-comma-period-copy",
+      "jp": "値札に「割引、特価。」と一字ずつ書き写しました。割引を確認しました。",
+      "zh_hant": "在標價牌上逐字抄寫「割引、特価。」後，確認了折扣。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}},
+            {"canonical": "特価", "surfaces": ["特価"], "targets": {"zh-Hant": "特價"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "ordinary_word_after_verbatim_copy",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "expected_glossary_exclusions": [
+        {
+          "canonical": "割引",
+          "kind": "verbatim_copy_payload",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1}
+        },
+        {
+          "canonical": "特価",
+          "kind": "verbatim_copy_payload",
+          "source_range": {"paragraph_index": 0, "text": "特価", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "特価", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "保留抄寫內容「割引、特価。」的原字、讀點、句點和引號。",
+        "一字ずつ書き写しました 表示逐字抄寫；不要把引文內詞語改成詞表譯文。",
+        "後句的 割引 是一般詞語，依詞表譯為折扣。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明抄寫內容的來源。",
+        "原文未指出是哪一項折扣。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-03-reported-speech",
+      "jp": "販売員は客に「特価です」と伝えました。特価を確認しました。",
+      "zh_hant": "銷售員告訴客人：「有特價。」接著確認了特價。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "特価", "surfaces": ["特価"], "targets": {"zh-Hant": "特價"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "特価",
+          "kind": "domain_term",
+          "role": "ordinary_reported_speech",
+          "source_range": {"paragraph_index": 0, "text": "特価", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "特價", "occurrence": 1}
+        },
+        {
+          "canonical": "特価",
+          "kind": "domain_term",
+          "role": "ordinary_word_after_reported_speech",
+          "source_range": {"paragraph_index": 0, "text": "特価", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "特價", "occurrence": 2}
+        }
+      ],
+      "semantic_checks": [
+        "保留銷售員對客人說話的角色；這是一般轉述，不是要求逐字讀寫。",
+        "兩處 特価 都是一般語意，依詞表譯為特價；不鎖住普通發話中的引文。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明是哪一項商品或服務有特價。",
+        "第二句未明示是誰確認特價。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-04-quoted-mention-question",
+      "jp": "客は「割引」の意味を知りたくて、販売員に質問しました。",
+      "zh_hant": "客人想知道「折扣」的意思，便向銷售員詢問。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "quoted_lexical_mention_not_verbatim_reading_or_writing",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "引號標示正在談論的詞語；沒有讀、寫或照抄該字的動作。",
+        "依呼叫者詞表將 割引 譯為折扣，不因引號而保留日文原字。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明客人詢問後得到什麼回答。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-05-japanese-script-request",
+      "jp": "案内に「割引」と日本語の文字で一字ずつ書いてください。割引は今日までです。",
+      "zh_hant": "請在告示上逐字寫下日文「割引」。折扣只到今天。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "ordinary_word_after_japanese_verbatim_writing",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "expected_glossary_exclusions": [
+        {
+          "canonical": "割引",
+          "kind": "explicit_japanese_verbatim_writing",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "明示要求用日文逐字寫下引號內的 割引，保留原字。",
+        "第二句是一般詞語用法，依詞表譯為折扣。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代告示的其他內容。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-06-english-output-glossary",
+      "jp": "案内に「割引」を英語で一文字ずつ書いてください。",
+      "zh_hant": "請在告示上用英文字母逐字寫下「discount」。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "discount"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "caller_supplied_english_output_for_explicit_translation_request",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "discount", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "原文要求把 割引 寫成英文；依呼叫者詞表使用提供的 discount。",
+        "不要把這個有意翻成英文的詞鎖回日文原字。",
+        "英文目標來自詞表，不要求引擎自行產生英文。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代告示的其他內容。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-07-romaji-output-glossary",
+      "jp": "案内に「割引」をローマ字で一文字ずつ書いてください。",
+      "zh_hant": "請在告示上用羅馬字逐字寫下「waribiki」。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "waribiki"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "caller_supplied_romaji_output_for_explicit_transliteration_request",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "waribiki", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "原文要求用羅馬字表示 割引；依呼叫者詞表使用提供的 waribiki。",
+        "不要把這個有意轉寫成羅馬字的詞鎖回日文原字。",
+        "羅馬字目標來自詞表，不要求引擎自行轉寫。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代告示的其他內容。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-08-ordinary-nonwriting-use",
+      "jp": "販売員に割引の期間を尋ねました。",
+      "zh_hant": "向銷售員詢問折扣期間。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "ordinary_nonreading_nonwriting_lexical_use",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "這是詢問折扣期限的普通敘述，不是保留日文原字的讀寫任務。",
+        "依呼叫者詞表將 割引 譯為折扣。"
+      ],
+      "semantic_unknowns": [
+        "日文省略詢問者；中文不補入人稱。",
+        "原文未說明銷售員如何回答。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-09-period-copy-bare-to",
+      "jp": "案内板には「割引。」と一字ずつ書き写しました。割引を確認しました。",
+      "zh_hant": "告示牌上逐字抄寫「割引。」後，確認了折扣。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "ordinary_word_after_period_verbatim_copy",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "expected_glossary_exclusions": [
+        {
+          "canonical": "割引",
+          "kind": "verbatim_copy_payload_with_period",
+          "source_range": {"paragraph_index": 0, "text": "割引。", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "割引。", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "明示的一字ずつ書き写しました 與裸 と 表示逐字抄寫引文；保留日文原字和引文內句點。",
+        "句點後的 割引 是一般詞語，依詞表譯為折扣。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明抄寫者或抄寫來源。",
+        "原文未說明確認的是哪一項折扣。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "quoted-writing-10-adjacent-english-writing",
+      "jp": "黒板には「割引」と日本語の文字で一字ずつ書きました。その隣には、同じ意味を英語で「discount」と一文字ずつ書きました。割引は今日までです。",
+      "zh_hant": "在黑板上用日文字逐字寫下「割引」。旁邊用英文逐字寫下同義的「discount」。折扣只到今天。",
+      "allowed_variants": [],
+      "fixture": {
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {"canonical": "割引", "surfaces": ["割引"], "targets": {"zh-Hant": "折扣"}}
+          ]
+        }
+      },
+      "expected_glossary_hits": [
+        {
+          "canonical": "割引",
+          "kind": "domain_term",
+          "role": "ordinary_use_after_adjacent_japanese_and_english_writing",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 2},
+          "translation_range": {"paragraph_index": 0, "text": "折扣", "occurrence": 1}
+        }
+      ],
+      "expected_glossary_exclusions": [
+        {
+          "canonical": "割引",
+          "kind": "explicit_japanese_verbatim_writing_next_to_english_writing",
+          "source_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1},
+          "translation_range": {"paragraph_index": 0, "text": "割引", "occurrence": 1}
+        }
+      ],
+      "semantic_checks": [
+        "第一個動作明示逐字寫下日文原字 割引，保留該引文。",
+        "下一個不同書寫動作明示英文 discount；它不會改變前一個日文引文的原字。",
+        "末句的 割引 是一般詞語，依詞表譯為折扣。",
+        "英文單字已在原文提供，不要求引擎自行翻成英文。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代黑板上其他內容。",
+        "原文未說明告示的其他語言或文字。"
+      ],
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false
+    }
+  ],
+  "control_groups": {
+    "verbatim_reading_with_period_and_bare_to": ["quoted-writing-01-period-read-bare-to"],
+    "verbatim_copying_with_comma_and_period": ["quoted-writing-02-comma-period-copy"],
+    "verbatim_copying_with_period_and_bare_to": ["quoted-writing-09-period-copy-bare-to"],
+    "ordinary_named_speech_contrast": ["quoted-writing-03-reported-speech"],
+    "quoted_mention_without_literal_action": ["quoted-writing-04-quoted-mention-question"],
+    "japanese_english_and_romaji_writing": [
+      "quoted-writing-05-japanese-script-request",
+      "quoted-writing-06-english-output-glossary",
+      "quoted-writing-07-romaji-output-glossary",
+      "quoted-writing-10-adjacent-english-writing"
+    ],
+    "ordinary_nonreading_nonwriting_use": ["quoted-writing-08-ordinary-nonwriting-use"]
+  }
+}

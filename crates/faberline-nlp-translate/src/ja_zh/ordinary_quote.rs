@@ -2,6 +2,64 @@
 
 use super::*;
 
+/// Recognize a completed direct report ending in と…伝えました.
+pub(super) fn polite_delivery_report(atoms: &[Atom]) -> Option<(&[Atom], &Atom)> {
+    let [marker, args @ .., verb, polite, past] = atoms else {
+        return None;
+    };
+    if marker.is_locked
+        || marker.surface != "と"
+        || verb.is_locked
+        || verb.lemma.as_deref() != Some("伝える")
+        || verb.doc_tok_idx.is_none()
+        || marker.head != verb.doc_tok_idx
+        || polite.surface != "まし"
+        || past.surface != "た"
+        || [polite, past]
+            .iter()
+            .any(|aux| aux.is_locked || aux.upos != Some(Upos::Aux) || aux.head != verb.doc_tok_idx)
+    {
+        return None;
+    }
+    Some((args, verb))
+}
+
+/// A standalone 特価です announces that a special price is available.
+/// Preserve the caller's noun replacement, if present.
+pub(super) fn retail_offer(
+    atoms: &[Atom],
+    chars: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let (copula, noun) = atoms.split_last()?;
+    let (first, last) = (noun.first()?, noun.last()?);
+    if copula.is_locked
+        || copula.surface != "です"
+        || last.span.end_char != copula.span.start_char
+        || chars.get(first.span.start_char..last.span.end_char)? != ['特', '価']
+    {
+        return None;
+    }
+    if let [term] = noun
+        && term.is_locked
+        && locks.locks.iter().any(|lock| {
+            lock.source_span == term.span
+                && matches!(
+                    lock.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::DomainTerm,
+                        ..
+                    }
+                )
+        })
+    {
+        return Some(format!("有{}", term.surface));
+    }
+    noun.iter()
+        .all(|atom| !atom.is_locked && atom.upos == Some(Upos::Noun))
+        .then(|| "有特價".to_owned())
+}
+
 /// Move a simple 「...」と言う report ahead of its quotation.
 ///
 /// The quotation itself remains with the caller, which renders it with the

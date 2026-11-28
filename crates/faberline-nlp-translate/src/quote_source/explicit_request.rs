@@ -1,4 +1,7 @@
-use super::{after_clause_comma, skip_space, strip_prefix, trim_space_end};
+use super::{
+    after_character_step, after_character_unit, after_clause_comma, skip_space, strip_prefix,
+    trim_space_end,
+};
 use crate::lock::{LockOrigin, SpanLockTable};
 use faberline_nlp::Span;
 
@@ -22,6 +25,26 @@ fn read_aloud(after_object: &[char]) -> Option<(bool, &[char])> {
         return (!as_written).then_some((true, tail));
     }
     Some((as_written, after_voice))
+}
+
+/// Render the completed action after a separately analyzed verbatim quote.
+pub(crate) fn counted_reading_tail(after: &[char]) -> Option<&'static str> {
+    let amount = after_clause_comma(after_prefix(after, "と")?);
+    let (&('一' | '1' | '１'), unit) = amount.split_first()? else {
+        return None;
+    };
+    after_character_unit(unit)?;
+    let (as_written, verb) = read_aloud(after_clause_comma(after_character_step(amount)?))?;
+    let tail = ["読みました", "読んだ", "読み上げました", "読み上げた"]
+        .iter()
+        .find_map(|form| after_prefix(verb, form))?;
+    match (trim_space_end(tail), as_written) {
+        (['。'], false) => Some("是逐字念出來的。"),
+        (['。'], true) => Some("是照原樣逐字念出來的。"),
+        ([], false) => Some("是逐字念出來的"),
+        ([], true) => Some("是照原樣逐字念出來的"),
+        _ => None,
+    }
 }
 
 fn reading_question(after: &[char]) -> Option<&[char]> {

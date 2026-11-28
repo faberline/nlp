@@ -281,7 +281,7 @@ fn translate_document_inner(
     let mut out_opaque_records: Vec<OpaqueSpanRecord> =
         Vec::with_capacity(doc.segmentation.opaque.len());
     let mut out_unknown: Vec<TranslateUnknown> = Vec::new();
-    let mut consumed_direct_reports = HashMap::new();
+    let mut paired_quote_tails = HashMap::new();
     let source_without_glossary = builtin_cpu_analysis.then(OnceCell::new);
     let partitive_source = builtin_cpu_analysis.then(OnceCell::new);
     let mut dates = ja_zh::DateContext::default();
@@ -404,15 +404,16 @@ fn translate_document_inner(
                 let start = target_char_pos;
                 let s_chars = outcome.target_text.chars().count();
                 let end = start + s_chars;
-                if s_chars == 0
+                if let Some(placement) = direct_quote_placements.get(&si)
+                    && let Some(first) = placement.detached_from
+                    && placement
+                        .counted_reading_tail
+                        .map_or(s_chars == 0, |tail| tail == outcome.target_text)
                     && outcome.glossary_hits.is_empty()
                     && outcome.opaque_records.is_empty()
                     && outcome.unknown.is_empty()
-                    && let Some(first) = direct_quote_placements
-                        .get(&si)
-                        .and_then(|quote| quote.detached_from)
                 {
-                    consumed_direct_reports.insert(first, si);
+                    paired_quote_tails.insert(first, si);
                 }
                 target_text.push_str(&outcome.target_text);
                 target_char_pos = end;
@@ -474,7 +475,7 @@ fn translate_document_inner(
     }
 
     if let Some(sentence_ids) =
-        pair_consumed_direct_reports(&mut out_sentences, &consumed_direct_reports, &target_text)
+        pair_quote_tails(&mut out_sentences, &paired_quote_tails, &target_text)
     {
         for clause in &mut out_clauses {
             clause.sentence = sentence_ids[clause.sentence];
@@ -555,14 +556,14 @@ struct SentenceOutcome {
     unknown: Vec<TranslateUnknown>,
 }
 
-// A consumed standalone report still belongs to the source of the translated
-// quote. Group only that empty tail and its quote; the Japanese analysis is unchanged.
-fn pair_consumed_direct_reports(
+// A detached reporting or reading clause still belongs to its translated
+// quote. Group their alignments without altering the Japanese analysis.
+fn pair_quote_tails(
     sentences: &mut Vec<TranslatedSentence>,
-    consumed: &HashMap<usize, usize>,
+    tails: &HashMap<usize, usize>,
     target_text: &str,
 ) -> Option<Vec<usize>> {
-    if consumed.is_empty()
+    if tails.is_empty()
         || !sentences
             .iter()
             .enumerate()
@@ -579,11 +580,14 @@ fn pair_consumed_direct_reports(
         let new_id = aligned.len();
         sentence.sentence = new_id;
         ids[index] = new_id;
-        if let Some(&last) = consumed.get(&index) {
+        if let Some(&last) = tails.get(&index) {
             for following in old.by_ref().take(last - index) {
                 ids[following.sentence] = new_id;
                 sentence.source_span.end_char = following.source_span.end_char;
                 sentence.target_span.end_char = following.target_span.end_char;
+                if following.sentence == last && !following.target_text.is_empty() {
+                    sentence.conditioning = following.conditioning;
+                }
             }
             sentence.target_text = target
                 [sentence.target_span.start_char..sentence.target_span.end_char]
@@ -668,6 +672,24 @@ fn plan_cross_sentence_direct_quotes(
         );
         let tokens = &tokens_by_sent[index];
         if let Some((first, mut frame)) = opening.take() {
+            if frame.literal_operand
+                && first + 1 == index
+                && sentences[first].span.end_char == sent.span.start_char
+                && locks.is_empty()
+                && let Some(text) = quote_source::explicit_request::counted_reading_tail(raw)
+                && doc
+                    .segmentation
+                    .clauses
+                    .iter()
+                    .filter(|clause| clause.sentence == index)
+                    .map(|clause| clause.span)
+                    .eq([sent.span])
+            {
+                let tail = placements.entry(index).or_default();
+                tail.counted_reading_tail = Some(text);
+                tail.detached_from = Some(first);
+                continue;
+            }
             match ja_zh::direct_quote_end(index, chars, doc, tokens, &locks, &frame) {
                 ja_zh::DirectQuoteEnd::Continues => {
                     opening = Some((first, frame));

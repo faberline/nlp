@@ -208,6 +208,7 @@ pub(crate) struct DirectQuoteOpening {
     roles: DirectQuoteRoles,
     elapsed_question: bool,
     pub(crate) close: Option<char>,
+    pub(crate) literal_operand: bool,
 }
 
 pub(crate) struct DirectQuotePrefix {
@@ -227,6 +228,7 @@ pub(crate) struct DirectQuotePlacement {
     pub(crate) opening: Option<DirectQuotePrefix>,
     pub(crate) report: Option<Span>,
     pub(crate) detached_from: Option<usize>,
+    pub(crate) counted_reading_tail: Option<&'static str>,
 }
 
 /// Translate a single Japanese (or Ja-dominant Mixed) sentence into `target` (`zh-Hant` / `zh-Hans`),
@@ -444,25 +446,27 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
 
     if target == TargetVariant::ZhHant
-        && direct_quote.is_none()
         && written_form_continuation.is_none()
         && predicate_terms.is_none()
         && let [(clause, source_span)] = doc_clauses.as_slice()
         && *source_span == sent_span
-        && let Some(text) = crate::quote_source::explicit_request::render(
-            chars, sent_span, lock_table,
-        )
-        .or_else(|| {
-            lesson_start::render_locked(
-                chars,
-                sentence_idx,
-                doc,
-                sent_tokens,
-                &atoms,
-                lock_table,
-                unhinted_source,
+        && let Some(text) = if let Some(placement) = direct_quote {
+            placement.counted_reading_tail.map(str::to_owned)
+        } else {
+            crate::quote_source::explicit_request::render(chars, sent_span, lock_table).or_else(
+                || {
+                    lesson_start::render_locked(
+                        chars,
+                        sentence_idx,
+                        doc,
+                        sent_tokens,
+                        &atoms,
+                        lock_table,
+                        unhinted_source,
+                    )
+                },
             )
-        })
+        }
     {
         let target_span = Span {
             start_char: 0,
@@ -6168,8 +6172,8 @@ pub(crate) fn direct_quote_opening(
     locks: &SpanLockTable,
 ) -> Option<DirectQuoteOpening> {
     let atoms = normalized_sentence_atoms(sentence_idx, chars, doc, tokens, locks);
-    let segments =
-        split_atoms_into_segments(&atoms, doc, doc.segmentation.sentences[sentence_idx].span);
+    let sentence_span = doc.segmentation.sentences[sentence_idx].span;
+    let segments = split_atoms_into_segments(&atoms, doc, sentence_span);
     let (quote, before) = segments.split_last()?;
     let (inner_atoms, span, close) = match quote {
         Segment::OpenQuote {
@@ -6211,6 +6215,13 @@ pub(crate) fn direct_quote_opening(
         elapsed_question: elapsed_question_finite(inner_atoms)
             .is_some_and(|finite| finite.deprel == "root"),
         close,
+        literal_operand: close.is_none()
+            && before.is_empty()
+            && *span == sentence_span
+            && matches!(locks.locks.as_slice(), [lock]
+                if lock.origin == LockOrigin::QuotedSource
+                    && lock.source_span.start_char == span.start_char + 1
+                    && lock.source_span.end_char == span.end_char - 1),
     })
 }
 

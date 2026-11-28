@@ -3603,6 +3603,49 @@ fn quoted_japanese_requests_keep_the_source_text_and_question_open() {
 }
 
 #[test]
+fn a_split_verbatim_quote_and_its_counted_reading_form_one_translated_sentence() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let cases = fixture["items"].as_array().unwrap();
+    for (index, outside_hits) in [(0, 1), (1, 1), (2, 2)] {
+        let row = &cases[index];
+        let source = row["jp"].as_str().unwrap();
+        let glossary = serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.glossary_hits.len(), outside_hits);
+        if index != 0 {
+            assert!(!result.target_text.contains("逐字念出來"));
+            continue;
+        }
+        let [reading, confirmation] = result.sentences.as_slice() else {
+            panic!("expected separate reading and confirmation sentences");
+        };
+        assert_eq!(reading.target_text, "「特価。」是逐字念出來的。");
+        assert_eq!(reading.source_span.end_char, 21);
+        assert_eq!(confirmation.target_text, "確認了特價。");
+        assert_eq!(confirmation.source_span.start_char, 21);
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected only the confirmation glossary hit");
+        };
+        assert_eq!(hit.sentence, Some(confirmation.sentence));
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 21,
+                end_char: 23,
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), "特價");
+    }
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

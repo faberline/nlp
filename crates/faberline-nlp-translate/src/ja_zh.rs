@@ -228,7 +228,7 @@ pub(crate) struct DirectQuotePlacement {
     pub(crate) opening: Option<DirectQuotePrefix>,
     pub(crate) report: Option<Span>,
     pub(crate) detached_from: Option<usize>,
-    pub(crate) counted_reading_tail: Option<&'static str>,
+    pub(crate) written_action_tail: Option<&'static str>,
 }
 
 /// Translate a single Japanese (or Ja-dominant Mixed) sentence into `target` (`zh-Hant` / `zh-Hans`),
@@ -451,7 +451,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && let [(clause, source_span)] = doc_clauses.as_slice()
         && *source_span == sent_span
         && let Some(text) = if let Some(placement) = direct_quote {
-            placement.counted_reading_tail.map(str::to_owned)
+            placement.written_action_tail.map(str::to_owned)
         } else {
             crate::quote_source::explicit_request::render(chars, sent_span, lock_table).or_else(
                 || {
@@ -6161,6 +6161,64 @@ fn complete_cross_sentence_direct_quote(
     Some(DirectQuotePrefix {
         span: opening.prefix_span,
         text: roles.prefix()?,
+    })
+}
+
+pub(crate) fn counted_copy_opening(
+    sentence_idx: usize,
+    chars: &[char],
+    doc: &Document,
+    tokens: &[&Token],
+    locks: &SpanLockTable,
+) -> Option<DirectQuotePrefix> {
+    let sentence = doc.segmentation.sentences[sentence_idx].span;
+    let atoms = normalized_sentence_atoms(sentence_idx, chars, doc, tokens, locks);
+    let segments = split_atoms_into_segments(&atoms, doc, sentence);
+    let [
+        Segment::Clause {
+            span: before,
+            trailing_punct: None,
+            ..
+        },
+        Segment::Quote { span: quote, .. },
+    ] = segments.as_slice()
+    else {
+        return None;
+    };
+    if before.start_char != sentence.start_char
+        || before.end_char != quote.start_char
+        || quote.end_char != sentence.end_char
+    {
+        return None;
+    }
+    let (destination, default_label) =
+        crate::quote_source::explicit_request::copy_destination(chars, *before)?;
+    let (label, literal) = match locks.locks.as_slice() {
+        [literal] => (default_label, literal),
+        [place, literal]
+            if place.source_span == destination
+                && matches!(
+                    place.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::Place | GlossaryKind::Object | GlossaryKind::DomainTerm,
+                        ..
+                    }
+                ) =>
+        {
+            (place.placeholder.as_str(), literal)
+        }
+        _ => return None,
+    };
+    if literal.origin != LockOrigin::QuotedSource
+        || literal.source_span.start_char != quote.start_char + 1
+        || literal.source_span.end_char != quote.end_char - 1
+        || !terminal_before_quote(chars, quote.end_char - 1)
+    {
+        return None;
+    }
+    Some(DirectQuotePrefix {
+        span: *before,
+        text: format!("{label}上的"),
     })
 }
 

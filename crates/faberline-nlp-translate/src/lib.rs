@@ -407,7 +407,7 @@ fn translate_document_inner(
                 if let Some(placement) = direct_quote_placements.get(&si)
                     && let Some(first) = placement.detached_from
                     && placement
-                        .counted_reading_tail
+                        .written_action_tail
                         .map_or(s_chars == 0, |tail| tail == outcome.target_text)
                     && outcome.glossary_hits.is_empty()
                     && outcome.opaque_records.is_empty()
@@ -556,7 +556,7 @@ struct SentenceOutcome {
     unknown: Vec<TranslateUnknown>,
 }
 
-// A detached reporting or reading clause still belongs to its translated
+// A detached report or verbatim action still belongs to its translated
 // quote. Group their alignments without altering the Japanese analysis.
 fn pair_quote_tails(
     sentences: &mut Vec<TranslatedSentence>,
@@ -677,16 +677,10 @@ fn plan_cross_sentence_direct_quotes(
                 && sentences[first].span.end_char == sent.span.start_char
                 && locks.is_empty()
                 && let Some(text) = quote_source::explicit_request::counted_reading_tail(raw)
-                && doc
-                    .segmentation
-                    .clauses
-                    .iter()
-                    .filter(|clause| clause.sentence == index)
-                    .map(|clause| clause.span)
-                    .eq([sent.span])
+                && has_one_whole_clause(doc, index)
             {
                 let tail = placements.entry(index).or_default();
-                tail.counted_reading_tail = Some(text);
+                tail.written_action_tail = Some(text);
                 tail.detached_from = Some(first);
                 continue;
             }
@@ -713,12 +707,50 @@ fn plan_cross_sentence_direct_quotes(
             }
         }
         if has_open
+            && has_close
+            && let Some(next) = sentences.get(index + 1)
+            && next.paragraph == sent.paragraph
+            && next.span.start_char == sent.span.end_char
+            && next.lang == Lang::Ja
+            && let next_raw = &chars[next.span.start_char..next.span.end_char]
+            && let Some(text) = quote_source::explicit_request::counted_copy_tail(next_raw)
+            && let Some(prefix) = ja_zh::counted_copy_opening(index, chars, doc, tokens, &locks)
+            && has_one_whole_clause(doc, index + 1)
+            && !is_unsupported_sentence(doc, next.span)
+            && build_sentence_locks(
+                index + 1,
+                chars,
+                doc,
+                &sentence_opaques(inline_opaques, next.span),
+                &next_raw.iter().collect::<String>(),
+                options,
+                compiled_glossary,
+                written_quotes.get(index + 1).map_or(&[], Vec::as_slice),
+            )
+            .is_empty()
+        {
+            placements.entry(index).or_default().opening = Some(prefix);
+            let tail = placements.entry(index + 1).or_default();
+            tail.written_action_tail = Some(text);
+            tail.detached_from = Some(index);
+            continue;
+        }
+        if has_open
             && let Some(frame) = ja_zh::direct_quote_opening(index, chars, doc, tokens, &locks)
         {
             opening = Some((index, frame));
         }
     }
     placements
+}
+
+fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
+    doc.segmentation
+        .clauses
+        .iter()
+        .filter(|clause| clause.sentence == index)
+        .map(|clause| clause.span)
+        .eq([doc.segmentation.sentences[index].span])
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -222,7 +222,7 @@
     {
       "id": "quoted-writing-05-japanese-script-request",
       "jp": "案内に「割引」と日本語の文字で一字ずつ書いてください。割引は今日までです。",
-      "zh_hant": "請在告示上逐字寫下日文「割引」。折扣只到今天。",
+      "zh_hant": "請在告示上照日文原字一字一字寫下「割引」。折扣只到今天。",
       "allowed_variants": [],
       "fixture": {
         "glossary": {
@@ -465,7 +465,7 @@
       ],
       "semantic_unknowns": [
         "原文未交代黑板上其他內容。",
-        "原文未說明告示的其他語言或文字。"
+        "原文未明示兩個書寫動作的執行者。"
       ],
       "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"},
       "level_approx": "N5",

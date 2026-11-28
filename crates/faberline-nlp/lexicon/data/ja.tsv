@@ -942,6 +942,7 @@
 うごける	ja	1439	VERB	VERB	-	-	infl=ichidan
 うごめかす	ja	1439	VERB	VERB	-	-	infl=godan_sa
 うごめく	ja	1439	VERB	VERB	-	-	infl=godan_ka
+うさぎ	ja	529	NOUN	NOUN	-	兔子	src=first_party_mit
 うさんい	ja	1018	ADJ	ADJ	-	-	infl=adj_i
 うさんくさい	ja	1018	ADJ	ADJ	-	-	infl=adj_i
 うしなう	ja	1439	VERB	VERB	-	-	infl=godan_wa
@@ -1586,6 +1587,7 @@
 おのずと	ja	875	ADV	ADV	-	-	-
 おののく	ja	1439	VERB	VERB	-	-	infl=godan_ka
 おのれ	ja	778	PRON	PRON	-	-	-
+おはなし会	ja	760	NOUN	NOUN	-	-	src=first_party_mit
 おはよう	ja	838	INTJ	INTJ	-	-	-
 おばさん	ja	480	NOUN	NOUN	-	阿姨	sem=person
 おひゃらかす	ja	1439	VERB	VERB	-	-	infl=godan_sa
@@ -41168,6 +41170,7 @@
 司る	ja	1162	VERB	VERB	-	-	infl=godan_ra
 司令	ja	754	-	NOUN|VERB	-	司令	-
 司会	ja	791	-	NOUN|VERB	-	-	-
+司会者	ja	791	NOUN	NOUN	-	主持人	src=first_party_mit
 司式	ja	763	-	NOUN|VERB	-	-	-
 司政	ja	1027	NOUN	NOUN	-	-	-
 司書	ja	1035	NOUN	NOUN	-	-	-
@@ -44114,6 +44117,7 @@
 嬲る	ja	1162	VERB	VERB	-	-	infl=godan_ra
 嬶	ja	1044	NOUN	NOUN	-	-	-
 子	ja	1169	NOUN	NOUN	-	-	-
+子ども	ja	796	NOUN	NOUN	-	孩子	src=first_party_mit
 子もり	ja	761	-	NOUN|VERB	-	-	-
 子中	ja	1035	NOUN	NOUN	-	-	-
 子供	ja	796	NOUN	NOUN	-	孩子	-

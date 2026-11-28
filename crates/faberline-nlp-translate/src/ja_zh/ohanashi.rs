@@ -1,6 +1,7 @@
 //! Contextual readings for nominal お話.
 use super::{
     Atom, Document, SpanLockTable, Upos, normalized_sentence_atoms, translate_single_ja_term,
+    verb_sense::reading,
 };
 
 const PREFIX: &str = "__ja_ohanashi:";
@@ -157,15 +158,42 @@ fn linked_object(
     })
 }
 
-fn prior_opening_cue(atoms: &[Atom], topic: &[Atom]) -> Option<Reading> {
+fn animal_story_theme(theme: &Atom) -> bool {
+    // A short list of literal common nouns. An unidentified or explanatory
+    // book subject cannot establish a narrative from storytime alone.
+    theme.upos == Some(Upos::Noun)
+        && matches!(
+            theme.surface.as_str(),
+            "うさぎ"
+                | "ウサギ"
+                | "兎"
+                | "兔"
+                | "犬"
+                | "猫"
+                | "狐"
+                | "キツネ"
+                | "鳥"
+                | "小鳥"
+                | "馬"
+        )
+}
+
+fn storytime_topic_matches(topic: &[Atom], theme: &Atom) -> bool {
+    matches!(topic, [topic] if topic.surface == "動物" || topic.surface == theme.surface)
+        && animal_story_theme(theme)
+}
+
+fn prior_opening_cue(atoms: &[Atom], topic: &[Atom], same_paragraph: bool) -> Option<Reading> {
     let root = positive_root(atoms)?;
     if like(root, &["説明", "説明する", "説明し"]) && linked_object(atoms, topic, root, |_| true)
     {
         Some(Reading::Explanation)
-    } else if like(root, &["読む", "読み", "読み聞かせる", "読み聞かせ"])
-        && linked_object(atoms, topic, root, |atom| {
-            like(atom, &["絵本", "物語", "童話"])
-        })
+    } else if (reading::is_completed_reading(atoms)
+        && linked_object(atoms, topic, root, |atom| like(atom, &["物語", "童話"])))
+        || (same_paragraph
+            && reading::completed_storytime(atoms)
+                .and_then(|event| event.theme)
+                .is_some_and(|theme| storytime_topic_matches(topic, theme)))
     {
         Some(Reading::Story)
     } else {
@@ -262,7 +290,13 @@ pub(super) fn render_opening(
     let mut reading = sentence
         .checked_sub(1)
         .filter(|&index| continuous(index, sentence))
-        .and_then(|index| prior_opening_cue(&sentence_atoms(index), topic));
+        .and_then(|index| {
+            prior_opening_cue(
+                &sentence_atoms(index),
+                topic,
+                sentences[index].paragraph == sentences[sentence].paragraph,
+            )
+        });
     for next in (sentence + 1..=sentence + 3).take_while(|&index| continuous(index - 1, index)) {
         let mut context = sentence_atoms(next);
         normalize(&mut context);
@@ -338,16 +372,19 @@ fn reaches_object(atoms: &[Atom], mut head: Option<usize>, object: &Atom) -> boo
 }
 
 fn prior_reading(atoms: &[Atom], speaker: &str) -> Option<&'static str> {
-    if protected(atoms) {
+    let predicate = positive_root(atoms)?;
+    if predicate.upos != Some(Upos::Verb) {
         return None;
     }
-    let predicate = atoms
-        .iter()
-        .find(|a| a.deprel == "root" && a.upos == Some(Upos::Verb))?;
     let predicate_token = predicate.doc_tok_idx?;
+    let completed = reading::is_completed_reading(atoms);
+    let storytime = reading::completed_storytime(atoms);
     let story_object = atoms.iter().find(|a| {
-        like(predicate, &["読む", "読み", "読み聞かせる", "読み聞かせ"])
-            && like(a, &["絵本", "物語", "童話"])
+        ((completed && like(a, &["物語", "童話"]))
+            || storytime.as_ref().is_some_and(|event| {
+                event.book.doc_tok_idx == a.doc_tok_idx
+                    && event.theme.is_some_and(animal_story_theme)
+            }))
             && a.deprel == "obj"
             && a.head == Some(predicate_token)
     });
@@ -488,6 +525,15 @@ pub(super) fn render<'a>(surface: &str, lemma: Option<&'a str>) -> Option<&'a st
     lemma?.strip_prefix(PREFIX)
 }
 
+pub(super) fn is_spoken_story(noun: &Atom, relation: &Atom) -> bool {
+    !relation.is_locked
+        && relation.surface == "の"
+        && relation.deprel == "case"
+        && !noun.is_locked
+        && relation.span.end_char == noun.span.start_char
+        && render(&noun.surface, noun.lemma.as_deref()) == Some("故事")
+}
+
 // Keep the finite verb and its auxiliaries, but treat this light-verb
 // construction as one action. Its other arguments remain attached to it.
 pub(super) fn join_light_verb(atoms: &mut Vec<Atom>) {
@@ -570,6 +616,92 @@ mod tests {
         }
     }
 
+    #[test]
+    fn an_animal_opening_requires_a_completed_storytime_with_a_linked_book() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (previous, separation, topic, reading) in [
+            (
+                "図書館のおはなし会で、先生は猫の絵本を子どもたちに読みました。",
+                "",
+                "動物",
+                "故事",
+            ),
+            (
+                "図書館のおはなし会で、先生は電車の絵本を子どもたちに読みました。",
+                "",
+                "動物",
+                "內容",
+            ),
+            (
+                "図書館のおはなし会で、先生は猫の絵本を子どもたちに読みました。",
+                "",
+                "天気",
+                "內容",
+            ),
+            (
+                "図書館のおはなし会で、先生は猫の絵本を子どもたちに読みませんでした。",
+                "",
+                "動物",
+                "內容",
+            ),
+            (
+                "図書館のおはなし会で、先生は猫の絵本を子どもたちに読みました。",
+                "\n\n",
+                "動物",
+                "內容",
+            ),
+            (
+                "図書館のおはなし会で、先生は猫の生態の絵本を子どもたちに読みました。",
+                "",
+                "動物",
+                "內容",
+            ),
+            (
+                "学校のおはなし会で、先生は猫の絵本を子どもたちに読みました。",
+                "",
+                "動物",
+                "內容",
+            ),
+        ] {
+            let source = format!("{previous}{separation}{topic}のお話です。");
+            let output = analyze_and_translate(
+                &source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let opening = &output.sentences.last().unwrap().target_text;
+            assert!(opening.contains(reading), "{source}: {opening}");
+        }
+    }
+
+    #[test]
+    fn a_speakers_picture_book_is_not_always_a_story() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (book, second, wanted) in [
+            ("猫の絵本", "私は先生のお話を聞きました。", "老師講的故事"),
+            ("猫の生態の絵本", "私は先生のお話を聞きました。", "內容"),
+            ("猫の生態の絵本", "生態のお話です。", "內容"),
+        ] {
+            let source =
+                format!("図書館のおはなし会で、先生は{book}を子どもたちに読みました。{second}");
+            let output = analyze_and_translate(
+                &source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let tail = &output.sentences.last().unwrap().target_text;
+            assert!(tail.contains(wanted), "{source}: {tail}");
+        }
+    }
+
     fn atom(
         surface: &str,
         start: usize,
@@ -632,13 +764,15 @@ mod tests {
 
     #[test]
     fn prior_speaker_and_story_object_must_match() {
-        let atoms = vec![
+        let mut atoms = vec![
             atom("先生", 0, 0, Upos::Noun, Some(4), "nsubj"),
             atom("は", 2, 1, Upos::Adp, Some(0), "case"),
-            atom("絵本", 3, 2, Upos::Noun, Some(4), "obj"),
+            atom("童話", 3, 2, Upos::Noun, Some(4), "obj"),
             atom("を", 5, 3, Upos::Adp, Some(2), "case"),
-            atom("読む", 6, 4, Upos::Verb, None, "root"),
+            atom("読ん", 6, 4, Upos::Verb, None, "root"),
+            atom("だ", 8, 5, Upos::Aux, Some(4), "aux"),
         ];
+        atoms[4].lemma = Some("読む".to_owned());
         assert_eq!(prior_reading(&atoms, "先生"), Some("故事"));
         assert_eq!(prior_reading(&atoms, "母"), None);
         let mut other = atoms.clone();
@@ -648,14 +782,16 @@ mod tests {
 
     #[test]
     fn same_clause_nominal_misattachment_can_reach_the_story_object() {
-        let atoms = vec![
+        let mut atoms = vec![
             atom("先生", 0, 0, Upos::Noun, Some(2), "nsubj"),
             atom("は", 2, 1, Upos::Adp, Some(0), "case"),
             atom("古い", 3, 2, Upos::Adj, Some(3), "amod"),
-            atom("絵本", 5, 3, Upos::Noun, Some(5), "obj"),
+            atom("童話", 5, 3, Upos::Noun, Some(5), "obj"),
             atom("を", 7, 4, Upos::Adp, Some(3), "case"),
-            atom("読む", 8, 5, Upos::Verb, None, "root"),
+            atom("読ん", 8, 5, Upos::Verb, None, "root"),
+            atom("だ", 10, 6, Upos::Aux, Some(5), "aux"),
         ];
+        atoms[5].lemma = Some("読む".to_owned());
         assert_eq!(prior_reading(&atoms, "先生"), Some("故事"));
         let mut other = atoms;
         other[2].deprel = "acl".to_owned();

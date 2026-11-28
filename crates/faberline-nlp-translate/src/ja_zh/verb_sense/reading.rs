@@ -1,6 +1,9 @@
 //! Preserve the audience and the reading material when someone reads aloud.
 
-use super::{Aspect, Atom, Nominal, RenderedFrame, Upos, adjacent, aspect, linked, read_frame};
+use super::{
+    Aspect, Atom, Nominal, RenderedFrame, Upos, adjacent, aspect, core_non_punct, linked,
+    read_frame,
+};
 
 #[derive(Clone, Copy)]
 enum ReadingForm {
@@ -37,6 +40,10 @@ fn form(verb: &Atom, tail: &[Atom]) -> Option<ReadingForm> {
 
 fn child(noun: &Atom) -> bool {
     matches!(noun.surface.as_str(), "子ども" | "子供" | "幼児" | "児童")
+}
+
+fn library_picture_reading(location: Nominal<'_>, book: Nominal<'_>, listener: &Atom) -> bool {
+    location.head().surface == "図書館" && book.head().surface == "絵本" && child(listener)
 }
 
 fn person(noun: Nominal<'_>) -> bool {
@@ -121,9 +128,8 @@ fn setting_text(
         };
         // Libraries use おはなし会 for reading picture books to children.
         // The same event noun alone carries no such distinction.
-        let library_storytime = location.is_some_and(|place| place.head().surface == "図書館")
-            && book.head().surface == "絵本"
-            && child(listener);
+        let library_storytime =
+            location.is_some_and(|place| library_picture_reading(place, book, listener));
         let event = if matches!(form, ReadingForm::Affirmative(_))
             && (matches!(book.head().surface.as_str(), "物語" | "童話") || library_storytime)
         {
@@ -137,6 +143,57 @@ fn setting_text(
         });
     }
     setting.place().then(|| format!("在{}", setting.text()))
+}
+
+fn completed_reading(atoms: &[Atom]) -> Option<(&[Atom], &Atom)> {
+    let words = core_non_punct(atoms);
+    let index = words.iter().position(|word| word.deprel == "root")?;
+    let verb = &words[index];
+    let tail = &words[index + 1..];
+    (is_predicate(verb, tail) && aspect(verb, tail) == Some(Aspect::Past))
+        .then_some((&words[..index], verb))
+}
+
+pub(in crate::ja_zh) fn is_completed_reading(atoms: &[Atom]) -> bool {
+    completed_reading(atoms).is_some()
+}
+
+pub(in crate::ja_zh) struct Storytime<'a> {
+    pub book: &'a Atom,
+    pub theme: Option<&'a Atom>,
+}
+
+pub(in crate::ja_zh) fn completed_storytime(atoms: &[Atom]) -> Option<Storytime<'_>> {
+    let (prefix, verb) = completed_reading(atoms)?;
+    let frame = read_frame(prefix, verb)?;
+    if !person(frame.subject?) {
+        return None;
+    }
+    let (listener, "に") = frame.goal? else {
+        return None;
+    };
+    let (_, listener_head) = audience(listener)?;
+    let book = frame.object?;
+    let [place @ .., relation, event] = frame.setting?.0 else {
+        return None;
+    };
+    if event.surface != "おはなし会"
+        || relation.surface != "の"
+        || place.is_empty()
+        || !library_picture_reading(Nominal(place), book, listener_head)
+    {
+        return None;
+    }
+    // read_frame has already verified that this genitive attaches to the
+    // actual direct object, rather than to the audience or setting.
+    let theme = match book.0 {
+        [owner @ .., marker, _] if marker.surface == "の" => owner.last(),
+        _ => None,
+    };
+    Some(Storytime {
+        book: book.head(),
+        theme,
+    })
 }
 
 pub(super) fn render(prefix: &[Atom], verb: &Atom, tail: &[Atom]) -> Option<RenderedFrame> {

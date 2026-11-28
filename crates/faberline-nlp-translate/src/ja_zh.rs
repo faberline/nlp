@@ -18489,6 +18489,11 @@ fn merge_adnominal_bunsetsus(
                             partitive::supplies_genitive(noun, &mod_b.atoms)
                                 || written_opening::localize(noun, &mod_b.atoms, ctx)
                         });
+                    let spoken_story = target == TargetVariant::ZhHant
+                        && b.atoms
+                            .first()
+                            .zip(mod_b.atoms.last())
+                            .is_some_and(|(noun, marker)| ohanashi::is_spoken_story(noun, marker));
                     mod_b.atoms.pop();
                     let omit_de = supplied_genitive
                         || starts_with_num_counter(&mod_b)
@@ -18496,7 +18501,7 @@ fn merge_adnominal_bunsetsus(
                         || mod_b.atoms.first().is_some_and(|a| a.surface == "今回");
                     let mut mod_str = render_bunsetsu_np(&mod_b, target);
                     if !mod_str.is_empty() && !omit_de && !mod_str.ends_with('的') {
-                        mod_str.push('的');
+                        mod_str.push_str(if spoken_story { "講的" } else { "的" });
                     }
                     prepend_locked_atom(&mut b, mod_str);
                     continue;

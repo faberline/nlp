@@ -3721,6 +3721,64 @@ fn split_counted_copy_preserves_the_destination_and_the_following_glossary_match
 }
 
 #[test]
+fn polite_direct_speech_preserves_both_roles_and_the_two_glossary_occurrences() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let speech = &cases[2];
+    let source = speech["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
+
+    for term in ["特價", "促銷優惠價"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, term.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        let [report, confirmation] = result.sentences.as_slice() else {
+            panic!("expected two separate sentences: {}", result.target_text);
+        };
+        assert_eq!(
+            report.target_text,
+            format!("銷售員告訴客人：「有{term}。」")
+        );
+        assert_eq!(confirmation.target_text, format!("確認了{term}。"));
+        assert_eq!(report.source_span.end_char, 19);
+        assert_eq!(confirmation.source_span.start_char, 19);
+        assert_eq!(result.clause_alignments.len(), 2);
+        assert_eq!(result.glossary_hits.len(), 2);
+        for (sentence, source_start) in [7, 19].into_iter().enumerate() {
+            let hit = &result.glossary_hits[sentence];
+            assert_eq!(hit.canonical, "特価");
+            assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+            assert_eq!(hit.sentence, Some(sentence));
+            assert_eq!(
+                hit.source_span,
+                Span {
+                    start_char: source_start,
+                    end_char: source_start + 2,
+                }
+            );
+            assert_eq!(slice_chars(&result.target_text, hit.target_span), term);
+        }
+    }
+
+    let reading = cases[0]["jp"].as_str().unwrap();
+    let result = analyze_and_translate(reading, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(reading, &result);
+    assert_eq!(
+        result.target_text,
+        "「特価。」是逐字念出來的。確認了促銷優惠價。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

@@ -813,6 +813,11 @@ pub(crate) fn translate_ja_sentence<'source>(
                 out.push(open_zh);
                 let inner_segs = split_atoms_into_segments(inner_atoms, doc, *span);
                 let after_quote = &segments[seg_idx + 1..];
+                let moved_polite_delivery = after_quote.first().is_some_and(|post| {
+                    matches!(post, Segment::Clause { atoms, span, .. }
+                        if Some(*span) == moved_report
+                            && ordinary_quote::polite_delivery_report(atoms).is_some())
+                });
                 let adjacent = if target == TargetVariant::ZhHant && after_quote.is_empty() {
                     payment_potential::adjacent_report(
                         inner_atoms,
@@ -843,7 +848,16 @@ pub(crate) fn translate_ja_sentence<'source>(
                                     target,
                                 )
                             })
-                            .flatten();
+                            .flatten()
+                            .or_else(|| {
+                                (target == TargetVariant::ZhHant
+                                    && moved_polite_delivery
+                                    && inner_segs.len() == 1)
+                                    .then(|| {
+                                        ordinary_quote::retail_offer(catoms, chars, lock_table)
+                                    })
+                                    .flatten()
+                            });
                         let rendered = quoted.unwrap_or_else(|| {
                             translate_clause_atoms(
                                 catoms,
@@ -5924,6 +5938,11 @@ impl DirectQuoteRoles {
         let speaker = self.speaker?;
         let listener = self.listener?;
         let time = self.time.unwrap_or_default();
+        let listener = if listener == "客" {
+            "客人"
+        } else {
+            &listener
+        };
         Some(format!("{speaker}{time}告訴{listener}："))
     }
 }
@@ -6047,7 +6066,8 @@ fn local_direct_quote(
     if let Some(ordinary) = ordinary_quote::reported_speech(segments, doc, locks) {
         return Some(ordinary);
     }
-    let (after, verb) = direct_quote_report_parts(report)?;
+    let (after, verb) = direct_quote_report_parts(report)
+        .or_else(|| ordinary_quote::polite_delivery_report(report))?;
     let mut roles = DirectQuoteRoles::default();
     for before in &segments[..quote_index] {
         let Segment::Clause {
@@ -6072,6 +6092,21 @@ fn render_direct_quote_person(
     doc: &Document,
     locks: &SpanLockTable,
 ) -> Option<String> {
+    // The analyzer may split the occupation at the suffix 員.
+    let sales_staff = match atoms {
+        [title] => !title.is_locked && title.surface == "販売員",
+        [sales, staff] => {
+            !sales.is_locked
+                && !staff.is_locked
+                && sales.surface == "販売"
+                && staff.surface == "員"
+                && sales.span.end_char == staff.span.start_char
+        }
+        _ => false,
+    };
+    if sales_staff {
+        return Some("銷售員".to_owned());
+    }
     let person_like = |atom: &Atom| {
         if atom.is_locked {
             return locks.locks.iter().any(|lock| {

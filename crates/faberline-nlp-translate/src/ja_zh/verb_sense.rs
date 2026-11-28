@@ -16,6 +16,7 @@ mod friction;
 mod hanging_call;
 mod humble_motion;
 mod lament;
+mod reading;
 mod toreru;
 mod wear;
 
@@ -975,6 +976,7 @@ fn render_proven(
                 || hanging_call::is_predicate(atom)
                 || humble_motion::is_predicate(atom)
                 || connection::is_predicate(atom, &finite[index + 1..])
+                || reading::is_predicate(atom, &finite[index + 1..])
                 || lament::is_predicate(atom)
                 || wear::is_predicate(&finite[..index], atom)
                 || (atom.deprel == "root" && atom.lemma.as_deref() == Some("擦る"))
@@ -1035,6 +1037,8 @@ fn render_proven(
         frame
     } else if connection::is_predicate(verb, tail) {
         connection::render(prefix, verb, tail)?
+    } else if reading::is_predicate(verb, tail) {
+        reading::render(prefix, verb, tail)?
     } else {
         let lemma = verb.lemma.as_deref()?;
         let aspect = aspect(verb, tail)?;

@@ -552,6 +552,106 @@ fn literal_colour(name: &str, colour: &str) -> bool {
     VISIBLE_SURFACES.contains(&name) || colour != "藍" && green_or_unripe(name)
 }
 
+// Caller hints can combine the subject, including は, into a single token.
+// Prove the subject and predicate in the Japanese analysis before masking.
+pub(super) fn render_locked_vehicle_colour<'source>(
+    atoms: &[Atom],
+    chars: &[char],
+    doc: &Document,
+    tokens: &[&Token],
+    sentence: usize,
+    locks: &SpanLockTable,
+    unhinted: &dyn Fn() -> Option<&'source Document>,
+) -> Option<String> {
+    let [lock] = locks.locks.as_slice() else {
+        return None;
+    };
+    if predicate_glossary::kind(lock) != Some(GlossaryKind::Object)
+        || !matches!(atoms, [.., predicate, copula, period]
+            if hue(predicate.lemma.as_deref().unwrap_or(&predicate.surface)).is_some()
+                && copula.surface == "です" && period.surface == "。")
+        || !doc.options.cpu_syntax
+        || !doc.options.enrich_morphology
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        return None;
+    }
+    let prove = |source: &Document, tokens: &[&Token]| {
+        let span = source.segmentation.sentences.get(sentence)?.span;
+        if source.segmentation.opaque.iter().any(|part| {
+            part.span.start_char < span.end_char && span.start_char < part.span.end_char
+        }) {
+            return None;
+        }
+        let plain =
+            build_sentence_atoms(sentence, chars, source, tokens, &SpanLockTable::default());
+        let [modifiers @ .., noun, topic, predicate, copula, period] = plain.as_slice() else {
+            return None;
+        };
+        let noun_id = noun.doc_tok_idx?;
+        let predicate_id = predicate.doc_tok_idx?;
+        let colour = hue(predicate.lemma.as_deref().unwrap_or(&predicate.surface))?;
+        if plain.iter().any(|atom| atom.is_locked)
+            || noun.upos != Some(Upos::Noun)
+            || !matches!(
+                noun.surface.as_str(),
+                "車" | "自転車" | "電車" | "バス" | "トラック"
+            )
+            || noun.deprel != "nsubj"
+            || noun.head != Some(predicate_id)
+            || topic.surface != "は"
+            || !dasu_case_link(noun, topic)
+            || predicate.upos != Some(Upos::Adj)
+            || predicate.deprel != "root"
+            || copula.surface != "です"
+            || copula.upos != Some(Upos::Aux)
+            || copula.deprel != "cop"
+            || copula.head != Some(predicate_id)
+            || period.surface != "。"
+            || plain
+                .windows(2)
+                .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        {
+            return None;
+        }
+        match modifiers {
+            [det] if attached_demonstrative(det, noun).is_some() => {}
+            [owner, marker]
+                if matches!(owner.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+                    && owner.deprel == "nmod"
+                    && owner.head == Some(noun_id)
+                    && marker.surface == "の"
+                    && dasu_case_link(owner, marker) => {}
+            _ => return None,
+        }
+        let phrase = &plain[..plain.len() - 3];
+        if lock.source_span.start_char != phrase.first()?.span.start_char
+            && lock.source_span.end_char != noun.span.end_char
+        {
+            return None;
+        }
+        let label = nominal_receiving_glossary::render_object(
+            phrase, lock, source, sentence, chars, false,
+        )?;
+        Some(format!("{label}{}。", plain_colour(colour, false)))
+    };
+    prove(doc, tokens).or_else(|| {
+        let source = unhinted()?;
+        let first = source
+            .tokens
+            .partition_point(|token| token.sentence < sentence);
+        let last = source
+            .tokens
+            .partition_point(|token| token.sentence <= sentence);
+        let tokens: Vec<_> = source.tokens[first..last].iter().collect();
+        prove(source, &tokens)
+    })
+}
+
+fn plain_colour(colour: &str, negative: bool) -> String {
+    format!("{}{colour}色的", if negative { "不是" } else { "是" })
+}
+
 // These are the concrete animals also recognized as possible matrix actors.
 fn animal_noun(raw: &str) -> bool {
     matches!(raw, "犬" | "猫" | "鳥" | "馬")
@@ -1444,10 +1544,7 @@ pub(super) fn render(
         times.push("當時".to_owned());
     }
     if colour.is_some() && !modified {
-        return Some(format!(
-            "{}{word}色的",
-            if negative { "不是" } else { "是" }
-        ));
+        return Some(plain_colour(&word, negative));
     }
     let degree = if negative {
         "不"
@@ -1476,6 +1573,84 @@ mod tests {
         )
         .unwrap()
         .target_text
+    }
+
+    #[test]
+    fn vehicle_colour_keeps_the_object_term_and_native_subject() {
+        for (source, term, label, expected) in [
+            (
+                "この車は白いです。",
+                "車",
+                "指定車輛",
+                "這輛指定車輛是白色的。",
+            ),
+            (
+                "この車は白いです。",
+                "この車",
+                "指定車輛",
+                "指定車輛是白色的。",
+            ),
+            (
+                "この車は白いです。",
+                "この車は",
+                "指定車輛",
+                "指定車輛是白色的。",
+            ),
+            (
+                "先生の車は白いです。",
+                "車",
+                "指定車輛",
+                "老師的指定車輛是白色的。",
+            ),
+            (
+                "先生の車は白いです。",
+                "先生の車",
+                "指定車輛",
+                "指定車輛是白色的。",
+            ),
+            (
+                "先生の車は白いです。",
+                "先生の車は",
+                "指定車輛",
+                "指定車輛是白色的。",
+            ),
+            (
+                "昨日買った本はとても面白い。",
+                "本",
+                "書冊",
+                "昨天買的書冊非常有趣。",
+            ),
+        ] {
+            let glossary: TranslationGlossary = serde_json::from_value(serde_json::json!({
+                "schema": "nlp.translate.glossary.v1",
+                "objects": [{
+                    "canonical": term,
+                    "surfaces": [term],
+                    "targets": {"zh-Hant": label}
+                }]
+            }))
+            .unwrap();
+            let span = |text: &str, fragment: &str| {
+                let start = text[..text.find(fragment).unwrap()].chars().count();
+                faberline_nlp::Span {
+                    start_char: start,
+                    end_char: start + fragment.chars().count(),
+                }
+            };
+            for hint in [None, Some(TargetVariant::Ja)] {
+                let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+                options.source_hint = hint;
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text, expected, "{source}: {term}");
+                let [hit] = result.glossary_hits.as_slice() else {
+                    panic!("expected one term for {source}: {term}");
+                };
+                assert_eq!(hit.source_span, span(source, term));
+                assert_eq!(hit.target_span, span(expected, label));
+            }
+        }
     }
 
     #[test]

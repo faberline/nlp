@@ -600,6 +600,17 @@ pub(crate) fn translate_ja_sentence<'source>(
                         unhinted_source,
                     )
                 })
+                .or_else(|| {
+                    finite_adjective::render_locked_vehicle_colour(
+                        &atoms,
+                        chars,
+                        doc,
+                        sent_tokens,
+                        sentence_idx,
+                        lock_table,
+                        unhinted_source,
+                    )
+                })
                 .or_else(|| verb_sense::conversation::plain(&atoms))
                 .or_else(|| ohanashi::render_opening(&atoms, doc, sentence_idx, chars, lock_table))
         }

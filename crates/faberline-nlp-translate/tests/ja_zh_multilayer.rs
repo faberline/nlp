@@ -3907,6 +3907,25 @@ fn counted_writing_requests_follow_the_specified_script_and_keep_glossary_ranges
     );
     assert!(result.glossary_hits.is_empty());
 
+    let row = &cases[6];
+    let romaji = row["jp"].as_str().unwrap();
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+    glossary.domain_terms[0]
+        .targets
+        .insert(TargetVariant::ZhHant, "折扣".to_owned());
+    let result = analyze_and_translate(romaji, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(romaji, &result);
+    assert_eq!(
+        result.target_text,
+        "請在告示上把「割引」（折扣）轉成羅馬字，再逐字寫下。"
+    );
+    let [hit] = result.glossary_hits.as_slice() else {
+        panic!("expected the supplied glossary meaning next to the source form");
+    };
+    assert_eq!(slice_chars(romaji, hit.source_span), "割引");
+    assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+
     let speech = &cases[2];
     let glossary = serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
     let source = speech["jp"].as_str().unwrap();

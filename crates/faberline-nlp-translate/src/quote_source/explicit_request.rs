@@ -275,8 +275,8 @@ fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> 
         WritingScript::English => ("英文字母", "譯成英文"),
         WritingScript::Romaji => ("羅馬字", "轉成羅馬字"),
     };
-    let source_word;
-    let form = if let Some(lock) = quote_lock {
+    let source_word: String = operand.iter().collect();
+    let quoted = if let Some(lock) = quote_lock {
         if !matches!(lock.origin, LockOrigin::Glossary { .. }) {
             return None;
         }
@@ -286,13 +286,18 @@ fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> 
                 lock.placeholder
             ));
         }
-        &lock.placeholder
+        if lock.replacement == source_word {
+            format!("{opener}{}{closer}", lock.placeholder)
+        } else {
+            // Keep the input word available for conversion. An ordinary
+            // glossary meaning does not replace its spelling or pronunciation.
+            format!("{opener}{source_word}{closer}（{}）", lock.placeholder)
+        }
     } else {
-        source_word = operand.iter().collect::<String>();
-        &source_word
+        format!("{opener}{source_word}{closer}")
     };
     Some(format!(
-        "請{location}把{opener}{form}{closer}{instruction}，再逐字寫下{punct}"
+        "請{location}把{quoted}{instruction}，再逐字寫下{punct}"
     ))
 }
 

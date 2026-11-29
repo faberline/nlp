@@ -143,6 +143,13 @@ fn is_date_glossary(lock: &LockedSpan, chars: &[char]) -> bool {
         )
 }
 
+fn single_date_glossary(locks: &SpanLockTable, chars: &[char]) -> Option<Span> {
+    let [date] = locks.locks.as_slice() else {
+        return None;
+    };
+    is_date_glossary(date, chars).then_some(date.source_span)
+}
+
 fn filing_glossary(locks: &SpanLockTable, chars: &[char]) -> Option<FilingGlossary> {
     let (form, date) = match locks.locks.as_slice() {
         [_] => (0, None),
@@ -181,7 +188,7 @@ pub(super) fn may_restore_glossary(
         && !sentence
             .iter()
             .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && filing_glossary(locks, chars).is_some()
+        && (single_date_glossary(locks, chars).is_some() || filing_glossary(locks, chars).is_some())
 }
 
 pub(super) struct FilingRenderLocks {
@@ -210,6 +217,28 @@ pub(super) fn glossary_render_locks(
     chars: &[char],
     locks: &SpanLockTable,
 ) -> Option<FilingRenderLocks> {
+    if let Some(date_lock) = single_date_glossary(locks, chars) {
+        let original =
+            build_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
+        let date = original.iter().find_map(|verb| {
+            let action = verb.doc_tok_idx?;
+            if !has_form_object(&original, verb, chars) {
+                return None;
+            }
+            let span = calendar::filing_date_question(&original, date_lock, action)?;
+            let has_recipient = filing_recipient(&original, action, chars).is_some();
+            (!physical_argument(&original, action, chars, doc, has_recipient)).then_some(span)
+        })?;
+        let mut table = locks.clone();
+        // Restore the native particles for rendering. Public hits keep the full term.
+        table.locks[0].source_span = date;
+        return Some(FilingRenderLocks {
+            table,
+            date: Some(date),
+            domain_form: None,
+        });
+    }
+
     let glossary = filing_glossary(locks, chars)?;
     let form_span = locks.locks[glossary.form].source_span;
     let original = build_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
@@ -1764,20 +1793,79 @@ mod tests {
         );
     }
 
-    fn check_date_and_form_glossaries(form_kind: GlossaryKind) {
+    const FILING_DATE_QUESTIONS: [(&str, &[&str], &str); 2] = [
+        (
+            "今月は何日までに講座の申込書を出しますか。",
+            &["何日", "何日まで", "何日までに"],
+            "這個月最晚幾日交",
+        ),
+        (
+            "今月は何日に講座の申込書を出しますか。",
+            &["何日", "何日に"],
+            "這個月幾日交",
+        ),
+    ];
+
+    #[test]
+    fn date_glossary_keeps_the_filing_question_and_full_span() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
-        for (source, dates, prefix) in [
+        for (source, dates, prefix) in FILING_DATE_QUESTIONS {
+            for &date in dates {
+                let glossary = TranslationGlossary {
+                    domain_terms: vec![entry(date, "幾日")],
+                    ..TranslationGlossary::new()
+                };
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(
+                    result.target_text,
+                    format!("{prefix}課程報名表？"),
+                    "{source}: {date}"
+                );
+                let [hit] = result.glossary_hits.as_slice() else {
+                    panic!("expected one glossary hit for {source}: {date}");
+                };
+                assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+                assert_eq!(span_text(source, hit.source_span), date);
+                assert_eq!(span_text(&result.target_text, hit.target_span), "幾日");
+            }
+        }
+    }
+
+    #[test]
+    fn date_glossary_does_not_reclassify_another_action_frequency_or_extraction() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, date, expected) in [
             (
-                "今月は何日までに講座の申込書を出しますか。",
-                &["何日", "何日まで", "何日までに"][..],
-                "這個月最晚幾日交",
+                "資料を何日までに読み、講座の申込書を出しますか。",
+                "何日までに",
+                "幾日讀資料，交課程報名表嗎？",
             ),
             (
-                "今月は何日に講座の申込書を出しますか。",
-                &["何日", "何日に"][..],
-                "這個月幾日交",
+                "何日に一回講座の申込書を出しますか。",
+                "何日に",
+                "一回幾日交課程報名表嗎？",
+            ),
+            (
+                "今月は何日に机の引き出しから講座の申込書を出しますか。",
+                "何日に",
+                "這個月從幾日的書桌的抽屜拿出課程報名表嗎？",
             ),
         ] {
+            let glossary = TranslationGlossary {
+                domain_terms: vec![entry(date, "幾日")],
+                ..TranslationGlossary::new()
+            };
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}: {date}");
+        }
+    }
+
+    fn check_date_and_form_glossaries(form_kind: GlossaryKind) {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, dates, prefix) in FILING_DATE_QUESTIONS {
             for date in dates {
                 for (form, qualifier) in [
                     ("申込書", "課程"),

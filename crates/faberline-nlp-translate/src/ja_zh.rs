@@ -10,6 +10,7 @@ use std::collections::HashMap;
 mod application_form;
 mod calendar;
 mod class_period;
+mod clock_glossary;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
@@ -340,7 +341,45 @@ pub(crate) fn translate_ja_sentence<'source>(
                     &locks.table,
                 )
             });
-    let mut atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
+    let protected_clock = (target == TargetVariant::ZhHant
+        && predicate_terms.is_none()
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && doc.options.cpu_syntax
+        && doc.options.enrich_morphology
+        && clock_glossary::may_restore(
+            chars,
+            &chars[sent_span.start_char..sent_span.end_char],
+            lock_table,
+        ))
+    .then(|| {
+        let render = |source, tokens: &[&Token]| {
+            clock_glossary::render_atoms(sentence_idx, chars, source, tokens, lock_table)
+        };
+        render(doc, sent_tokens)
+            .map(|atoms| (doc, None, atoms))
+            .or_else(|| {
+                let source = unhinted_source()?;
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let end = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
+                let atoms = render(source, &tokens)?;
+                Some((source, Some(tokens), atoms))
+            })
+    })
+    .flatten();
+    let (doc, clock_tokens, clock_atoms) = protected_clock
+        .map_or((doc, None, None), |(source, tokens, atoms)| {
+            (source, tokens, Some(atoms))
+        });
+    let sent_tokens = clock_tokens.as_deref().unwrap_or(sent_tokens);
+    let mut atoms = clock_atoms.unwrap_or_else(|| {
+        normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table)
+    });
     if let Some((_, _, locks)) = filing.as_ref() {
         locks.apply(&mut atoms);
     }
@@ -1906,10 +1945,11 @@ const OPAQUE_PERIOD_CLOCK: &str = "__ja_opaque_period_clock";
 const OPAQUE_EVENT_OBLIQUE: &str = "__ja_opaque_event_oblique";
 
 fn is_clock_atom(atom: &Atom) -> bool {
-    matches!(
-        atom.lemma.as_deref(),
-        Some(CLOCK_ATOM | OPAQUE_PERIOD_CLOCK | calendar::CLOCK_QUESTION)
-    )
+    clock_glossary::is_verified(atom)
+        || matches!(
+            atom.lemma.as_deref(),
+            Some(CLOCK_ATOM | OPAQUE_PERIOD_CLOCK | calendar::CLOCK_QUESTION)
+        )
 }
 
 fn normalize_decimal_digits(text: &str) -> String {
@@ -2209,6 +2249,10 @@ fn clock_continuation(text: &str) -> bool {
     })
 }
 
+fn is_event_boundary(lemma: &str) -> bool {
+    matches!(lemma, "始まる" | "終わる")
+}
+
 // Preserve an opaque prefix immediately adjoining a visible clock. An initial
 // opaque prefix, or one after a visible topic marker, stays before that clock.
 // For an entirely opaque oblique, only an intransitive event boundary plus the
@@ -2266,7 +2310,7 @@ fn preserve_clock_adjacent_locks(atoms: &[Atom], doc: &Document, sentence_idx: u
                         .tokens
                         .get(frame.predicate)
                         .and_then(|t| t.lemma.as_deref())
-                        .is_some_and(|lemma| matches!(lemma, "始まる" | "終わる"))
+                        .is_some_and(is_event_boundary)
             })
         {
             item.lemma = Some(OPAQUE_EVENT_OBLIQUE.to_owned());
@@ -15045,19 +15089,35 @@ fn translate_clause_bunsetsus(
     let has_direction_he = obliques
         .iter()
         .any(|o| o.case_particle.as_deref() == Some("へ"));
+    let verified_clock = clock_glossary::verified_lock(source, ctx.source_locks);
+    let clock_replacement = |placeholder: &str| {
+        verified_clock
+            .filter(|lock| lock.placeholder == placeholder)
+            .map_or("", |lock| lock.replacement.as_str())
+    };
     for o in obliques {
         let _ = o.is_instrument_de;
         if let Some(time) = o.temporal_made_time {
+            let replacement = clock_replacement(&time);
+            let has_boundary = replacement.starts_with('到') || replacement.starts_with("直到");
             if predicate_is_negative || open_past_object && !open_past_endpoint {
                 // The time bounds the whole negation or open question.
-                parts.push(format!("到{time}為止"));
+                let prefix = if has_boundary { "" } else { "到" };
+                let suffix = if replacement.ends_with("為止") {
+                    ""
+                } else {
+                    "為止"
+                };
+                parts.push(format!("{prefix}{time}{suffix}"));
             } else {
                 // The endpoint follows the full activity, including a direct object.
-                temporal_made_tails.push(if seated_until {
-                    format!("，直到{time}")
-                } else {
-                    format!("到{time}")
-                });
+                let prefix = match (seated_until, has_boundary) {
+                    (true, true) => "，",
+                    (true, false) => "，直到",
+                    (false, true) => "",
+                    (false, false) => "到",
+                };
+                temporal_made_tails.push(format!("{prefix}{time}"));
             }
         } else if o.case_particle.as_deref() == Some("までに") {
             // Earliest completion is unrestricted. The stated time itself is
@@ -15090,7 +15150,16 @@ fn translate_clause_bunsetsus(
             ) {
                 parts.push(format!("最晚{}", o.text));
             } else {
-                parts.push(format!("最晚在{}", o.text));
+                let replacement = clock_replacement(&o.text);
+                let prefix = if replacement.starts_with("最晚") || replacement.starts_with("最遲")
+                {
+                    ""
+                } else if replacement.starts_with('在') {
+                    "最晚"
+                } else {
+                    "最晚在"
+                };
+                parts.push(format!("{prefix}{}", o.text));
             }
         } else if route.is_some()
             && o.case_particle.as_deref() == Some("へ")
@@ -26080,9 +26149,9 @@ fn explicit_clock_case(b: &Bunsetsu) -> Option<(&Atom, &Atom)> {
     };
     (b.role == BunsetsuRole::Obl
         && matches!(b.case_particle.as_deref(), Some("に" | "まで" | "から"))
-        && clock.lemma.as_deref() == Some(CLOCK_ATOM)
+        && (clock_glossary::is_verified(clock)
+            || clock.lemma.as_deref() == Some(CLOCK_ATOM) && !clock.surface.contains("[[PH"))
         && clock.is_locked
-        && !clock.surface.contains("[[PH")
         && !particle.is_locked
         && particle.upos == Some(Upos::Adp)
         && b.case_particle.as_deref() == Some(particle.surface.as_str())
@@ -26430,10 +26499,11 @@ fn temporal_made_time(b: &Bunsetsu) -> Option<String> {
 }
 
 fn render_temporal_made_atom(time: &Atom) -> Option<String> {
-    if matches!(
-        time.lemma.as_deref(),
-        Some(CLOCK_ATOM | TEMPORAL_MADE_COMPOUND_ATOM)
-    ) && !time.surface.contains("[[PH")
+    if clock_glossary::is_verified(time)
+        || matches!(
+            time.lemma.as_deref(),
+            Some(CLOCK_ATOM | TEMPORAL_MADE_COMPOUND_ATOM)
+        ) && !time.surface.contains("[[PH")
     {
         return Some(time.surface.clone());
     }

@@ -3,13 +3,17 @@ mod dated_clock;
 mod dates;
 mod quantities;
 pub(super) mod report;
-use super::{Atom, Span, Upos, normalize_decimal_digits, selects_time_value};
+use super::{
+    Atom, GlossaryKind, LockedSpan, Span, SpanLockTable, Upos, normalize_decimal_digits,
+    predicate_glossary, selects_time_value,
+};
 use crate::opaque::parse_cjk_or_ascii_num;
 pub(super) use dated_clock::QUESTION as CLOCK_QUESTION;
 pub(crate) use dates::DateContext;
 pub(super) use quantities::bind_relative_contrast;
 
 const DATE: &str = "__ja_calendar_day";
+const PROTECTED_WEEKDAY_QUESTION: &str = "__ja_protected_weekday_question";
 const FRONTED_CLOCK_KA: &str = "__ja_fronted_clock_ka";
 const DAY_DURATION: &str = "__ja_day_duration";
 
@@ -549,12 +553,17 @@ pub(super) fn count_modifier(atom: &Atom) -> Option<&'static str> {
 }
 
 pub(super) fn is_date(atom: &Atom) -> bool {
-    matches!(atom.lemma.as_deref(), Some(DATE | DATE_LIST))
+    matches!(
+        atom.lemma.as_deref(),
+        Some(DATE | DATE_LIST | PROTECTED_WEEKDAY_QUESTION)
+    )
 }
 
 pub(super) fn question(atom: &Atom) -> Option<&str> {
-    (atom.lemma.as_deref() == Some(CLOCK_QUESTION)
-        || is_date(atom) && (atom.surface.ends_with("幾號") || atom.surface == "星期幾"))
+    (matches!(
+        atom.lemma.as_deref(),
+        Some(CLOCK_QUESTION | PROTECTED_WEEKDAY_QUESTION)
+    ) || is_date(atom) && (atom.surface.ends_with("幾號") || atom.surface == "星期幾"))
         .then_some(atom.surface.as_str())
 }
 
@@ -970,6 +979,105 @@ pub(super) fn filing_date_question(atoms: &[Atom], lock: Span, action: usize) ->
     })
 }
 
+pub(super) fn weekday_question_lock<'a>(
+    chars: &[char],
+    locks: &'a SpanLockTable,
+) -> Option<&'a LockedSpan> {
+    let [lock] = locks.locks.as_slice() else {
+        return None;
+    };
+    (predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+        && matches!(
+            chars.get(lock.source_span.start_char..lock.source_span.end_char),
+            Some(
+                ['何', '曜', '日']
+                    | ['何', '曜', '日', 'に']
+                    | ['何', '曜', '日', 'ま', 'で']
+                    | ['何', '曜', '日', 'ま', 'で', 'に']
+            )
+        ))
+    .then_some(lock)
+}
+
+pub(super) fn lock_weekday_question(atoms: &mut Vec<Atom>, lock: &LockedSpan) -> Option<()> {
+    let recurrence = contrasts_recurrence(atoms);
+    let (start, end) = atoms.iter().enumerate().find_map(|(end, day)| {
+        if day.surface != "日" || day.span.end_char > lock.source_span.end_char {
+            return None;
+        }
+        let (start, text) = expression(atoms, end, recurrence)?;
+        if text != "星期幾" || atoms[start].span.start_char != lock.source_span.start_char {
+            return None;
+        }
+        let action = day.head?;
+        let verb = atoms.iter().find(|atom| {
+            atom.doc_tok_idx == Some(action)
+                && atom.deprel == "root"
+                && atom.upos == Some(Upos::Verb)
+        })?;
+        if !atoms.iter().any(|atom| {
+            !atom.is_locked
+                && atom.surface == "か"
+                && atom.upos == Some(Upos::Part)
+                && atom.deprel == "discourse"
+                && atom.head == Some(action)
+        }) {
+            return None;
+        }
+        let case = atoms.get(end + 1)?;
+        let last = if case.surface == "まで" {
+            atoms.get(end + 2)?
+        } else {
+            // A weekday can also be a repeated interval or the chosen value of する.
+            if verb.lemma.as_deref() == Some("する")
+                || day_point_has_frequency(atoms, end, recurrence)
+                || atoms.iter().any(|atom| {
+                    !atom.is_locked && atom.head == Some(action) && regular_rate(&atom.surface)
+                })
+            {
+                return None;
+            }
+            case
+        };
+        [day.span.end_char, case.span.end_char, last.span.end_char]
+            .contains(&lock.source_span.end_char)
+            .then_some((start, end))
+    })?;
+    let mut day = atoms[end].clone();
+    day.span.start_char = atoms[start].span.start_char;
+    day.lemma = Some(PROTECTED_WEEKDAY_QUESTION.to_owned());
+    day.surface.clone_from(&lock.placeholder);
+    day.is_locked = true;
+    atoms.splice(start..=end, [day]);
+    Some(())
+}
+
+fn day_point_has_frequency(atoms: &[Atom], end: usize, contrasts_recurrence: bool) -> bool {
+    let day = &atoms[end];
+    let case = &atoms[end + 1];
+    // An opaque glossary term can cover the count before a focus particle.
+    let opaque_focus = matches!(&atoms[end + 2..], [locked, only, ..] if locked.is_locked
+        && locked.surface.contains("[[PH") && locked.span.start_char == case.span.end_char
+        && !only.is_locked && only.upos == Some(Upos::Part) && matches!(only.surface.as_str(), "だけ" | "ずつ")
+        && only.span.start_char == locked.span.end_char);
+    contrasts_recurrence
+        || atoms
+            .iter()
+            .any(|a| a.lemma.as_deref() == Some(quantities::HABIT) && a.head == day.head)
+        || opaque_focus
+        || quantities::has_measure(atoms, end)
+        || adjacent_count(atoms, end + 1).is_some()
+        || atoms[end + 2..].iter().any(|a| {
+            a.head == day.head
+                && !a.is_locked
+                && ["回", "度"].iter().any(|suffix| {
+                    a.surface
+                        .strip_suffix(suffix)
+                        .is_some_and(|n| n.is_empty() || calendar_number(n).is_some())
+                })
+        })
+}
+
 fn expression(atoms: &[Atom], end: usize, contrasts_recurrence: bool) -> Option<(usize, String)> {
     let day = &atoms[end];
     if day.is_locked || day.upos != Some(Upos::Noun) {
@@ -1001,30 +1109,8 @@ fn expression(atoms: &[Atom], end: usize, contrasts_recurrence: bool) -> Option<
     if !deadline && selects_time_value(verb.lemma.as_deref().unwrap_or(&verb.surface)) {
         return None;
     }
-    // Counted repetitions turn 何日 into an interval: 何日に一回, 何日に三度.
-    // A glossary lock followed by だけ can hide the repetition count.
-    // An explicit month still identifies a date independently of that lock.
-    let opaque_focus = matches!(&atoms[end + 2..], [locked, only, ..] if locked.is_locked
-        && locked.surface.contains("[[PH") && locked.span.start_char == case.span.end_char
-        && !only.is_locked && only.upos == Some(Upos::Part) && matches!(only.surface.as_str(), "だけ" | "ずつ")
-        && only.span.start_char == locked.span.end_char);
-    let frequency = !deadline
-        && (contrasts_recurrence
-            || atoms
-                .iter()
-                .any(|a| a.lemma.as_deref() == Some(quantities::HABIT) && a.head == day.head)
-            || opaque_focus
-            || quantities::has_measure(atoms, end)
-            || adjacent_count(atoms, end + 1).is_some()
-            || atoms[end + 2..].iter().any(|a| {
-                a.head == verb.doc_tok_idx
-                    && !a.is_locked
-                    && ["回", "度"].iter().any(|suffix| {
-                        a.surface
-                            .strip_suffix(suffix)
-                            .is_some_and(|n| n.is_empty() || calendar_number(n).is_some())
-                    })
-            }));
+    // Counted repetitions can turn 何日 into an interval, as in 何日に一回.
+    let frequency = !deadline && day_point_has_frequency(atoms, end, contrasts_recurrence);
     let linked_modifier = |a: &Atom, next: &Atom| {
         !a.is_locked
             && a.deprel == "compound"

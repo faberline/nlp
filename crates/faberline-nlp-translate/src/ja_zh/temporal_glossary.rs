@@ -1,7 +1,7 @@
 //! Keep the original case of a clock or weekday covered by a domain glossary.
 
 use super::{
-    Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos,
+    Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos, calendar,
     clock_case_governor, deadline_weekday, has_temporal_deadline, is_event_boundary,
     letter_deadline, normalized_sentence_atoms, predicate_glossary, render_clock_surface,
     selects_time_value,
@@ -94,7 +94,8 @@ pub(super) fn may_restore(chars: &[char], sentence: &[char], locks: &SpanLockTab
     !sentence
         .iter()
         .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && time_terms(chars, locks).is_some()
+        && (time_terms(chars, locks).is_some()
+            || calendar::weekday_question_lock(chars, locks).is_some())
 }
 
 pub(super) fn render_atoms(
@@ -104,14 +105,18 @@ pub(super) fn render_atoms(
     tokens: &[&Token],
     locks: &SpanLockTable,
 ) -> Option<Vec<Atom>> {
+    // The unlocked view retains the time and its original particles, including fused 時に.
+    let mut atoms =
+        normalized_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
+    if let Some(lock) = calendar::weekday_question_lock(chars, locks) {
+        calendar::lock_weekday_question(&mut atoms, lock)?;
+        return Some(atoms);
+    }
     let TimeTerms {
         time: lock,
         kind,
         letter,
     } = time_terms(chars, locks)?;
-    // The unlocked view retains the time and its original particles, including fused 時に.
-    let mut atoms =
-        normalized_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
     let (index, point, governor) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
         let [time, case] = pair else { return None };
         let recognized = match kind {
@@ -269,6 +274,45 @@ mod tests {
             for term in terms {
                 check_time_term(source, term, "六點整", expected);
             }
+        }
+    }
+
+    #[test]
+    fn weekday_question_terms_keep_the_due_day_and_event_day_distinct() {
+        for (source, terms, expected) in [
+            (
+                "来週は何曜日までに会議の資料を送りますか。",
+                &["何曜日", "何曜日まで", "何曜日までに"][..],
+                "下週最晚星期幾寄送會議的資料？",
+            ),
+            (
+                "来週は何曜日に会議の資料を送りますか。",
+                &["何曜日", "何曜日に"][..],
+                "下週星期幾寄送會議的資料？",
+            ),
+        ] {
+            for term in terms {
+                check_time_term(source, term, "星期幾", expected);
+            }
+        }
+    }
+
+    #[test]
+    fn weekday_question_requires_a_date_on_the_action_being_asked_about() {
+        for (source, term, expected) in [
+            ("何曜日が好きですか。", "何曜日", "星期幾喜歡嗎？"),
+            (
+                "何曜日に一回会議の資料を送りますか。",
+                "何曜日に",
+                "一回星期幾寄送會議的資料嗎？",
+            ),
+            (
+                "何曜日に資料を読み、会議の資料を送りますか。",
+                "何曜日に",
+                "讀星期幾的資料，寄送會議的資料嗎？",
+            ),
+        ] {
+            check_time_term(source, term, "星期幾", expected);
         }
     }
 

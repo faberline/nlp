@@ -18,56 +18,6 @@ const PROTECTED_MONTH_DAY: &str = "__ja_protected_month_day";
 const FRONTED_CLOCK_KA: &str = "__ja_fronted_clock_ka";
 const DAY_DURATION: &str = "__ja_day_duration";
 
-// The new destination rebind must not reach into a quotation that started in
-// an earlier sentence. Ignore opaque spans and stop protecting once it closes.
-pub(super) fn protects_negative_goal_quote(
-    chars: &[char],
-    doc: &super::Document,
-    sentence_idx: usize,
-) -> bool {
-    let Some(sentence) = doc.segmentation.sentences.get(sentence_idx) else {
-        return true;
-    };
-    let Some(paragraph) = doc.segmentation.paragraphs.get(sentence.paragraph) else {
-        return true;
-    };
-    let Some(before) = chars.get(paragraph.span.start_char..sentence.span.start_char) else {
-        return true;
-    };
-    let Some(current) = chars.get(sentence.span.start_char..sentence.span.end_char) else {
-        return true;
-    };
-    if current
-        .iter()
-        .any(|c| matches!(c, '「' | '」' | '『' | '』' | '“' | '”' | '"'))
-    {
-        return true;
-    }
-    let mut closers = Vec::new();
-    for (offset, ch) in before.iter().enumerate() {
-        let index = paragraph.span.start_char + offset;
-        if doc
-            .segmentation
-            .opaque
-            .iter()
-            .any(|o| o.span.start_char <= index && index < o.span.end_char)
-        {
-            continue;
-        }
-        match ch {
-            '「' => closers.push('」'),
-            '『' => closers.push('』'),
-            '“' => closers.push('”'),
-            '"' if closers.last() == Some(&'"') => {
-                closers.pop();
-            }
-            '"' => closers.push('"'),
-            '」' | '』' | '”' if closers.pop() != Some(*ch) => return true,
-            _ => {}
-        }
-    }
-    !closers.is_empty()
-}
 const DATE_LIST: &str = "__ja_calendar_dates";
 const INDIVIDUALS: &str = "__ja_one_person_at_a_time";
 pub(super) fn individual_arrivals(atom: &Atom) -> bool {

@@ -1,8 +1,8 @@
-//! Preserve the original object relation when a glossary covers 宿題を.
+//! Preserve the original object relation when a glossary covers 宿題 or 宿題を.
 
 use super::{
-    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockedSpan, SpanLockTable, Token, Upos,
-    build_sentence_atoms, dasu_case_link, predicate_glossary,
+    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockOrigin, LockedSpan, SpanLockTable, Token,
+    Upos, build_sentence_atoms, dasu_case_link, ordinary_quote, predicate_glossary,
 };
 
 pub(super) fn is_locked_homework(atom: &Atom, chars: &[char]) -> bool {
@@ -12,16 +12,24 @@ pub(super) fn is_locked_homework(atom: &Atom, chars: &[char]) -> bool {
         && chars.get(atom.span.start_char..atom.span.end_char) == Some(&['宿', '題'])
 }
 
-fn covers_case(lock: &LockedSpan, chars: &[char]) -> bool {
-    predicate_glossary::kind(lock) == Some(GlossaryKind::Object)
-        && chars.get(lock.source_span.start_char..lock.source_span.end_char)
-            == Some(&['宿', '題', 'を'])
+fn covers_homework(lock: &LockedSpan, chars: &[char], allow_domain: bool) -> bool {
+    let spelling = chars.get(lock.source_span.start_char..lock.source_span.end_char);
+    match predicate_glossary::kind(lock) {
+        Some(GlossaryKind::Object) => spelling == Some(&['宿', '題', 'を']),
+        Some(GlossaryKind::DomainTerm) if allow_domain => {
+            matches!(spelling, Some(['宿', '題'] | ['宿', '題', 'を']))
+        }
+        _ => false,
+    }
 }
 
 pub(crate) fn may_restore(text: &str, chars: &[char], locks: &SpanLockTable) -> bool {
     text.contains('出')
         && !text.contains(['「', '」', '『', '』', '"', '“', '”'])
-        && locks.locks.iter().any(|lock| covers_case(lock, chars))
+        && locks
+            .locks
+            .iter()
+            .any(|lock| covers_homework(lock, chars, locks.locks.len() == 1))
 }
 
 pub(crate) fn restore(
@@ -32,16 +40,20 @@ pub(crate) fn restore(
     locks: &mut SpanLockTable,
 ) -> bool {
     let plain = build_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
+    let allow_domain = matches!(locks.locks.as_slice(), [lock]
+        if predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm))
+        && !ordinary_quote::sentence_touches_quote(chars, doc, sentence);
     let mut restored = false;
     for lock in &mut locks.locks {
-        if !covers_case(lock, chars) {
+        if !covers_homework(lock, chars, allow_domain) {
             continue;
         }
         let Some(noun) = plain.windows(2).find_map(|pair| {
             let [noun, case] = pair else { return None };
             let action = noun.head?;
             (noun.span.start_char == lock.source_span.start_char
-                && case.span.end_char == lock.source_span.end_char
+                && (noun.span.end_char == lock.source_span.end_char
+                    || case.span.end_char == lock.source_span.end_char)
                 && noun.surface == "宿題"
                 && noun.upos == Some(Upos::Noun)
                 && noun.deprel == "obj"
@@ -56,8 +68,11 @@ pub(crate) fn restore(
         }) else {
             continue;
         };
-        // Shorten only the rendering lock. The public match still covers を.
+        // The rendering lock supplies the proved object. The original lock reports the hit.
         lock.source_span = noun.span;
+        if let LockOrigin::Glossary { kind, .. } = &mut lock.origin {
+            *kind = GlossaryKind::Object;
+        }
         restored = true;
     }
     restored
@@ -68,20 +83,23 @@ mod tests {
     use faberline_nlp::doc::model::Backend;
 
     use crate::{
-        GlossaryEntry, TargetVariant, TranslateOptions, TranslatedDocument, TranslationGlossary,
-        analyze_and_translate,
+        GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslatedDocument,
+        TranslationGlossary, analyze_and_translate,
     };
 
-    fn translate(source: &str, term: &str) -> TranslatedDocument {
-        let glossary = TranslationGlossary {
-            objects: vec![GlossaryEntry {
-                canonical: term.into(),
-                surfaces: vec![term.into()],
-                targets: [(TargetVariant::ZhHant, "課後作業".into())].into(),
-                ..GlossaryEntry::default()
-            }],
-            ..TranslationGlossary::new()
+    fn translate(source: &str, term: &str, kind: GlossaryKind) -> TranslatedDocument {
+        let mut glossary = TranslationGlossary::new();
+        let entries = match kind {
+            GlossaryKind::DomainTerm => &mut glossary.domain_terms,
+            GlossaryKind::Object => &mut glossary.objects,
+            _ => panic!("expected a homework term"),
         };
+        entries.push(GlossaryEntry {
+            canonical: term.into(),
+            surfaces: vec![term.into()],
+            targets: [(TargetVariant::ZhHant, "課後作業".into())].into(),
+            ..GlossaryEntry::default()
+        });
         analyze_and_translate(
             source,
             &TranslateOptions::new(TargetVariant::ZhHant),
@@ -93,18 +111,24 @@ mod tests {
     }
 
     #[test]
-    fn homework_object_keeps_the_action_and_full_glossary_match() {
-        for term in ["宿題", "宿題を"] {
-            for (source, expected) in [
-                ("学生は先生に宿題を出します。", "學生把課後作業交給老師。"),
-                ("教師は学生に宿題を出します。", "老師出課後作業給學生。"),
-                ("私は引き出しから宿題を出します。", "我從抽屜拿出課後作業。"),
+    fn homework_glossary_keeps_the_action_and_full_match() {
+        for (source, expected) in [
+            ("学生は先生に宿題を出します。", "學生把課後作業交給老師。"),
+            ("教師は学生に宿題を出します。", "老師出課後作業給學生。"),
+            ("私は引き出しから宿題を出します。", "我從抽屜拿出課後作業。"),
+        ] {
+            for (kind, term) in [
+                (GlossaryKind::Object, "宿題"),
+                (GlossaryKind::Object, "宿題を"),
+                (GlossaryKind::DomainTerm, "宿題"),
+                (GlossaryKind::DomainTerm, "宿題を"),
             ] {
-                let result = translate(source, term);
+                let result = translate(source, term, kind);
                 assert_eq!(result.target_text, expected, "{source}: {term}");
                 let [hit] = result.glossary_hits.as_slice() else {
                     panic!("expected one glossary hit for {source}: {term}");
                 };
+                assert_eq!(hit.kind, kind);
                 let start = source.find(term).unwrap();
                 let start_char = source[..start].chars().count();
                 assert_eq!(hit.source_span.start_char, start_char);
@@ -122,11 +146,30 @@ mod tests {
 
     #[test]
     fn another_action_in_the_sentence_does_not_change_the_homework_match() {
-        let result = translate("生徒は宿題をして、先生が本を出します。", "宿題を");
+        let result = translate(
+            "生徒は宿題をして、先生が本を出します。",
+            "宿題を",
+            GlossaryKind::Object,
+        );
         assert_eq!(result.target_text, "生徒課後作業，老師拿出書。");
         let [hit] = result.glossary_hits.as_slice() else {
             panic!("expected one glossary hit");
         };
+        assert_eq!(hit.source_span.end_char - hit.source_span.start_char, 3);
+    }
+
+    #[test]
+    fn a_domain_term_requires_homework_to_be_the_object_of_dasu() {
+        let result = translate(
+            "生徒は先生に本を出して宿題を読みます。",
+            "宿題を",
+            GlossaryKind::DomainTerm,
+        );
+        assert_eq!(result.target_text, "生徒給老師拿出書，課後作業讀。");
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit");
+        };
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
         assert_eq!(hit.source_span.end_char - hit.source_span.start_char, 3);
     }
 }

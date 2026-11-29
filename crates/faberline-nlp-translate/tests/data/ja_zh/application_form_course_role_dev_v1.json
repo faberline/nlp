@@ -1,0 +1,84 @@
+{
+  "schema": "faberline.nlp.ja_zh.application_form_role_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/666#issuecomment-7261374792",
+  "source": "https://github.com/faberline/nlp/blob/2b121bc79b126d4311d02cf1e662fd64a01570bc/crates/faberline-nlp-translate/tests/data/ja_zh/application_form_role_dev_v1.json",
+  "source_main": "6d93a26191492436a681a04e2225c229cca5207d",
+  "source_tree": "a59d40dcfbbd548bad1406083c91b4b28bc26ac7",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna"
+  },
+  "control_groups": {
+    "submission": ["AFR-03"],
+    "physical_extraction": ["AFR-04"]
+  },
+  "paired_cases": {
+    "course_form": ["AFR-03", "AFR-04"]
+  },
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "AFR-03",
+      "level_approx": "N5",
+      "jp": "田中さんは受付に講座の申込書を出しました。",
+      "zh_hant": "田中把課程報名表交到服務台了。",
+      "allowed_variants": ["田中已經把課程報名表交給服務台了。"],
+      "semantic_checks": ["保留田中是交表的人。", "表明課程報名表交到服務台。", "表達交付，不是從容器拿出。"],
+      "semantic_unknowns": ["原文沒有說明是誰在服務台收件。", "原文沒有說明這份表是否已完成填寫。"],
+      "control": {"kind": "filing_submission", "contrast_ids": ["AFR-04"]},
+      "fixture": {
+        "translate_options": {"target": "zh-Hant", "source_hint": null, "mask_editorial": false, "omit_masked_editorial": false, "localize_quotes": true, "localize_entities": false, "cjk_latin_spacing": false, "beam_size": 1, "model_id": "doc-translate-v1"},
+        "glossary": {"schema": "nlp.translate.glossary.v1", "actors": [], "places": [], "objects": [], "domain_terms": []},
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"}
+    },
+    {
+      "id": "AFR-04",
+      "level_approx": "N5",
+      "jp": "田中さんは受付の箱から講座の申込書を出しました。",
+      "zh_hant": "田中從服務台的箱子裡拿出課程報名表了。",
+      "allowed_variants": ["田中已經從服務台的箱子拿出課程報名表了。"],
+      "semantic_checks": ["保留田中是拿出表格的人。", "表明課程報名表原先在服務台的箱子裡。", "表達從箱中取出，不是交給服務台。"],
+      "semantic_unknowns": ["原文沒有說明箱子由誰管理。", "原文沒有說明拿出表格的用途。"],
+      "control": {"kind": "physical_extraction", "contrast_ids": ["AFR-03"]},
+      "fixture": {
+        "translate_options": {"target": "zh-Hant", "source_hint": null, "mask_editorial": false, "omit_masked_editorial": false, "localize_quotes": true, "localize_entities": false, "cjk_latin_spacing": false, "beam_size": 1, "model_id": "doc-translate-v1"},
+        "glossary": {"schema": "nlp.translate.glossary.v1", "actors": [], "places": [], "objects": [], "domain_terms": []},
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT", "author": "Luna"}
+    }
+  ]
+}

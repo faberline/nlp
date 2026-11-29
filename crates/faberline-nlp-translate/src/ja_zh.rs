@@ -304,20 +304,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none()
         && doc.options.cpu_syntax
         && doc.options.enrich_morphology
-        && application_form::may_restore_object_case(
+        && application_form::may_restore_glossary(
             lock_table,
             chars,
             &chars[sent_span.start_char..sent_span.end_char],
         ))
     .then(|| {
         let render_locks = |source, tokens: &[&Token]| {
-            application_form::object_case_render_locks(
-                sentence_idx,
-                source,
-                tokens,
-                chars,
-                lock_table,
-            )
+            application_form::glossary_render_locks(sentence_idx, source, tokens, chars, lock_table)
         };
         render_locks(doc, sent_tokens)
             .map(|locks| (doc, None, locks))
@@ -335,12 +329,20 @@ pub(crate) fn translate_ja_sentence<'source>(
             })
     })
     .flatten();
-    let (doc, sent_tokens, lock_table) = filing
-        .as_ref()
-        .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
-            (*source, tokens.as_deref().unwrap_or(sent_tokens), locks)
-        });
+    let (doc, sent_tokens, lock_table) =
+        filing
+            .as_ref()
+            .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
+                (
+                    *source,
+                    tokens.as_deref().unwrap_or(sent_tokens),
+                    &locks.table,
+                )
+            });
     let mut atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
+    if let Some((_, _, locks)) = filing.as_ref() {
+        locks.apply(&mut atoms);
+    }
     if let Some((_, _, locks)) = handover.as_ref() {
         locks.apply(&mut atoms);
     }

@@ -3,7 +3,7 @@ mod dated_clock;
 mod dates;
 mod quantities;
 pub(super) mod report;
-use super::{Atom, Upos, normalize_decimal_digits, selects_time_value};
+use super::{Atom, Span, Upos, normalize_decimal_digits, selects_time_value};
 use crate::opaque::parse_cjk_or_ascii_num;
 pub(super) use dated_clock::QUESTION as CLOCK_QUESTION;
 pub(crate) use dates::DateContext;
@@ -951,6 +951,23 @@ fn dated_month(atoms: &[Atom], start: usize, month: String) -> Option<(usize, St
         _ => return None,
     };
     Some((start - 1, format!("{relative}{month}")))
+}
+
+pub(super) fn filing_date_question(atoms: &[Atom], lock: Span, action: usize) -> Option<Span> {
+    let recurrence = contrasts_recurrence(atoms);
+    atoms.iter().enumerate().find_map(|(end, day)| {
+        if day.surface != "日" || day.head != Some(action) || day.span.end_char > lock.end_char {
+            return None;
+        }
+        let (start, text) = expression(atoms, end, recurrence)?;
+        if text != "幾號" || atoms[start].span.start_char != lock.start_char {
+            return None;
+        }
+        Some(Span {
+            start_char: lock.start_char,
+            end_char: day.span.end_char,
+        })
+    })
 }
 
 fn expression(atoms: &[Atom], end: usize, contrasts_recurrence: bool) -> Option<(usize, String)> {

@@ -22,6 +22,7 @@ mod fare_boundaries;
 pub(crate) mod finished_go;
 mod finite_adjective;
 pub(crate) mod first_step;
+mod floor_reference;
 mod focused_goal_glossary;
 mod handover;
 mod homework_desire;
@@ -367,6 +368,9 @@ pub(crate) fn translate_ja_sentence<'source>(
         daytime::bind_form_time(&mut atoms, chars, doc);
         application_form::normalize(&mut atoms, chars, doc);
         reception::normalize(&mut atoms);
+        if direct_quote.is_none() && written_form_continuation.is_none() {
+            floor_reference::normalize(&mut atoms);
+        }
         common_noun_sense::bind(&mut atoms, doc, chars);
         dates.normalize(&mut atoms, sentence_idx, chars, doc, lock_table);
         calendar::bind_day_arguments(&mut atoms, doc, || {
@@ -27835,6 +27839,9 @@ fn lookup_curated_phrase(s: &str) -> Option<&'static str> {
 }
 
 fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upos>) -> String {
+    if let Some(reading) = floor_reference::render(surface, lemma) {
+        return reading.to_owned();
+    }
     if let Some(reading) = common_noun_sense::render(surface, lemma) {
         return reading.to_owned();
     }

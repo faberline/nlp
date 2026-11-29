@@ -1,19 +1,21 @@
-//! Keep the original case of a clock or weekday covered by a domain glossary.
+//! Keep the original case of a time covered by a domain glossary.
 
 use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos, calendar,
-    clock_case_governor, deadline_weekday, has_temporal_deadline, is_event_boundary,
-    letter_deadline, normalized_sentence_atoms, predicate_glossary, render_clock_surface,
-    selects_time_value,
+    clock_case_governor, daytime, deadline_weekday, group_into_bunsetsus, has_temporal_deadline,
+    is_event_boundary, is_event_daypart, letter_deadline, normalized_sentence_atoms,
+    past_progressive_at_endpoint, predicate_glossary, render_clock_surface, selects_time_value,
 };
 
 const VERIFIED_CLOCK: &str = "__ja_verified_glossary_clock";
 const VERIFIED_WEEKDAY: &str = "__ja_verified_glossary_weekday";
+const VERIFIED_NOON: &str = "__ja_verified_glossary_noon";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TimeKind {
     Clock,
     Weekday,
+    Noon,
 }
 
 pub(super) fn is_verified_clock(atom: &Atom) -> bool {
@@ -25,7 +27,11 @@ pub(super) fn is_verified_weekday(atom: &Atom) -> bool {
 }
 
 pub(super) fn is_verified(atom: &Atom) -> bool {
-    is_verified_clock(atom) || is_verified_weekday(atom)
+    is_verified_clock(atom) || is_verified_weekday(atom) || is_verified_noon(atom)
+}
+
+pub(super) fn is_verified_noon(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(VERIFIED_NOON)
 }
 
 pub(super) fn verified_lock<'a>(
@@ -82,6 +88,8 @@ fn time_terms<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<TimeTerms<
         && chars[lock.source_span.start_char + time.chars().count()..].starts_with(&['ま', 'で'])
     {
         TimeKind::Weekday
+    } else if time == "昼" && letter.is_none() {
+        TimeKind::Noon
     } else {
         return None;
     };
@@ -96,7 +104,9 @@ pub(super) fn may_restore(chars: &[char], sentence: &[char], locks: &SpanLockTab
     !sentence
         .iter()
         .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && (time_terms(chars, locks).is_some() || calendar::glossary_date(chars, locks).is_some())
+        && (time_terms(chars, locks).is_some()
+            || calendar::glossary_date(chars, locks).is_some()
+            || daytime::full_glossary_lock(chars, locks).is_some())
 }
 
 pub(super) fn render_atoms(
@@ -113,6 +123,10 @@ pub(super) fn render_atoms(
         calendar::lock_glossary_date(&mut atoms, date)?;
         return Some(atoms);
     }
+    if let Some(lock) = daytime::full_glossary_lock(chars, locks) {
+        daytime::lock_full_daytime(&mut atoms, doc, lock)?;
+        return Some(atoms);
+    }
     let TimeTerms {
         time: lock,
         kind,
@@ -122,6 +136,9 @@ pub(super) fn render_atoms(
         let [time, case] = pair else { return None };
         let recognized = match kind {
             TimeKind::Clock => time.lemma.as_deref() == Some(CLOCK_ATOM),
+            TimeKind::Noon => !time.is_locked && time.surface == "昼"
+                && matches!(time.upos, Some(Upos::Noun | Upos::Adv))
+                && matches!(time.deprel.as_str(), "obl" | "advmod" | "iobj"),
             TimeKind::Weekday => {
                 // A standalone weekday takes only its own case particles.
                 // Leave modified and focused expressions on the native path.
@@ -154,13 +171,17 @@ pub(super) fn render_atoms(
                 has_temporal_deadline(&atoms[index..=index + 2], doc)
                     && (original_end == case.span.end_char
                         || original_end == ni.span.end_char
-                        || (kind == TimeKind::Weekday || letter.is_some())
+                        || (kind != TimeKind::Clock || letter.is_some())
                             && original_end == time.span.end_char)
+            }
+            ("まで", _) if kind == TimeKind::Noon => {
+                (original_end == time.span.end_char || original_end == case.span.end_char)
+                    && past_progressive_at_endpoint(case, &atoms, doc)
             }
             ("まで", _) if letter.is_none() => {
                 original_end == time.span.end_char || original_end == case.span.end_char
             }
-            ("に", _) if kind == TimeKind::Clock => {
+            ("に", _) if kind != TimeKind::Weekday => {
                 original_end == time.span.end_char || original_end == case.span.end_char
             }
             _ => false,
@@ -173,6 +194,15 @@ pub(super) fn render_atoms(
             atom.doc_tok_idx == Some(governor) && !atom.is_locked && atom.upos == Some(Upos::Verb)
         })?;
         let point = case.surface == "に";
+        if point && kind == TimeKind::Noon {
+            let groups = group_into_bunsetsus(&atoms, doc, sentence);
+            if !groups.iter().any(|group| {
+                matches!(group.atoms.as_slice(), [day, ni] if day.span == time.span && ni.span == case.span)
+                    && is_event_daypart(group, &groups, &atoms)
+            }) {
+                return None;
+            }
+        }
         let lemma = action.lemma.as_deref().unwrap_or(&action.surface);
         // Scheduled starts and ends already render clock points without an added 在.
         if point && is_event_boundary(lemma) {
@@ -198,12 +228,13 @@ pub(super) fn render_atoms(
         match kind {
             TimeKind::Clock => VERIFIED_CLOCK,
             TimeKind::Weekday => VERIFIED_WEEKDAY,
+            TimeKind::Noon => VERIFIED_NOON,
         }
         .to_owned(),
     );
     time.is_locked = true;
     time.surface.clone_from(&lock.placeholder);
-    if point && !lock.replacement.starts_with('在') {
+    if point && kind == TimeKind::Clock && !lock.replacement.starts_with('在') {
         time.surface.insert(0, '在');
     }
     Some(atoms)
@@ -275,6 +306,91 @@ mod tests {
             for term in terms {
                 check_time_term(source, term, "六點整", expected);
             }
+        }
+    }
+
+    #[test]
+    fn noon_and_daytime_terms_keep_each_native_time_role() {
+        for (source, terms, label, expected) in [
+            (
+                "午前の作業は十二時までです。係員は昼までに机の上を片付けました。",
+                &["昼", "昼まで", "昼までに"][..],
+                "中午",
+                "上午的作業到十二點。工作人員最晚在中午收拾了桌面。",
+            ),
+            (
+                "午前の作業は十二時までです。係員は昼に机の上を片付けました。",
+                &["昼", "昼に"][..],
+                "中午",
+                "上午的作業到十二點。工作人員在中午收拾了桌面。",
+            ),
+            (
+                "午前の作業は十二時までです。係員は昼まで机の上を片付けていました。",
+                &["昼", "昼まで"][..],
+                "中午",
+                "上午的作業到十二點。工作人員一直收拾桌面到中午。",
+            ),
+            (
+                "係員は日中に机の上を片付けました。",
+                &["日中", "日中に"][..],
+                "白天",
+                "工作人員白天收拾了桌面。",
+            ),
+        ] {
+            for term in terms {
+                check_time_term(source, term, label, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn noon_terms_keep_any_existing_time_marker_once() {
+        check_time_term(
+            "係員は昼までに机の上を片付けました。",
+            "昼までに",
+            "最晚在中午",
+            "工作人員最晚在中午收拾了桌面。",
+        );
+        check_time_term(
+            "係員は昼に机の上を片付けました。",
+            "昼に",
+            "在中午",
+            "工作人員在中午收拾了桌面。",
+        );
+        for term in ["昼", "昼まで"] {
+            check_time_term(
+                "係員は昼まで机の上を片付けていました。",
+                term,
+                "到中午",
+                "工作人員一直收拾桌面到中午。",
+            );
+        }
+    }
+
+    #[test]
+    fn noon_and_daytime_terms_require_their_native_action_and_time_reading() {
+        for (source, term, label, expected) in [
+            (
+                "係員は昼までに書類を読み、午後に机の上を片付けました。",
+                "昼までに",
+                "中午",
+                "工作人員最晚在中午讀書類，下午收拾了桌面。",
+            ),
+            (
+                "係員は昼を食べて机を片付けました。",
+                "昼",
+                "午餐",
+                "工作人員吃午餐，收拾了書桌。",
+            ),
+            ("昼にしましょう。", "昼に", "午餐", "午餐做吧。"),
+            (
+                "政府は日中に協力を求めました。",
+                "日中に",
+                "日中兩國",
+                "政府要求了日中兩國的合作。",
+            ),
+        ] {
+            check_time_term(source, term, label, expected);
         }
     }
 

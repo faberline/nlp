@@ -33,6 +33,7 @@ mod meeting_voice;
 pub(crate) mod naide_locks;
 mod nominal_possession;
 mod nominal_receiving_glossary;
+mod ohanashi;
 mod omitted_departure;
 mod order_noun;
 mod ordinary_quote;
@@ -297,11 +298,25 @@ pub(crate) fn translate_ja_sentence<'source>(
                 )
             });
     let mut atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+    {
+        ohanashi::normalize(&mut atoms);
+    }
     if let Some((_, _, locks)) = handover.as_ref() {
         locks.apply(&mut atoms);
     }
-    honorifics.enter_sentence(doc.segmentation.sentences[sentence_idx].paragraph, &atoms);
-    if let Some(definition) = honorifics.definition(&atoms, lock_table) {
+    honorifics.enter_sentence(
+        doc.segmentation.sentences[sentence_idx].paragraph,
+        sent_span,
+        chars,
+        &atoms,
+    );
+    let names_enabled = target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none();
+    if let Some(definition) = honorifics.definition(&atoms, lock_table, names_enabled) {
         return definition.render(doc, sentence_idx, target);
     }
     if target == TargetVariant::ZhHant
@@ -329,7 +344,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         return translation;
     }
 
-    let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table);
+    let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table, names_enabled);
     if let Some(terms) = predicate_terms {
         terms.expose_polite_joint_stem(&mut atoms);
         predicate_glossary::normalize_linked_comma(&mut atoms);
@@ -372,6 +387,11 @@ pub(crate) fn translate_ja_sentence<'source>(
             floor_reference::normalize(&mut atoms);
         }
         common_noun_sense::bind(&mut atoms, doc, chars);
+        if direct_quote.is_none() && written_form_continuation.is_none() {
+            verb_sense::mechanism::bind(&mut atoms);
+            ohanashi::bind(&mut atoms, doc, sentence_idx, chars, lock_table);
+            ohanashi::join_light_verb(&mut atoms);
+        }
         dates.normalize(&mut atoms, sentence_idx, chars, doc, lock_table);
         calendar::bind_day_arguments(&mut atoms, doc, || {
             direct_quote.is_some()
@@ -465,6 +485,16 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
 
     if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translated) =
+            ohanashi::render_linked_clauses(&atoms, lock_table, sentence_idx, &doc_clauses)
+    {
+        return translated;
+    }
+
+    if target == TargetVariant::ZhHant
         && written_form_continuation.is_none()
         && predicate_terms.is_none()
         && let [(clause, source_span)] = doc_clauses.as_slice()
@@ -485,6 +515,9 @@ pub(crate) fn translate_ja_sentence<'source>(
                         unhinted_source,
                     )
                 })
+                .or_else(|| verb_sense::conversation::plain(&atoms))
+                .or_else(|| verb_sense::mechanism::render(&atoms))
+                .or_else(|| ohanashi::render_opening(&atoms, doc, sentence_idx, chars, lock_table))
         }
     {
         let target_span = Span {
@@ -1476,6 +1509,16 @@ pub(crate) fn translate_ja_sentence<'source>(
                     ("然而".to_owned(), false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(1)
+                    && let Some(label) = ohanashi::event_time_prefix(trimmed_atoms, following)
+                {
+                    (label.to_owned(), false)
                 } else {
                     translate_clause_atoms(
                         trimmed_atoms,
@@ -18611,6 +18654,11 @@ fn merge_adnominal_bunsetsus(
                             partitive::supplies_genitive(noun, &mod_b.atoms)
                                 || written_opening::localize(noun, &mod_b.atoms, ctx)
                         });
+                    let spoken_story = target == TargetVariant::ZhHant
+                        && b.atoms
+                            .first()
+                            .zip(mod_b.atoms.last())
+                            .is_some_and(|(noun, marker)| ohanashi::is_spoken_story(noun, marker));
                     mod_b.atoms.pop();
                     let omit_de = supplied_genitive
                         || starts_with_num_counter(&mod_b)
@@ -18618,7 +18666,7 @@ fn merge_adnominal_bunsetsus(
                         || mod_b.atoms.first().is_some_and(|a| a.surface == "今回");
                     let mut mod_str = render_bunsetsu_np(&mod_b, target);
                     if !mod_str.is_empty() && !omit_de && !mod_str.ends_with('的') {
-                        mod_str.push('的');
+                        mod_str.push_str(if spoken_story { "講的" } else { "的" });
                     }
                     prepend_locked_atom(&mut b, mod_str);
                     continue;
@@ -27839,7 +27887,19 @@ fn lookup_curated_phrase(s: &str) -> Option<&'static str> {
 }
 
 fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upos>) -> String {
+    if let Some(reading) = verb_sense::mechanism::reading(lemma) {
+        return reading.to_owned();
+    }
     if let Some(reading) = floor_reference::render(surface, lemma) {
+        return reading.to_owned();
+    }
+    if lemma == Some(ohanashi::CONVERSE) {
+        return "聊".to_owned();
+    }
+    if lemma == Some(ohanashi::LATER) {
+        return "晚點".to_owned();
+    }
+    if let Some(reading) = ohanashi::render(surface, lemma) {
         return reading.to_owned();
     }
     if let Some(reading) = common_noun_sense::render(surface, lemma) {

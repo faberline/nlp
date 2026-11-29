@@ -6,7 +6,7 @@ jz004	dev	daily	case_particles	母と一緒に市場へ行った。	我和媽媽
 jz005	dev	daily	case_particles	公園で子供たちがボールを蹴っている。	孩子們正在公園踢球。	孩子們在公園裡踢球。
 jz006	test	daily	case_particles	紙で小さな箱を作った。	我用紙做了一個小盒子。	用紙做了一個小盒子。
 jz007	dev	expository	topic_subject	象は鼻が長い。	大象的鼻子很長。	大象鼻子很長。
-jz008	dev	dialogue	topic_subject	田中さんが来ました。	田中先生來了。	田中來了。
+jz008	dev	dialogue	topic_subject	田中さんが来ました。	田中來了。	
 jz009	test	dialogue	topic_subject	私が行きます。	我去。	由我去。
 jz010	dev	expository	topic_subject	東京は人が多い。	東京人很多。	東京的人很多。
 jz011	dev	daily	topic_subject	この店はラーメンがおいしい。	這家店的拉麵很好吃。	這家店拉麵很好吃。
@@ -84,7 +84,7 @@ jz082	test	daily	dates	毎週金曜日にジムに通っている。	我每週�
 jz083	dev	daily	dates	来月の十日に引っ越します。	下個月十號要搬家。	我下個月十日搬家。
 jz084	dev	expository	dates	昭和六十年に生まれた。	出生於昭和六十年。	我是昭和六十年出生的。
 jz085	dev	fiction	katakana_names	マイケルはニューヨークに住んでいる。	麥可住在紐約。	邁克爾住在紐約。
-jz086	dev	dialogue	katakana_names	アンナさんはドイツから来ました。	安娜小姐來自德國。	安娜是從德國來的。
+jz086	dev	dialogue	katakana_names	アンナさんはドイツから来ました。	安娜是從德國來的。	
 jz087	test	fiction	katakana_names	ロンドンでジョンに会った。	在倫敦遇到了約翰。	我在倫敦見到了約翰。
 jz088	dev	daily	katakana_names	マリアはピアノが上手だ。	瑪麗亞很會彈鋼琴。	瑪麗亞鋼琴彈得很好。
 jz089	dev	fiction	katakana_names	トーマスはパリで絵を勉強している。	湯瑪斯在巴黎學畫。	托馬斯正在巴黎學習繪畫。
@@ -140,7 +140,7 @@ jz138	dev	dialogue	dialogue	宿題、全部忘れちゃった。	作業全部忘
 jz139	dev	dialogue	dialogue	だから言ったでしょ。	我不是跟你說過了嗎。	就跟你說了吧。
 jz140	dev	dialogue	dialogue	ドアがバタンって閉まったの。	門砰的一聲關上了。	門碰地一下關起來了。
 jz141	dev	dialogue	dialogue	あのさ、明日ひま？	那個，你明天有空嗎？	欸，明天有空嗎？
-jz142	dev	dialogue	dialogue	先輩、これ食べてもいいっすか。	學長，這個可以吃嗎？	前輩，我可以吃這個嗎？
+jz142	dev	dialogue	dialogue	先輩、これ食べてもいいっすか。	前輩，我可以吃這個嗎？	
 jz143	dev	dialogue	dialogue	お腹がグーグー鳴ってる。	肚子咕嚕咕嚕叫。	肚子在咕嚕咕嚕地叫。
 jz144	dev	daily	polite_forms	今日は雨が降りません。	今天不會下雨。	今天不下雨。
 jz145	dev	daily	polite_forms	私はコーヒーを飲みません。	我不喝咖啡。	

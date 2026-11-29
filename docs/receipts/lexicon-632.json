@@ -286,6 +286,16 @@
       "id": "tw_anatomy",
       "scope": "Taiwan Ministry of Education gives the standard anatomy word.",
       "url": "https://dict.revised.moe.edu.tw/search.jsp?word=%E9%99%B0%E8%8E%96"
+    },
+    {
+      "id": "jp_replanning",
+      "scope": "Japanese university report documents the exact action of making a new plan after a schedule change.",
+      "url": "https://www.siu.ac.jp/common/img/content/content_20220601_112827.pdf"
+    },
+    {
+      "id": "tw_replanning",
+      "scope": "Taiwan city records use 重新規劃 for revising a plan.",
+      "url": "https://www.epb.taichung.gov.tw/media/1351875/114%E5%B9%B412%E6%9C%88%E4%BB%BD%E7%AC%AC2%E6%AC%A1%E5%B1%80%E5%8B%99%E6%9C%83%E8%AD%B0%E7%B4%80%E9%8C%84-%E8%87%BA%E4%B8%AD.pdf"
     }
   ],
   "provenance": {
@@ -7057,6 +7067,25 @@
         "tw_anatomy"
       ],
       "reason": "孤立詞保留身體部位義，與現有執行輸出一致。日文多為口語，語調仍需依上下文重現。避免固定加入成人色情語氣。"
+    },
+    {
+      "surface": "再計画",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再計畫",
+      "new_default": "重新規劃",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_replanning",
+        "tw_replanning"
+      ],
+      "reason": "日文實例指原有安排變更後重新規劃。新譯明確保留再次進行規劃的動作。"
     }
   ],
   "prefix_review": {
@@ -11212,5 +11241,11 @@
         "reason": "初關係 does not naturally identify the first 関係 or an initial 関係 state in Taiwan. A sequence would need 第一個/首個關係; a starting state would need 初期/初始關係. No source sentence selects either, so withdraw this fixed default."
       }
     ]
+  },
+  "repetition_prefix_follow_up": {
+    "prior_candidate": "49dd2feae70cf399ff7ff403598592816c235115",
+    "surface": "再計画",
+    "replaces_previous_disposition": "preserve_plausible_use",
+    "review_record": "https://github.com/faberline/nlp/pull/633#issuecomment-7250681249"
   }
 }

@@ -133,20 +133,20 @@
       "upos": "NOUN",
       "cost": 850,
       "old_default": "初通知",
-      "new_default": "首次通知",
+      "new_default": null,
       "old_source_metadata": "-",
-      "new_source_metadata": "src=first_party_mit",
+      "new_source_metadata": "-",
       "naist_exact_surface_matches": {
         "mecab": 0,
         "chasen": 0
       },
-      "disposition": "replace_with_first_party_gloss",
+      "disposition": "withdraw_unverified_default",
       "context_references": [
         "notice_form",
         "initial_notice",
         "taiwan_notice"
       ],
-      "reason": "Japanese initial and repeat notices are distinguished in administrative usage. The longer form supports the initial-notice sense. The gloss states the first occurrence in Taiwan wording."
+      "reason": "The public examples support longer 初通知書 and 初回通知 forms. The standalone surface has no verified context that establishes the fixed translation."
     },
     {
       "surface": "半データベース",
@@ -1173,6 +1173,2191 @@
         "tw_half_hour"
       ],
       "reason": "The Japan Foundation describes the exact expression as thirty minutes, also written 30分 in modern speech. The new wording expresses that duration in Taiwan usage."
+    },
+    {
+      "surface": "未スケジュール",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未行程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether the schedule has yet to be made, confirmed, or entered."
+    },
+    {
+      "surface": "未セキュリティ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording neither identifies an unfinished security measure nor specifies that a safety standard has yet to be met."
+    },
+    {
+      "surface": "未プロセス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未流程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording fails to distinguish a process yet to be defined from one yet to be run."
+    },
+    {
+      "surface": "未価値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未價值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording misses whether value has yet to be created, measured, or recognized."
+    },
+    {
+      "surface": "未効果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未效果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording fails to distinguish an effect yet to appear from an effect yet to be measured."
+    },
+    {
+      "surface": "未可能性",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未可能性",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording fails to distinguish an opportunity yet to arise from a possibility yet to be assessed."
+    },
+    {
+      "surface": "未品質",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未品質",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording fails to specify whether quality has yet to be inspected or has yet to reach the standard."
+    },
+    {
+      "surface": "未問題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未問題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a problem has yet to arise or has yet to be resolved."
+    },
+    {
+      "surface": "未意味",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未意義",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether meaning has yet to be assigned or made clear."
+    },
+    {
+      "surface": "未手段",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未手段",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a means has yet to be chosen or put into effect."
+    },
+    {
+      "surface": "未技術",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未技術",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not identify whether a technology has yet to be developed or introduced."
+    },
+    {
+      "surface": "未政治",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未政治",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish something yet to become political from politics that has yet to emerge."
+    },
+    {
+      "surface": "未方向",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未方向",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording omits whether a direction is yet to be set or yet to be confirmed."
+    },
+    {
+      "surface": "未方法",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未方法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording omits whether a method has yet to be selected or has yet to be tried."
+    },
+    {
+      "surface": "未時間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未時間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish a time yet to be set from an allotted period yet to elapse."
+    },
+    {
+      "surface": "未条件",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未條件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a condition has yet to be set or yet to be satisfied."
+    },
+    {
+      "surface": "未歴史",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未歷史",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish history yet to be recorded or studied from a future occurrence."
+    },
+    {
+      "surface": "未状態",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未狀態",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a state has yet to be reached, identified, or assigned."
+    },
+    {
+      "surface": "未状況",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未狀況",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not identify whether a situation has yet to arise or has yet to be understood."
+    },
+    {
+      "surface": "未環境",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未環境",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish an environment yet to be created from one yet to be configured."
+    },
+    {
+      "surface": "未目的",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未目的",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a purpose has yet to be set or has yet to be achieved."
+    },
+    {
+      "surface": "未知識",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未知識",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether knowledge has yet to be learned or yet to be established."
+    },
+    {
+      "surface": "未社会",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未社會",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish a society yet to form from something yet to become social or enter public use."
+    },
+    {
+      "surface": "未科学",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未科學",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not identify whether a claim has yet to be studied scientifically or whether the process has yet to be made systematic."
+    },
+    {
+      "surface": "未空間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未空間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording omits whether a space has yet to be allocated or has yet to be opened."
+    },
+    {
+      "surface": "未精度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未精度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether precision has yet to be measured or yet to reach a target."
+    },
+    {
+      "surface": "未経済",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未經濟",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish an economy yet to develop from a process yet to become economically viable."
+    },
+    {
+      "surface": "未能力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未能力",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording omits whether an ability has yet to develop or has yet to be assessed."
+    },
+    {
+      "surface": "未規則",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未規則",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not identify whether a rule has yet to be made or has yet to take effect."
+    },
+    {
+      "surface": "未規模",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未規模",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether scale has yet to be decided or has yet to reach a stated level."
+    },
+    {
+      "surface": "未課題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未課題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording does not distinguish a task yet to be assigned from an issue yet to be addressed."
+    },
+    {
+      "surface": "未関係",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未關係",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The existing wording leaves out whether a relationship has yet to form or a possible connection has yet to be established."
+    },
+    {
+      "surface": "半アップデート",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半更新",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半更新」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分更新」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半アルゴリズム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半演算法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半演算法」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「未完成的演算法／部分演算法」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半インターフェース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半介面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半介面」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分介面」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半エラー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半錯誤",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半錯誤」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分錯誤／不完全錯誤描述」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半サービス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半服務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半服務」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分服務」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半システム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半系統",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半系統」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分系統」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半スケジュール",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半行程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半行程」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分排程／排程進行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半セキュリティ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半安全」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分安全性／安全措施未完整」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半タスク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半任務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半任務」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分任務／任務完成一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半テスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半測試",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半測試」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分測試／測試完成一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半データ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半數據",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半數據」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分資料／半份資料」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半ネットワーク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半網路",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半網路」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分網路／半個網路」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半バグ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半漏洞",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半漏洞」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分缺陷／不完整缺陷描述」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半バージョン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半版本",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半版本」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「半成品版本／部分版本」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半プロセス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半流程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半流程」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分流程／流程進行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半モデル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半模型",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半模型」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分模型／半成品模型」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半リソース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半資源",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半資源」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分資源／一半資源」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半リリース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半發布",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半發布」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分發布／發布進行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半ログ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半日誌",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半日誌」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分日誌／半份日誌」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半予測",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半預測",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半預測」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分預測／預測進行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半位置",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半位置",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半位置」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分位置資訊／半個位置區域」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半価値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半價值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半價值」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分價值／一半價值」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半価格",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半價格",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半價格」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「半價」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半処理",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半處理",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半處理」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分處理／處理一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半制度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半制度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半制度」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分制度／半套制度」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半割合",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半比例",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半比例」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「一半比例／比例減半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半効果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半效果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半效果」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分效果／效果減半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半医療",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半醫療",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半醫療」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分醫療服務／半套醫療措施」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半可能性",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半可能性",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半可能性」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分可能性／可能性降低一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半品質",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半品質",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半品質」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分品質／品質未達完整標準」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半問題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半問題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半問題」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分問題／問題尚未完整描述」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半基準",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半標準",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半標準」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分基準／半套標準」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半変化",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半變化",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半變化」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分變化／變化一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半変換",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半轉換",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半轉換」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分轉換／轉換一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半学習",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半學習",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半學習」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分學習／學習進度一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半安全",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半安全」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分安全措施／安全性未完整」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半実行",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半執行",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半執行」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分執行／執行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半影響",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半影響",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半影響」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分影響／影響程度一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半情報",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半資訊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半資訊」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分資訊／一半資訊」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半意味",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半意義",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半意義」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分意義／意思不完整」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半成長",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半成長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半成長」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分成長／成長一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半手段",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半手段",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半手段」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分手段／半套手段」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半技術",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半技術",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半技術」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分技術／半套技術」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半推論",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半推論",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "「半推論」未明示數量、完成程度或所涵蓋的部分。依原文可能要表達「部分推論／推論進行一半」等關係，孤立詞面不足以確定。"
+    },
+    {
+      "surface": "半政治",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半政治",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "政治是領域，應表部分涉及或帶有性質，原詞組關係不明。依原文可再確認「部分涉及政治；帶有政治性質」適用的語境。"
+    },
+    {
+      "surface": "半教育",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半教育",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "教育是領域或行為，應表部分涉及或帶有教育性質。依原文可再確認「部分涉及教育；帶有教育性質」適用的語境。"
+    },
+    {
+      "surface": "半数値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半數值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "數量詞關係缺失，應表數值的一半。依原文可再確認「數值的一半」適用的語境。"
+    },
+    {
+      "surface": "半文化",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半文化",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "文化是領域或性質，應表部分涉及或帶有文化性質。依原文可再確認「部分涉及文化；帶有文化性質」適用的語境。"
+    },
+    {
+      "surface": "半方法",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半方法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表方法部分或方法數量的一半。依原文可再確認「部分方法；方法的一半」適用的語境。"
+    },
+    {
+      "surface": "半条件",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半條件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分條件或條件數量的一半。依原文可再確認「部分條件；條件的一半」適用的語境。"
+    },
+    {
+      "surface": "半検索",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半搜尋",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表搜尋只涵蓋一部分，原譯缺少部分關係。依原文可再確認「部分搜尋」適用的語境。"
+    },
+    {
+      "surface": "半権限",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半權限",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表權限的一部分，原譯缺少部分關係。依原文可再確認「部分權限」適用的語境。"
+    },
+    {
+      "surface": "半機能",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半功能",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表功能的一部分，原譯缺少部分關係。依原文可再確認「部分功能」適用的語境。"
+    },
+    {
+      "surface": "半歴史",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半歷史",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表歷史的一部分或帶有歷史性質。依原文可再確認「部分歷史；帶有歷史性質」適用的語境。"
+    },
+    {
+      "surface": "半環境",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半環境",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表環境的一部分，原譯缺少部分關係。依原文可再確認「部分環境」適用的語境。"
+    },
+    {
+      "surface": "半生成",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半生成",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分生成或生成尚未完成。依原文可再確認「部分生成；尚未完全生成」適用的語境。"
+    },
+    {
+      "surface": "半発展",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半發展",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分或尚未充分發展。依原文可再確認「部分發展；尚未充分發展」適用的語境。"
+    },
+    {
+      "surface": "半登録",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半註冊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分註冊或註冊尚未完成。依原文可再確認「部分註冊；尚未完成註冊」適用的語境。"
+    },
+    {
+      "surface": "半監視",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半監控",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表只監控部分範圍或對象。依原文可再確認「部分監控」適用的語境。"
+    },
+    {
+      "surface": "半目標",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半目標",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分目標或目標數量的一半。依原文可再確認「部分目標；目標的一半」適用的語境。"
+    },
+    {
+      "surface": "半目的",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半目的",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分目的或目的數量的一半。依原文可再確認「部分目的；目的的一半」適用的語境。"
+    },
+    {
+      "surface": "半知識",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半知識",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表知識不完整或只涉及部分知識。依原文可再確認「不完全的知識；部分知識」適用的語境。"
+    },
+    {
+      "surface": "半社会",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半社會",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分涉及社會或帶有社會性質。依原文可再確認「部分涉及社會；帶有社會性質」適用的語境。"
+    },
+    {
+      "surface": "半科学",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半科學",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分涉及科學或帶有科學性質。依原文可再確認「部分涉及科學；帶有科學性質」適用的語境。"
+    },
+    {
+      "surface": "半範囲",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半範圍",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表範圍的一半或一部分。依原文可再確認「範圍的一半；部分範圍」適用的語境。"
+    },
+    {
+      "surface": "半経済",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半經濟",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分涉及經濟或帶有經濟性質。依原文可再確認「部分涉及經濟；帶有經濟性質」適用的語境。"
+    },
+    {
+      "surface": "半結果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半結果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "結果的部分或一半關係缺失。依原文可再確認「部分結果；結果的一半」適用的語境。"
+    },
+    {
+      "surface": "半能力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半能力",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "能力的部分或一半關係缺失。依原文可再確認「部分能力；能力的一半」適用的語境。"
+    },
+    {
+      "surface": "半規模",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半規模",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表規模為參照規模的一半。依原文可再確認「規模的一半」適用的語境。"
+    },
+    {
+      "surface": "半計画",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半計畫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表計畫的一部分或尚未完成。依原文可再確認「部分計畫；尚未完成的計畫」適用的語境。"
+    },
+    {
+      "surface": "半訓練",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半訓練",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表訓練部分進行或尚未完成。依原文可再確認「部分訓練；訓練未完成」適用的語境。"
+    },
+    {
+      "surface": "半記録",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半紀錄",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "記録可指紀錄或記錄動作，應表部分關係。依原文可再確認「部分紀錄；記錄一部分」適用的語境。"
+    },
+    {
+      "surface": "半設定",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半設定",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表設定一部分或設定尚未完成。依原文可再確認「部分設定；設定未完成」適用的語境。"
+    },
+    {
+      "surface": "半設計",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半設計",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表設計一部分或設計尚未完成。依原文可再確認「部分設計；設計未完成」適用的語境。"
+    },
+    {
+      "surface": "半認証",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半驗證",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表驗證一部分或驗證尚未完成；認証亦可依語境譯認證。依原文可再確認「部分驗證；驗證未完成」適用的語境。"
+    },
+    {
+      "surface": "半課題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半課題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分課題或課題數量的一半。依原文可再確認「部分課題；課題的一半」適用的語境。"
+    },
+    {
+      "surface": "半費用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半費用",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表費用的一半，原譯缺少量的關係。依原文可再確認「費用的一半」適用的語境。"
+    },
+    {
+      "surface": "半通知",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半通知",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表只通知一部分或通知尚未完成。依原文可再確認「部分通知；通知未完成」適用的語境。"
+    },
+    {
+      "surface": "半速度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半速度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表速度的一半，亦保留慣用的半速。依原文可再確認「速度的一半；半速」適用的語境。"
+    },
+    {
+      "surface": "半進歩",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半進步",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分進步或尚未充分進步。依原文可再確認「部分進步；尚未充分進步」適用的語境。"
+    },
+    {
+      "surface": "半運用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半營運",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "運用可指使用、運用或營運，應表部分進行；原譯限縮動詞義。依原文可再確認「部分運用；部分營運」適用的語境。"
+    },
+    {
+      "surface": "半開発",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半開發",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分開發或開發尚未完成。依原文可再確認「部分開發；尚未完成開發」適用的語境。"
+    },
+    {
+      "surface": "半関係",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半關係",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "應表部分關係或只部分相關。依原文可再確認「部分關係；部分相關」適用的語境。"
     }
   ],
   "prefix_review": {
@@ -1214,5 +3399,132 @@
         "reason": "A Japanese mathematics paper uses the exact surface as a technical term. Retain the existing default pending a domain-specific Taiwan comparison."
       }
     ]
+  },
+  "follow_up_prefix_review": {
+    "previous_candidate": "d62553f752f60fb04d5babfad007bfeab372aa2a",
+    "archive_sha256": "7c0f4dca2a4db0f0d4243b3f511511fab5857019e232dc07792cbdd61bb6e2ab",
+    "reviewed_previous_context_rows": 134,
+    "summary": {
+      "withdraw_unverified_default": 115,
+      "needs_context": 18,
+      "keep": 1
+    },
+    "explicitly_retained_context_examples": [
+      {
+        "surface": "未医療",
+        "reason": "Investigate whether the source involves a patient who has yet to receive care or medical care yet to become available. The current Taiwanese head can name the act or the service.",
+        "references": []
+      },
+      {
+        "surface": "未文化",
+        "reason": "An academic Japanese source uses the complete form. Its specialist meaning must be checked before revising the target.",
+        "references": [
+          "https://gakui.dl.itc.u-tokyo.ac.jp/cgi-bin/gazo.cgi?no=212159"
+        ]
+      },
+      {
+        "surface": "未暗号",
+        "reason": "The Japanese primary material supports 未暗号化 for unencrypted data. The exact shorter compound could refer to a cipher rather than encryption; the existing Taiwan wording is a grammatical pending-action term.",
+        "references": [
+          "https://jglobal.jst.go.jp/detail?JGLOBAL_ID=200903059712942878"
+        ]
+      },
+      {
+        "surface": "未計画",
+        "reason": "Planning is an actual verb in both languages. Japanese public sources document plans not yet made. Preserve this possible sense.",
+        "references": [
+          "https://www.pref.shiga.lg.jp/file/attachment/5114569.pdf",
+          "https://www.jica.go.jp/oda/project/0401600/"
+        ]
+      },
+      {
+        "surface": "半保守",
+        "reason": "Japanese 保守 may mean maintenance or a conservative tendency. Both can have a partial-state use and require a complete source phrase.",
+        "references": []
+      },
+      {
+        "surface": "半入力",
+        "reason": "This can describe half the input signal or a partial entry. The compact target is plausible as a technical label.",
+        "references": []
+      },
+      {
+        "surface": "半出力",
+        "reason": "This can describe output at half of the rated level. The compact target can act as a technical setting.",
+        "references": []
+      },
+      {
+        "surface": "半分類",
+        "reason": "A particular classification scheme may use this as a label for an intermediate or partial classification state. The noun and process readings remain open.",
+        "references": []
+      },
+      {
+        "surface": "半容量",
+        "reason": "This may refer to a half-capacity device or setting. The compact target is plausible when used as a device label or modifier.",
+        "references": []
+      },
+      {
+        "surface": "半方向",
+        "reason": "Direction can be a formal geometric concept. The source may use this as a technical modifier rather than a numerical fraction of a direction.",
+        "references": []
+      },
+      {
+        "surface": "半暗号",
+        "reason": "The target can describe partial encryption. Japanese 暗号 may also mean a cipher. Use a full source example to resolve the possible senses.",
+        "references": []
+      },
+      {
+        "surface": "半構造",
+        "reason": "Japanese research attests this component in the semistructured data domain. Preserve the source for a Taiwan domain-specific equivalent.",
+        "references": [
+          "https://www.ist.hokudai.ac.jp/netjournal/net_05_1.html"
+        ]
+      },
+      {
+        "surface": "半状態",
+        "reason": "The string could denote a named state in a specific domain. The ordinary partial-state reading does not settle its domain or safest wording.",
+        "references": []
+      },
+      {
+        "surface": "半状況",
+        "reason": "The ordinary information is ambiguous between the scale of a situation and partial knowledge of it. The old word is flagged for context before asserting a domain-independent replacement.",
+        "references": []
+      },
+      {
+        "surface": "半画面",
+        "reason": "A Japanese film-history study attests the exact term in a technical exhibition context. Preserve the current target until its domain-specific Taiwan wording is compared.",
+        "references": [
+          "https://kansai-u.repo.nii.ac.jp/record/2001180/files/KU-0010-20230331-08.pdf"
+        ]
+      },
+      {
+        "surface": "半経験",
+        "reason": "Japanese and Taiwan sources use this component for semi-empirical methods or models. Keep the target for that established sense.",
+        "references": [
+          "https://ndlsearch.ndl.go.jp/books/R100000039-I1379978",
+          "https://ir.lib.ncu.edu.tw/handle/987654321/97513"
+        ]
+      },
+      {
+        "surface": "半規則",
+        "reason": "Japan's national observatory uses the component in a semiregular variable star classification. Preserve the potential specialized term.",
+        "references": [
+          "https://www.miz.nao.ac.jp/veraserver/hilight/2012_kamezaki.html"
+        ]
+      },
+      {
+        "surface": "半解析",
+        "reason": "Japanese engineering publications use the component in semi-analytical methods. Retain the possible technical sense.",
+        "references": [
+          "https://www.jstage.jst.go.jp/article/structcivil/72A/0/72A_543/_article/-char/ja",
+          "https://ir.library.osaka-u.ac.jp/repo/ouka/all/84943//?lang=1"
+        ]
+      },
+      {
+        "surface": "半通信",
+        "reason": "The term could belong to an engineering protocol or mode rather than incomplete communication. Verify the full protocol terminology.",
+        "references": []
+      }
+    ],
+    "notice_note": "Removed the previous candidate translation. The original Japanese entry remains available."
   }
 }

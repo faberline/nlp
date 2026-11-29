@@ -16,7 +16,7 @@ mod friction;
 mod hanging_call;
 mod humble_motion;
 mod lament;
-mod reading;
+pub(super) mod reading;
 mod toreru;
 mod wear;
 

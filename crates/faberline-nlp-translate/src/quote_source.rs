@@ -2774,6 +2774,101 @@ mod tests {
     }
 
     #[test]
+    fn counted_surface_actions_keep_the_written_form_and_location() {
+        let mut glossary = glossary();
+        for (source, target, is_place) in [
+            ("窓ガラス", "觀景窗玻璃", true),
+            ("予約", "預約", false),
+            ("受付", "櫃檯", false),
+        ] {
+            let entry = GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: [(TargetVariant::ZhHant, target.to_owned())].into(),
+                pronoun_class: Default::default(),
+                speech_register: Default::default(),
+            };
+            let entries = if is_place {
+                &mut glossary.places
+            } else {
+                &mut glossary.domain_terms
+            };
+            entries.push(entry);
+        }
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected, hits) in [
+            (
+                "窓ガラスに書かれた「予約」という言葉を一字ずつ読みました。予約を確認しました。",
+                "逐字讀了寫在觀景窗玻璃上的「予約」這個詞。確認了預約。",
+                &[("窓ガラス", "觀景窗玻璃"), ("予約", "預約")][..],
+            ),
+            (
+                "ドアには「予約」と一字ずつ書きました。予約を確認しました。",
+                "在門上逐字寫下「予約」。確認了預約。",
+                &[("予約", "預約")][..],
+            ),
+            (
+                "「予約」を一字ずつ紙に書きました。",
+                "在紙上逐字寫下「予約」。",
+                &[][..],
+            ),
+            (
+                "『受付で待つ』と紙に一字ずつ書きました。受付の職員は『受付で待つ』と言いました。",
+                "在紙上逐字寫下『受付で待つ』。櫃檯的職員說『在櫃檯等待』。",
+                &[("受付", "櫃檯"), ("受付", "櫃檯")][..],
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+            assert_eq!(result.glossary_hits.len(), hits.len(), "{source}");
+            let source_chars: Vec<char> = source.chars().collect();
+            let target_chars: Vec<char> = expected.chars().collect();
+            for (hit, &(source_word, target_word)) in result.glossary_hits.iter().zip(hits) {
+                let source_span = hit.source_span;
+                let target_span = hit.target_span;
+                assert!(
+                    source_chars[source_span.start_char..source_span.end_char]
+                        .iter()
+                        .copied()
+                        .eq(source_word.chars()),
+                    "{source}"
+                );
+                assert!(
+                    target_chars[target_span.start_char..target_span.end_char]
+                        .iter()
+                        .copied()
+                        .eq(target_word.chars()),
+                    "{source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn counted_surface_actions_do_not_replace_other_reading_or_writing() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, retained) in [
+            ("ドアには「ドイツ」と一字ずつ書きませんでした。", "沒有"),
+            ("紙に「ドイツ」と英語で一字ずつ書きました。", "德國"),
+            ("窓に書かれた「ドイツ」という言葉を読みました。", "德國"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary(), None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains(retained),
+                "{source}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("逐字"),
+                "{source}: {}",
+                result.target_text
+            );
+        }
+    }
+
+    #[test]
     fn counted_whole_quotes_keep_source_and_leave_other_glossary_hits() {
         let mut glossary = glossary();
         glossary.domain_terms.push(GlossaryEntry {

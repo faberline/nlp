@@ -73,9 +73,12 @@ pub(crate) fn counted_copy_tail(after: &[char]) -> Option<&'static str> {
     }
 }
 
-/// Recognize an explicit surface used as the destination of a copying act.
+/// Recognize an explicit surface marked by に or には.
 pub(crate) fn copy_destination(chars: &[char], span: Span) -> Option<(Span, &'static str)> {
-    let source = &chars[span.start_char..span.end_char];
+    let raw = &chars[span.start_char..span.end_char];
+    let source = skip_space(raw);
+    let start_char = span.start_char + raw.len() - source.len();
+    let source = trim_space_end(source);
     let noun = source
         .strip_suffix(&['に', 'は'])
         .or_else(|| source.strip_suffix(&['に']))?;
@@ -85,12 +88,16 @@ pub(crate) fn copy_destination(chars: &[char], span: Span) -> Option<(Span, &'st
         ['紙'] => "紙",
         ['用', '紙'] => "用紙",
         ['黒', '板'] => "黑板",
+        ['ド', 'ア'] | ['扉'] => "門",
+        ['窓'] => "窗戶",
+        ['窓', 'ガ', 'ラ', 'ス'] => "窗玻璃",
+        ['ガ', 'ラ', 'ス'] => "玻璃",
         _ => return None,
     };
     Some((
         Span {
-            start_char: span.start_char,
-            end_char: span.start_char + noun.len(),
+            start_char,
+            end_char: start_char + noun.len(),
         },
         label,
     ))
@@ -306,6 +313,96 @@ fn writing_destination(
     Some((Some(place), label))
 }
 
+fn surface_before(chars: &[char], start: usize, before: &[char]) -> Option<(Span, &'static str)> {
+    copy_destination(
+        chars,
+        Span {
+            start_char: start,
+            end_char: start + before.len(),
+        },
+    )
+}
+
+fn take_surface<'a>(
+    chars: &[char],
+    end: usize,
+    tail: &'a [char],
+) -> Option<((Span, &'static str), &'a [char])> {
+    let boundary = tail.iter().position(|ch| *ch == 'に')? + 1;
+    let place = surface_before(chars, end - tail.len(), &tail[..boundary])?;
+    Some((place, after_clause_comma(&tail[boundary..])))
+}
+
+/// A complete counted act involving a written surface and a protected quotation.
+enum SurfaceAction {
+    Read { description: &'static str },
+    Write,
+}
+
+fn counted_surface_action(
+    chars: &[char],
+    span: Span,
+    quote: &WritingQuote<'_>,
+) -> Option<(Span, &'static str, SurfaceAction, &'static str)> {
+    let before = trim_space_end(quote.before);
+    if let Some(surface) = before.strip_suffix(&['書', 'か', 'れ', 'た']) {
+        let (word, description) = [
+            ("という言葉を", "這個詞"),
+            ("という語を", "這個詞"),
+            ("という文字を", "這些字"),
+            ("という文を", "這句話"),
+        ]
+        .into_iter()
+        .find_map(|(prefix, description)| {
+            after_prefix(quote.after, prefix).map(|rest| (rest, description))
+        })?;
+        let action = single_character_step(after_clause_comma(word))?;
+        let tail = after_prefix(action, "読みました").or_else(|| after_prefix(action, "読んだ"))?;
+        let (place, label) = surface_before(chars, span.start_char, surface)?;
+        return Some((
+            place,
+            label,
+            SurfaceAction::Read { description },
+            request_punctuation(tail)?,
+        ));
+    }
+
+    let (&('と' | 'を'), after) = skip_space(quote.after).split_first()? else {
+        return None;
+    };
+    let after = after_clause_comma(after);
+    let ((place, label), action) = if before.iter().all(|ch| ch.is_whitespace()) {
+        if let Some((place, step)) = take_surface(chars, span.end_char, after) {
+            (place, single_character_step(step)?)
+        } else {
+            take_surface(chars, span.end_char, single_character_step(after)?)?
+        }
+    } else {
+        (
+            surface_before(chars, span.start_char, before)?,
+            single_character_step(after)?,
+        )
+    };
+    let punctuation = completed_writing(action)?;
+    Some((place, label, SurfaceAction::Write, punctuation))
+}
+
+fn render_counted_surface(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
+    let quote = writing_quote(chars.get(span.start_char..span.end_char)?)?;
+    let (place, label, action, punctuation) = counted_surface_action(chars, span, &quote)?;
+    let (literal, place_override) = writing_locks(locks, quote.span(span.start_char), Some(place))?;
+    let literal = literal.filter(|lock| lock.origin == LockOrigin::QuotedSource)?;
+    let place = place_override.unwrap_or(label);
+    let WritingQuote { opener, closer, .. } = quote;
+    let quoted = format!("{opener}{}{closer}", literal.placeholder);
+    Some(match action {
+        SurfaceAction::Read { description } => {
+            format!("逐字讀了寫在{place}上的{quoted}{description}{punctuation}")
+        }
+        SurfaceAction::Write => format!("在{place}上逐字寫下{quoted}{punctuation}"),
+    })
+}
+
 /// Render one counted writing action in a specified script. The quote
 /// classifier still decides which operands use written-form protection.
 fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
@@ -474,7 +571,9 @@ pub(crate) fn render_adjacent_english(
 }
 
 pub(crate) fn render(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
-    if let Some(text) = render_counted_writing(chars, span, locks) {
+    if let Some(text) = render_counted_writing(chars, span, locks)
+        .or_else(|| render_counted_surface(chars, span, locks))
+    {
         return Some(text);
     }
     // Leave a more elaborate clause to the general renderer. In particular,

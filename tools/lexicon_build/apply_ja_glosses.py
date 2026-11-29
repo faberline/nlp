@@ -13,7 +13,7 @@ Strict A2 rules:
      matching apply_a1_lexemes.py / build_ja.py so diffs only touch modified/inserted rows.
   2. Never modify `cost` or any column other than `counterpart` (col 6) and `meta` (col 7)
      on existing rows; fill unglossed (`cols[6] == '-'`) rows. Reviewed exceptions
-     replace the `午後` identity gloss, three first-party noun glosses, and four
+     replace the `午後` identity gloss, audited noun glosses, and four
      A4 glosses after matching the previously shipped rows. Five audited
      mixed-POS corrections are applied after the existing overlays, matching
      each previously shipped row exactly.
@@ -39,11 +39,13 @@ A4_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "a4_first_party_mit_ja
 CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_ja_zh_hant.tsv"
 REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
 
-# Preserve every field except the reviewed counterpart.
+# Replace only an exact shipped row and record the new first-party gloss.
 REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS = {
     ("ケーブル", "ja", "519", "NOUN", "NOUN", "-", "電線", "src=first_party_mit"),
     ("ドラマ", "ja", "520", "NOUN", "NOUN", "-", "連續劇", "src=first_party_mit"),
     ("マンション", "ja", "466", "NOUN", "NOUN", "-", "大樓", "src=first_party_mit"),
+    ("女児", "ja", "1005", "NOUN", "NOUN", "-", "女兒", "-"),
+    ("居間", "ja", "1027", "NOUN", "NOUN", "-", "居間", "-"),
 }
 
 # Match every field of the previously shipped A4 rows before replacing their glosses.

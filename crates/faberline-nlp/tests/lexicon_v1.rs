@@ -409,6 +409,22 @@ fn postcard_spellings_are_whole_nouns_after_the_particle_to() {
 }
 
 #[test]
+fn girl_and_living_room_keep_their_distinct_noun_meanings() {
+    for (source, target) in [
+        ("女児", "女童"),
+        ("娘", "女兒"),
+        ("居間", "起居室"),
+        ("部屋", "房間"),
+    ] {
+        assert_eq!(
+            lexicon::ja::lookup_ja_gloss(source, Some(Upos::Noun)),
+            Some(target),
+            "{source}",
+        );
+    }
+}
+
+#[test]
 fn ja_and_zh_adult_colloquial_and_custom_lexicon() {
     let st = lexicon::stats();
     assert!(st.ja >= 70_500, "ja={}", st.ja);

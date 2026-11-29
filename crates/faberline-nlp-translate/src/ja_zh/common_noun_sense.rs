@@ -7,6 +7,7 @@ use super::{
 };
 
 mod display;
+mod printed_material;
 mod situated;
 mod social_activity;
 mod timing;
@@ -39,7 +40,8 @@ fn like(atom: &Atom, words: &[&str]) -> bool {
 }
 
 // Preserve the noun's original surface and grammatical identity for rendering.
-pub(super) fn bind(atoms: &mut [Atom], doc: &Document, chars: &[char]) {
+pub(super) fn bind(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
+    printed_material::bind_origin(atoms, doc, chars);
     let readings: Vec<_> = atoms
         .iter()
         .enumerate()
@@ -47,7 +49,7 @@ pub(super) fn bind(atoms: &mut [Atom], doc: &Document, chars: &[char]) {
             if noun.is_locked
                 || noun.upos != Some(Upos::Noun)
                 || noun.head.is_none()
-                || !supported(&noun.surface)
+                || (!supported(&noun.surface) && noun.surface != "プリント")
             {
                 return None;
             }
@@ -75,7 +77,12 @@ pub(super) fn bind(atoms: &mut [Atom], doc: &Document, chars: &[char]) {
                 noun,
                 local: &atoms[start..end],
             };
-            Some((index, context.reading().unwrap_or("")))
+            let gloss = if noun.surface == "プリント" {
+                printed_material::is_handout(&context, atoms, chars).then_some("講義")?
+            } else {
+                context.reading().unwrap_or("")
+            };
+            Some((index, gloss))
         })
         .collect();
 
@@ -120,7 +127,12 @@ pub(super) fn render<'a>(surface: &'a str, lemma: Option<&'a str>) -> Option<&'a
     if lemma == Some(CONNECTED_WALL) {
         return Some("牆壁");
     }
-    if !supported(surface) {
+    if surface == "プリント"
+        && let Some(reading) = lemma?.strip_prefix(printed_material::ORIGIN)
+    {
+        return Some(reading);
+    }
+    if !supported(surface) && surface != "プリント" {
         return None;
     }
     let gloss = lemma?.strip_prefix(MARKER)?;
@@ -181,7 +193,9 @@ pub(super) fn quoted_definition(
 }
 
 pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
-    if !source.iter().any(|atom| supported(&atom.surface))
+    if !source
+        .iter()
+        .any(|atom| supported(&atom.surface) || printed_material::is_printout(atom))
         || source.iter().any(|atom| atom.is_locked)
     {
         return None;
@@ -234,7 +248,10 @@ pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) 
     let install = item_reading == Some("軟體")
         && like(verb, &["入れる", "インストールする"])
         && like(place, &["パソコン", "コンピューター", "端末"]);
-    let lay = item_reading == Some("纜線") && like(verb, &["置く"]) && like(place, &["床", "机"]);
+    let lay = like(verb, &["置く"])
+        && ((item_reading == Some("纜線") && like(place, &["床", "机"]))
+            || (printed_material::is_printout(item)
+                && like(place, &["床", "机", "テーブル", "棚"])));
     let noun_phrase =
         |atoms| nominal_possession::noun_phrase(atoms, doc, sentence, TargetVariant::ZhHant);
     let subject = match subject {

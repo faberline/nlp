@@ -484,6 +484,13 @@ fn bind_course_time(atoms: &mut Vec<Atom>, source: &[Atom]) {
 // A written pause can put the initial time phrase in its own clause.
 // Resolve it before splitting the sentence, using the following action.
 pub(super) fn bind_leading_course_time(atoms: &mut Vec<Atom>) {
+    if let Some((end, owner, label)) = leading_event_end(atoms) {
+        let mut time = time_modifier(&atoms[0], atoms[end].span.end_char, owner, false);
+        time.surface = label.to_owned();
+        time.lemma = Some(COURSE_TIME.to_owned());
+        atoms.splice(..=end, [time]);
+        return;
+    }
     let [noun, marker, comma, following @ ..] = atoms.as_slice() else {
         return;
     };
@@ -517,6 +524,51 @@ pub(super) fn bind_leading_course_time(atoms: &mut Vec<Atom>) {
     time.surface = label.to_owned();
     time.lemma = Some(COURSE_TIME.to_owned());
     atoms.splice(..2, [time]);
+}
+
+fn leading_event_end(atoms: &[Atom]) -> Option<(usize, usize, &'static str)> {
+    let [event, genitive, end, case, comma, following @ ..] = atoms else {
+        return None;
+    };
+    course_time_labels(event)?;
+    let owner = end.head?;
+    let mut local = following
+        .iter()
+        .take_while(|atom| !super::is_punct_atom(atom));
+    let label = match event.surface.as_str() {
+        "授業" => "下課時",
+        "会議" => "會議結束時",
+        _ => return None,
+    };
+    // The analyzer can attach the event noun to the immediately following
+    // subject. The contiguous genitive and the endpoint's own case still
+    // have to establish one time phrase owned by the next action.
+    let genitive_owner = event.head.is_some_and(|head| {
+        end.doc_tok_idx == Some(head)
+            || matches!(following, [subject, topic, ..]
+                if subject.doc_tok_idx == Some(head) && subject.head == Some(owner)
+                    && subject.deprel == "nsubj" && matches!(topic.surface.as_str(), "は" | "が")
+                    && super::dasu_case_link(subject, topic))
+    });
+    (event.deprel == "nmod"
+        && genitive_owner
+        && genitive.surface == "の"
+        && super::dasu_case_link(event, genitive)
+        && genitive.span.end_char == end.span.start_char
+        && !end.is_locked
+        && end.doc_tok_idx.is_some()
+        && end.surface == "終わり"
+        && end.deprel == "obl"
+        && case.surface == "に"
+        && super::dasu_case_link(end, case)
+        && case.span.end_char == comma.span.start_char
+        && !comma.is_locked
+        && comma.deprel == "punct"
+        && matches!(comma.surface.as_str(), "、" | "，" | ",")
+        && local.any(|atom| {
+            !atom.is_locked && atom.doc_tok_idx == Some(owner) && atom.upos == Some(Upos::Verb)
+        }))
+    .then_some((3, owner, label))
 }
 
 pub(super) fn bind(atoms: &mut Vec<Atom>, source: &[Atom], doc: &super::Document) {

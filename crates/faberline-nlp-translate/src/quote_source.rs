@@ -107,6 +107,14 @@ pub(crate) fn plan_written_form_quotes(chars: &[char], doc: &Document) -> Vec<Ve
     let sentences = &segmentation.sentences;
     for paragraph in &segmentation.paragraphs {
         let mut quotes = written_form_quotes(chars, paragraph.span, syntax);
+        let first_sentence =
+            sentences.partition_point(|sent| sent.span.end_char <= paragraph.span.start_char);
+        quotes.extend(
+            sentences[first_sentence..]
+                .iter()
+                .take_while(|sent| sent.span.end_char <= paragraph.span.end_char)
+                .filter_map(|sent| explicit_request::completed_inscription_form(chars, sent.span)),
+        );
         quotes.sort_unstable_by_key(|span| (span.start_char, std::cmp::Reverse(span.end_char)));
         let mut last_end = paragraph.span.start_char;
         for quote in quotes {
@@ -1026,9 +1034,36 @@ fn quotes_exact_writing(
     } else {
         None
     };
+    let first_in_quote = syntax
+        .tokens
+        .partition_point(|t| t.span.start_char < quote.start_char);
+    let end_of_quote = syntax
+        .tokens
+        .partition_point(|t| t.span.start_char < quote.end_char);
+    let words = &syntax.tokens[first_in_quote..end_of_quote];
+    // Punctuation inside a quote can end the analysis sentence before と or
+    // を. The adjacent case particle begins the outer clause and marks only
+    // the immediately preceding quote.
+    let split_operand = quote == last
+        && words
+            .last()
+            .is_some_and(|word| word.sentence < verb.sentence)
+        && marker.span.start_char + 1 == start
+        && marker.span.end_char == start
+        && marker.sentence == verb.sentence
+        && marker.upos == Some(Upos::Adp);
+    // A bare と across that break can name what is read aloud. Require the
+    // adjacent character count and a link to the same voice or reading verb.
+    let split_counted_reading = split_operand
+        && particle == 'と'
+        && voice.is_some()
+        && after_character_step(after_clause_comma(tail)).is_some()
+        && syntax
+            .head(first - 1)
+            .is_some_and(|head| head == predicate || syntax.head(predicate) == Some(head));
     let reads_word = (voice.is_some()
         || matches!(verb.lemma.as_deref(), Some("読む" | "読み上げる")))
-        && (named_object.is_some() || particle == 'を');
+        && (named_object.is_some() || particle == 'を' || split_counted_reading);
     // In 「X」と同じ意味の語を…書く the following 語 is the object. In
     // 「X」という語を the word name identifies X as that object.
     if ((writes && particle != 'を') || reads_word)
@@ -1048,12 +1083,6 @@ fn quotes_exact_writing(
         return FormMatch::Unspecified;
     }
 
-    let first_in_quote = syntax
-        .tokens
-        .partition_point(|t| t.span.start_char < quote.start_char);
-    let end_of_quote = syntax
-        .tokens
-        .partition_point(|t| t.span.start_char < quote.end_char);
     let japanese_contrast = (first..predicate).find_map(|japanese| {
         let target = &syntax.tokens[japanese];
         if syntax.head(japanese) != Some(predicate)
@@ -1087,24 +1116,9 @@ fn quotes_exact_writing(
             .head(i)
             .is_some_and(|head| head == predicate || japanese_contrast == Some(head))
     };
-    let words = &syntax.tokens[first_in_quote..end_of_quote];
     let Some(opening_word) = words.first() else {
         return FormMatch::Unspecified;
     };
-    // Punctuation inside a quote can end the analysis sentence before と or
-    // を. The adjacent case particle then begins the outer clause, whose first
-    // predicate we already checked. It marks only the immediately preceding quote.
-    let split_operand = quote == last
-        && words
-            .last()
-            .is_some_and(|word| word.sentence < verb.sentence)
-        && first.checked_sub(1).is_some_and(|i| {
-            let case = &syntax.tokens[i];
-            case.span.start_char + 1 == start
-                && case.span.end_char == start
-                && case.sentence == verb.sentence
-                && case.upos == Some(Upos::Adp)
-        });
     // A quote may attach through the count or its unchanged manner.
     let counted_copy_attachment = copies
         && particle == 'と'
@@ -2543,6 +2557,48 @@ mod tests {
     }
 
     #[test]
+    fn a_terminal_period_in_verbatim_reading_does_not_release_the_quoted_words() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/data/ja_zh/quoted_writing_boundary_dev_v1.json"
+        ))
+        .unwrap();
+        let cases = fixture["items"].as_array().unwrap();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (index, literal, expected_hits) in [(0, true, 1), (2, false, 2), (3, false, 1)] {
+            let row = &cases[index];
+            let source = row["jp"].as_str().unwrap();
+            let glossary = serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                result.target_text.contains("「特価。」"),
+                literal,
+                "{source}"
+            );
+            assert_eq!(result.glossary_hits.len(), expected_hits, "{source}");
+            if literal {
+                let hit = &result.glossary_hits[0];
+                assert_eq!(
+                    hit.source_span,
+                    super::Span {
+                        start_char: 21,
+                        end_char: 23,
+                    }
+                );
+                assert_eq!(
+                    result
+                        .target_text
+                        .chars()
+                        .skip(hit.target_span.start_char)
+                        .take(hit.target_span.end_char - hit.target_span.start_char)
+                        .collect::<String>(),
+                    "特價"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn counted_writing_preserves_each_shared_operand_and_only_the_copied_text() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, literal, glosses) in [
@@ -2714,6 +2770,101 @@ mod tests {
                 }
                 assert_eq!(result.glossary_hits.len(), expected_hits, "{source}");
             }
+        }
+    }
+
+    #[test]
+    fn counted_surface_actions_keep_the_written_form_and_location() {
+        let mut glossary = glossary();
+        for (source, target, is_place) in [
+            ("窓ガラス", "觀景窗玻璃", true),
+            ("予約", "預約", false),
+            ("受付", "櫃檯", false),
+        ] {
+            let entry = GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: [(TargetVariant::ZhHant, target.to_owned())].into(),
+                pronoun_class: Default::default(),
+                speech_register: Default::default(),
+            };
+            let entries = if is_place {
+                &mut glossary.places
+            } else {
+                &mut glossary.domain_terms
+            };
+            entries.push(entry);
+        }
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected, hits) in [
+            (
+                "窓ガラスに書かれた「予約」という言葉を一字ずつ読みました。予約を確認しました。",
+                "逐字讀了寫在觀景窗玻璃上的「予約」這個詞。確認了預約。",
+                &[("窓ガラス", "觀景窗玻璃"), ("予約", "預約")][..],
+            ),
+            (
+                "ドアには「予約」と一字ずつ書きました。予約を確認しました。",
+                "在門上逐字寫下「予約」。確認了預約。",
+                &[("予約", "預約")][..],
+            ),
+            (
+                "「予約」を一字ずつ紙に書きました。",
+                "在紙上逐字寫下「予約」。",
+                &[][..],
+            ),
+            (
+                "『受付で待つ』と紙に一字ずつ書きました。受付の職員は『受付で待つ』と言いました。",
+                "在紙上逐字寫下『受付で待つ』。櫃檯的職員說『在櫃檯等待』。",
+                &[("受付", "櫃檯"), ("受付", "櫃檯")][..],
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+            assert_eq!(result.glossary_hits.len(), hits.len(), "{source}");
+            let source_chars: Vec<char> = source.chars().collect();
+            let target_chars: Vec<char> = expected.chars().collect();
+            for (hit, &(source_word, target_word)) in result.glossary_hits.iter().zip(hits) {
+                let source_span = hit.source_span;
+                let target_span = hit.target_span;
+                assert!(
+                    source_chars[source_span.start_char..source_span.end_char]
+                        .iter()
+                        .copied()
+                        .eq(source_word.chars()),
+                    "{source}"
+                );
+                assert!(
+                    target_chars[target_span.start_char..target_span.end_char]
+                        .iter()
+                        .copied()
+                        .eq(target_word.chars()),
+                    "{source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn counted_surface_actions_do_not_replace_other_reading_or_writing() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, retained) in [
+            ("ドアには「ドイツ」と一字ずつ書きませんでした。", "沒有"),
+            ("紙に「ドイツ」と英語で一字ずつ書きました。", "德國"),
+            ("窓に書かれた「ドイツ」という言葉を読みました。", "德國"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary(), None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains(retained),
+                "{source}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("逐字"),
+                "{source}: {}",
+                result.target_text
+            );
         }
     }
 

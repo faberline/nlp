@@ -2,6 +2,64 @@
 
 use super::*;
 
+/// Recognize a completed direct report ending in と…伝えました.
+pub(super) fn polite_delivery_report(atoms: &[Atom]) -> Option<(&[Atom], &Atom)> {
+    let [marker, args @ .., verb, polite, past] = atoms else {
+        return None;
+    };
+    if marker.is_locked
+        || marker.surface != "と"
+        || verb.is_locked
+        || verb.lemma.as_deref() != Some("伝える")
+        || verb.doc_tok_idx.is_none()
+        || marker.head != verb.doc_tok_idx
+        || polite.surface != "まし"
+        || past.surface != "た"
+        || [polite, past]
+            .iter()
+            .any(|aux| aux.is_locked || aux.upos != Some(Upos::Aux) || aux.head != verb.doc_tok_idx)
+    {
+        return None;
+    }
+    Some((args, verb))
+}
+
+/// A standalone 特価です announces that a special price is available.
+/// Preserve the caller's noun replacement, if present.
+pub(super) fn retail_offer(
+    atoms: &[Atom],
+    chars: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let (copula, noun) = atoms.split_last()?;
+    let (first, last) = (noun.first()?, noun.last()?);
+    if copula.is_locked
+        || copula.surface != "です"
+        || last.span.end_char != copula.span.start_char
+        || chars.get(first.span.start_char..last.span.end_char)? != ['特', '価']
+    {
+        return None;
+    }
+    if let [term] = noun
+        && term.is_locked
+        && locks.locks.iter().any(|lock| {
+            lock.source_span == term.span
+                && matches!(
+                    lock.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::DomainTerm,
+                        ..
+                    }
+                )
+        })
+    {
+        return Some(format!("有{}", term.surface));
+    }
+    noun.iter()
+        .all(|atom| !atom.is_locked && atom.upos == Some(Upos::Noun))
+        .then(|| "有特價".to_owned())
+}
+
 /// Move a simple 「...」と言う report ahead of its quotation.
 ///
 /// The quotation itself remains with the caller, which renders it with the
@@ -77,6 +135,138 @@ pub(super) fn reported_speech(
         *span,
         quote_index,
     ))
+}
+
+/// Ask an addressee because the speaker wants to know a quoted term's meaning.
+/// Translate the term normally. Keep the desire and the asking in their own clauses.
+pub(super) fn question_about_quoted_term(
+    segments: &[Segment],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+    locks: &SpanLockTable,
+    clauses: &[(usize, Span)],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [
+        Segment::Clause {
+            atoms: topic,
+            trailing_punct: None,
+            ..
+        },
+        Segment::Quote {
+            open_q,
+            inner_atoms,
+            close_q,
+            ..
+        },
+        Segment::Clause {
+            atoms: reason,
+            trailing_punct: Some(comma),
+            ..
+        },
+        Segment::Clause {
+            atoms: question,
+            trailing_punct: Some(period),
+            ..
+        },
+    ] = segments
+    else {
+        return None;
+    };
+    if clauses.len() != 2
+        || !matches!(comma.as_str(), "、" | "，")
+        || period != "。"
+        || inner_atoms.is_empty()
+        || !inner_atoms.iter().all(|atom| {
+            matches!(atom.upos, Some(Upos::Noun | Upos::Propn))
+                && (!atom.is_locked
+                    || locks.locks.iter().any(|lock| {
+                        lock.source_span == atom.span
+                            && matches!(lock.origin, LockOrigin::Glossary { .. })
+                    }))
+        })
+    {
+        return None;
+    }
+    let (topic_particle, asker) = topic.split_last()?;
+    let [recipient @ .., dative, asked, polite, past] = question.as_slice() else {
+        return None;
+    };
+    let [genitive, meaning, object, know, desire, connective] = reason.as_slice() else {
+        return None;
+    };
+    if reason.iter().any(|atom| atom.is_locked)
+        || [topic_particle, dative, asked, polite, past]
+            .iter()
+            .any(|atom| atom.is_locked)
+        || topic_particle.surface != "は"
+        || genitive.surface != "の"
+        || meaning.surface != "意味"
+        || object.surface != "を"
+        || know.lemma.as_deref() != Some("知る")
+        || meaning.head != know.doc_tok_idx
+        || desire.surface != "たく"
+        || connective.surface != "て"
+        || know.head != desire.doc_tok_idx
+        || connective.head != desire.doc_tok_idx
+        || desire.head != asked.doc_tok_idx
+        || asked.lemma.as_deref() != Some("質問する")
+        || asked.deprel != "root"
+        || asked.doc_tok_idx.is_none()
+        || dative.surface != "に"
+        || polite.surface != "まし"
+        || past.surface != "た"
+        || [polite, past]
+            .iter()
+            .any(|aux| aux.upos != Some(Upos::Aux) || aux.head != asked.doc_tok_idx)
+        || !recipient.iter().any(|atom| {
+            atom.head == asked.doc_tok_idx
+                && matches!(atom.deprel.split(':').next(), Some("iobj" | "obl"))
+        })
+    {
+        return None;
+    }
+
+    let asker = render_direct_quote_person(asker, doc, locks)?;
+    let recipient = render_direct_quote_person(recipient, doc, locks)?;
+    let asker = if asker == "客" { "客人" } else { &asker };
+    let recipient = if recipient == "客" {
+        "客人"
+    } else {
+        &recipient
+    };
+    let (term, _) = translate_clause_atoms(
+        inner_atoms,
+        doc,
+        sentence,
+        None,
+        false,
+        &ClauseDiscourseCtx {
+            source_chars: chars,
+            source_locks: Some(locks),
+            inside_quote: true,
+            ..Default::default()
+        },
+        TargetVariant::ZhHant,
+    );
+    let reason = format!("{asker}想知道{open_q}{term}{close_q}的意思，");
+    let reason_end = reason.chars().count();
+    let translated = format!("{reason}便向{recipient}詢問。");
+    let translated_end = translated.chars().count();
+    let alignments = clauses
+        .iter()
+        .zip([0..reason_end, reason_end..translated_end])
+        .map(|((clause, source_span), range)| ClauseAlignment {
+            clause: *clause,
+            sentence,
+            source_span: *source_span,
+            target_span: Span {
+                start_char: range.start,
+                end_char: range.end,
+            },
+        })
+        .collect();
+    Some((translated, alignments))
 }
 
 /// Reading a quoted sentence to understand its meaning uses the normal quoted

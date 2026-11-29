@@ -1,0 +1,97 @@
+{
+  "schema": "faberline.nlp.ja_zh.negated_handover_crossing_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "source": "https://github.com/faberline/nlp/issues/325",
+  "visibility": "development-visible",
+  "provenance": {
+    "origin": "first_party_original",
+    "author": "Codex subagent print_boundary_data_draft (Luna)",
+    "license": "MIT"
+  },
+  "source_main": "78c928e793b63bf8860dd82f8a96e502b25e3e3c",
+  "source_tree": "1836cfa04af6a32dded76247335a0d9b95644228",
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "NHC-N5-01",
+      "level_approx": "N5",
+      "jp": "私は妹に本を渡さず、橋を渡りました。",
+      "zh_hant": "我沒有把書交給妹妹，就過了橋。",
+      "semantic_checks": [
+        "說話者沒有把書交給妹妹。",
+        "過橋的動作已發生。"
+      ],
+      "semantic_unknowns": [],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "NHC-N5-02",
+      "level_approx": "N5",
+      "jp": "彼は傘を渡さず、道を渡りました。",
+      "zh_hant": "他沒有把傘交出去，就過了馬路。",
+      "semantic_checks": [
+        "他沒有交出傘。",
+        "過馬路的動作已發生。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明傘的接收者。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "NHC-N5-03",
+      "level_approx": "N5",
+      "jp": "父は母に鍵を渡し、道を渡りました。",
+      "zh_hant": "爸爸把鑰匙交給媽媽，接著過了馬路。",
+      "semantic_checks": [
+        "父親把鑰匙交給母親。",
+        "父親過了馬路。"
+      ],
+      "semantic_unknowns": [],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    }
+  ]
+}

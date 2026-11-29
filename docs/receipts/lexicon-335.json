@@ -1,0 +1,103 @@
+{
+  "schema": "faberline.nlp.lexicon-change-receipt.v1",
+  "issue": "https://github.com/faberline/nlp/issues/335",
+  "gloss_license": "MIT",
+  "sources": [
+    {
+      "name": "mecab",
+      "url": "https://packages.debian.org/sid/mecab-naist-jdic",
+      "archive_sha256": "cb37700dc9a77b953f2bf3b15b49cfecd67848530a2cf8abcb09b594ca5628cc",
+      "member_sha256": "5f61f50e1cf02daf263ff7ed5a83d086233f70fd7843ad6b412adcd7ff4bf199"
+    },
+    {
+      "name": "chasen",
+      "url": "https://packages.debian.org/en/source/sid/naist-jdic",
+      "archive_sha256": "d4f1a4172156bf3c7c77273b4cd932ca36589a6a741559f26f288b341a14dca2",
+      "member_sha256": "2187a1c4a02184485ca0994b543620c5c494326da74a4ac8c55baafac4b51dbd"
+    }
+  ],
+  "direct_usage": [
+    "https://www.cgr.mlit.go.jp/ootagawa/chiebukuro/search/bousai/No_114.html",
+    "https://webview.isho.jp/journal/detail/pdf/10.11477/mf.1551201668"
+  ],
+  "provenance": {
+    "inherited_compound_commit": "fff049957a8e7c59fd38c3274641e47428d81a39",
+    "inherited_floor_default_commit": "44fc46624a0c8fd9d8ebdf19625f4af4b713d58c",
+    "source_reading_for_floor_row": "ユカウエ",
+    "note": "The other five surface forms have no exact entry in the two checked dictionaries. This does not rule out use in context."
+  },
+  "changes": [
+    {
+      "surface": "初アルゴリズム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初演算法",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default"
+    },
+    {
+      "surface": "初システム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初系統",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default"
+    },
+    {
+      "surface": "半ユーザー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半使用者",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default"
+    },
+    {
+      "surface": "床上",
+      "upos": "NOUN",
+      "cost": 1036,
+      "old_default": "床上",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 1,
+        "chasen": 1
+      },
+      "disposition": "two_contextual_senses_without_default"
+    },
+    {
+      "surface": "未機能",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未功能",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default"
+    },
+    {
+      "surface": "長訓練",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "長訓練",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "faberline.nlp.ja_zh.handover_omitted_recipient_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "source": "https://github.com/faberline/nlp/issues/325",
+  "visibility": "development-visible",
+  "provenance": {
+    "origin": "first_party_original",
+    "author": "Codex subagent case325_data_author (Luna)",
+    "license": "MIT"
+  },
+  "source_main": "adb2ce9a596bea740fa3d7daffa99f6fe62a0933",
+  "source_tree": "6cc1f69233779eb99f69d1546d34c26480e871fb",
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "HOR-N5-01",
+      "jp": "授業後、私はノートを渡しました。",
+      "zh_hant": "下課後，我把筆記本交出去了。",
+      "semantic_checks": [
+        "我在下課後把筆記本交出去了。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明接收者。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent case325_data_author (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "HOR-N5-02",
+      "jp": "授業後、私はプリントを渡して、駅まで歩きました。",
+      "zh_hant": "下課後，我把講義交出去，接著走到車站。",
+      "semantic_checks": [
+        "我在下課後先交出講義，再步行到車站。",
+        "車站是步行的終點。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明接收者。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent case325_data_author (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "HOR-N5-03",
+      "jp": "授業後、私は先生にノートを渡しました。",
+      "zh_hant": "下課後，我把筆記本交給老師了。",
+      "semantic_checks": [
+        "我在下課後把筆記本交給老師。",
+        "老師是明示的接收者。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent case325_data_author (Luna)",
+        "license": "MIT"
+      }
+    }
+  ]
+}

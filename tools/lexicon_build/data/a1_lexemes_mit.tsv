@@ -65,6 +65,11 @@
 #
 # Hiragana apple noun (cost follows the existing リンゴ noun).
 りんご	ja	541	NOUN	NOUN	-	蘋果	src=first_party_mit
+うさぎ	ja	529	NOUN	NOUN	-	兔子	src=first_party_mit
+子ども	ja	796	NOUN	NOUN	-	孩子	src=first_party_mit
+司会者	ja	791	NOUN	NOUN	-	主持人	src=first_party_mit
+おはなし会	ja	760	NOUN	NOUN	-	-	src=first_party_mit
+子ぎつね	ja	1044	NOUN	NOUN	-	小狐狸	src=first_party_mit
 #
 # Polite noun for segmentation (cost follows the existing 話 entry).
 お話	ja	964	NOUN	NOUN	-	話	src=first_party_mit

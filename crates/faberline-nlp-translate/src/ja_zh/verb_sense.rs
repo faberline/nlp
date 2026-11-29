@@ -11,16 +11,18 @@ use faberline_nlp::lexicon::{SemanticClass, lookup_ja};
 
 mod cohesion;
 mod connection;
+pub(super) mod conversation;
 mod fall;
 mod friction;
 mod hanging_call;
 mod humble_motion;
 mod lament;
+pub(super) mod reading;
 mod toreru;
 mod wear;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Aspect {
+pub(super) enum Aspect {
     Plain,
     Past,
     Continuing,
@@ -755,7 +757,7 @@ fn render_frame(
     })
 }
 
-fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
+pub(super) fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
     match tail {
         [] if verb.deprel == "root" && verb.lemma.as_deref() == Some(verb.surface.as_str()) => {
             Some(Aspect::Plain)
@@ -815,6 +817,113 @@ fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
         }
         _ => None,
     }
+}
+
+pub(super) fn negative_past(verb: &Atom, tail: &[Atom]) -> Option<bool> {
+    if verb.deprel != "root"
+        || !adjacent(verb, tail.first()?)
+        || !tail
+            .iter()
+            .all(|atom| atom.upos == Some(Upos::Aux) && linked(atom, verb, "aux"))
+        || !tail.windows(2).all(|pair| adjacent(&pair[0], &pair[1]))
+    {
+        return None;
+    }
+    let words: Vec<_> = tail.iter().map(|atom| atom.surface.as_str()).collect();
+    match words.as_slice() {
+        ["ない"] | ["ませ", "ん"] => Some(false),
+        ["なかっ", "た"] | ["ませ", "ん", "でし", "た"] => Some(true),
+        _ => None,
+    }
+}
+
+/// Render a completed inquiry about a period addressed to a named person.
+/// A missing asker in this frame remains implicit in the target.
+pub(super) fn render_duration_inquiry(
+    atoms: &[Atom],
+    doc: &Document,
+    source: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let core = core_non_punct(atoms);
+    let punctuation = match &atoms[core.len()..] {
+        [] => "",
+        [period] if !period.is_locked && period.surface == "。" => "。",
+        _ => return None,
+    };
+    let verb_index = core.iter().position(|atom| {
+        !atom.is_locked && atom.lemma.as_deref() == Some("尋ねる") && atom.upos == Some(Upos::Verb)
+    })?;
+    let (prefix, predicate) = core.split_at(verb_index);
+    let (verb, tail) = predicate.split_first()?;
+    let (object, arguments) = prefix.split_last()?;
+    if object.surface != "を"
+        || tail.iter().any(|atom| atom.is_locked)
+        || aspect(verb, tail) != Some(Aspect::Past)
+    {
+        return None;
+    }
+
+    let dative_index = arguments
+        .iter()
+        .position(|atom| !atom.is_locked && atom.surface == "に" && atom.upos == Some(Upos::Adp))?;
+    let (person, rest) = arguments.split_at(dative_index);
+    let (dative, theme) = rest.split_first()?;
+    let recipient = person.last()?;
+    let duration = theme.last()?;
+    if !dasu_case_link(recipient, dative)
+        || !(linked(recipient, verb, "iobj") || linked(recipient, verb, "obl"))
+        || !dasu_case_link(duration, object)
+        || !linked(duration, verb, "obj")
+    {
+        return None;
+    }
+
+    let recipient = super::render_direct_quote_person(person, doc, locks)?;
+    let recipient = if recipient == "客" {
+        "客人"
+    } else {
+        &recipient
+    };
+    let period = inquiry_duration_phrase(theme, source, locks)?;
+    let text = format!("向{recipient}詢問{period}{punctuation}");
+    locks
+        .locks
+        .iter()
+        .all(|lock| text.matches(lock.placeholder.as_str()).count() == 1)
+        .then_some(text)
+}
+
+fn inquiry_duration_phrase(
+    atoms: &[Atom],
+    source: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let (head, modifiers) = atoms.split_last()?;
+    if head.is_locked {
+        locks.locks.iter().find(|lock| {
+            lock.source_span == head.span && matches!(lock.origin, LockOrigin::Glossary { .. })
+        })?;
+        let raw = source.get(head.span.start_char..head.span.end_char)?;
+        // An exact glossary hit on the whole duration can render as one unit.
+        if modifiers.is_empty() && raw.len() > 3 && raw.ends_with(&['の', '期', '間']) {
+            return Some(head.surface.clone());
+        }
+        if raw != ['期', '間'] {
+            return None;
+        }
+    } else if head.surface != "期間" {
+        return None;
+    }
+    let (genitive, term) = modifiers.split_last()?;
+    let term = read_nominal(term)?;
+    if genitive.surface != "の"
+        || !dasu_case_link(term.head(), genitive)
+        || !linked(term.head(), head, "nmod")
+    {
+        return None;
+    }
+    Some(format!("{}{}", term.text(), head.surface))
 }
 
 pub(super) fn render(
@@ -975,6 +1084,7 @@ fn render_proven(
                 || hanging_call::is_predicate(atom)
                 || humble_motion::is_predicate(atom)
                 || connection::is_predicate(atom, &finite[index + 1..])
+                || reading::is_predicate(atom, &finite[index + 1..])
                 || lament::is_predicate(atom)
                 || wear::is_predicate(&finite[..index], atom)
                 || (atom.deprel == "root" && atom.lemma.as_deref() == Some("擦る"))
@@ -1035,6 +1145,8 @@ fn render_proven(
         frame
     } else if connection::is_predicate(verb, tail) {
         connection::render(prefix, verb, tail)?
+    } else if reading::is_predicate(verb, tail) {
+        reading::render(prefix, verb, tail)?
     } else {
         let lemma = verb.lemma.as_deref()?;
         let aspect = aspect(verb, tail)?;

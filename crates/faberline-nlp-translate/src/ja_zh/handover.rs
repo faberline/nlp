@@ -17,10 +17,9 @@ use super::{
 pub(super) struct Handover {
     pub(super) predicate: usize,
     pub(super) object_group: usize,
-    pub(super) recipient_group: usize,
+    pub(super) recipient_group: Option<usize>,
     pub(super) object: String,
-    pub(super) recipient: String,
-    pub(super) action: &'static str,
+    pub(super) verb: String,
 }
 
 pub(super) struct HandoverRenderLocks {
@@ -306,9 +305,9 @@ fn finite_handover(groups: &[Bunsetsu], doc: &Document) -> Option<(usize, &'stat
     {
         return None;
     }
-    let action = match original.lemma.as_deref().unwrap_or(&verb.surface) {
-        "渡す" => "交給",
-        "手渡す" => "親手交給",
+    let manner = match original.lemma.as_deref().unwrap_or(&verb.surface) {
+        "渡す" => "",
+        "手渡す" => "親手",
         _ => return None,
     };
     let tail = match tail {
@@ -339,9 +338,9 @@ fn finite_handover(groups: &[Bunsetsu], doc: &Document) -> Option<(usize, &'stat
     }
     let ending: String = tail.iter().map(|atom| atom.surface.as_str()).collect();
     match ending.as_str() {
-        "" if matches!(verb.surface.as_str(), "渡す" | "手渡す") => Some((id, action)),
+        "" if matches!(verb.surface.as_str(), "渡す" | "手渡す") => Some((id, manner)),
         "た" | "ない" | "なかった" | "ます" | "ました" | "ません" | "ませんでした" => {
-            Some((id, action))
+            Some((id, manner))
         }
         _ => None,
     }
@@ -480,33 +479,45 @@ fn travel_past(past: &[Atom], motion_id: usize, doc: &Document) -> bool {
         })
 }
 
-// A bare 渡し before a comma can be tagged as a noun modifying the next
-// place. Recover the continuative only from a complete left argument frame
-// and an independently anchored finite movement on the right.
+// Verify the handover and the following movement separately. A bare 渡し
+// can be tagged as a noun, and a linked ず negates only the handover.
 pub(super) fn before_travel(
     atoms: &[Atom],
+    preceding: &[Atom],
     following: &[Segment],
     doc: &Document,
     source: &[char],
-) -> Option<String> {
-    let [
-        speaker,
-        topic,
-        first,
-        first_case,
-        second,
-        second_case,
-        hand,
-        continuation @ ..,
-    ] = atoms
-    else {
+) -> Option<(String, Option<Span>)> {
+    let [speaker, topic, tail @ ..] = atoms else {
         return None;
+    };
+    let (arguments, hand, connective) = match tail {
+        [arguments @ .., hand, link]
+            if matches!(
+                (hand.surface.as_str(), link.surface.as_str()),
+                ("渡し", "て") | ("渡さ", "ず")
+            ) =>
+        {
+            (arguments, hand, Some(link))
+        }
+        [arguments @ .., hand] if hand.surface == "渡し" => (arguments, hand, None),
+        _ => return None,
+    };
+    let (object, wo, recipient) = match arguments {
+        [object, wo] => (object, wo, None),
+        [first, first_case, second, second_case] if first_case.surface == "を" => {
+            (first, first_case, Some((second, second_case)))
+        }
+        [first, first_case, second, second_case] => {
+            (second, second_case, Some((first, first_case)))
+        }
+        _ => return None,
     };
     let [
         Segment::Clause {
             atoms: travel,
             trailing_punct,
-            ..
+            span: travel_span,
         },
     ] = following
     else {
@@ -539,6 +550,9 @@ pub(super) fn before_travel(
         case.surface.as_str(),
     ) {
         (Some("行く"), "obl", "へ" | "に") => travel_place(place, doc, source),
+        (Some("歩く"), "obl", "まで") if recipient.is_none() => {
+            travel_place(place, doc, source)
+        }
         (Some("渡る"), "obj", "を") => traversed_space(place, doc, source),
         _ => false,
     };
@@ -547,33 +561,43 @@ pub(super) fn before_travel(
     }
     let hand_id = hand.doc_tok_idx?;
     let hand_source = written_head(hand, doc)?;
-    if hand.is_locked || hand.surface != "渡し" || hand.span != hand_source.span {
+    if hand.is_locked || hand.span != hand_source.span {
         return None;
     }
-    let (owner, end) = match continuation {
-        [] if hand_source.upos == Some(Upos::Noun)
+    let (owner, end, negated) = match connective {
+        None if hand_source.upos == Some(Upos::Noun)
             && hand.deprel == "nmod"
             && hand.head == place.doc_tok_idx
             && purpose_stem_lemma(hand).as_deref() == Some("渡す") =>
         {
-            (motion_id, hand.span.end_char)
+            (motion_id, hand.span.end_char, false)
         }
-        [te] if hand_source.upos == Some(Upos::Verb)
-            && hand_source.lemma.as_deref() == Some("渡す")
-            && hand.deprel == "advcl"
-            && hand.head == Some(motion_id)
-            && !te.is_locked
-            && te.surface == "て"
-            && te.deprel == "mark"
-            && te.head == Some(hand_id)
-            && written_head(te, doc).is_some() =>
+        Some(link)
+            if hand_source.upos == Some(Upos::Verb)
+                && hand_source.lemma.as_deref() == Some("渡す")
+                && hand.deprel == "advcl"
+                && hand.head == Some(motion_id)
+                && !link.is_locked
+                && link.head == Some(hand_id) =>
         {
-            (hand_id, te.span.end_char)
+            let original = written_head(link, doc)?;
+            let negated = match (link.surface.as_str(), link.deprel.as_str()) {
+                ("て", "mark") => false,
+                ("ず", "aux") if original.upos == Some(Upos::Aux) && original.span == link.span => {
+                    true
+                }
+                _ => return None,
+            };
+            (hand_id, link.span.end_char, negated)
         }
         _ => return None,
     };
     let sentence = doc.segmentation.sentences.get(motion_source.sentence)?.span;
-    if atoms[0].span.start_char != sentence.start_char
+    let starts_after_time = recipient.is_none()
+        && matches!(preceding, [time] if daytime::is_modifier(time)
+        && time.head == Some(owner) && time.span.start_char == sentence.start_char
+        && matches!(source.get(time.span.end_char..speaker.span.start_char), Some(['、' | '，'])));
+    if (speaker.span.start_char != sentence.start_char && !starts_after_time)
         || atoms
             .windows(2)
             .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
@@ -587,22 +611,12 @@ pub(super) fn before_travel(
     {
         return None;
     }
-    let (object, wo, receiver, dative) = if first_case.surface == "を" {
-        (first, first_case, second, second_case)
-    } else {
-        (second, second_case, first, first_case)
-    };
     if speaker.head != Some(owner)
         || speaker.deprel != "nsubj"
         || !matches!(topic.surface.as_str(), "は" | "が")
         || !dasu_case_link(speaker, topic)
         || written_head(topic, doc).is_none()
         || !is_explicit_object(object, wo, owner, doc)
-        || receiver.head != Some(owner)
-        || !matches!(receiver.deprel.as_str(), "obl" | "iobj")
-        || !matches!(dative.surface.as_str(), "に" | "へ")
-        || !dasu_case_link(receiver, dative)
-        || written_head(dative, doc).is_none()
     {
         return None;
     }
@@ -614,11 +628,8 @@ pub(super) fn before_travel(
         sfp_tail: None,
     };
     let mover = nominal(speaker, topic, BunsetsuRole::Subj);
-    let recipient = nominal(receiver, dative, BunsetsuRole::IObj);
     let item = nominal(object, wo, BunsetsuRole::Obj);
-    if !human_recipient(&mover, speaker, written_head(speaker, doc)?, doc)
-        || !human_recipient(&recipient, receiver, written_head(receiver, doc)?, doc)
-    {
+    if !human_recipient(&mover, speaker, written_head(speaker, doc)?, doc) {
         return None;
     }
     let render_person = |group, atom: &Atom| {
@@ -631,25 +642,45 @@ pub(super) fn before_travel(
     };
     let mover = render_person(&mover, speaker);
     let item = render_bunsetsu_np(&item, TargetVariant::ZhHant);
-    let recipient = render_person(&recipient, receiver);
-    if mover.is_empty() || item.is_empty() || recipient.is_empty() {
+    if mover.is_empty() || item.is_empty() {
         return None;
     }
-    Some(format!("{mover}把{item}交給{recipient}"))
+    let prefix = if negated { "沒有把" } else { "把" };
+    let road = (motion_source.lemma.as_deref() == Some("渡る")
+        && !place.is_locked
+        && matches!(place.surface.as_str(), "道" | "道路"))
+    .then_some(*travel_span);
+    if let Some((receiver, dative)) = recipient {
+        let recipient = nominal(receiver, dative, BunsetsuRole::IObj);
+        if receiver.head != Some(owner)
+            || !matches!(receiver.deprel.as_str(), "obl" | "iobj")
+            || !matches!(dative.surface.as_str(), "に" | "へ")
+            || !dasu_case_link(receiver, dative)
+            || written_head(dative, doc).is_none()
+            || !human_recipient(&recipient, receiver, written_head(receiver, doc)?, doc)
+        {
+            return None;
+        }
+        let recipient = render_person(&recipient, receiver);
+        return (!recipient.is_empty())
+            .then(|| (format!("{mover}{prefix}{item}交給{recipient}"), road));
+    }
+    Some((format!("{mover}{prefix}{item}交出去"), road))
 }
 
-/// Resolve both arguments before the caller consumes either group. This
+/// Resolve the object and any stated recipient before consuming groups. This
 /// leaves time, voice, modality and quotation rendering with the assembler.
 pub(super) fn resolve(
     groups: &[Bunsetsu],
     source: &[char],
     doc: &Document,
     target: TargetVariant,
+    allow_omitted: bool,
 ) -> Option<Handover> {
     if target != TargetVariant::ZhHant || source.len() != doc.text_chars {
         return None;
     }
-    let (predicate, action) = finite_handover(groups, doc)?;
+    let (predicate, manner) = finite_handover(groups, doc)?;
     let mut object_nodes = doc
         .syntax
         .iter()
@@ -683,11 +714,14 @@ pub(super) fn resolve(
     }
     let mut object_group = None;
     let mut recipient_group = None;
+    let mut has_other_goal = false;
     for source_case in doc.syntax.iter().filter(|node| node.deprel == "case") {
         let Some(argument) = source_case.head.and_then(|index| doc.syntax.get(index)) else {
             continue;
         };
         let Some(marker) = written_case(source, source_case.span) else {
+            has_other_goal |= argument.head == Some(predicate)
+                && matches!(source.get(source_case.span.start_char), Some('に' | 'へ'));
             continue;
         };
         if matches!(marker, 'と' | 'や')
@@ -760,22 +794,33 @@ pub(super) fn resolve(
             // An unresolved に／へ on this same action can compete for the
             // recipient slot. Its text is not evidence for a person.
             return None;
+        } else {
+            has_other_goal = true;
         }
     }
     let object_group = object_group?;
-    let recipient_group = recipient_group?;
     let object = render_bunsetsu_np(&groups[object_group], target);
-    let recipient = render_bunsetsu_np(&groups[recipient_group], target);
-    if object.is_empty() || recipient.is_empty() {
+    if object.is_empty() {
         return None;
     }
+    let verb = if let Some(index) = recipient_group {
+        let recipient = render_bunsetsu_np(&groups[index], target);
+        if recipient.is_empty() {
+            return None;
+        }
+        format!("{manner}交給{recipient}")
+    } else {
+        if !allow_omitted || has_other_goal {
+            return None;
+        }
+        format!("{manner}交出去")
+    };
     Some(Handover {
         predicate,
         object_group,
         recipient_group,
         object,
-        recipient,
-        action,
+        verb,
     })
 }
 
@@ -799,6 +844,10 @@ mod tests {
                 ("先生は佐藤さんへ資料を渡しました。", "老師把資料交給佐藤。"),
                 ("先生は佐藤さんに資料を渡しました。", "老師把資料交給佐藤。"),
                 ("佐藤さんは先生へ資料を渡しました。", "佐藤把資料交給老師。"),
+                (
+                    "授業後、私はノートを渡しました。",
+                    "下課後，我把筆記本交出去了。",
+                ),
                 (
                     "先生は佐藤さんに資料を渡しませんでした。",
                     "老師沒有把資料交給佐藤。",
@@ -905,15 +954,27 @@ mod tests {
                 ),
                 (
                     "先生は資料を渡し、教室へ行きました。",
-                    "老師渡し資料，往教室去了。",
+                    "老師把資料交出去，往教室去了。",
                 ),
                 (
                     "先生は生徒に資料を渡さず、教室へ行きました。",
-                    "老師給生徒不遞給資料，往教室去了。",
+                    "老師沒有把資料交給學生，往教室去了。",
                 ),
                 (
                     "先生は生徒に資料を渡さず、橋を渡りました。",
-                    "老師給生徒不遞給資料，渡過了橋。",
+                    "老師沒有把資料交給學生，渡過了橋。",
+                ),
+                (
+                    "私は妹に本を渡さず、橋を渡りました。",
+                    "我沒有把書交給妹妹，渡過了橋。",
+                ),
+                (
+                    "彼は傘を渡さず、道を渡りました。",
+                    "他沒有把傘交出去，過了馬路。",
+                ),
+                (
+                    "父は母に鍵を渡し、道を渡りました。",
+                    "父親把鑰匙交給母親，過了馬路。",
                 ),
                 (
                     "先生は生徒に資料を渡し、資料を渡りました。",
@@ -943,6 +1004,46 @@ mod tests {
     }
 
     #[test]
+    fn an_omitted_recipient_does_not_take_the_next_destination() {
+        let source = "授業後、私はプリントを渡して、駅まで歩きました。";
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(GlossaryEntry {
+            canonical: "プリント".to_owned(),
+            surfaces: vec!["プリント".to_owned()],
+            targets: [(TargetVariant::ZhHant, "講義".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, "下課後，我把講義交出去，走到車站了。");
+            let [hit] = result.glossary_hits.as_slice() else {
+                panic!("expected one glossary hit: {:?}", result.glossary_hits);
+            };
+            let slice = |text: &str, start, end| {
+                text.chars()
+                    .skip(start)
+                    .take(end - start)
+                    .collect::<String>()
+            };
+            assert_eq!(
+                slice(source, hit.source_span.start_char, hit.source_span.end_char),
+                "プリント"
+            );
+            assert_eq!(
+                slice(
+                    &result.target_text,
+                    hit.target_span.start_char,
+                    hit.target_span.end_char
+                ),
+                "講義"
+            );
+        }
+    }
+
+    #[test]
     fn coordinated_actions_keep_all_glossary_spans() {
         let mut glossary = TranslationGlossary::new();
         let entry = |source: &str, target: &str| GlossaryEntry {
@@ -956,6 +1057,7 @@ mod tests {
         glossary.objects.push(entry("資料", "指定資料"));
         glossary.places.push(entry("教室", "指定教室"));
         glossary.places.push(entry("橋", "指定橋"));
+        glossary.places.push(entry("道", "指定路段"));
         let slice = |text: &str, start, end| {
             text.chars()
                 .skip(start)
@@ -965,30 +1067,41 @@ mod tests {
         for hint in [None, Some(TargetVariant::Ja)] {
             let mut options = TranslateOptions::new(TargetVariant::ZhHant);
             options.source_hint = hint;
-            for (source, movement, route, glossed_route) in [
+            for (source, handover, movement, route, glossed_route) in [
                 (
                     "先生は生徒に資料を渡し、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は資料を生徒に渡し、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は生徒に資料を渡して、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は生徒に資料を渡し、橋を渡りました。",
+                    "教師甲把指定資料交給學生乙",
                     "渡過了指定橋",
                     "橋",
                     "指定橋",
+                ),
+                (
+                    "先生は生徒に資料を渡さず、道を渡りました。",
+                    "教師甲沒有把指定資料交給學生乙",
+                    "渡過了指定路段",
+                    "道",
+                    "指定路段",
                 ),
             ] {
                 let output =
@@ -996,7 +1109,7 @@ mod tests {
                         .unwrap();
                 assert_eq!(
                     output.target_text,
-                    format!("教師甲把指定資料交給學生乙，{movement}。"),
+                    format!("{handover}，{movement}。"),
                     "{source}"
                 );
                 let mut hits: Vec<_> = output

@@ -1,8 +1,9 @@
 //! Select the use of a written application and the sense of 出す from its
 //! own object, destination and source. Preserve the ordinary predicate path.
 use super::{
-    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockedSpan, SpanLockTable, Token, Upos,
-    build_sentence_atoms, dasu_case_link, direct_quote_time, is_clock_atom, predicate_glossary,
+    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, Span, SpanLockTable, Token, Upos,
+    build_sentence_atoms, calendar, dasu_case_link, direct_quote_time, is_clock_atom,
+    predicate_glossary,
 };
 
 const FORM_NOUNS: [&str; 3] = ["申込書", "申込み書", "申し込み書"];
@@ -122,26 +123,58 @@ fn qualified_form(raw: &str) -> bool {
         .is_some()
 }
 
-fn form_with_object_case<'a>(
-    locks: &'a SpanLockTable,
-    chars: &[char],
-) -> Option<(&'a LockedSpan, bool)> {
-    let [lock] = locks.locks.as_slice() else {
-        return None;
+struct FilingGlossary {
+    form: usize,
+    date: Option<usize>,
+    qualified: bool,
+}
+
+fn filing_glossary(locks: &SpanLockTable, chars: &[char]) -> Option<FilingGlossary> {
+    let (form, date) = match locks.locks.as_slice() {
+        [_] => (0, None),
+        [first, second] => {
+            let (form, date) = match (
+                predicate_glossary::kind(first),
+                predicate_glossary::kind(second),
+            ) {
+                (Some(GlossaryKind::Object), Some(GlossaryKind::DomainTerm)) => (0, 1),
+                (Some(GlossaryKind::DomainTerm), Some(GlossaryKind::Object)) => (1, 0),
+                _ => return None,
+            };
+            let span = locks.locks[date].source_span;
+            if !matches!(
+                chars.get(span.start_char..span.end_char)?,
+                ['何', '日']
+                    | ['何', '日', 'に']
+                    | ['何', '日', 'ま', 'で']
+                    | ['何', '日', 'ま', 'で', 'に']
+            ) {
+                return None;
+            }
+            (form, Some(date))
+        }
+        _ => return None,
     };
+    let lock = &locks.locks[form];
     if predicate_glossary::kind(lock) != Some(GlossaryKind::Object) {
         return None;
     }
     let source = chars.get(lock.source_span.start_char..lock.source_span.end_char)?;
-    let [noun @ .., 'を'] = source else {
-        return None;
+    let noun = match source {
+        [noun @ .., 'を'] => noun,
+        noun if date.is_some() => noun,
+        _ => return None,
     };
     let noun: String = noun.iter().collect();
     let qualified = qualified_form(&noun);
-    (qualified || FORM_NOUNS.contains(&noun.as_str())).then_some((lock, qualified))
+    (qualified || FORM_NOUNS.contains(&noun.as_str())).then_some(FilingGlossary {
+        form,
+        date,
+        qualified,
+    })
 }
 
-pub(super) fn may_restore_object_case(
+pub(super) fn may_restore_glossary(
     locks: &SpanLockTable,
     chars: &[char],
     sentence: &[char],
@@ -150,21 +183,39 @@ pub(super) fn may_restore_object_case(
         && !sentence
             .iter()
             .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && form_with_object_case(locks, chars).is_some()
+        && filing_glossary(locks, chars).is_some()
 }
 
-pub(super) fn object_case_render_locks(
+pub(super) struct FilingRenderLocks {
+    pub(super) table: SpanLockTable,
+    date: Option<Span>,
+}
+
+impl FilingRenderLocks {
+    pub(super) fn apply(&self, atoms: &mut [Atom]) {
+        if let Some(span) = self.date
+            && let Some(date) = atoms.iter_mut().find(|a| a.span == span && a.is_locked)
+        {
+            date.upos = Some(Upos::Noun);
+            date.lemma = Some(TIME_QUESTION.to_owned());
+        }
+    }
+}
+
+pub(super) fn glossary_render_locks(
     sentence: usize,
     doc: &Document,
     tokens: &[&Token],
     chars: &[char],
     locks: &SpanLockTable,
-) -> Option<SpanLockTable> {
-    let (lock, qualified) = form_with_object_case(locks, chars)?;
+) -> Option<FilingRenderLocks> {
+    let glossary = filing_glossary(locks, chars)?;
+    let form_span = locks.locks[glossary.form].source_span;
     let original = build_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
-    let case = original.windows(2).enumerate().find_map(|(end, pair)| {
+    let (form_end, action) = original.windows(2).enumerate().find_map(|(end, pair)| {
         let [form, case] = pair else { return None };
-        if case.span.end_char != lock.source_span.end_char
+        if (case.span.end_char != form_span.end_char
+            && (glossary.date.is_none() || form.span.end_char != form_span.end_char))
             || case.surface != "を"
             || form.deprel != "obj"
             || !dasu_case_link(form, case)
@@ -172,23 +223,31 @@ pub(super) fn object_case_render_locks(
             return None;
         }
         let noun = form_start(&original, end, chars)?;
-        let first = if qualified {
+        let first = if glossary.qualified {
             let (owner, _) = purpose(&original, noun, form, chars)?;
             noun_start(&original, owner)
         } else {
             noun
         };
         let action = form.head?;
-        (original[first].span.start_char == lock.source_span.start_char
+        (original[first].span.start_char == form_span.start_char
             && original.iter().any(|atom| {
                 atom.doc_tok_idx == Some(action) && filing_reading(atom, &original).is_some()
             }))
-        .then_some(case)
+        .then_some((form.span.end_char, action))
     })?;
-    let mut render = locks.clone();
-    // Keep the full source span in the original table used for public hits.
-    render.locks[0].source_span.end_char = case.span.start_char;
-    Some(render)
+    let mut table = locks.clone();
+    // Only shorten the rendering spans. Public hits use the original table.
+    table.locks[glossary.form].source_span.end_char = form_end;
+    let date = if let Some(index) = glossary.date {
+        let span =
+            calendar::filing_date_question(&original, locks.locks[index].source_span, action)?;
+        table.locks[index].source_span = span;
+        Some(span)
+    } else {
+        None
+    };
+    Some(FilingRenderLocks { table, date })
 }
 
 pub(super) fn is_locked_form_object(object: &Atom, chars: &[char]) -> bool {
@@ -1550,6 +1609,7 @@ pub(super) fn normalize(atoms: &mut Vec<Atom>, chars: &[char], doc: &Document) {
 
 #[cfg(test)]
 mod tests {
+    use faberline_nlp::Span;
     use faberline_nlp::doc::model::Backend;
 
     use crate::{
@@ -1557,18 +1617,29 @@ mod tests {
         analyze_and_translate,
     };
 
+    fn entry(term: &str, replacement: &str) -> GlossaryEntry {
+        GlossaryEntry {
+            canonical: term.into(),
+            surfaces: vec![term.into()],
+            targets: [(TargetVariant::ZhHant, replacement.into())].into(),
+            ..GlossaryEntry::default()
+        }
+    }
+
+    fn span_text(text: &str, span: Span) -> String {
+        text.chars()
+            .skip(span.start_char)
+            .take(span.end_char - span.start_char)
+            .collect()
+    }
+
     #[test]
     fn form_glossary_with_object_case_preserves_filing_and_extraction() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (term, form) in [("申込書を", "課程指定表單"), ("講座の申込書を", "指定表單")]
         {
             let glossary = TranslationGlossary {
-                objects: vec![GlossaryEntry {
-                    canonical: term.into(),
-                    surfaces: vec![term.into()],
-                    targets: [(TargetVariant::ZhHant, "指定表單".into())].into(),
-                    ..GlossaryEntry::default()
-                }],
+                objects: vec![entry(term, "指定表單")],
                 ..TranslationGlossary::new()
             };
             for (source, expected) in [
@@ -1600,14 +1671,79 @@ mod tests {
                 assert_eq!(hit.kind, GlossaryKind::Object);
                 assert_eq!(hit.source_span.start_char, start_char);
                 assert_eq!(hit.source_span.end_char, start_char + term.chars().count());
-                let target: String = result
-                    .target_text
-                    .chars()
-                    .skip(hit.target_span.start_char)
-                    .take(hit.target_span.end_char - hit.target_span.start_char)
-                    .collect();
-                assert_eq!(target, "指定表單");
+                assert_eq!(span_text(&result.target_text, hit.target_span), "指定表單");
             }
         }
+    }
+
+    #[test]
+    fn date_and_form_glossaries_preserve_both_roles_and_spans() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, dates, prefix) in [
+            (
+                "今月は何日までに講座の申込書を出しますか。",
+                &["何日", "何日まで", "何日までに"][..],
+                "這個月最晚幾日交",
+            ),
+            (
+                "今月は何日に講座の申込書を出しますか。",
+                &["何日", "何日に"][..],
+                "這個月幾日交",
+            ),
+        ] {
+            for date in dates {
+                for (form, qualifier) in [
+                    ("申込書", "課程"),
+                    ("申込書を", "課程"),
+                    ("講座の申込書", ""),
+                    ("講座の申込書を", ""),
+                ] {
+                    let glossary = TranslationGlossary {
+                        domain_terms: vec![entry(date, "幾日")],
+                        objects: vec![entry(form, "指定表單")],
+                        ..TranslationGlossary::new()
+                    };
+                    let result =
+                        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                            .unwrap();
+                    assert_eq!(
+                        result.target_text,
+                        format!("{prefix}{qualifier}指定表單？"),
+                        "{source}: {date} and {form}"
+                    );
+                    let [time, object] = result.glossary_hits.as_slice() else {
+                        panic!("expected two glossary hits for {source}: {date} and {form}");
+                    };
+                    assert_eq!(time.kind, GlossaryKind::DomainTerm);
+                    assert_eq!(object.kind, GlossaryKind::Object);
+                    assert_eq!(span_text(source, time.source_span), *date);
+                    assert_eq!(span_text(source, object.source_span), form);
+                    assert_eq!(span_text(&result.target_text, time.target_span), "幾日");
+                    assert_eq!(
+                        span_text(&result.target_text, object.target_span),
+                        "指定表單"
+                    );
+                    assert!(time.target_span.end_char <= object.target_span.start_char);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn date_glossary_on_another_action_does_not_move_to_filing() {
+        let glossary = TranslationGlossary {
+            domain_terms: vec![entry("何日までに", "幾日")],
+            objects: vec![entry("講座の申込書", "指定表單")],
+            ..TranslationGlossary::new()
+        };
+        let result = analyze_and_translate(
+            "資料を何日までに読み、講座の申込書を出しますか。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "幾日讀資料，交指定表單嗎？");
     }
 }

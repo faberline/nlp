@@ -446,6 +446,21 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
 
     if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translated) = crate::quote_source::explicit_request::render_adjacent_english(
+            chars,
+            sent_span,
+            lock_table,
+            sentence_idx,
+            &doc_clauses,
+        )
+    {
+        return translated;
+    }
+
+    if target == TargetVariant::ZhHant
         && written_form_continuation.is_none()
         && predicate_terms.is_none()
         && let [(clause, source_span)] = doc_clauses.as_slice()

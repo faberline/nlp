@@ -4011,6 +4011,94 @@ fn an_inquiry_about_a_duration_preserves_the_addressee_and_glossary_term() {
 }
 
 #[test]
+fn adjacent_inscriptions_keep_both_written_forms_and_the_later_glossary_hit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[9];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "discount".to_owned(),
+        surfaces: vec!["discount".to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "英文折扣詞".to_owned())]),
+        ..GlossaryEntry::default()
+    });
+
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result
+            .sentences
+            .iter()
+            .map(|s| s.target_text.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "在黑板上用日文字逐字寫下「割引」。",
+            "旁邊用英文逐字寫下同義的「discount」。",
+            "折扣到今天。",
+        ]
+    );
+    let [_, place, writing, _] = result.clause_alignments.as_slice() else {
+        panic!("expected one alignment for the location and one for the English action");
+    };
+    assert_eq!(slice_chars(source, place.source_span), "その隣には");
+    assert_eq!(slice_chars(&result.target_text, place.target_span), "旁邊");
+    assert_eq!(
+        slice_chars(&result.target_text, writing.target_span),
+        "用英文逐字寫下同義的「discount」。"
+    );
+    let [hit] = result.glossary_hits.as_slice() else {
+        panic!("only the ordinary use after both inscriptions should match");
+    };
+    assert_eq!(hit.sentence, Some(2));
+    assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+    assert_eq!(
+        hit.source_span,
+        Span {
+            start_char: 62,
+            end_char: 64
+        }
+    );
+    assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "書きました".to_owned(),
+        surfaces: vec!["書きました".to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "落筆寫了".to_owned())]),
+        ..GlossaryEntry::default()
+    });
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert!(result.sentences[0].target_text.contains("「割引」"));
+    assert!(result.sentences[1].target_text.contains("「discount」"));
+    assert_eq!(
+        result
+            .glossary_hits
+            .iter()
+            .map(|hit| hit.canonical.as_str())
+            .collect::<Vec<_>>(),
+        ["書きました", "書きました", "割引"]
+    );
+
+    let request = &cases[5];
+    let request_glossary = serde_json::from_value(request["fixture"]["glossary"].clone()).unwrap();
+    let source = request["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &request_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "請在告示上用英文字母逐字寫下「discount」。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

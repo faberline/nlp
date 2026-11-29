@@ -453,8 +453,9 @@ pub(crate) fn translate_ja_sentence<'source>(
         && let Some(text) = if let Some(placement) = direct_quote {
             placement.written_action_tail.map(str::to_owned)
         } else {
-            crate::quote_source::explicit_request::render(chars, sent_span, lock_table).or_else(
-                || {
+            crate::quote_source::explicit_request::render(chars, sent_span, lock_table)
+                .or_else(|| verb_sense::render_duration_inquiry(&atoms, doc, chars, lock_table))
+                .or_else(|| {
                     lesson_start::render_locked(
                         chars,
                         sentence_idx,
@@ -464,8 +465,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                         lock_table,
                         unhinted_source,
                     )
-                },
-            )
+                })
         }
     {
         let target_span = Span {

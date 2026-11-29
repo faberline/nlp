@@ -788,6 +788,37 @@ fn office_name(a: &mut Atom) {
     a.is_locked = true;
 }
 
+fn localize_counter_box_source(atoms: &mut [Atom], verb: usize) {
+    let Some(start) = atoms.windows(4).position(|group| {
+        let [counter, no, container, from] = group else {
+            return false;
+        };
+        counter.surface == "受付"
+            && counter.upos == Some(Upos::Noun)
+            && counter.head == container.doc_tok_idx
+            && counter.deprel == "nmod"
+            && no.surface == "の"
+            && dasu_case_link(counter, no)
+            && no.span.end_char == container.span.start_char
+            && container.surface == "箱"
+            && container.upos == Some(Upos::Noun)
+            && container.head == Some(verb)
+            && container.deprel == "obl"
+            && from.surface == "から"
+            && dasu_case_link(container, from)
+            && group.iter().all(|atom| !atom.is_locked)
+            && !atoms
+                .iter()
+                .any(|modifier| modifier.head == counter.doc_tok_idx && modifier.deprel != "case")
+    }) else {
+        return;
+    };
+    office_name(&mut atoms[start]);
+    let container = &mut atoms[start + 2];
+    container.surface = "箱子裡".to_owned();
+    container.is_locked = true;
+}
+
 // In 表を窓口にいる人に出す the parser may attach を to the intransitive
 // いる. The form belongs to 出す; the place belongs to the person.
 fn noun_start(atoms: &[Atom], end: usize) -> usize {
@@ -1586,10 +1617,17 @@ pub(super) fn normalize(atoms: &mut Vec<Atom>, chars: &[char], doc: &Document) {
                     if let Some(i) = office {
                         mark_recipient(atoms, i, OFFICE);
                     }
-                } else if let Some((manner, _)) = together(atoms, verb)
-                    && let Some(word) = atoms.iter_mut().find(|a| a.doc_tok_idx == Some(manner))
-                {
-                    word.lemma = Some(EXTRACTION_MANNER.to_owned());
+                } else {
+                    if context.is_some_and(|(_, label)| label == "課程報名表")
+                        && atoms[v].lemma.as_deref() == Some("出す")
+                    {
+                        localize_counter_box_source(atoms, verb);
+                    }
+                    if let Some((manner, _)) = together(atoms, verb)
+                        && let Some(word) = atoms.iter_mut().find(|a| a.doc_tok_idx == Some(manner))
+                    {
+                        word.lemma = Some(EXTRACTION_MANNER.to_owned());
+                    }
                 }
             }
         }
@@ -1751,6 +1789,26 @@ mod tests {
     fn form_glossary_with_object_case_preserves_filing_and_extraction() {
         for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
             check_form_glossary_with_object_case(kind);
+        }
+    }
+
+    #[test]
+    fn course_form_distinguishes_a_counter_box_from_a_filing_destination() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "田中さんは受付の箱から講座の申込書を出しました。",
+                "田中從櫃檯的箱子裡拿出了課程報名表。",
+            ),
+            (
+                "田中さんは受付に講座の申込書を出しました。",
+                "田中向櫃檯交了課程報名表。",
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected);
         }
     }
 

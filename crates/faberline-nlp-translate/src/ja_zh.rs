@@ -423,7 +423,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             partitive::normalize(&mut atoms);
         }
         outward_look::restore_case(&mut atoms, chars, sent_span, doc, lock_table);
-        normalize_drawer_extraction(&mut atoms, doc, chars);
+        normalize_drawer_extraction(&mut atoms, doc, chars, lock_table);
         join_sequential_connector(&mut atoms);
         daytime::bind_leading_course_time(&mut atoms);
         daytime::bind_form_time(&mut atoms, chars, doc);
@@ -2620,7 +2620,12 @@ fn normalized_sentence_atoms(
 
 // The inflection analyzer can read 引き出し as the stem of 引き出す. A linked
 // から source on an extraction predicate instead identifies the drawer noun.
-fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document, chars: &[char]) {
+fn normalize_drawer_extraction(
+    atoms: &mut [Atom],
+    doc: &Document,
+    chars: &[char],
+    locks: &SpanLockTable,
+) {
     for index in 0..atoms.len().saturating_sub(1) {
         let drawer = &atoms[index];
         let source = &atoms[index + 1];
@@ -2647,11 +2652,13 @@ fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document, chars: &[char
                 is_punct_atom(atom)
                     || (atom.is_locked
                         && !(atom.head == predicate
-                            && (homework_glossary::is_locked_homework(atom, chars)
-                                || application_form::is_locked_form_object(atom, chars))
                             && atoms.get(after_start + offset + 1).is_some_and(|marker| {
                                 marker.surface == "を" && dasu_case_link(atom, marker)
-                            })))
+                            })
+                            && (homework_glossary::is_locked_homework(atom, chars)
+                                || application_form::is_locked_form_object(
+                                    atom, chars, doc, locks,
+                                ))))
             })
             .map_or(atoms.len(), |boundary| after_start + boundary);
         let after = &atoms[after_start..clause_end];

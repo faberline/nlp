@@ -258,18 +258,42 @@ pub(super) fn glossary_render_locks(
     })
 }
 
-pub(super) fn is_locked_form_object(object: &Atom, chars: &[char]) -> bool {
-    if !object.is_locked
-        || !matches!(
-            object.lemma.as_deref(),
-            Some(LOCKED_OBJECT_ATOM | PROTECTED_FORM_OBJECT)
-        )
-        || object.deprel != "obj"
+pub(super) fn is_locked_form_object(
+    object: &Atom,
+    chars: &[char],
+    doc: &Document,
+    locks: &SpanLockTable,
+) -> bool {
+    if !object.is_locked || object.deprel != "obj" {
+        return false;
+    }
+    if !matches!(
+        object.lemma.as_deref(),
+        Some(LOCKED_OBJECT_ATOM | PROTECTED_FORM_OBJECT)
+    ) && !single_domain_form_lock(object, doc, locks)
     {
         return false;
     }
     let raw = spelling(object, chars);
     FORM_NOUNS.contains(&raw.as_str()) || qualified_form(&raw)
+}
+
+// A noun-only domain term keeps its original case marker in the sentence.
+fn single_domain_form_lock(object: &Atom, doc: &Document, locks: &SpanLockTable) -> bool {
+    let [lock] = locks.locks.as_slice() else {
+        return false;
+    };
+    predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+        && lock.source_span == object.span
+        && lock.placeholder == object.surface
+        && object
+            .doc_tok_idx
+            .and_then(|id| doc.tokens.get(id))
+            .is_some_and(|token| token.span.end_char == object.span.end_char)
+        && doc
+            .tokens
+            .binary_search_by_key(&object.span.start_char, |token| token.span.start_char)
+            .is_ok()
 }
 
 fn writable_surface(atoms: &[Atom], end: usize) -> bool {
@@ -1699,6 +1723,45 @@ mod tests {
         for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
             check_form_glossary_with_object_case(kind);
         }
+    }
+
+    #[test]
+    fn noun_only_domain_form_keeps_the_drawer_as_its_source() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let source = "私は机の引き出しから講座の申込書を出しました。";
+        for (term, qualifier) in [("講座の申込書", ""), ("申込書", "課程")] {
+            let glossary = form_glossary(GlossaryKind::DomainTerm, term);
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                result.target_text,
+                format!("我從書桌的抽屜拿出了{qualifier}指定表單。")
+            );
+            let [hit] = result.glossary_hits.as_slice() else {
+                panic!("expected one glossary hit for {term}");
+            };
+            assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+            assert_eq!(span_text(source, hit.source_span), term);
+            assert_eq!(span_text(&result.target_text, hit.target_span), "指定表單");
+        }
+    }
+
+    #[test]
+    fn a_drawer_source_for_another_object_keeps_the_form_on_its_filing_action() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = form_glossary(GlossaryKind::DomainTerm, "講座の申込書");
+        let result = analyze_and_translate(
+            "私は机の引き出しから本を出して、講座の申込書を受付に出しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            result.target_text,
+            "我從書桌的抽屜拿出書，向櫃檯交了指定表單。"
+        );
     }
 
     fn check_date_and_form_glossaries(form_kind: GlossaryKind) {

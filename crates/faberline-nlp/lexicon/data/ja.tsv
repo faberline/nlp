@@ -38803,11 +38803,11 @@
 初めて	ja	298	ADV	ADV	-	才	-
 初める	ja	1370	VERB	VERB	-	-	infl=ichidan
 初アップデート	ja	850	NOUN	NOUN	-	初更新	-
-初アルゴリズム	ja	850	NOUN	NOUN	-	初演算法	-
+初アルゴリズム	ja	850	NOUN	NOUN	-	-	-
 初インターフェース	ja	850	NOUN	NOUN	-	初介面	-
 初エラー	ja	850	NOUN	NOUN	-	初錯誤	-
 初サービス	ja	850	NOUN	NOUN	-	初服務	-
-初システム	ja	850	NOUN	NOUN	-	初系統	-
+初システム	ja	850	NOUN	NOUN	-	-	-
 初スケジュール	ja	850	NOUN	NOUN	-	初行程	-
 初セキュリティ	ja	850	NOUN	NOUN	-	初安全	-
 初タスク	ja	850	NOUN	NOUN	-	初任務	-
@@ -39945,7 +39945,7 @@
 半メニュー	ja	850	NOUN	NOUN	-	半選單	-
 半メンバー	ja	850	NOUN	NOUN	-	半成員	-
 半モデル	ja	850	NOUN	NOUN	-	半模型	-
-半ユーザー	ja	850	NOUN	NOUN	-	半使用者	-
+半ユーザー	ja	850	NOUN	NOUN	-	-	-
 半リスト	ja	850	NOUN	NOUN	-	-	-
 半リソース	ja	850	NOUN	NOUN	-	半資源	-
 半リリース	ja	850	NOUN	NOUN	-	半發布	-
@@ -46084,7 +46084,7 @@
 庇護	ja	764	-	NOUN|VERB	-	庇護	-
 床	ja	872	NOUN	NOUN	-	地板	-
 床しい	ja	755	ADJ	ADJ	-	-	infl=adj_i
-床上	ja	1036	NOUN	NOUN	-	床上	-
+床上	ja	1036	NOUN	NOUN	-	-	-
 床下	ja	1009	NOUN	NOUN	-	-	-
 床几	ja	1008	NOUN	NOUN	-	-	-
 床机	ja	1008	NOUN	NOUN	-	-	-
@@ -53097,7 +53097,7 @@
 未検索	ja	850	NOUN	NOUN	-	未搜尋	-
 未構造	ja	850	NOUN	NOUN	-	未構造	-
 未権限	ja	850	NOUN	NOUN	-	未權限	-
-未機能	ja	850	NOUN	NOUN	-	未功能	-
+未機能	ja	850	NOUN	NOUN	-	-	-
 未歴史	ja	850	NOUN	NOUN	-	未歷史	-
 未熟	ja	801	-	ADJ|NOUN	-	-	-
 未状態	ja	850	NOUN	NOUN	-	未狀態	-
@@ -68389,7 +68389,7 @@
 長規模	ja	850	NOUN	NOUN	-	長規模	-
 長解析	ja	850	NOUN	NOUN	-	長解析	-
 長計画	ja	850	NOUN	NOUN	-	長計畫	-
-長訓練	ja	850	NOUN	NOUN	-	長訓練	-
+長訓練	ja	850	NOUN	NOUN	-	-	-
 長記録	ja	850	NOUN	NOUN	-	長紀錄	-
 長設定	ja	850	NOUN	NOUN	-	長設定	-
 長設計	ja	850	NOUN	NOUN	-	長設計	-

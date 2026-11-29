@@ -113,6 +113,8 @@
 帰る	VERB	-	home	回家	返回自己居住的地方	first_party_mit
 帰る	VERB	-	return	回去	返回先前待過的地點，目的地由語境決定	first_party_mit
 帰る	VERB	-	score	跑回本壘	棒球跑者觸及本壘而得分	first_party_mit
+床上	NOUN	-	floor-level	地板上	以屋內地板為位置或高度基準，淹水時可指水位達到地板以上	first_party_mit
+床上	NOUN	-	hospital-bed	床上	在照護或復健情境中，指病人躺臥或活動的床面	first_party_mit
 捲る	VERB	-	flip-card	翻牌	把牌翻到另一面	first_party_mit
 捲る	VERB	-	turn-page	翻頁	翻動書本的紙頁	first_party_mit
 捲る	VERB	-	uncover	掀開	揭起上層的覆蓋物，露出底下	first_party_mit

@@ -201,6 +201,27 @@ fn prior_opening_cue(atoms: &[Atom], topic: &[Atom], same_paragraph: bool) -> Op
     }
 }
 
+fn explanation_setting(atoms: &[Atom]) -> Option<&[Atom]> {
+    let (this, noun, from, marker, rest) = match atoms {
+        [this, noun, from, marker, rest @ ..] if noun.surface == "お話" => {
+            (this, noun, from, marker, rest)
+        }
+        [this, prefix, noun, from, marker, rest @ ..]
+            if prefix.surface == "お"
+                && noun.surface == "話"
+                && prefix.span.end_char == noun.span.start_char =>
+        {
+            (this, noun, from, marker, rest)
+        }
+        _ => return None,
+    };
+    (this.surface == "この"
+        && belongs_to(this, noun)
+        && linked_case(from, noun, "で")
+        && linked_case(marker, noun, "は"))
+    .then_some(rest)
+}
+
 fn following_opening_cue(atoms: &[Atom], topic: &[Atom], adjacent: bool) -> Option<Reading> {
     let root = positive_root(atoms)?;
     // The demonstrative needs a topic match as well as an adjacent sentence.
@@ -227,29 +248,7 @@ fn following_opening_cue(atoms: &[Atom], topic: &[Atom], adjacent: bool) -> Opti
     {
         return Some(Reading::Story);
     }
-    let this_talk = match atoms {
-        [this, noun, from, marker, ..] if noun.surface == "お話" => {
-            this.surface == "この"
-                && from.surface == "で"
-                && marker.surface == "は"
-                && belongs_to(this, noun)
-                && belongs_to(from, noun)
-                && belongs_to(marker, noun)
-        }
-        [this, prefix, noun, from, marker, ..] => {
-            this.surface == "この"
-                && prefix.surface == "お"
-                && noun.surface == "話"
-                && prefix.span.end_char == noun.span.start_char
-                && from.surface == "で"
-                && marker.surface == "は"
-                && belongs_to(this, noun)
-                && belongs_to(from, noun)
-                && belongs_to(marker, noun)
-        }
-        _ => false,
-    };
-    (this_talk
+    (explanation_setting(atoms).is_some()
         && like(root, &["説明", "説明する", "説明し"])
         && linked_object(atoms, topic, root, |_| true))
     .then_some(Reading::Explanation)
@@ -407,7 +406,234 @@ fn current_book_story(left: &[Atom], owner: &[Atom], story: &Atom) -> Option<(St
         })
 }
 
-pub(super) fn render_story_clauses(
+fn linked_case(marker: &Atom, noun: &Atom, surface: &str) -> bool {
+    marker.surface == surface && marker.deprel == "case" && belongs_to(marker, noun)
+}
+
+fn render_story(left: &[Atom], right: &[Atom]) -> Option<(String, String)> {
+    let [topic @ .., marker] = left else {
+        return None;
+    };
+    let [owner @ .., genitive, story, ending, period] = right else {
+        return None;
+    };
+    let subject = topic.last()?;
+    let possessor = owner.last()?;
+    if !linked_case(marker, subject, "は")
+        || possessor.deprel != "nmod"
+        || !belongs_to(possessor, story)
+        || !linked_case(genitive, possessor, "の")
+        || story.deprel != "root"
+        || !like(story, &["物語", "童話"])
+        || !copula(ending, story)
+        || period.surface != "。"
+    {
+        return None;
+    }
+    let (text, relation) = match topic {
+        [demonstrative] => ("這是".to_owned(), story_goal(owner, demonstrative)?),
+        _ => current_book_story(topic, owner, story)?,
+    };
+    let story_word = if story.surface == "童話" {
+        "童話"
+    } else {
+        "故事"
+    };
+    Some((text, format!("{relation}{story_word}。")))
+}
+
+fn demonstrative(pointer: &Atom, noun: &Atom) -> Option<&'static str> {
+    if pointer.deprel != "det" || !belongs_to(pointer, noun) {
+        return None;
+    }
+    match pointer.surface.as_str() {
+        "この" => Some("這"),
+        "その" | "あの" => Some("那"),
+        _ => None,
+    }
+}
+
+fn aid_classifier(noun: &Atom) -> Option<&'static str> {
+    if noun.upos != Some(Upos::Noun) {
+        return None;
+    }
+    match noun.surface.as_str() {
+        "写真" | "図" | "図表" | "地図" => Some("張"),
+        "絵" => Some("幅"),
+        "資料" => Some("份"),
+        _ => None,
+    }
+}
+
+struct NameExplanation<'a> {
+    prefix: &'a [Atom],
+    verb: &'a Atom,
+    object: String,
+    past: bool,
+}
+
+fn name_explanation(atoms: &[Atom]) -> Option<NameExplanation<'_>> {
+    let root = atoms.iter().position(|atom| atom.deprel == "root")?;
+    let ([prefix @ .., owner, genitive, name, name_case], [explain, ending @ .., period]) =
+        atoms.split_at(root)
+    else {
+        return None;
+    };
+    if period.surface != "。"
+        || owner.upos != Some(Upos::Noun)
+        || owner.deprel != "nmod"
+        || !belongs_to(owner, name)
+        || !linked_case(genitive, owner, "の")
+        || name.surface != "名前"
+        || name.deprel != "obj"
+        || !belongs_to(name, explain)
+        || !linked_case(name_case, name, "を")
+        || !like(explain, &["説明する"])
+        || !ending.iter().all(|atom| {
+            atom.upos == Some(Upos::Aux) && atom.deprel == "aux" && belongs_to(atom, explain)
+        })
+    {
+        return None;
+    }
+    let past = match ending {
+        [] if explain.surface == "説明する" => false,
+        [polite] if polite.surface == "ます" => false,
+        [past] if past.surface == "た" => true,
+        [polite, past] if polite.surface == "まし" && past.surface == "た" => true,
+        _ => return None,
+    };
+    let noun = translate_single_ja_term(&owner.surface, owner.lemma.as_deref(), owner.upos);
+    let (prefix, object) = if let [prefix @ .., pointer] = prefix
+        && let Some(demonstrative) = demonstrative(pointer, owner)
+    {
+        let classifier = match owner.surface.as_str() {
+            "動物" | "犬" | "猫" | "鳥" | "狐" => "隻",
+            _ => super::demonstrative_classifier(&noun, owner, Some(super::TargetVariant::ZhHant)),
+        };
+        if classifier.is_empty() {
+            return None;
+        }
+        (prefix, format!("{demonstrative}{classifier}{noun}的名字"))
+    } else {
+        (prefix, format!("{noun}的名字"))
+    };
+    Some(NameExplanation {
+        prefix,
+        verb: explain,
+        object,
+        past,
+    })
+}
+
+fn render_explanation(left: &[Atom], right: &[Atom]) -> Option<(String, String)> {
+    let explanation = name_explanation(right)?;
+    if explanation_setting(left).is_some_and(<[Atom]>::is_empty) {
+        return render_explanation_using_aid(explanation);
+    }
+    render_explanation_showing_aid(left, explanation)
+}
+
+fn render_explanation_using_aid(explanation: NameExplanation<'_>) -> Option<(String, String)> {
+    let [pointer, aid, aid_case, use_aid, link @ ..] = explanation.prefix else {
+        return None;
+    };
+    if !linked_case(aid_case, aid, "を")
+        || aid.deprel != "obj"
+        || !belongs_to(aid, use_aid)
+        || use_aid.lemma.as_deref() != Some("使う")
+        || !belongs_to(use_aid, explanation.verb)
+    {
+        return None;
+    }
+    let used = match link {
+        [te] if te.surface == "て"
+            && te.deprel == "mark"
+            && use_aid.deprel == "advcl"
+            && belongs_to(te, use_aid) =>
+        {
+            true
+        }
+        [zu, ni]
+            if zu.surface == "ず"
+                && zu.upos == Some(Upos::Aux)
+                && zu.deprel == "aux"
+                && use_aid.deprel == "obl"
+                && belongs_to(zu, use_aid)
+                && linked_case(ni, use_aid, "に") =>
+        {
+            false
+        }
+        _ => return None,
+    };
+    let pointer = demonstrative(pointer, aid)?;
+    let unit = aid_classifier(aid)?;
+    let aid = translate_single_ja_term(&aid.surface, aid.lemma.as_deref(), aid.upos);
+    let aid = format!("{pointer}{unit}{aid}");
+    let object = explanation.object;
+    let text = match (used, explanation.past) {
+        (true, false) => format!("會用{aid}說明{object}。"),
+        (true, true) => format!("用{aid}說明了{object}。"),
+        (false, false) => format!("會說明{object}，過程中不會用{aid}。"),
+        (false, true) => format!("說明了{object}，過程中沒有用{aid}。"),
+    };
+    Some(("在這段介紹中，".to_owned(), text))
+}
+
+fn render_explanation_showing_aid(
+    left: &[Atom],
+    explanation: NameExplanation<'_>,
+) -> Option<(String, String)> {
+    if !explanation.prefix.is_empty() {
+        return None;
+    }
+    let topic = left.iter().position(|atom| atom.surface == "は")?;
+    let (actor, [topic, aid, object, predicate @ .., while_]) = left.split_at(topic) else {
+        return None;
+    };
+    let head = actor.last()?;
+    let show = predicate.last()?;
+    let shows = match predicate {
+        [verb] => verb.lemma.as_deref() == Some("見せる"),
+        [look, stem] => {
+            look.surface == "見"
+                && stem.surface == "せ"
+                && look.deprel == "obl"
+                && belongs_to(look, stem)
+        }
+        _ => false,
+    };
+    if !linked_case(topic, head, "は")
+        || !matches!(head.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+        || head.deprel != "nsubj"
+        || (!belongs_to(head, show) && !belongs_to(head, explanation.verb))
+        || !actor
+            .windows(2)
+            .all(|pair| pair[0].deprel == "compound" && belongs_to(&pair[0], &pair[1]))
+        || !shows
+        || show.upos != Some(Upos::Verb)
+        || show.deprel != "advcl"
+        || !belongs_to(show, explanation.verb)
+        || !linked_case(object, aid, "を")
+        || aid.deprel != "obj"
+        || !belongs_to(aid, show)
+        || while_.surface != "ながら"
+        || while_.deprel != "mark"
+        || !belongs_to(while_, show)
+    {
+        return None;
+    }
+    aid_classifier(aid)?;
+    let actor: String = actor.iter().map(|atom| atom.surface.as_str()).collect();
+    let actor = translate_single_ja_term(&actor, None, head.upos);
+    let aid = translate_single_ja_term(&aid.surface, aid.lemma.as_deref(), aid.upos);
+    let past = if explanation.past { "了" } else { "" };
+    Some((
+        format!("{actor}一邊展示{aid}，"),
+        format!("一邊說明{past}{}。", explanation.object),
+    ))
+}
+
+pub(super) fn render_linked_clauses(
     atoms: &[Atom],
     locks: &SpanLockTable,
     sentence: usize,
@@ -425,46 +651,20 @@ pub(super) fn render_story_clauses(
         return None;
     }
     let split = atoms.partition_point(|atom| atom.span.end_char <= first_span.end_char);
-    let ([topic @ .., marker], [comma, owner @ .., genitive, story, ending, period]) =
-        atoms.split_at(split)
-    else {
+    let (left, [comma, right @ ..]) = atoms.split_at(split) else {
         return None;
     };
-    let subject = topic.last()?;
-    let possessor = owner.last()?;
-    if topic.first()?.span.start_char != first_span.start_char
-        || marker.span.end_char != first_span.end_char
-        || owner.first()?.span.start_char != second_span.start_char
-        || period.span.end_char != second_span.end_char
-        || marker.surface != "は"
-        || marker.deprel != "case"
-        || !belongs_to(marker, subject)
+    if left.first()?.span.start_char != first_span.start_char
+        || left.last()?.span.end_char != first_span.end_char
+        || right.first()?.span.start_char != second_span.start_char
+        || right.last()?.span.end_char != second_span.end_char
         || comma.surface != "、"
-        || possessor.deprel != "nmod"
-        || !belongs_to(possessor, story)
-        || genitive.surface != "の"
-        || genitive.deprel != "case"
-        || !belongs_to(genitive, possessor)
-        || story.deprel != "root"
-        || !like(story, &["物語", "童話"])
-        || !copula(ending, story)
-        || period.surface != "。"
     {
         return None;
     }
-    let (mut text, relation) = match topic {
-        [demonstrative] => ("這是".to_owned(), story_goal(owner, demonstrative)?),
-        _ => current_book_story(topic, owner, story)?,
-    };
+    let (mut text, rest) = render_story(left, right).or_else(|| render_explanation(left, right))?;
     let first_end = text.chars().count();
-    let story_word = if story.surface == "童話" {
-        "童話"
-    } else {
-        "故事"
-    };
-    text.push_str(&relation);
-    text.push_str(story_word);
-    text.push('。');
+    text.push_str(&rest);
     let last_end = text.chars().count();
     Some((
         text,
@@ -760,6 +960,68 @@ mod tests {
                 output.clause_alignments[0].target_span.end_char,
                 output.clause_alignments[1].target_span.start_char,
                 "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_visual_aid_stays_linked_to_the_explanation() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, expected) in [
+            (
+                "このお話では、その写真を使って植物の名前を説明しました。",
+                "在這段介紹中，用那張照片說明了植物的名字。",
+            ),
+            (
+                "このお話では、この写真を使わずに動物の名前を説明します。",
+                "在這段介紹中，會說明動物的名字，過程中不會用這張照片。",
+            ),
+            (
+                "司会者は地図を見せながら、町の名前を説明します。",
+                "主持人一邊展示地圖，一邊說明城鎮的名字。",
+            ),
+        ] {
+            let output = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(output.sentences[0].target_text, expected, "{source}");
+            assert_eq!(output.clause_alignments.len(), 2, "{source}");
+        }
+        for (source, word, unexpected) in [
+            (
+                "このお話では、この写真を使って動物の名前を書きます。",
+                "寫",
+                "說明",
+            ),
+            (
+                "飼育員は写真を見せながら、先生はこの動物の名前を説明しました。",
+                "老師一邊說明",
+                "飼育員一邊展示照片，一邊說明",
+            ),
+            (
+                "飼育員は写真を見ながら、この動物の名前を説明しました。",
+                "照片",
+                "展示",
+            ),
+        ] {
+            let output = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let text = &output.sentences[0].target_text;
+            assert!(
+                text.contains(word) && !text.contains(unexpected),
+                "{source}: {text}"
             );
         }
     }

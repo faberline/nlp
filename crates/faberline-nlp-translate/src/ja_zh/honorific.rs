@@ -199,7 +199,11 @@ fn name_owner(words: &[Atom]) -> Option<String> {
         _ => return None,
     };
     if let Some(noun) = nominal(owner) {
-        let classifier = if noun.person { "位" } else { "個" };
+        let classifier = match noun.text.strip_prefix('小').unwrap_or(&noun.text) {
+            _ if noun.person => "位",
+            "動物" | "狗" | "犬" | "貓" | "鳥" | "馬" | "狐狸" | "兔子" => "隻",
+            _ => "個",
+        };
         return Some(format!("{pointer}{classifier}{}", noun.text));
     }
     // A fragmented lexical noun can still have an explicit, quoted name.
@@ -1042,6 +1046,12 @@ mod name_tests {
             .unwrap();
             let last = &translation.sentences.last().unwrap().target_text;
             assert_eq!(last == "こはる在這裡。", bound, "{source}: {last}");
+            if bound {
+                assert_eq!(
+                    translation.sentences[0].target_text,
+                    "「こはる」是這隻狗的名字。"
+                );
+            }
         }
     }
 }

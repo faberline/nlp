@@ -488,7 +488,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none()
         && predicate_terms.is_none()
         && let Some(translated) =
-            ohanashi::render_story_clauses(&atoms, lock_table, sentence_idx, &doc_clauses)
+            ohanashi::render_linked_clauses(&atoms, lock_table, sentence_idx, &doc_clauses)
     {
         return translated;
     }

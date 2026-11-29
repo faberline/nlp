@@ -56,6 +56,51 @@
       "id": "fee",
       "scope": "Japanese accounting term 未払費用 specifies an unpaid fee",
       "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tb2695&dataType=1&pageNo=1"
+    },
+    {
+      "id": "tw_wei",
+      "scope": "Taiwan Education Ministry explanation of 未 as a negative adverb",
+      "url": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=11444&la=1&powerMode=0"
+    },
+    {
+      "id": "jp_mi",
+      "scope": "Japanese dictionary meaning of 未 as a bound marker of something not realized yet",
+      "url": "https://kotobank.jp/word/%E6%9C%AA-607597"
+    },
+    {
+      "id": "tw_half",
+      "scope": "Taiwan Education Ministry senses of 半 and examples with units and partial states",
+      "url": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=258&la=0&powerMode=0"
+    },
+    {
+      "id": "jp_half",
+      "scope": "Japanese dictionary distinguishes one half from a partly realized state",
+      "url": "https://kotobank.jp/word/%E5%8D%8A-605946"
+    },
+    {
+      "id": "jp_half_hour",
+      "scope": "Japan Foundation gives thirty minutes as the meaning of 半時間 and notes that 30分 is common",
+      "url": "https://ba.jpf.go.jp/wp-content/uploads/2022/03/Akiko1_bunpoo382002.pdf"
+    },
+    {
+      "id": "jp_half_hour_use",
+      "scope": "NINJAL Japanese learner corpus uses the exact surface and restates it in minutes",
+      "url": "https://mmsrv.ninjal.ac.jp/kaiwa/kaiwa-html/0183.html"
+    },
+    {
+      "id": "tw_half_hour",
+      "scope": "Taiwan labor guidance uses 半小時 for thirty minutes",
+      "url": "https://www.mol.gov.tw/media/qgthbpqu/2026_%E9%86%AB%E7%99%82%E8%81%B7%E5%A0%B4%E6%B1%82%E7%94%9F%E6%8C%87%E5%8D%97.pdf?mediaDL=true"
+    },
+    {
+      "id": "unread",
+      "scope": "Japanese product documentation identifies unread messages with an explicit reading state",
+      "url": "https://help.line.me/line/smartphone?contentId=20021705&contentid=20000174&lang=ja"
+    },
+    {
+      "id": "connected",
+      "scope": "Japanese product documentation describes a network connection with an explicit connection predicate",
+      "url": "https://support.microsoft.com/ja-jp/windows/experience/connectivity-networking/fix-wi-fi-connection-issues-in-windows"
     }
   ],
   "provenance": {
@@ -156,6 +201,1018 @@
         "fee"
       ],
       "reason": "A fee can be unsettled, unbilled or unpaid. The accounting source specifies payment explicitly. This surface leaves the step unspecified."
+    },
+    {
+      "surface": "未アルゴリズム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未演算法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The compound does not distinguish an algorithm yet to be designed from an algorithm yet to be used."
+    },
+    {
+      "surface": "未インターフェース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未介面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The compound does not distinguish an interface yet to be implemented from one yet to be connected."
+    },
+    {
+      "surface": "未エラー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未錯誤",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not say whether an error has yet to occur or has yet to be detected."
+    },
+    {
+      "surface": "未サービス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未服務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether someone has yet to provide or receive the service."
+    },
+    {
+      "surface": "未システム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未系統",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The compound does not distinguish a system yet to be installed from one yet to be started."
+    },
+    {
+      "surface": "未タスク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未任務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The compound does not tell whether the task is still unassigned or still incomplete."
+    },
+    {
+      "surface": "未チーム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未團隊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a team has yet to form or a person has yet to join it."
+    },
+    {
+      "surface": "未データ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未數據",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether the data has yet to be collected or has yet to be provided."
+    },
+    {
+      "surface": "未データベース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未資料庫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether the database has yet to be created or has yet to be connected to."
+    },
+    {
+      "surface": "未ドキュメント",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未文件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a document has yet to be written or has yet to be received."
+    },
+    {
+      "surface": "未ネットワーク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未網路",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei",
+        "connected"
+      ],
+      "reason": "A network yet to be set up and a network yet to be connected to are distinct."
+    },
+    {
+      "surface": "未バグ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未漏洞",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a defect has yet to be found or has yet to be fixed."
+    },
+    {
+      "surface": "未バージョン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未版本",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a version number has yet to be assigned or the version has yet to be released."
+    },
+    {
+      "surface": "未ファイル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未檔案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a file has yet to be selected or has yet to be uploaded."
+    },
+    {
+      "surface": "未フォルダ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未資料夾",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a folder has yet to be created or has yet to be selected."
+    },
+    {
+      "surface": "未プロジェクト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未專案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a project has yet to be approved or has yet to start."
+    },
+    {
+      "surface": "未ボタン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未按鈕",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "A button can be missing from an interface or present but not yet pressed. The default omits that distinction."
+    },
+    {
+      "surface": "未メッセージ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未訊息",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei",
+        "unread"
+      ],
+      "reason": "An unread message and an unsent message have distinct states. The default names only the message."
+    },
+    {
+      "surface": "未メニュー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未選單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a menu has yet to be configured or has yet to appear."
+    },
+    {
+      "surface": "未メンバー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未成員",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not distinguish a person who has yet to join from a member yet to be verified."
+    },
+    {
+      "surface": "未モデル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未模型",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not state whether a model has yet to be trained or has yet to be loaded."
+    },
+    {
+      "surface": "未リスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未清單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a list has yet to be created or has yet to be populated."
+    },
+    {
+      "surface": "未リソース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未資源",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a resource has yet to be allocated or has yet to be used."
+    },
+    {
+      "surface": "未リーダー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未隊長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a leader has yet to be appointed or has yet to take the role."
+    },
+    {
+      "surface": "未ログ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未日誌",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not tell whether a log has yet to be generated or has yet to be saved."
+    },
+    {
+      "surface": "未位置",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未位置",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a location has yet to be measured or has yet to be assigned."
+    },
+    {
+      "surface": "未制度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未制度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a system of rules has yet to be established or has yet to be put into effect."
+    },
+    {
+      "surface": "未割合",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未比例",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not say whether a proportion has yet to be calculated or the target proportion has yet to be reached."
+    },
+    {
+      "surface": "未基準",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未標準",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not say whether a standard has yet to be set or has yet to be met."
+    },
+    {
+      "surface": "未安全",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default omits whether safety has yet to be secured or a security standard has yet to be met."
+    },
+    {
+      "surface": "未容量",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未容量",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a capacity has yet to be set or has yet to be reached."
+    },
+    {
+      "surface": "未情報",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未資訊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "Information yet to be obtained and information yet to be disclosed represent distinct states."
+    },
+    {
+      "surface": "未数値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未數值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a value has yet to be measured or has yet to be calculated."
+    },
+    {
+      "surface": "未権限",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未權限",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether access rights have yet to be requested or have yet to be granted."
+    },
+    {
+      "surface": "未画面",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未畫面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a screen has yet to be created or has yet to appear."
+    },
+    {
+      "surface": "未目標",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未目標",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not distinguish a target yet to be set from one yet to be reached."
+    },
+    {
+      "surface": "未範囲",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未範圍",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not identify whether a scope has yet to be specified or has yet to be agreed on."
+    },
+    {
+      "surface": "未結果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未結果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "A result yet to be produced and a result yet to be announced are distinct."
+    },
+    {
+      "surface": "未距離",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未距離",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not distinguish a distance yet to be measured from one yet to be covered."
+    },
+    {
+      "surface": "未速度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未速度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_mi",
+        "tw_wei"
+      ],
+      "reason": "The default does not distinguish a speed yet to be measured from one yet to be reached."
+    },
+    {
+      "surface": "半チーム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半團隊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default omits the distinction between half of a team's members and a team that is only partly assembled."
+    },
+    {
+      "surface": "半ドキュメント",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半文件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not distinguish half the contents of a document from a fraction of a batch of documents."
+    },
+    {
+      "surface": "半ファイル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半檔案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not identify half the contents of a file, a partially saved file, or half of a set of files."
+    },
+    {
+      "surface": "半フォルダ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半資料夾",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not identify whether the amount refers to a folder's contents or the number of folders."
+    },
+    {
+      "surface": "半プロジェクト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半專案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not tell whether one project is halfway complete or a group of projects is divided in half."
+    },
+    {
+      "surface": "半ボタン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半按鈕",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not tell whether a button is only partly pressed or whether it is a section of a divided button."
+    },
+    {
+      "surface": "半メッセージ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半訊息",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not distinguish a partially sent message from half of a set of messages."
+    },
+    {
+      "surface": "半メニュー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半選單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not identify whether the amount refers to menu items or the visible portion of one menu."
+    },
+    {
+      "surface": "半メンバー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半成員",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not distinguish a fraction of a group of members from a role with partial membership."
+    },
+    {
+      "surface": "半リーダー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半隊長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_half",
+        "tw_half"
+      ],
+      "reason": "The default does not identify a limited leadership role or a fraction of several leaders."
+    },
+    {
+      "surface": "半時間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半時間",
+      "new_default": "半小時",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_half_hour",
+        "jp_half_hour_use",
+        "tw_half_hour"
+      ],
+      "reason": "The Japan Foundation describes the exact expression as thirty minutes, also written 30分 in modern speech. The new wording expresses that duration in Taiwan usage."
     }
-  ]
+  ],
+  "prefix_review": {
+    "actual_main": "7fba5df2e1f75e30abd904688df7e619f88e19ba",
+    "historic_row_count": 228,
+    "source_inventory_sha256": "0cf399a63790123f4cc03b7b34e92bf13387b88b8a86e3b38578c4825789f4af",
+    "purpose": "Author review of 114 未 and 114 半 rows. Candidate changes are listed individually.",
+    "summary": {
+      "preserve_plausible_use": 32,
+      "withdraw_unverified_default": 50,
+      "needs_context": 134,
+      "already_in_draft": 3,
+      "preserve_control": 6,
+      "tracked_in_frozen_335": 2,
+      "replace_with_first_party_gloss": 1
+    },
+    "protected_specialized_examples": [
+      {
+        "surface": "半空間",
+        "references": [
+          "https://www.cs.tsukuba.ac.jp/~takahito/ucourse/com_geom/chap32.pdf",
+          "https://teric.naer.edu.tw/wSite/DoDownload?fileName=1462571536968&format=pdf&xmlId=1849186"
+        ],
+        "reason": "The Japanese technical definition and Taiwan mathematics terminology both attest halfspace."
+      },
+      {
+        "surface": "半精度",
+        "references": [
+          "https://learn.microsoft.com/ja-jp/cpp/build/ieee-floating-point-representation?view=msvc-170",
+          "https://www.ee.ncku.edu.tw/upload/announcement/uploads_announce/general/20250117072921/113%E5%AD%B8%E5%B9%B4%E5%BA%A6%E6%88%90%E5%A4%A7%E9%9B%BB%E6%A9%9F%E7%B3%BB%E7%95%A2%E6%A5%AD%E5%B0%88%E9%A1%8C%E7%AB%B6%E8%B3%BD-%E5%BE%97%E7%8D%8E%E5%90%8D%E5%96%AE.pdf"
+        ],
+        "reason": "Japanese software documentation and a Taiwan engineering source both attest the floating-point precision term."
+      },
+      {
+        "surface": "半距離",
+        "references": [
+          "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1087-7.pdf"
+        ],
+        "reason": "A Japanese mathematics paper uses the exact surface as a technical term. Retain the existing default pending a domain-specific Taiwan comparison."
+      }
+    ]
+  }
 }

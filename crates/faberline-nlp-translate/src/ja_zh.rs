@@ -298,6 +298,48 @@ pub(crate) fn translate_ja_sentence<'source>(
                     &locks.table,
                 )
             });
+    let filing = (target == TargetVariant::ZhHant
+        && predicate_terms.is_none()
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && doc.options.cpu_syntax
+        && doc.options.enrich_morphology
+        && application_form::may_restore_object_case(
+            lock_table,
+            chars,
+            &chars[sent_span.start_char..sent_span.end_char],
+        ))
+    .then(|| {
+        let render_locks = |source, tokens: &[&Token]| {
+            application_form::object_case_render_locks(
+                sentence_idx,
+                source,
+                tokens,
+                chars,
+                lock_table,
+            )
+        };
+        render_locks(doc, sent_tokens)
+            .map(|locks| (doc, None, locks))
+            .or_else(|| {
+                let source = unhinted_source()?;
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let end = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
+                let locks = render_locks(source, &tokens)?;
+                Some((source, Some(tokens), locks))
+            })
+    })
+    .flatten();
+    let (doc, sent_tokens, lock_table) = filing
+        .as_ref()
+        .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
+            (*source, tokens.as_deref().unwrap_or(sent_tokens), locks)
+        });
     let mut atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
     if let Some((_, _, locks)) = handover.as_ref() {
         locks.apply(&mut atoms);
@@ -2603,7 +2645,8 @@ fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document, chars: &[char
                 is_punct_atom(atom)
                     || (atom.is_locked
                         && !(atom.head == predicate
-                            && homework_glossary::is_locked_homework(atom, chars)
+                            && (homework_glossary::is_locked_homework(atom, chars)
+                                || application_form::is_locked_form_object(atom, chars))
                             && atoms.get(after_start + offset + 1).is_some_and(|marker| {
                                 marker.surface == "を" && dasu_case_link(atom, marker)
                             })))

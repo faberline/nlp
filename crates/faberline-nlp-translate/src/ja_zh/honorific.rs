@@ -917,55 +917,6 @@ impl HonorificContext {
     }
 }
 
-#[cfg(test)]
-mod name_tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
-    use faberline_nlp::doc::model::Backend;
-
-    #[test]
-    fn an_explicit_name_can_bind_a_bare_kana_subject_across_one_line() {
-        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
-        options.source_hint = Some(TargetVariant::Ja);
-        for (source, bound) in [
-            (
-                "「こはる」は、この犬の名前です。\nこはるは、ここにいます。",
-                true,
-            ),
-            (
-                "「こはる」は、この犬の名前です。\r\nこはるは、ここにいます。",
-                true,
-            ),
-            (
-                "「こはる」は、この犬の名前です。\n\nこはるは、ここにいます。",
-                false,
-            ),
-            (
-                "「こはる」は、この犬の名前ではありません。\nこはるは、ここにいます。",
-                false,
-            ),
-            (
-                "「『こはる』は、この犬の名前です。」\nこはるは、ここにいます。",
-                false,
-            ),
-            (
-                "「こはる」は、この犬の名前です。\n「こはる」は、この猫の名前です。\nこはるは、ここにいます。",
-                false,
-            ),
-        ] {
-            let translation = analyze_and_translate(
-                source,
-                &options,
-                &TranslationGlossary::new(),
-                None,
-                Backend::Onnx,
-            )
-            .unwrap();
-            let last = &translation.sentences.last().unwrap().target_text;
-            assert_eq!(last == "こはる在這裡。", bound, "{source}: {last}");
-        }
-    }
-}
-
 fn known_whole(surface: &str) -> bool {
     faberline_nlp::lexicon::lookup_ja(surface).is_some()
         || lookup_curated_ja_word(surface).is_some()
@@ -1044,4 +995,53 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     } else {
         PersonReading::Ambiguous
     })
+}
+
+#[cfg(test)]
+mod name_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn an_explicit_name_can_bind_a_bare_kana_subject_across_one_line() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, bound) in [
+            (
+                "「こはる」は、この犬の名前です。\nこはるは、ここにいます。",
+                true,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\r\nこはるは、ここにいます。",
+                true,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\n\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「こはる」は、この犬の名前ではありません。\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「『こはる』は、この犬の名前です。」\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\n「こはる」は、この猫の名前です。\nこはるは、ここにいます。",
+                false,
+            ),
+        ] {
+            let translation = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let last = &translation.sentences.last().unwrap().target_text;
+            assert_eq!(last == "こはる在這裡。", bound, "{source}: {last}");
+        }
+    }
 }

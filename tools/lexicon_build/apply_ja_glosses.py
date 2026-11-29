@@ -23,7 +23,7 @@ Strict A2 rules:
      (b) 4-kana reduplicated ABAB / mimetic adverbs (`ざあざあ`, `ざわざわ`, `くたくた`,
          `にゃあにゃあ`, `ちゅんちゅん`, `ねばねば`, `ぽっちゃり`, `さらっと`, `しーん`).
      (c) The NOUN entries `かばん`, `みかん`, `係員`, `店長`, `申込書`,
-         and `朝ご飯`.
+         `朝ご飯`, and `はがき`.
 """
 
 from __future__ import annotations
@@ -62,6 +62,7 @@ ALLOWED_INSERT_SURFACES = {
     "店長",
     "申込書",
     "朝ご飯",
+    "はがき",
     # Step 4 Keigo verb missing from ja.tsv
     "拝見する",
     # Closed 4-kana reduplicated ABAB / mimetic adverbs missing from ja.tsv

@@ -3,7 +3,8 @@
 use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos,
     clock_case_governor, deadline_weekday, has_temporal_deadline, is_event_boundary,
-    normalized_sentence_atoms, predicate_glossary, render_clock_surface, selects_time_value,
+    letter_deadline, normalized_sentence_atoms, predicate_glossary, render_clock_surface,
+    selects_time_value,
 };
 
 const VERIFIED_CLOCK: &str = "__ja_verified_glossary_clock";
@@ -31,18 +32,35 @@ pub(super) fn verified_lock<'a>(
     atoms: &[Atom],
     locks: Option<&'a SpanLockTable>,
 ) -> Option<&'a LockedSpan> {
-    let [lock] = locks?.locks.as_slice() else {
+    let locks = locks?;
+    if locks.locks.is_empty() {
         return None;
-    };
-    atoms
+    }
+    let time = atoms.iter().find(|atom| is_verified(atom))?;
+    locks
+        .locks
         .iter()
-        .any(|atom| is_verified(atom) && atom.surface == lock.placeholder)
-        .then_some(lock)
+        .find(|lock| lock.placeholder == time.surface)
 }
 
-fn time_lock<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<(&'a LockedSpan, TimeKind)> {
-    let [lock] = locks.locks.as_slice() else {
-        return None;
+struct TimeTerms<'a> {
+    time: &'a LockedSpan,
+    kind: TimeKind,
+    letter: Option<&'a LockedSpan>,
+}
+
+fn time_terms<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<TimeTerms<'a>> {
+    let is_letter = |lock| {
+        matches!(
+            letter_deadline::object_spelling(chars, lock),
+            Some(['手', '紙'] | ['手', '紙', 'を'])
+        )
+    };
+    let (lock, letter) = match locks.locks.as_slice() {
+        [time] => (time, None),
+        [object, time] if is_letter(object) => (time, Some(object)),
+        [time, object] if is_letter(object) => (time, Some(object)),
+        _ => return None,
     };
     if predicate_glossary::kind(lock) != Some(GlossaryKind::DomainTerm) {
         return None;
@@ -65,14 +83,18 @@ fn time_lock<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<(&'a Locked
     } else {
         return None;
     };
-    Some((lock, kind))
+    Some(TimeTerms {
+        time: lock,
+        kind,
+        letter,
+    })
 }
 
 pub(super) fn may_restore(chars: &[char], sentence: &[char], locks: &SpanLockTable) -> bool {
     !sentence
         .iter()
         .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && time_lock(chars, locks).is_some()
+        && time_terms(chars, locks).is_some()
 }
 
 pub(super) fn render_atoms(
@@ -82,11 +104,15 @@ pub(super) fn render_atoms(
     tokens: &[&Token],
     locks: &SpanLockTable,
 ) -> Option<Vec<Atom>> {
-    let (lock, kind) = time_lock(chars, locks)?;
+    let TimeTerms {
+        time: lock,
+        kind,
+        letter,
+    } = time_terms(chars, locks)?;
     // The unlocked view retains the time and its original particles, including fused 時に.
     let mut atoms =
         normalized_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
-    let (index, point) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
+    let (index, point, governor) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
         let [time, case] = pair else { return None };
         let recognized = match kind {
             TimeKind::Clock => time.lemma.as_deref() == Some(CLOCK_ATOM),
@@ -118,13 +144,14 @@ pub(super) fn render_atoms(
             ("まで", Some(ni))
                 if ni.surface == "に" && ni.span.start_char == case.span.end_char =>
             {
-                // The bare clock deadline already works. A locked weekday loses its time role.
+                // A bare clock needs no repair unless the letter is also protected.
                 has_temporal_deadline(&atoms[index..=index + 2], doc)
                     && (original_end == case.span.end_char
                         || original_end == ni.span.end_char
-                        || kind == TimeKind::Weekday && original_end == time.span.end_char)
+                        || (kind == TimeKind::Weekday || letter.is_some())
+                            && original_end == time.span.end_char)
             }
-            ("まで", _) => {
+            ("まで", _) if letter.is_none() => {
                 original_end == time.span.end_char || original_end == case.span.end_char
             }
             ("に", _) if kind == TimeKind::Clock => {
@@ -155,8 +182,11 @@ pub(super) fn render_atoms(
         {
             return None;
         }
-        Some((index, point))
+        Some((index, point, governor))
     })?;
+    if let Some(letter) = letter {
+        letter_deadline::lock_timed_letter(&mut atoms, chars, doc, sentence, letter, governor)?;
+    }
     let time = &mut atoms[index];
     time.lemma = Some(
         match kind {

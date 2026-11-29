@@ -7,14 +7,18 @@ use super::{
     normalize_clock_atoms, predicate_glossary,
 };
 
+pub(super) fn object_spelling<'a>(chars: &'a [char], lock: &LockedSpan) -> Option<&'a [char]> {
+    if predicate_glossary::kind(lock) != Some(GlossaryKind::Object) {
+        return None;
+    }
+    chars.get(lock.source_span.start_char..lock.source_span.end_char)
+}
+
 fn case_inclusive_lock<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<&'a LockedSpan> {
     let [lock] = locks.locks.as_slice() else {
         return None;
     };
-    (predicate_glossary::kind(lock) == Some(GlossaryKind::Object)
-        && chars.get(lock.source_span.start_char..lock.source_span.end_char)
-            == Some(&['手', '紙', 'を']))
-    .then_some(lock)
+    (object_spelling(chars, lock) == Some(&['手', '紙', 'を'])).then_some(lock)
 }
 
 pub(crate) fn may_restore(text: &str, chars: &[char], locks: &SpanLockTable) -> bool {
@@ -60,6 +64,38 @@ pub(crate) fn restore(
     // Expose を only for rendering. Public glossary hits use the original table.
     locks.locks[0].source_span = letter.span;
     true
+}
+
+pub(super) fn lock_timed_letter(
+    source: &mut [Atom],
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+    lock: &LockedSpan,
+    time_governor: usize,
+) -> Option<()> {
+    let groups = group_into_bunsetsus(source, doc, sentence);
+    let predicates = groups
+        .iter()
+        .filter(|group| group.role == BunsetsuRole::Predicate);
+    let action = writing_action(&groups, predicates, source)?;
+    if action != time_governor {
+        return None;
+    }
+    let (letter, case) = letter_object(source, chars, action)?;
+    if lock.source_span.start_char != letter.span.start_char
+        || ![letter.span.end_char, case.span.end_char].contains(&lock.source_span.end_char)
+    {
+        return None;
+    }
+    let span = letter.span;
+    let letter = source.iter_mut().find(|atom| atom.span == span)?;
+    // Keep the native を for rendering. The caller's lock keeps its full span.
+    letter.surface.clone_from(&lock.placeholder);
+    letter.lemma = Some(LOCKED_OBJECT_ATOM.to_owned());
+    letter.upos = Some(Upos::Propn);
+    letter.is_locked = true;
+    Some(())
 }
 
 pub(super) fn completion_object<'a>(
@@ -165,6 +201,15 @@ mod tests {
             .collect()
     }
 
+    fn entry(term: &str, target: &str) -> GlossaryEntry {
+        GlossaryEntry {
+            canonical: term.into(),
+            surfaces: vec![term.into()],
+            targets: [(TargetVariant::ZhHant, target.into())].into(),
+            ..GlossaryEntry::default()
+        }
+    }
+
     #[test]
     fn letter_deadlines_preserve_completion_and_object_terms() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
@@ -176,12 +221,7 @@ mod tests {
             for term in [None, Some("手紙"), Some("手紙を")] {
                 let mut glossary = TranslationGlossary::new();
                 if let Some(term) = term {
-                    glossary.objects.push(GlossaryEntry {
-                        canonical: term.into(),
-                        surfaces: vec![term.into()],
-                        targets: [(TargetVariant::ZhHant, "信函".into())].into(),
-                        ..GlossaryEntry::default()
-                    });
+                    glossary.objects.push(entry(term, "信函"));
                 }
                 let result =
                     analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
@@ -200,5 +240,74 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn paired_time_and_letter_terms_keep_both_roles_and_spans() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, times, day, expected) in [
+            (
+                "私は六時までに手紙を書きます。",
+                &["六時", "六時まで", "六時までに"][..],
+                "六點整",
+                "我最晚在六點整寫完信函。",
+            ),
+            (
+                "私は日曜日までに手紙を書きます。",
+                &["日曜日", "日曜日まで", "日曜日までに"][..],
+                "週日",
+                "我最晚在週日寫完信函。",
+            ),
+            (
+                "私は六時に手紙を書きます。",
+                &["六時", "六時に"][..],
+                "六點整",
+                "我在六點整寫信函。",
+            ),
+        ] {
+            for &time in times {
+                for letter in ["手紙", "手紙を"] {
+                    let glossary = TranslationGlossary {
+                        domain_terms: vec![entry(time, day)],
+                        objects: vec![entry(letter, "信函")],
+                        ..TranslationGlossary::new()
+                    };
+                    let result =
+                        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                            .unwrap();
+                    assert_eq!(result.target_text, expected, "{source}: {time}, {letter}");
+                    let [time_hit, letter_hit] = result.glossary_hits.as_slice() else {
+                        panic!("expected two glossary hits for {source}: {time}, {letter}");
+                    };
+                    assert_eq!(time_hit.kind, GlossaryKind::DomainTerm);
+                    assert_eq!(letter_hit.kind, GlossaryKind::Object);
+                    assert_eq!(span_text(source, time_hit.source_span), time);
+                    assert_eq!(span_text(source, letter_hit.source_span), letter);
+                    assert_eq!(span_text(&result.target_text, time_hit.target_span), day);
+                    assert_eq!(
+                        span_text(&result.target_text, letter_hit.target_span),
+                        "信函"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn paired_time_and_letter_terms_require_the_same_writing_action() {
+        let glossary = TranslationGlossary {
+            domain_terms: vec![entry("六時までに", "六點整")],
+            objects: vec![entry("手紙を", "信函")],
+            ..TranslationGlossary::new()
+        };
+        let result = analyze_and_translate(
+            "私は六時までに資料を読み、手紙を書きます。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "我讀六點整的資料，信函寫。");
     }
 }

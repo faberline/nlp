@@ -1082,6 +1082,8 @@ fn translate_single_sentence(
             can_repair && ja_zh::written_opening::may_restore(&raw_sent, chars, &lock_table);
         let restore_homework =
             can_repair && ja_zh::homework_glossary::may_restore(&raw_sent, chars, &lock_table);
+        let restore_letter =
+            can_repair && ja_zh::letter_deadline::may_restore(&raw_sent, chars, &lock_table);
         // Only built-in CPU entry points can identify hints added by the glossary.
         // Keep external analysis as supplied and preserve sentence boundaries.
         let unhinted_source = || {
@@ -1103,6 +1105,7 @@ fn translate_single_sentence(
             || restore_first_step
             || restore_opening
             || restore_homework
+            || restore_letter
         {
             let repair = |source: &Document, tokens: &[&Token]| {
                 if restore_omission
@@ -1209,20 +1212,29 @@ fn translate_single_sentence(
                         chars,
                         &mut locks,
                     );
-                (opening || first_step || homework).then_some((locks, terms))
+                let letter = restore_letter
+                    && ja_zh::letter_deadline::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &mut locks,
+                    );
+                (opening || first_step || homework || letter).then_some((locks, terms))
             };
-            let repaired_arguments = (restore_first_step || restore_opening || restore_homework)
-                .then(|| {
-                    repair_arguments(doc, sent_tokens, false)
-                        .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))
-                        .or_else(|| {
-                            let (source, tokens) = unhinted_tokens()?;
-                            let retain_prior_repair = repair(doc, sent_tokens).is_some();
-                            repair_arguments(source, &tokens, retain_prior_repair)
-                                .map(|(locks, terms)| (source, tokens, locks, terms))
-                        })
-                })
-                .flatten();
+            let repaired_arguments =
+                (restore_first_step || restore_opening || restore_homework || restore_letter)
+                    .then(|| {
+                        repair_arguments(doc, sent_tokens, false)
+                            .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))
+                            .or_else(|| {
+                                let (source, tokens) = unhinted_tokens()?;
+                                let retain_prior_repair = repair(doc, sent_tokens).is_some();
+                                repair_arguments(source, &tokens, retain_prior_repair)
+                                    .map(|(locks, terms)| (source, tokens, locks, terms))
+                            })
+                    })
+                    .flatten();
             repaired_arguments.or_else(|| {
                 repair(doc, sent_tokens)
                     .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))

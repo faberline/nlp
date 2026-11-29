@@ -38818,7 +38818,7 @@
 初ドキュメント	ja	850	NOUN	NOUN	-	初文件	-
 初ネットワーク	ja	850	NOUN	NOUN	-	初網路	-
 初バグ	ja	850	NOUN	NOUN	-	初漏洞	-
-初バージョン	ja	850	NOUN	NOUN	-	初版本	-
+初バージョン	ja	850	NOUN	NOUN	-	第一個版本	src=first_party_mit
 初ファイル	ja	850	NOUN	NOUN	-	-	-
 初フォルダ	ja	850	NOUN	NOUN	-	初資料夾	-
 初プロジェクト	ja	850	NOUN	NOUN	-	初專案	-
@@ -38944,7 +38944,7 @@
 初費用	ja	850	NOUN	NOUN	-	初費用	-
 初距離	ja	850	NOUN	NOUN	-	初距離	-
 初通信	ja	850	NOUN	NOUN	-	初通訊	-
-初通知	ja	850	NOUN	NOUN	-	初通知	-
+初通知	ja	850	NOUN	NOUN	-	首次通知	src=first_party_mit
 初速度	ja	850	NOUN	NOUN	-	初速度	-
 初進歩	ja	850	NOUN	NOUN	-	初進步	-
 初運用	ja	850	NOUN	NOUN	-	初營運	-
@@ -39931,7 +39931,7 @@
 半チーム	ja	850	NOUN	NOUN	-	半團隊	-
 半テスト	ja	850	NOUN	NOUN	-	半測試	-
 半データ	ja	850	NOUN	NOUN	-	半數據	-
-半データベース	ja	850	NOUN	NOUN	-	半資料庫	-
+半データベース	ja	850	NOUN	NOUN	-	-	-
 半ドキュメント	ja	850	NOUN	NOUN	-	半文件	-
 半ネットワーク	ja	850	NOUN	NOUN	-	半網路	-
 半バグ	ja	850	NOUN	NOUN	-	半漏洞	-
@@ -53054,7 +53054,7 @@
 未予測	ja	850	NOUN	NOUN	-	未預測	-
 未位置	ja	850	NOUN	NOUN	-	未位置	-
 未価値	ja	850	NOUN	NOUN	-	未價值	-
-未価格	ja	850	NOUN	NOUN	-	未價格	-
+未価格	ja	850	NOUN	NOUN	-	-	-
 未保守	ja	850	NOUN	NOUN	-	未維護	-
 未入力	ja	850	NOUN	NOUN	-	未輸入	-
 未処理	ja	850	NOUN	NOUN	-	未處理	-
@@ -53133,7 +53133,7 @@
 未認証	ja	850	NOUN	NOUN	-	未驗證	-
 未読	ja	812	-	ADJ|NOUN	-	-	-
 未課題	ja	850	NOUN	NOUN	-	未課題	-
-未費用	ja	850	NOUN	NOUN	-	未費用	-
+未費用	ja	850	NOUN	NOUN	-	-	-
 未距離	ja	850	NOUN	NOUN	-	未距離	-
 未通信	ja	850	NOUN	NOUN	-	未通訊	-
 未通知	ja	850	NOUN	NOUN	-	未通知	-

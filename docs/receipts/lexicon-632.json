@@ -1,0 +1,161 @@
+{
+  "schema": "faberline.nlp.lexicon-change-receipt.v1",
+  "issue": "https://github.com/faberline/nlp/issues/632",
+  "gloss_license": "MIT",
+  "sources": [
+    {
+      "name": "mecab",
+      "url": "https://packages.debian.org/sid/mecab-naist-jdic",
+      "archive_sha256": "cb37700dc9a77b953f2bf3b15b49cfecd67848530a2cf8abcb09b594ca5628cc",
+      "member_sha256": "5f61f50e1cf02daf263ff7ed5a83d086233f70fd7843ad6b412adcd7ff4bf199"
+    },
+    {
+      "name": "chasen",
+      "url": "https://packages.debian.org/en/source/sid/naist-jdic",
+      "archive_sha256": "d4f1a4172156bf3c7c77273b4cd932ca36589a6a741559f26f288b341a14dca2",
+      "member_sha256": "2187a1c4a02184485ca0994b543620c5c494326da74a4ac8c55baafac4b51dbd"
+    }
+  ],
+  "context_references": [
+    {
+      "id": "vendor_release",
+      "scope": "Exact Japanese surface 初バージョン in a software vendor release",
+      "url": "https://www.hamrick.com/files/press_jp.pdf"
+    },
+    {
+      "id": "taiwan_version",
+      "scope": "Taiwan wording for the first released version of software",
+      "url": "https://www.archives.gov.tw/wSite/public/Attachment/0/f1726734162381.pdf"
+    },
+    {
+      "id": "notice_form",
+      "scope": "Japanese administrative field with the longer surface 初通知書",
+      "url": "https://www.city.niigata.lg.jp/kurashi/zei/topics/sonotashizei/shiminzei_tyouhyou07.files/08_inntafeisu.pdf"
+    },
+    {
+      "id": "initial_notice",
+      "scope": "Japanese notices described in sequence as 初回通知 and 再通知",
+      "url": "https://www.city.asaka.lg.jp/uploaded/attachment/47616.pdf"
+    },
+    {
+      "id": "taiwan_notice",
+      "scope": "Taiwan wording for the first notice in an administrative procedure",
+      "url": "https://www.fda.gov.tw/tc/includes/GetFile.ashx?id=f638874916400170678&type=4"
+    },
+    {
+      "id": "data_structure",
+      "scope": "A related but distinct term for semistructured data in a Japanese database manual",
+      "url": "https://docs.aws.amazon.com/ja_jp/redshift/latest/dg/ingest-super.html"
+    },
+    {
+      "id": "price",
+      "scope": "Taiwan wording for a price that has yet to be confirmed",
+      "url": "https://web.tainan.gov.tw/legal/News_Content.aspx?n=13647&s=8733762&sms=13945"
+    },
+    {
+      "id": "fee",
+      "scope": "Japanese accounting term 未払費用 specifies an unpaid fee",
+      "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tb2695&dataType=1&pageNo=1"
+    }
+  ],
+  "provenance": {
+    "main": "7fba5df2e1f75e30abd904688df7e619f88e19ba",
+    "inherited_compound_commit": "fff049957a8e7c59fd38c3274641e47428d81a39",
+    "note": "The historical aggregate receipt does not identify a per-row source. The pinned NAIST archives do not contain these exact surfaces. Public contexts support only the uses described for each row."
+  },
+  "changes": [
+    {
+      "surface": "初バージョン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初版本",
+      "new_default": "第一個版本",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "vendor_release",
+        "taiwan_version"
+      ],
+      "reason": "The vendor uses the exact source expression for the first public version of its software. The gloss preserves the order without implying a version number."
+    },
+    {
+      "surface": "初通知",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初通知",
+      "new_default": "首次通知",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "notice_form",
+        "initial_notice",
+        "taiwan_notice"
+      ],
+      "reason": "Japanese initial and repeat notices are distinguished in administrative usage. The longer form supports the initial-notice sense. The gloss states the first occurrence in Taiwan wording."
+    },
+    {
+      "surface": "半データベース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半資料庫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "data_structure"
+      ],
+      "reason": "Half can refer to a quantity or describe a partial property. The related term for semistructured data does not resolve this surface."
+    },
+    {
+      "surface": "未価格",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未價格",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "price"
+      ],
+      "reason": "A price can be unset, unconfirmed or unpublished. The surface does not specify which step is pending."
+    },
+    {
+      "surface": "未費用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未費用",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "fee"
+      ],
+      "reason": "A fee can be unsettled, unbilled or unpaid. The accounting source specifies payment explicitly. This surface leaves the step unspecified."
+    }
+  ]
+}

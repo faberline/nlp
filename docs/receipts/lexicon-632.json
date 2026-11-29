@@ -101,6 +101,66 @@
       "id": "connected",
       "scope": "Japanese product documentation describes a network connection with an explicit connection predicate",
       "url": "https://support.microsoft.com/ja-jp/windows/experience/connectivity-networking/fix-wi-fi-connection-issues-in-windows"
+    },
+    {
+      "id": "jp_repeat",
+      "scope": "Japanese Kanji Association defines 再 as doing a thing again.",
+      "url": "https://www.kanjipedia.jp/kanji/0002489800"
+    },
+    {
+      "id": "tw_repeat",
+      "scope": "Taiwan Ministry of Education describes 再 as an adverb of repetition.",
+      "url": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=9505&q=1&word=4"
+    },
+    {
+      "id": "jp_reposition",
+      "scope": "Industrial manual uses 再位置決め for performing positioning again.",
+      "url": "https://www.fa.omron.co.jp/data_pdf/cat/mx2-v1_sbce-078_14_27.pdf?id=3164"
+    },
+    {
+      "id": "tw_folder",
+      "scope": "Taiwanese software instructions name the action of creating a folder again.",
+      "url": "https://support.microsoft.com/zh-tw/sharepoint/admin/restore-items-in-the-recycle-bin-that-were-deleted-from-sharepoint-or-teams"
+    },
+    {
+      "id": "jp_restructure",
+      "scope": "University source adds 化 to specify restructuring.",
+      "url": "https://admissions.titech.ac.jp/public-relations/school/features/flexible-study"
+    },
+    {
+      "id": "jp_reprice",
+      "scope": "Finance guidance specifies pricing in the longer form 再価格付け.",
+      "url": "https://www.fsa.go.jp/inter/bis/20080926/02.pdf"
+    },
+    {
+      "id": "jp_apply_again",
+      "scope": "Japanese audit report uses 再運用 for using funds again.",
+      "url": "https://report.jbaudit.go.jp/org/h17/2005-h17-0390-0.htm"
+    },
+    {
+      "id": "tw_apply_again",
+      "scope": "Taiwan source uses 重新運用 for funds.",
+      "url": "https://nccur.lib.nccu.edu.tw/retrieve/82308/302301.pdf"
+    },
+    {
+      "id": "jp_identity",
+      "scope": "Japanese official service uses authentication in an identity context.",
+      "url": "https://www.e-gov.go.jp/help/guide/parsonal_auth.html"
+    },
+    {
+      "id": "tw_identity",
+      "scope": "Taiwan police uses 重新認證 in an account context.",
+      "url": "https://www.cib.npa.gov.tw/ch/app/data/doc?detailNo=793332355342299136&module=wg135&type=s"
+    },
+    {
+      "id": "jp_experience_again",
+      "scope": "University example uses the exact surface for experiencing something again.",
+      "url": "https://rikkyo.repo.nii.ac.jp/record/17695/files/AN00248863_62_13.pdf"
+    },
+    {
+      "id": "tw_experience_again",
+      "scope": "Taiwanese institutional example uses 再次經歷 for an experience.",
+      "url": "https://yuejinartmuseum.tainan.gov.tw/index.php?id=154&modify=news&nc=3"
     }
   ],
   "provenance": {
@@ -3358,6 +3418,1475 @@
         "tw_half"
       ],
       "reason": "應表部分關係或只部分相關。依原文可再確認「部分關係；部分相關」適用的語境。"
+    },
+    {
+      "surface": "再アルゴリズム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再演算法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再演算法」的核心是名詞，未說明重複的動作；可能涉及設計、計算或使用演算法，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再インターフェース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再介面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再介面」的核心是名詞，未說明重複的動作；可能涉及設計或使用介面，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再エラー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再錯誤",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再錯誤」的核心是名詞，未說明重複的動作；可能涉及出現錯誤，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再システム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再系統",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再系統」的核心是名詞，未說明重複的動作；可能涉及建立或使用系統，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再スケジュール",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再行程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再行程」的核心是名詞，未說明重複的動作；可能涉及安排時程，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再セキュリティ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再安全」的核心是名詞，未說明重複的動作；可能涉及檢查或強化安全，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再タスク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再任務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再任務」的核心是名詞，未說明重複的動作；可能涉及執行任務，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再チーム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再團隊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再團隊」的核心是名詞，未說明重複的動作；可能涉及組建團隊，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再データ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再數據",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再數據」的核心是名詞，未說明重複的動作；可能涉及取得或處理數據，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再データベース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再資料庫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再資料庫」的核心是名詞，未說明重複的動作；可能涉及建立或處理資料庫，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ドキュメント",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再文件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再文件」的核心是名詞，未說明重複的動作；可能涉及製作或修改文件，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ネットワーク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再網路",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再網路」的核心是名詞，未說明重複的動作；可能涉及建立或連接網路，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再バグ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再漏洞",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再漏洞」的核心是名詞，未說明重複的動作；可能涉及出現或修復漏洞，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再バージョン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再版本",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再版本」的核心是名詞，未說明重複的動作；可能涉及發布或製作版本，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ファイル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再檔案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再檔案」的核心是名詞，未說明重複的動作；可能涉及建立或處理檔案，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再フォルダ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再資料夾",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat",
+        "tw_folder"
+      ],
+      "reason": "「再資料夾」的核心是名詞，未說明重複的動作；可能涉及建立或處理資料夾，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再プロジェクト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再專案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再專案」的核心是名詞，未說明重複的動作；可能涉及啟動或執行專案，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再プロセス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再流程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再流程」的核心是名詞，未說明重複的動作；可能涉及執行或設計流程，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ボタン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再按鈕",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再按鈕」的核心是名詞，未說明重複的動作；可能涉及按下或設置按鈕，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再メッセージ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再訊息",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再訊息」的核心是名詞，未說明重複的動作；可能涉及傳送訊息，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再メニュー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再選單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再選單」的核心是名詞，未說明重複的動作；可能涉及設計或顯示選單，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再メンバー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再成員",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再成員」的核心是名詞，未說明重複的動作；可能涉及選任或召集成員，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再モデル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再模型",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再模型」的核心是名詞，未說明重複的動作；可能涉及建立或使用模型，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ユーザー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再使用者",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再使用者」的核心是名詞，未說明重複的動作；可能涉及選定或召集使用者，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再リスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再清單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再清單」的核心是名詞，未說明重複的動作；可能涉及製作或更新清單，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再リソース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再資源",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再資源」的核心是名詞，未說明重複的動作；可能涉及分配或取得資源，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再リーダー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再隊長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再隊長」的核心是名詞，未說明重複的動作；可能涉及選任隊長，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再ログ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再日誌",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再日誌」的核心是名詞，未說明重複的動作；可能涉及記錄或檢視日誌，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再位置",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再位置",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat",
+        "jp_reposition"
+      ],
+      "reason": "「再位置」的核心是名詞，未說明重複的動作；可能涉及定位或設定位置，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再価値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再價值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再價值」的核心是名詞，未說明重複的動作；可能涉及評估價值，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再価格",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再價格",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat",
+        "jp_reprice"
+      ],
+      "reason": "「再價格」的核心是名詞，未說明重複的動作；可能涉及設定或評估價格，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再制度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再制度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再制度」的核心是名詞，未說明重複的動作；可能涉及設計或制定制度，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再割合",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再比例",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再比例」的核心是名詞，未說明重複的動作；可能涉及計算比例，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再効果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再效果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再效果」的核心是名詞，未說明重複的動作；可能涉及產生或評估效果，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再可能性",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再可能性",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再可能性」的核心是名詞，未說明重複的動作；可能涉及評估可能性，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再品質",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再品質",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再品質」的核心是名詞，未說明重複的動作；可能涉及檢查或改善品質，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再問題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再問題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再問題」的核心是名詞，未說明重複的動作；可能涉及提出或發生問題，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再基準",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再標準",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再標準」的核心是名詞，未說明重複的動作；可能涉及設定或檢討標準，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再安全",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再安全」的核心是名詞，未說明重複的動作；可能涉及檢查或確保安全，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再容量",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再容量",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再容量」的核心是名詞，未說明重複的動作；可能涉及測量或配置容量，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再情報",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再資訊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再資訊」的核心是名詞，未說明重複的動作；可能涉及取得或處理資訊，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再意味",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再意義",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再意義」的核心是名詞，未說明重複的動作；可能涉及解釋或賦予意義，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再手段",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再手段",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再手段」的核心是名詞，未說明重複的動作；可能涉及選擇手段，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再技術",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再技術",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再技術」的核心是名詞，未說明重複的動作；可能涉及開發或使用技術，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再政治",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再政治",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再政治」的核心是名詞，未說明重複的動作；可能涉及參與政治或政治化，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再数値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再數值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再數值」的核心是名詞，未說明重複的動作；可能涉及測量或計算數值，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再文化",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再文化",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再文化」的核心是名詞，未說明重複的動作；可能涉及形成文化或文化化，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再方向",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再方向",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再方向」的核心是名詞，未說明重複的動作；可能涉及確定或調整方向，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再方法",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再方法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再方法」的核心是名詞，未說明重複的動作；可能涉及選擇或設計方法，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再時間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再時間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再時間」的核心是名詞，未說明重複的動作；可能涉及計時或安排時間，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再条件",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再條件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再條件」的核心是名詞，未說明重複的動作；可能涉及設定或檢查條件，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再構造",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再構造",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat",
+        "jp_restructure"
+      ],
+      "reason": "「再構造」的核心是名詞，未說明重複的動作；可能涉及建立或調整構造，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再権限",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再權限",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再權限」的核心是名詞，未說明重複的動作；可能涉及授予或設定權限，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再機能",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再功能",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再功能」的核心是名詞，未說明重複的動作；可能涉及啟用或檢查功能，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再歴史",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再歷史",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再歷史」的核心是名詞，未說明重複的動作；可能涉及書寫或解釋歷史，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再状態",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再狀態",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再狀態」的核心是名詞，未說明重複的動作；可能涉及檢查或設定狀態，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再状況",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再狀況",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再狀況」的核心是名詞，未說明重複的動作；可能涉及檢查或描述狀況，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再環境",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再環境",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再環境」的核心是名詞，未說明重複的動作；可能涉及建立或調整環境，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再画面",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再畫面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再畫面」的核心是名詞，未說明重複的動作；可能涉及顯示或設計畫面，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再目標",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再目標",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再目標」的核心是名詞，未說明重複的動作；可能涉及設定或達成目標，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再目的",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再目的",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再目的」的核心是名詞，未說明重複的動作；可能涉及設定或確認目的，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再知識",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再知識",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再知識」的核心是名詞，未說明重複的動作；可能涉及獲得或整理知識，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再社会",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再社會",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再社會」的核心是名詞，未說明重複的動作；可能涉及建立社會或社會化，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再科学",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再科學",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再科學」的核心是名詞，未說明重複的動作；可能涉及從事科學或科學化，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再空間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再空間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再空間」的核心是名詞，未說明重複的動作；可能涉及建立或配置空間，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再範囲",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再範圍",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再範圍」的核心是名詞，未說明重複的動作；可能涉及設定或界定範圍，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再精度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再精度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再精度」的核心是名詞，未說明重複的動作；可能涉及測量或提高精度，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再経済",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再經濟",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再經濟」的核心是名詞，未說明重複的動作；可能涉及發展經濟或評估經濟，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再能力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再能力",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再能力」的核心是名詞，未說明重複的動作；可能涉及評估或培養能力，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再規則",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再規則",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再規則」的核心是名詞，未說明重複的動作；可能涉及制定或檢討規則，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再規模",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再規模",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再規模」的核心是名詞，未說明重複的動作；可能涉及設定或調整規模，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再課題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再課題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再課題」的核心是名詞，未說明重複的動作；可能涉及提出或處理課題，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再費用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再費用",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再費用」的核心是名詞，未說明重複的動作；可能涉及計算或支付費用，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再距離",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再距離",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再距離」的核心是名詞，未說明重複的動作；可能涉及測量或設定距離，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再速度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再速度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再速度」的核心是名詞，未說明重複的動作；可能涉及測量或設定速度，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "再運用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再營運",
+      "new_default": "重新運用",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat",
+        "jp_apply_again",
+        "tw_apply_again"
+      ],
+      "reason": "日文可指再次使用或運用資金。原譯限縮成營運企業。新譯保留再次運用的動作。"
+    },
+    {
+      "surface": "再関係",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "再關係",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_repeat",
+        "tw_repeat"
+      ],
+      "reason": "「再關係」的核心是名詞，未說明重複的動作；可能涉及建立或檢討關係，但不能從孤立詞確定是哪一項。"
     }
   ],
   "prefix_review": {
@@ -3526,5 +5055,1525 @@
       }
     ],
     "notice_note": "Removed the previous candidate translation. The original Japanese entry remains available."
+  },
+  "repetition_prefix_review": {
+    "actual_main": "7fba5df2e1f75e30abd904688df7e619f88e19ba",
+    "previous_candidate": "db11a2beb9ce41b8b2e4cda3a6c2c6bef66de8cc",
+    "historic_row_count": 115,
+    "source_inventory_sha256": "33e9ebc0658aa5f18d2eea5f08f195f6607748592bd576380d86ac650af053fa",
+    "author_table_sha256": "1f8b873d40e842b0e9f17d89360707e01bf485095ce965c9dc2f7d0e523e3745",
+    "summary": {
+      "preserve_plausible_use": 32,
+      "withdraw_unverified_default": 76,
+      "needs_context": 6,
+      "replace_with_first_party_gloss": 1
+    },
+    "rows": [
+      {
+        "surface": "再アップデート",
+        "main_line": 37931,
+        "old_default": "再更新",
+        "candidate_default": "再更新",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「更新」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再アルゴリズム",
+        "main_line": 37932,
+        "old_default": "再演算法",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再演算法」的核心是名詞，未說明重複的動作；可能涉及設計、計算或使用演算法，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再インターフェース",
+        "main_line": 37933,
+        "old_default": "再介面",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再介面」的核心是名詞，未說明重複的動作；可能涉及設計或使用介面，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再エラー",
+        "main_line": 37934,
+        "old_default": "再錯誤",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再錯誤」的核心是名詞，未說明重複的動作；可能涉及出現錯誤，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再サービス",
+        "main_line": 37935,
+        "old_default": "再服務",
+        "candidate_default": "再服務",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「提供服務」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再システム",
+        "main_line": 37936,
+        "old_default": "再系統",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再系統」的核心是名詞，未說明重複的動作；可能涉及建立或使用系統，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再スケジュール",
+        "main_line": 37937,
+        "old_default": "再行程",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再行程」的核心是名詞，未說明重複的動作；可能涉及安排時程，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再セキュリティ",
+        "main_line": 37938,
+        "old_default": "再安全",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再安全」的核心是名詞，未說明重複的動作；可能涉及檢查或強化安全，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再タスク",
+        "main_line": 37939,
+        "old_default": "再任務",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再任務」的核心是名詞，未說明重複的動作；可能涉及執行任務，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再チーム",
+        "main_line": 37940,
+        "old_default": "再團隊",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再團隊」的核心是名詞，未說明重複的動作；可能涉及組建團隊，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再テスト",
+        "main_line": 37941,
+        "old_default": "再測試",
+        "candidate_default": "再測試",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「測試」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再データ",
+        "main_line": 37942,
+        "old_default": "再數據",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再數據」的核心是名詞，未說明重複的動作；可能涉及取得或處理數據，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再データベース",
+        "main_line": 37943,
+        "old_default": "再資料庫",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再資料庫」的核心是名詞，未說明重複的動作；可能涉及建立或處理資料庫，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ドキュメント",
+        "main_line": 37944,
+        "old_default": "再文件",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再文件」的核心是名詞，未說明重複的動作；可能涉及製作或修改文件，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ネットワーク",
+        "main_line": 37945,
+        "old_default": "再網路",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再網路」的核心是名詞，未說明重複的動作；可能涉及建立或連接網路，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再バグ",
+        "main_line": 37946,
+        "old_default": "再漏洞",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再漏洞」的核心是名詞，未說明重複的動作；可能涉及出現或修復漏洞，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再バージョン",
+        "main_line": 37947,
+        "old_default": "再版本",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再版本」的核心是名詞，未說明重複的動作；可能涉及發布或製作版本，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ファイル",
+        "main_line": 37948,
+        "old_default": "再檔案",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再檔案」的核心是名詞，未說明重複的動作；可能涉及建立或處理檔案，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再フォルダ",
+        "main_line": 37949,
+        "old_default": "再資料夾",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再資料夾」的核心是名詞，未說明重複的動作；可能涉及建立或處理資料夾，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "tw_folder"
+        ]
+      },
+      {
+        "surface": "再プロジェクト",
+        "main_line": 37950,
+        "old_default": "再專案",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再專案」的核心是名詞，未說明重複的動作；可能涉及啟動或執行專案，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再プロセス",
+        "main_line": 37951,
+        "old_default": "再流程",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再流程」的核心是名詞，未說明重複的動作；可能涉及執行或設計流程，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ボタン",
+        "main_line": 37952,
+        "old_default": "再按鈕",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再按鈕」的核心是名詞，未說明重複的動作；可能涉及按下或設置按鈕，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再メッセージ",
+        "main_line": 37953,
+        "old_default": "再訊息",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再訊息」的核心是名詞，未說明重複的動作；可能涉及傳送訊息，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再メニュー",
+        "main_line": 37954,
+        "old_default": "再選單",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再選單」的核心是名詞，未說明重複的動作；可能涉及設計或顯示選單，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再メンバー",
+        "main_line": 37955,
+        "old_default": "再成員",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再成員」的核心是名詞，未說明重複的動作；可能涉及選任或召集成員，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再モデル",
+        "main_line": 37956,
+        "old_default": "再模型",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再模型」的核心是名詞，未說明重複的動作；可能涉及建立或使用模型，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ユーザー",
+        "main_line": 37957,
+        "old_default": "再使用者",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再使用者」的核心是名詞，未說明重複的動作；可能涉及選定或召集使用者，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再リスト",
+        "main_line": 37958,
+        "old_default": "再清單",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再清單」的核心是名詞，未說明重複的動作；可能涉及製作或更新清單，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再リソース",
+        "main_line": 37959,
+        "old_default": "再資源",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再資源」的核心是名詞，未說明重複的動作；可能涉及分配或取得資源，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再リリース",
+        "main_line": 37960,
+        "old_default": "再發布",
+        "candidate_default": "再發布",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「發布」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再リーダー",
+        "main_line": 37961,
+        "old_default": "再隊長",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再隊長」的核心是名詞，未說明重複的動作；可能涉及選任隊長，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再ログ",
+        "main_line": 37962,
+        "old_default": "再日誌",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再日誌」的核心是名詞，未說明重複的動作；可能涉及記錄或檢視日誌，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再予測",
+        "main_line": 37964,
+        "old_default": "再預測",
+        "candidate_default": "再預測",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「預測」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再位置",
+        "main_line": 37967,
+        "old_default": "再位置",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再位置」的核心是名詞，未說明重複的動作；可能涉及定位或設定位置，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_reposition"
+        ]
+      },
+      {
+        "surface": "再価値",
+        "main_line": 37968,
+        "old_default": "再價值",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再價值」的核心是名詞，未說明重複的動作；可能涉及評估價值，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再価格",
+        "main_line": 37969,
+        "old_default": "再價格",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再價格」的核心是名詞，未說明重複的動作；可能涉及設定或評估價格，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_reprice"
+        ]
+      },
+      {
+        "surface": "再保守",
+        "main_line": 37970,
+        "old_default": "再維護",
+        "candidate_default": "再維護",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「維護」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再入力",
+        "main_line": 37971,
+        "old_default": "再輸入",
+        "candidate_default": "再輸入",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「輸入」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再処理",
+        "main_line": 37972,
+        "old_default": "再處理",
+        "candidate_default": "再處理",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「處理」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再出力",
+        "main_line": 37973,
+        "old_default": "再輸出",
+        "candidate_default": "再輸出",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「輸出」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再分類",
+        "main_line": 37974,
+        "old_default": "再分類",
+        "candidate_default": "再分類",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「分類」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再制度",
+        "main_line": 37976,
+        "old_default": "再制度",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再制度」的核心是名詞，未說明重複的動作；可能涉及設計或制定制度，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再割合",
+        "main_line": 37977,
+        "old_default": "再比例",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再比例」的核心是名詞，未說明重複的動作；可能涉及計算比例，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再効果",
+        "main_line": 37979,
+        "old_default": "再效果",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再效果」的核心是名詞，未說明重複的動作；可能涉及產生或評估效果，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再医療",
+        "main_line": 37980,
+        "old_default": "再醫療",
+        "candidate_default": "再醫療",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "需要確認是再次接受治療，或重新提供醫療服務。既有譯詞不足以區分。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再可能性",
+        "main_line": 37981,
+        "old_default": "再可能性",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再可能性」的核心是名詞，未說明重複的動作；可能涉及評估可能性，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再品質",
+        "main_line": 37983,
+        "old_default": "再品質",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再品質」的核心是名詞，未說明重複的動作；可能涉及檢查或改善品質，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再問題",
+        "main_line": 37984,
+        "old_default": "再問題",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再問題」的核心是名詞，未說明重複的動作；可能涉及提出或發生問題，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再基準",
+        "main_line": 37985,
+        "old_default": "再標準",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再標準」的核心是名詞，未說明重複的動作；可能涉及設定或檢討標準，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再変化",
+        "main_line": 37986,
+        "old_default": "再變化",
+        "candidate_default": "再變化",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「變化」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再変換",
+        "main_line": 37987,
+        "old_default": "再轉換",
+        "candidate_default": "再轉換",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「轉換」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再学習",
+        "main_line": 37991,
+        "old_default": "再學習",
+        "candidate_default": "再學習",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「學習」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再安全",
+        "main_line": 37992,
+        "old_default": "再安全",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再安全」的核心是名詞，未說明重複的動作；可能涉及檢查或確保安全，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再実行",
+        "main_line": 37993,
+        "old_default": "再執行",
+        "candidate_default": "再執行",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「執行」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再容量",
+        "main_line": 37994,
+        "old_default": "再容量",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再容量」的核心是名詞，未說明重複的動作；可能涉及測量或配置容量，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再影響",
+        "main_line": 37999,
+        "old_default": "再影響",
+        "candidate_default": "再影響",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "「影響」可作動詞。需要完整原句確認是再次產生影響，還是技術名詞。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再情報",
+        "main_line": 38001,
+        "old_default": "再資訊",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再資訊」的核心是名詞，未說明重複的動作；可能涉及取得或處理資訊，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再意味",
+        "main_line": 38002,
+        "old_default": "再意義",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再意義」的核心是名詞，未說明重複的動作；可能涉及解釋或賦予意義，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再成長",
+        "main_line": 38003,
+        "old_default": "再成長",
+        "candidate_default": "再成長",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「成長」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再手段",
+        "main_line": 38004,
+        "old_default": "再手段",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再手段」的核心是名詞，未說明重複的動作；可能涉及選擇手段，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再技術",
+        "main_line": 38005,
+        "old_default": "再技術",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再技術」的核心是名詞，未說明重複的動作；可能涉及開發或使用技術，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再推論",
+        "main_line": 38008,
+        "old_default": "再推論",
+        "candidate_default": "再推論",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「推論」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再政治",
+        "main_line": 38010,
+        "old_default": "再政治",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再政治」的核心是名詞，未說明重複的動作；可能涉及參與政治或政治化，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再教育",
+        "main_line": 38011,
+        "old_default": "再教育",
+        "candidate_default": "再教育",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「教育」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再数値",
+        "main_line": 38012,
+        "old_default": "再數值",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再數值」的核心是名詞，未說明重複的動作；可能涉及測量或計算數值，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再文化",
+        "main_line": 38013,
+        "old_default": "再文化",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再文化」的核心是名詞，未說明重複的動作；可能涉及形成文化或文化化，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再方向",
+        "main_line": 38014,
+        "old_default": "再方向",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再方向」的核心是名詞，未說明重複的動作；可能涉及確定或調整方向，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再方法",
+        "main_line": 38015,
+        "old_default": "再方法",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再方法」的核心是名詞，未說明重複的動作；可能涉及選擇或設計方法，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再時間",
+        "main_line": 38016,
+        "old_default": "再時間",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再時間」的核心是名詞，未說明重複的動作；可能涉及計時或安排時間，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再暗号",
+        "main_line": 38017,
+        "old_default": "再加密",
+        "candidate_default": "再加密",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "若指加密作業，「再加密」可成立。若指密碼本身，需查原句和詞界。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再条件",
+        "main_line": 38018,
+        "old_default": "再條件",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再條件」的核心是名詞，未說明重複的動作；可能涉及設定或檢查條件，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再検索",
+        "main_line": 38024,
+        "old_default": "再搜尋",
+        "candidate_default": "再搜尋",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「搜尋」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再構造",
+        "main_line": 38025,
+        "old_default": "再構造",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再構造」的核心是名詞，未說明重複的動作；可能涉及建立或調整構造，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_restructure"
+        ]
+      },
+      {
+        "surface": "再権限",
+        "main_line": 38026,
+        "old_default": "再權限",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再權限」的核心是名詞，未說明重複的動作；可能涉及授予或設定權限，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再機能",
+        "main_line": 38027,
+        "old_default": "再功能",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再功能」的核心是名詞，未說明重複的動作；可能涉及啟用或檢查功能，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再歴史",
+        "main_line": 38028,
+        "old_default": "再歷史",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再歷史」的核心是名詞，未說明重複的動作；可能涉及書寫或解釋歷史，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再状態",
+        "main_line": 38032,
+        "old_default": "再狀態",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再狀態」的核心是名詞，未說明重複的動作；可能涉及檢查或設定狀態，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再状況",
+        "main_line": 38033,
+        "old_default": "再狀況",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再狀況」的核心是名詞，未說明重複的動作；可能涉及檢查或描述狀況，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再環境",
+        "main_line": 38035,
+        "old_default": "再環境",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再環境」的核心是名詞，未說明重複的動作；可能涉及建立或調整環境，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再生成",
+        "main_line": 38037,
+        "old_default": "再生成",
+        "candidate_default": "再生成",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「生成」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再画面",
+        "main_line": 38038,
+        "old_default": "再畫面",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再畫面」的核心是名詞，未說明重複的動作；可能涉及顯示或設計畫面，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再発展",
+        "main_line": 38040,
+        "old_default": "再發展",
+        "candidate_default": "再發展",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「發展」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再登録",
+        "main_line": 38041,
+        "old_default": "再註冊",
+        "candidate_default": "再註冊",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「註冊」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再監視",
+        "main_line": 38042,
+        "old_default": "再監控",
+        "candidate_default": "再監控",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「監控」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再目標",
+        "main_line": 38043,
+        "old_default": "再目標",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再目標」的核心是名詞，未說明重複的動作；可能涉及設定或達成目標，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再目的",
+        "main_line": 38044,
+        "old_default": "再目的",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再目的」的核心是名詞，未說明重複的動作；可能涉及設定或確認目的，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再知識",
+        "main_line": 38045,
+        "old_default": "再知識",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再知識」的核心是名詞，未說明重複的動作；可能涉及獲得或整理知識，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再社会",
+        "main_line": 38046,
+        "old_default": "再社會",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再社會」的核心是名詞，未說明重複的動作；可能涉及建立社會或社會化，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再科学",
+        "main_line": 38047,
+        "old_default": "再科學",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再科學」的核心是名詞，未說明重複的動作；可能涉及從事科學或科學化，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再空間",
+        "main_line": 38048,
+        "old_default": "再空間",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再空間」的核心是名詞，未說明重複的動作；可能涉及建立或配置空間，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再範囲",
+        "main_line": 38049,
+        "old_default": "再範圍",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再範圍」的核心是名詞，未說明重複的動作；可能涉及設定或界定範圍，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再精度",
+        "main_line": 38051,
+        "old_default": "再精度",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再精度」的核心是名詞，未說明重複的動作；可能涉及測量或提高精度，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再経済",
+        "main_line": 38052,
+        "old_default": "再經濟",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再經濟」的核心是名詞，未說明重複的動作；可能涉及發展經濟或評估經濟，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再経験",
+        "main_line": 38053,
+        "old_default": "再經驗",
+        "candidate_default": "再經驗",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "有再次經驗的教學用法。台灣語境也可能譯成「再次經歷」或「重新體驗」。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_experience_again",
+          "tw_experience_again"
+        ]
+      },
+      {
+        "surface": "再結果",
+        "main_line": 38054,
+        "old_default": "再結果",
+        "candidate_default": "再結果",
+        "bccwj_exact_lemma": true,
+        "decision": "needs_context",
+        "reason": "定長語料的詞目吻合。沒有句子可確認詞界，也無法判定是否再次產生或再次計算結果。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再能力",
+        "main_line": 38058,
+        "old_default": "再能力",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再能力」的核心是名詞，未說明重複的動作；可能涉及評估或培養能力，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再規則",
+        "main_line": 38062,
+        "old_default": "再規則",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再規則」的核心是名詞，未說明重複的動作；可能涉及制定或檢討規則，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再規模",
+        "main_line": 38063,
+        "old_default": "再規模",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再規模」的核心是名詞，未說明重複的動作；可能涉及設定或調整規模，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再解析",
+        "main_line": 38064,
+        "old_default": "再解析",
+        "candidate_default": "再解析",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「解析」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再計画",
+        "main_line": 38066,
+        "old_default": "再計畫",
+        "candidate_default": "再計畫",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「計畫」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再訓練",
+        "main_line": 38067,
+        "old_default": "再訓練",
+        "candidate_default": "再訓練",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「訓練」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再記録",
+        "main_line": 38068,
+        "old_default": "再紀錄",
+        "candidate_default": "再紀錄",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「紀錄」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再設定",
+        "main_line": 38070,
+        "old_default": "再設定",
+        "candidate_default": "再設定",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「設定」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再設計",
+        "main_line": 38071,
+        "old_default": "再設計",
+        "candidate_default": "再設計",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「設計」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再認証",
+        "main_line": 38074,
+        "old_default": "再驗證",
+        "candidate_default": "再驗證",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "一般重新驗證和身分重新認證都可能成立。請從原句確認認證的對象。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_identity",
+          "tw_identity"
+        ]
+      },
+      {
+        "surface": "再課題",
+        "main_line": 38077,
+        "old_default": "再課題",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再課題」的核心是名詞，未說明重複的動作；可能涉及提出或處理課題，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再費用",
+        "main_line": 38081,
+        "old_default": "再費用",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再費用」的核心是名詞，未說明重複的動作；可能涉及計算或支付費用，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再距離",
+        "main_line": 38084,
+        "old_default": "再距離",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再距離」的核心是名詞，未說明重複的動作；可能涉及測量或設定距離，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再通信",
+        "main_line": 38087,
+        "old_default": "再通訊",
+        "candidate_default": "再通訊",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「通訊」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再通知",
+        "main_line": 38088,
+        "old_default": "再通知",
+        "candidate_default": "再通知",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「通知」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再速度",
+        "main_line": 38089,
+        "old_default": "再速度",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再速度」的核心是名詞，未說明重複的動作；可能涉及測量或設定速度，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再進歩",
+        "main_line": 38090,
+        "old_default": "再進步",
+        "candidate_default": "再進步",
+        "bccwj_exact_lemma": false,
+        "decision": "preserve_plausible_use",
+        "reason": "「進步」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再運用",
+        "main_line": 38091,
+        "old_default": "再營運",
+        "candidate_default": "重新運用",
+        "bccwj_exact_lemma": false,
+        "decision": "replace_with_first_party_gloss",
+        "reason": "日文可指再次使用或運用資金。原譯限縮成營運企業。新譯保留再次運用的動作。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat",
+          "jp_apply_again",
+          "tw_apply_again"
+        ]
+      },
+      {
+        "surface": "再開発",
+        "main_line": 38094,
+        "old_default": "再開發",
+        "candidate_default": "再開發",
+        "bccwj_exact_lemma": true,
+        "decision": "preserve_plausible_use",
+        "reason": "「開發」可作可重複的動作，原譯的「再」可修飾此動作",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      },
+      {
+        "surface": "再関係",
+        "main_line": 38095,
+        "old_default": "再關係",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「再關係」的核心是名詞，未說明重複的動作；可能涉及建立或檢討關係，但不能從孤立詞確定是哪一項。",
+        "references": [
+          "jp_repeat",
+          "tw_repeat"
+        ]
+      }
+    ]
   }
 }

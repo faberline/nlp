@@ -15161,6 +15161,11 @@ fn translate_clause_bunsetsus(
                 };
                 parts.push(format!("{prefix}{}", o.text));
             }
+        } else if o.is_event_time_ni
+            && let Some(time) = o.text.strip_prefix('在')
+            && time_replacement(time).starts_with('在')
+        {
+            parts.push(time.to_owned());
         } else if route.is_some()
             && o.case_particle.as_deref() == Some("へ")
             && o.physical_goal_head.is_some()

@@ -36,7 +36,9 @@ pub(super) fn verified_lock<'a>(
     if locks.locks.is_empty() {
         return None;
     }
-    let time = atoms.iter().find(|atom| is_verified(atom))?;
+    let time = atoms
+        .iter()
+        .find(|atom| is_verified(atom) || calendar::is_protected_month_day(atom))?;
     locks
         .locks
         .iter()
@@ -94,8 +96,7 @@ pub(super) fn may_restore(chars: &[char], sentence: &[char], locks: &SpanLockTab
     !sentence
         .iter()
         .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
-        && (time_terms(chars, locks).is_some()
-            || calendar::weekday_question_lock(chars, locks).is_some())
+        && (time_terms(chars, locks).is_some() || calendar::glossary_date(chars, locks).is_some())
 }
 
 pub(super) fn render_atoms(
@@ -108,8 +109,8 @@ pub(super) fn render_atoms(
     // The unlocked view retains the time and its original particles, including fused 時に.
     let mut atoms =
         normalized_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
-    if let Some(lock) = calendar::weekday_question_lock(chars, locks) {
-        calendar::lock_weekday_question(&mut atoms, lock)?;
+    if let Some(date) = calendar::glossary_date(chars, locks) {
+        calendar::lock_glossary_date(&mut atoms, date)?;
         return Some(atoms);
     }
     let TimeTerms {
@@ -274,6 +275,67 @@ mod tests {
             for term in terms {
                 check_time_term(source, term, "六點整", expected);
             }
+        }
+    }
+
+    #[test]
+    fn month_day_terms_keep_the_deadline_and_the_event_date_distinct() {
+        for (source, terms, prefix) in [
+            (
+                "田中さんは四月五日までに予約の記録を確認しました。",
+                &["四月五日", "四月五日まで", "四月五日までに"][..],
+                "田中最晚在",
+            ),
+            (
+                "田中さんは四月五日に予約の記録を確認しました。",
+                &["四月五日", "四月五日に"][..],
+                "田中在",
+            ),
+        ] {
+            for term in terms {
+                for date in ["四月五日", "4月5日"] {
+                    check_time_term(
+                        source,
+                        term,
+                        date,
+                        &format!("{prefix}{date}確認了預約的記錄。"),
+                    );
+                }
+            }
+            let before = prefix.strip_suffix('在').unwrap();
+            let term = terms.last().unwrap();
+            check_time_term(
+                source,
+                term,
+                "在四月五日",
+                &format!("{before}在四月五日確認了預約的記錄。"),
+            );
+        }
+    }
+
+    #[test]
+    fn month_day_terms_do_not_turn_durations_or_until_limits_into_event_dates() {
+        for (source, term, label, expected) in [
+            (
+                "田中さんは四月五日まで予約の記録を確認しました。",
+                "四月五日まで",
+                "指定日",
+                "田中確認了指定日的預約的記錄。",
+            ),
+            (
+                "田中さんは五日間、予約の記録を確認しました。",
+                "五日間",
+                "指定日數",
+                "田中指定日數，確認了預約的記錄。",
+            ),
+            (
+                "田中さんは五日に一回予約の記録を確認しました。",
+                "五日に",
+                "五天",
+                "田中一回五天確認了預約的記錄。",
+            ),
+        ] {
+            check_time_term(source, term, label, expected);
         }
     }
 

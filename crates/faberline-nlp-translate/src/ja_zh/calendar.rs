@@ -14,6 +14,7 @@ pub(super) use quantities::bind_relative_contrast;
 
 const DATE: &str = "__ja_calendar_day";
 const PROTECTED_WEEKDAY_QUESTION: &str = "__ja_protected_weekday_question";
+const PROTECTED_MONTH_DAY: &str = "__ja_protected_month_day";
 const FRONTED_CLOCK_KA: &str = "__ja_fronted_clock_ka";
 const DAY_DURATION: &str = "__ja_day_duration";
 
@@ -555,8 +556,12 @@ pub(super) fn count_modifier(atom: &Atom) -> Option<&'static str> {
 pub(super) fn is_date(atom: &Atom) -> bool {
     matches!(
         atom.lemma.as_deref(),
-        Some(DATE | DATE_LIST | PROTECTED_WEEKDAY_QUESTION)
+        Some(DATE | DATE_LIST | PROTECTED_WEEKDAY_QUESTION | PROTECTED_MONTH_DAY)
     )
+}
+
+pub(super) fn is_protected_month_day(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(PROTECTED_MONTH_DAY)
 }
 
 pub(super) fn question(atom: &Atom) -> Option<&str> {
@@ -979,34 +984,60 @@ pub(super) fn filing_date_question(atoms: &[Atom], lock: Span, action: usize) ->
     })
 }
 
-pub(super) fn weekday_question_lock<'a>(
+enum GlossaryDateKind {
+    WeekdayQuestion,
+    MonthDay(String),
+}
+
+pub(super) struct GlossaryDate<'a> {
+    lock: &'a LockedSpan,
+    kind: GlossaryDateKind,
+}
+
+pub(super) fn glossary_date<'a>(
     chars: &[char],
     locks: &'a SpanLockTable,
-) -> Option<&'a LockedSpan> {
+) -> Option<GlossaryDate<'a>> {
     let [lock] = locks.locks.as_slice() else {
         return None;
     };
-    (predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
-        && matches!(
-            chars.get(lock.source_span.start_char..lock.source_span.end_char),
-            Some(
-                ['何', '曜', '日']
-                    | ['何', '曜', '日', 'に']
-                    | ['何', '曜', '日', 'ま', 'で']
-                    | ['何', '曜', '日', 'ま', 'で', 'に']
-            )
-        ))
-    .then_some(lock)
+    if predicate_glossary::kind(lock) != Some(GlossaryKind::DomainTerm) {
+        return None;
+    }
+    let raw: String = chars
+        .get(lock.source_span.start_char..lock.source_span.end_char)?
+        .iter()
+        .collect();
+    let date = raw
+        .strip_suffix("までに")
+        .or_else(|| raw.strip_suffix("まで"))
+        .or_else(|| raw.strip_suffix('に'))
+        .unwrap_or(&raw);
+    let kind = if date == "何曜日" {
+        GlossaryDateKind::WeekdayQuestion
+    } else {
+        let (month, _) = date.split_once('月')?;
+        if !(1..=12).contains(&calendar_number(month)?) {
+            return None;
+        }
+        GlossaryDateKind::MonthDay(dates::spelled_report_day(date)?)
+    };
+    Some(GlossaryDate { lock, kind })
 }
 
-pub(super) fn lock_weekday_question(atoms: &mut Vec<Atom>, lock: &LockedSpan) -> Option<()> {
+pub(super) fn lock_glossary_date(atoms: &mut Vec<Atom>, date: GlossaryDate<'_>) -> Option<()> {
+    let GlossaryDate { lock, kind } = date;
+    let (expected, lemma) = match &kind {
+        GlossaryDateKind::WeekdayQuestion => ("星期幾", PROTECTED_WEEKDAY_QUESTION),
+        GlossaryDateKind::MonthDay(text) => (text.as_str(), PROTECTED_MONTH_DAY),
+    };
     let recurrence = contrasts_recurrence(atoms);
     let (start, end) = atoms.iter().enumerate().find_map(|(end, day)| {
         if day.surface != "日" || day.span.end_char > lock.source_span.end_char {
             return None;
         }
         let (start, text) = expression(atoms, end, recurrence)?;
-        if text != "星期幾" || atoms[start].span.start_char != lock.source_span.start_char {
+        if text != expected || atoms[start].span.start_char != lock.source_span.start_char {
             return None;
         }
         let action = day.head?;
@@ -1015,20 +1046,22 @@ pub(super) fn lock_weekday_question(atoms: &mut Vec<Atom>, lock: &LockedSpan) ->
                 && atom.deprel == "root"
                 && atom.upos == Some(Upos::Verb)
         })?;
-        if !atoms.iter().any(|atom| {
-            !atom.is_locked
-                && atom.surface == "か"
-                && atom.upos == Some(Upos::Part)
-                && atom.deprel == "discourse"
-                && atom.head == Some(action)
-        }) {
+        if matches!(kind, GlossaryDateKind::WeekdayQuestion)
+            && !atoms.iter().any(|atom| {
+                !atom.is_locked
+                    && atom.surface == "か"
+                    && atom.upos == Some(Upos::Part)
+                    && atom.deprel == "discourse"
+                    && atom.head == Some(action)
+            })
+        {
             return None;
         }
         let case = atoms.get(end + 1)?;
-        let last = if case.surface == "まで" {
-            atoms.get(end + 2)?
+        let last_index = if case.surface == "まで" {
+            end + 2
         } else {
-            // A weekday can also be a repeated interval or the chosen value of する.
+            // A day can also be a repeated interval or the chosen value of する.
             if verb.lemma.as_deref() == Some("する")
                 || day_point_has_frequency(atoms, end, recurrence)
                 || atoms.iter().any(|atom| {
@@ -1037,15 +1070,24 @@ pub(super) fn lock_weekday_question(atoms: &mut Vec<Atom>, lock: &LockedSpan) ->
             {
                 return None;
             }
-            case
+            end + 1
         };
+        let last = atoms.get(last_index)?;
+        if matches!(kind, GlossaryDateKind::MonthDay(_))
+            && atoms.get(last_index + 1).is_some_and(|next| {
+                matches!(next.surface.as_str(), "、" | "，" | ",")
+                    || next.head == day.doc_tok_idx && matches!(next.surface.as_str(), "は" | "も")
+            })
+        {
+            return None;
+        }
         [day.span.end_char, case.span.end_char, last.span.end_char]
             .contains(&lock.source_span.end_char)
             .then_some((start, end))
     })?;
     let mut day = atoms[end].clone();
     day.span.start_char = atoms[start].span.start_char;
-    day.lemma = Some(PROTECTED_WEEKDAY_QUESTION.to_owned());
+    day.lemma = Some(lemma.to_owned());
     day.surface.clone_from(&lock.placeholder);
     day.is_locked = true;
     atoms.splice(start..=end, [day]);

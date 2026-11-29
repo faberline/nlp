@@ -1,0 +1,96 @@
+{
+  "schema": "faberline.nlp.ja_zh.classroom_print_sense_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "source": "https://github.com/faberline/nlp/issues/325",
+  "visibility": "development-visible",
+  "provenance": {
+    "origin": "first_party_original",
+    "author": "Codex subagent print_boundary_data_draft (Luna)",
+    "license": "MIT"
+  },
+  "source_main": "4e42ca30a71f959f6d007215b1b6f5c6f94280c9",
+  "source_tree": "25addeed58962846cd9a000dcef8aacd1e03ab86",
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "PRT-N5-01",
+      "level_approx": "N5",
+      "jp": "授業の終わりに、先生はプリントを配りました。",
+      "zh_hant": "下課時，老師發了講義。",
+      "semantic_checks": [
+        "老師在課堂結束時發放講義。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明講義發給誰。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "PRT-N5-02",
+      "level_approx": "N5",
+      "jp": "私はプリンターから出てきたプリントを机に置きました。",
+      "zh_hant": "我把印表機印出的紙張放在桌上。",
+      "semantic_checks": [
+        "說話者把印表機印出的紙張放在桌上。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明印出的紙張將用於什麼。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "PRT-N5-03",
+      "level_approx": "N5",
+      "jp": "私は申込書をプリントしました。",
+      "zh_hant": "我把申請表列印出來了。",
+      "semantic_checks": [
+        "說話者完成申請表的列印。"
+      ],
+      "semantic_unknowns": [],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": [],
+      "provenance": {
+        "origin": "first_party_original",
+        "author": "Codex subagent print_boundary_data_draft (Luna)",
+        "license": "MIT"
+      }
+    }
+  ]
+}

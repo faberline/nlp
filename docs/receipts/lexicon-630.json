@@ -1,0 +1,91 @@
+{
+  "schema": "faberline.nlp.lexicon-change-receipt.v1",
+  "issue": "https://github.com/faberline/nlp/issues/630",
+  "gloss_license": "MIT",
+  "sources": [
+    {
+      "name": "mecab",
+      "url": "https://packages.debian.org/sid/mecab-naist-jdic",
+      "archive_sha256": "cb37700dc9a77b953f2bf3b15b49cfecd67848530a2cf8abcb09b594ca5628cc",
+      "member_sha256": "5f61f50e1cf02daf263ff7ed5a83d086233f70fd7843ad6b412adcd7ff4bf199"
+    },
+    {
+      "name": "chasen",
+      "url": "https://packages.debian.org/en/source/sid/naist-jdic",
+      "archive_sha256": "d4f1a4172156bf3c7c77273b4cd932ca36589a6a741559f26f288b341a14dca2",
+      "member_sha256": "2187a1c4a02184485ca0994b543620c5c494326da74a4ac8c55baafac4b51dbd"
+    }
+  ],
+  "context_references": [
+    {
+      "scope": "初 prefix",
+      "url": "https://kotobank.jp/word/%E5%88%9D-438170"
+    },
+    {
+      "scope": "半 prefix",
+      "url": "https://kotobank.jp/word/%E5%8D%8A-605946"
+    },
+    {
+      "scope": "Explicit registration status in software documentation",
+      "url": "https://www.mext.go.jp/content/20220314-mxt_kyokasyo01-000021171_03.pdf"
+    }
+  ],
+  "provenance": {
+    "inherited_compound_commit": "fff049957a8e7c59fd38c3274641e47428d81a39",
+    "note": "The two checked dictionary versions contain no exact entry for these surfaces. A particular usage may supply additional context."
+  },
+  "changes": [
+    {
+      "surface": "初ファイル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初檔案",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "reason": "The prefix can describe either order or a first experience. The compound gives no way to choose."
+    },
+    {
+      "surface": "初ボタン",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初按鈕",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "reason": "The prefix can describe first use rather than the first item in a set. The compound gives no way to choose."
+    },
+    {
+      "surface": "半リスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "半清單",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "reason": "The prefix can describe quantity or partial completion. The compound gives no way to choose."
+    },
+    {
+      "surface": "未ユーザー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "未使用者",
+      "new_default": null,
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "reason": "The missing step is unspecified. An unregistered user and someone who has never used a service are distinct."
+    }
+  ]
+}

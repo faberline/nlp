@@ -7574,7 +7574,13 @@ fn translate_clause_atoms(
 
     if target == TargetVariant::ZhHant
         && !ctx.inside_quote
-        && let Some(text) = handover::before_travel(atoms, ctx.following, doc, ctx.source_chars)
+        && let Some(text) = handover::before_travel(
+            atoms,
+            ctx.preceding_activity,
+            ctx.following,
+            doc,
+            ctx.source_chars,
+        )
     {
         return (text, false);
     }
@@ -12833,7 +12839,7 @@ fn translate_clause_bunsetsus(
         .flat_map(|g| &g.atoms)
         .filter(|a| daytime::is_modifier(a))
         .find_map(|day| daytime::meeting_verb(source, day));
-    let handover = handover::resolve(&bunsetsus, ctx.source_chars, doc, target);
+    let handover = handover::resolve(&bunsetsus, ctx.source_chars, doc, target, !ctx.inside_quote);
     let completed_go = if target == TargetVariant::ZhHant && !ctx.inside_quote {
         finished_go::resolve(
             &bunsetsus,
@@ -12900,7 +12906,7 @@ fn translate_clause_bunsetsus(
         }
         if handover
             .as_ref()
-            .is_some_and(|event| idx == event.object_group || idx == event.recipient_group)
+            .is_some_and(|event| idx == event.object_group || Some(idx) == event.recipient_group)
         {
             continue;
         }
@@ -15075,9 +15081,10 @@ fn translate_clause_bunsetsus(
                 .any(|atom| { !atom.is_locked && atom.doc_tok_idx == Some(event.predicate) })
         );
         parts.push(format!("把{}", event.object));
-        verb_core = format!("{}{}", event.action, event.recipient);
-        // The completed handover is explicit without a second aspect marker.
-        post_verb_mods.retain(|modifier| modifier != "了");
+        verb_core = event.verb;
+        if event.recipient_group.is_some() {
+            post_verb_mods.retain(|modifier| modifier != "了");
+        }
     }
     if let Some(object) = affected_object {
         parts.push(format!("把{object}"));

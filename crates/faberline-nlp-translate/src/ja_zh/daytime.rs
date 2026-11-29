@@ -89,6 +89,10 @@ mod course_time_tests {
                 ("先生は授業後に資料を読みました。", "老師下課後讀了資料。"),
                 ("先生は会議前に資料を読みました。", "老師會議前讀了資料。"),
                 ("先生は会議後に資料を読みました。", "老師會議後讀了資料。"),
+                (
+                    "授業後、私は先生にノートを渡しました。",
+                    "下課後，我把筆記本交給老師。",
+                ),
             ] {
                 assert_eq!(translate(source, hint), expected, "{source}");
             }
@@ -475,6 +479,44 @@ fn bind_course_time(atoms: &mut Vec<Atom>, source: &[Atom]) {
         time.lemma = Some(COURSE_TIME.to_owned());
         atoms.splice(range, [time]);
     }
+}
+
+// A written pause can put the initial time phrase in its own clause.
+// Resolve it before splitting the sentence, using the following action.
+pub(super) fn bind_leading_course_time(atoms: &mut Vec<Atom>) {
+    let [noun, marker, comma, following @ ..] = atoms.as_slice() else {
+        return;
+    };
+    let Some((_, label)) = course_time_labels(noun) else {
+        return;
+    };
+    let Some(owner) = marker.head else {
+        return;
+    };
+    if marker.is_locked
+        || marker.doc_tok_idx.is_none()
+        || marker.surface != "後"
+        || marker.deprel != "advmod"
+        || noun.deprel != "obl"
+        || noun.head != Some(owner)
+        || noun.span.end_char != marker.span.start_char
+        || marker.span.end_char != comma.span.start_char
+        || comma.is_locked
+        || comma.deprel != "punct"
+        || !matches!(comma.surface.as_str(), "、" | "，" | ",")
+        || !following
+            .iter()
+            .take_while(|atom| !super::is_punct_atom(atom))
+            .any(|atom| {
+                !atom.is_locked && atom.doc_tok_idx == Some(owner) && atom.upos == Some(Upos::Verb)
+            })
+    {
+        return;
+    }
+    let mut time = time_modifier(noun, marker.span.end_char, owner, false);
+    time.surface = label.to_owned();
+    time.lemma = Some(COURSE_TIME.to_owned());
+    atoms.splice(..2, [time]);
 }
 
 pub(super) fn bind(atoms: &mut Vec<Atom>, source: &[Atom], doc: &super::Document) {

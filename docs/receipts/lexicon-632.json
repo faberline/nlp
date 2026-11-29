@@ -216,6 +216,76 @@
       "id": "tw_initial_state",
       "scope": "Taiwan Ministry of Education source distinguishes the starting state from subsequent change.",
       "url": "https://pedia.cloud.edu.tw/Entry/Detail?title=%E4%B8%8D%E5%8F%AF%E9%80%86%E9%81%8E%E7%A8%8B"
+    },
+    {
+      "id": "jp_first_registration",
+      "scope": "Municipal publication uses 初登録 for the first registration of a vehicle.",
+      "url": "https://www.city.inabe.mie.jp/_res/projects/default_project/_page_/001/002/382/145-01-20.pdf"
+    },
+    {
+      "id": "tw_first_registration",
+      "scope": "Taiwan trade administration uses 首次登記 for a vehicle registration.",
+      "url": "https://www.trade.gov.tw/Pages/Detail.aspx?nodeID=45&pid=812747"
+    },
+    {
+      "id": "tw_initial_cost",
+      "scope": "Taiwan government distinguishes initial fees from subsequent contract fees.",
+      "url": "https://www.ey.gov.tw/Page/9277F759E41CCD91/8f4682b1-2f5e-479c-9f17-40dc672e3275"
+    },
+    {
+      "id": "tw_initial_meaning",
+      "scope": "Taiwan judicial material uses 初始意義 for initial meaning.",
+      "url": "https://jirs.judicial.gov.tw/GNNWS/NNWSS002-print.asp?CourtID=&MuchInfo=1&id=849&key=Serkey"
+    },
+    {
+      "id": "tw_initial_value",
+      "scope": "Taiwan government describes initial asset value.",
+      "url": "https://ws.moi.gov.tw/001/Upload/404/relfile/9489/279384/eba81b11-63b8-430f-8228-e3610d8d1493.pdf"
+    },
+    {
+      "id": "tw_initial_experience",
+      "scope": "Taiwan survey describes an explicitly first work experience.",
+      "url": "https://statdb.mol.gov.tw/html/svy07/0711all.pdf"
+    },
+    {
+      "id": "jp_experience_note",
+      "scope": "Japanese education material discusses the difference between first-experience word forms.",
+      "url": "https://yoyogi-steam-lab.niye.go.jp/wp-content/uploads/2026/04/20260331sodachinochousa.chuukan_houkokusho.pdf"
+    },
+    {
+      "id": "jp_okami",
+      "scope": "Japanese occupational index classifies the inn meaning.",
+      "url": "https://www.jil.go.jp/institute/siryo/2008/documents/048_04.pdf"
+    },
+    {
+      "id": "tw_okami",
+      "scope": "Taiwan hospitality description explicitly explains the Japanese role.",
+      "url": "https://romantichakka.hakka.gov.tw/fapi/AttFile?id=34"
+    },
+    {
+      "id": "tw_general",
+      "scope": "Taiwan Ministry of Education defines the different senses of 女將.",
+      "url": "https://dict.revised.moe.edu.tw/dictView.jsp?ID=58883&la=0&powerMode=0"
+    },
+    {
+      "id": "jp_child_speech",
+      "scope": "Japan Foundation describes the exact polite child-language anatomy term.",
+      "url": "https://eng.nihongodecarenavi.jp/sp/jpn/entry_997.html"
+    },
+    {
+      "id": "tw_child_speech",
+      "scope": "Taiwan special education teaching material uses the child-language anatomy term.",
+      "url": "https://spc.ntcu.edu.tw/storage/media/pXP22PZN1Tk1kBRCdM7LMopej7e4Y8Unl9UeIzgR.pdf"
+    },
+    {
+      "id": "jp_colloquial_anatomy",
+      "scope": "Japanese university study analyses colloquial forms for the anatomical sense.",
+      "url": "https://u-ryukyu.repo.nii.ac.jp/record/2010232/files/Kinjo_1-2%202014.pdf"
+    },
+    {
+      "id": "tw_anatomy",
+      "scope": "Taiwan Ministry of Education gives the standard anatomy word.",
+      "url": "https://dict.revised.moe.edu.tw/search.jsp?word=%E9%99%B0%E8%8E%96"
     }
   ],
   "provenance": {
@@ -5119,6 +5189,1874 @@
       "disposition": "withdraw_unverified_default",
       "context_references": [],
       "reason": "若說的是期間，需要說明進步維持多久。若說的是幅度，需要不同譯法。舊譯無法區分。"
+    },
+    {
+      "surface": "初アップデート",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初更新",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初更新 conflates a first performance of アップデート with an initial アップデート state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初インターフェース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初介面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初介面 does not naturally identify the first インターフェース or an initial インターフェース state in Taiwan. A sequence would need 第一個/首個介面; a starting state would need 初期/初始介面. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初エラー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初錯誤",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初錯誤 does not naturally identify the first エラー or an initial エラー state in Taiwan. A sequence would need 第一個/首個錯誤; a starting state would need 初期/初始錯誤. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初サービス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初服務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初服務 conflates a first performance of サービス with an initial サービス state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初スケジュール",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初行程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初行程 does not naturally identify the first スケジュール or an initial スケジュール state in Taiwan. A sequence would need 第一個/首個行程; a starting state would need 初期/初始行程. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初セキュリティ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初安全 does not naturally identify the first セキュリティ or an initial セキュリティ state in Taiwan. A sequence would need 第一個/首個安全; a starting state would need 初期/初始安全. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初タスク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初任務",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初任務 does not naturally identify the first タスク or an initial タスク state in Taiwan. A sequence would need 第一個/首個任務; a starting state would need 初期/初始任務. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初チーム",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初團隊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初團隊 does not naturally identify the first チーム or an initial チーム state in Taiwan. A sequence would need 第一個/首個團隊; a starting state would need 初期/初始團隊. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初テスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初測試",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初測試 conflates a first performance of テスト with an initial テスト state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初データ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初數據",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初數據 does not naturally identify the first データ or an initial データ state in Taiwan. A sequence would need 第一個/首個數據; a starting state would need 初期/初始數據. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初データベース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初資料庫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初資料庫 does not naturally identify the first データベース or an initial データベース state in Taiwan. A sequence would need 第一個/首個資料庫; a starting state would need 初期/初始資料庫. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初ドキュメント",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初文件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初文件 does not naturally identify the first ドキュメント or an initial ドキュメント state in Taiwan. A sequence would need 第一個/首個文件; a starting state would need 初期/初始文件. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初ネットワーク",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初網路",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初網路 does not naturally identify the first ネットワーク or an initial ネットワーク state in Taiwan. A sequence would need 第一個/首個網路; a starting state would need 初期/初始網路. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初バグ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初漏洞",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初漏洞 does not naturally identify the first バグ or an initial バグ state in Taiwan. A sequence would need 第一個/首個漏洞; a starting state would need 初期/初始漏洞. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初フォルダ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初資料夾",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初資料夾 does not naturally identify the first フォルダ or an initial フォルダ state in Taiwan. A sequence would need 第一個/首個資料夾; a starting state would need 初期/初始資料夾. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初プロジェクト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初專案",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初專案 does not naturally identify the first プロジェクト or an initial プロジェクト state in Taiwan. A sequence would need 第一個/首個專案; a starting state would need 初期/初始專案. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初プロセス",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初流程",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初流程 does not naturally identify the first プロセス or an initial プロセス state in Taiwan. A sequence would need 第一個/首個流程; a starting state would need 初期/初始流程. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初メッセージ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初訊息",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初訊息 does not naturally identify the first メッセージ or an initial メッセージ state in Taiwan. A sequence would need 第一個/首個訊息; a starting state would need 初期/初始訊息. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初メニュー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初選單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初選單 does not naturally identify the first メニュー or an initial メニュー state in Taiwan. A sequence would need 第一個/首個選單; a starting state would need 初期/初始選單. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初メンバー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初成員",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初成員 does not naturally identify the first メンバー or an initial メンバー state in Taiwan. A sequence would need 第一個/首個成員; a starting state would need 初期/初始成員. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初モデル",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初模型",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初模型 does not naturally identify the first モデル or an initial モデル state in Taiwan. A sequence would need 第一個/首個模型; a starting state would need 初期/初始模型. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初ユーザー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初使用者",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初使用者 does not naturally identify the first ユーザー or an initial ユーザー state in Taiwan. A sequence would need 第一個/首個使用者; a starting state would need 初期/初始使用者. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初リスト",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初清單",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初清單 does not naturally identify the first リスト or an initial リスト state in Taiwan. A sequence would need 第一個/首個清單; a starting state would need 初期/初始清單. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初リソース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初資源",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初資源 does not naturally identify the first リソース or an initial リソース state in Taiwan. A sequence would need 第一個/首個資源; a starting state would need 初期/初始資源. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初リリース",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初發布",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初發布 conflates a first performance of リリース with an initial リリース state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初ログ",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初日誌",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初日誌 does not naturally identify the first ログ or an initial ログ state in Taiwan. A sequence would need 第一個/首個日誌; a starting state would need 初期/初始日誌. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初予測",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初預測",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初預測 conflates a first performance of 予測 with an initial 予測 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初価値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初價值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial",
+        "tw_initial_value"
+      ],
+      "reason": "初價值 does not clearly express an initial value in.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初価格",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初價格",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初價格 does not naturally identify the first 価格 or an initial 価格 state in Taiwan. A sequence would need 第一個/首個價格; a starting state would need 初期/初始價格. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初保守",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初維護",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初維護 conflates a first performance of 保守 with an initial 保守 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初入力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初輸入",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初輸入 conflates a first performance of 入力 with an initial 入力 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初処理",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初處理",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初處理 conflates a first performance of 処理 with an initial 処理 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初出力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初輸出",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初輸出 conflates a first performance of 出力 with an initial 出力 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初分類",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初分類",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初分類 conflates a first performance of 分類 with an initial 分類 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初制度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初制度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初制度 does not naturally identify the first 制度 or an initial 制度 state in Taiwan. A sequence would need 第一個/首個制度; a starting state would need 初期/初始制度. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初割合",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初比例",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初比例 does not naturally identify the first 割合 or an initial 割合 state in Taiwan. A sequence would need 第一個/首個比例; a starting state would need 初期/初始比例. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初効果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初效果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初效果 does not naturally identify the first 効果 or an initial 効果 state in Taiwan. A sequence would need 第一個/首個效果; a starting state would need 初期/初始效果. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初医療",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初醫療",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初醫療 does not naturally identify the first 医療 or an initial 医療 state in Taiwan. A sequence would need 第一個/首個醫療; a starting state would need 初期/初始醫療. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初可能性",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初可能性",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初可能性 does not naturally identify the first 可能性 or an initial 可能性 state in Taiwan. A sequence would need 第一個/首個可能性; a starting state would need 初期/初始可能性. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初品質",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初品質",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初品質 does not naturally identify the first 品質 or an initial 品質 state in Taiwan. A sequence would need 第一個/首個品質; a starting state would need 初期/初始品質. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初問題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初問題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初問題 does not naturally identify the first 問題 or an initial 問題 state in Taiwan. A sequence would need 第一個/首個問題; a starting state would need 初期/初始問題. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初基準",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初標準",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初標準 does not naturally identify the first 基準 or an initial 基準 state in Taiwan. A sequence would need 第一個/首個標準; a starting state would need 初期/初始標準. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初変換",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初轉換",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初轉換 conflates a first performance of 変換 with an initial 変換 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初学習",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初學習",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初學習 conflates a first performance of 学習 with an initial 学習 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初安全",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初安全",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初安全 does not naturally identify the first 安全 or an initial 安全 state in Taiwan. A sequence would need 第一個/首個安全; a starting state would need 初期/初始安全. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初実行",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初執行",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初執行 conflates a first performance of 実行 with an initial 実行 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初容量",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初容量",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初容量 does not naturally identify the first 容量 or an initial 容量 state in Taiwan. A sequence would need 第一個/首個容量; a starting state would need 初期/初始容量. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初影響",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初影響",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初影響 does not naturally identify the first 影響 or an initial 影響 state in Taiwan. A sequence would need 第一個/首個影響; a starting state would need 初期/初始影響. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初情報",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初資訊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初資訊 does not naturally identify the first 情報 or an initial 情報 state in Taiwan. A sequence would need 第一個/首個資訊; a starting state would need 初期/初始資訊. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初意味",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初意義",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial",
+        "tw_initial_meaning"
+      ],
+      "reason": "初意義 is not a clear.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初成長",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初成長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初成長 conflates a first performance of 成長 with an initial 成長 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初手段",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初手段",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初手段 does not naturally identify the first 手段 or an initial 手段 state in Taiwan. A sequence would need 第一個/首個手段; a starting state would need 初期/初始手段. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初推論",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初推論",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初推論 conflates a first performance of 推論 with an initial 推論 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初政治",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初政治",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初政治 does not naturally identify the first 政治 or an initial 政治 state in Taiwan. A sequence would need 第一個/首個政治; a starting state would need 初期/初始政治. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初教育",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初教育",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初教育 conflates a first performance of 教育 with an initial 教育 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初数値",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初數值",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初數值 does not naturally identify the first 数値 or an initial 数値 state in Taiwan. A sequence would need 第一個/首個數值; a starting state would need 初期/初始數值. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初文化",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初文化",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初文化 does not naturally identify the first 文化 or an initial 文化 state in Taiwan. A sequence would need 第一個/首個文化; a starting state would need 初期/初始文化. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初方向",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初方向",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初方向 does not naturally identify the first 方向 or an initial 方向 state in Taiwan. A sequence would need 第一個/首個方向; a starting state would need 初期/初始方向. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初方法",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初方法",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初方法 does not naturally identify the first 方法 or an initial 方法 state in Taiwan. A sequence would need 第一個/首個方法; a starting state would need 初期/初始方法. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初時間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初時間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初時間 does not naturally identify the first 時間 or an initial 時間 state in Taiwan. A sequence would need 第一個/首個時間; a starting state would need 初期/初始時間. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初暗号",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初加密",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初加密 conflates a first performance of 暗号 with an initial 暗号 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初条件",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初條件",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初條件 does not naturally identify the first 条件 or an initial 条件 state in Taiwan. A sequence would need 第一個/首個條件; a starting state would need 初期/初始條件. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初検索",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初搜尋",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初搜尋 conflates a first performance of 検索 with an initial 検索 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初構造",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初構造",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初構造 does not naturally identify the first 構造 or an initial 構造 state in Taiwan. A sequence would need 第一個/首個構造; a starting state would need 初期/初始構造. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初権限",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初權限",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初權限 does not naturally identify the first 権限 or an initial 権限 state in Taiwan. A sequence would need 第一個/首個權限; a starting state would need 初期/初始權限. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初機能",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初功能",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初功能 does not naturally identify the first 機能 or an initial 機能 state in Taiwan. A sequence would need 第一個/首個功能; a starting state would need 初期/初始功能. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初歴史",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初歷史",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初歷史 does not naturally identify the first 歴史 or an initial 歴史 state in Taiwan. A sequence would need 第一個/首個歷史; a starting state would need 初期/初始歷史. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初状況",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初狀況",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初狀況 does not naturally identify the first 状況 or an initial 状況 state in Taiwan. A sequence would need 第一個/首個狀況; a starting state would need 初期/初始狀況. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初環境",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初環境",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初環境 does not naturally identify the first 環境 or an initial 環境 state in Taiwan. A sequence would need 第一個/首個環境; a starting state would need 初期/初始環境. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初生成",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初生成",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初生成 conflates a first performance of 生成 with an initial 生成 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初画面",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初畫面",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初畫面 does not naturally identify the first 画面 or an initial 画面 state in Taiwan. A sequence would need 第一個/首個畫面; a starting state would need 初期/初始畫面. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初発展",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初發展",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初發展 conflates a first performance of 発展 with an initial 発展 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初登録",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初註冊",
+      "new_default": "首次登記",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_first_registration",
+        "tw_first_registration"
+      ],
+      "reason": "日本市政府用此詞指車輛首次登記。新譯保留首次辦理的關係，帳號等特定語境可用「首次註冊」。",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初監視",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初監控",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初監控 conflates a first performance of 監視 with an initial 監視 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初目標",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初目標",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初目標 does not naturally identify the first 目標 or an initial 目標 state in Taiwan. A sequence would need 第一個/首個目標; a starting state would need 初期/初始目標. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初目的",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初目的",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初目的 does not naturally identify the first 目的 or an initial 目的 state in Taiwan. A sequence would need 第一個/首個目的; a starting state would need 初期/初始目的. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初知識",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初知識",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初知識 does not naturally identify the first 知識 or an initial 知識 state in Taiwan. A sequence would need 第一個/首個知識; a starting state would need 初期/初始知識. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初社会",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初社會",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初社會 does not naturally identify the first 社会 or an initial 社会 state in Taiwan. A sequence would need 第一個/首個社會; a starting state would need 初期/初始社會. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初科学",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初科學",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初科學 does not naturally identify the first 科学 or an initial 科学 state in Taiwan. A sequence would need 第一個/首個科學; a starting state would need 初期/初始科學. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初空間",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初空間",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初空間 does not naturally identify the first 空間 or an initial 空間 state in Taiwan. A sequence would need 第一個/首個空間; a starting state would need 初期/初始空間. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初範囲",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初範圍",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初範圍 does not naturally identify the first 範囲 or an initial 範囲 state in Taiwan. A sequence would need 第一個/首個範圍; a starting state would need 初期/初始範圍. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初精度",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初精度",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初精度 does not naturally identify the first 精度 or an initial 精度 state in Taiwan. A sequence would need 第一個/首個精度; a starting state would need 初期/初始精度. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初経済",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初經濟",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初經濟 does not naturally identify the first 経済 or an initial 経済 state in Taiwan. A sequence would need 第一個/首個經濟; a starting state would need 初期/初始經濟. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初結果",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初結果",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初結果 does not naturally identify the first 結果 or an initial 結果 state in Taiwan. A sequence would need 第一個/首個結果; a starting state would need 初期/初始結果. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初能力",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初能力",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初能力 does not naturally identify the first 能力 or an initial 能力 state in Taiwan. A sequence would need 第一個/首個能力; a starting state would need 初期/初始能力. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初規則",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初規則",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初規則 does not naturally identify the first 規則 or an initial 規則 state in Taiwan. A sequence would need 第一個/首個規則; a starting state would need 初期/初始規則. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初規模",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初規模",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初規模 does not naturally identify the first 規模 or an initial 規模 state in Taiwan. A sequence would need 第一個/首個規模; a starting state would need 初期/初始規模. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初解析",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初解析",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初解析 conflates a first performance of 解析 with an initial 解析 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初計画",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初計畫",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初計畫 conflates a first performance of 計画 with an initial 計画 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初訓練",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初訓練",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初訓練 conflates a first performance of 訓練 with an initial 訓練 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初記録",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初紀錄",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初紀錄 conflates a first performance of 記録 with an initial 記録 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初設定",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初設定",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初設定 conflates a first performance of 設定 with an initial 設定 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初設計",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初設計",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初設計 conflates a first performance of 設計 with an initial 設計 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初認証",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初驗證",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初驗證 conflates a first performance of 認証 with an initial 認証 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初課題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初課題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初課題 does not naturally identify the first 課題 or an initial 課題 state in Taiwan. A sequence would need 第一個/首個課題; a starting state would need 初期/初始課題. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初費用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初費用",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial",
+        "tw_initial_cost"
+      ],
+      "reason": "初費用 loses whether this means the first payment or setup cost.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初通信",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初通訊",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初通訊 conflates a first performance of 通信 with an initial 通信 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初進歩",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初進步",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初進步 conflates a first performance of 進歩 with an initial 進歩 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初運用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初營運",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初營運 conflates a first performance of 運用 with an initial 運用 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初開発",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初開發",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初開發 conflates a first performance of 開発 with an initial 開発 state.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "初関係",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初關係",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "初關係 does not naturally identify the first 関係 or an initial 関係 state in Taiwan. A sequence would need 第一個/首個關係; a starting state would need 初期/初始關係. No source sentence selects either, so withdraw this fixed default.",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      }
+    },
+    {
+      "surface": "女将",
+      "upos": "NOUN",
+      "cost": 1026,
+      "old_default": "女將",
+      "new_default": "女老闆",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_okami",
+        "tw_okami",
+        "tw_general"
+      ],
+      "reason": "現今日語常指經營或接待旅館、料亭的女性。台灣「女將」通常表示女將領或有領導力的女子。通用譯詞保留經營角色。專指歷史女性將領時仍須依上下文。"
+    },
+    {
+      "surface": "おちんちん",
+      "upos": "NOUN",
+      "cost": 480,
+      "old_default": "肉棒",
+      "new_default": "小雞雞",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_child_speech",
+        "tw_child_speech"
+      ],
+      "reason": "日文照護教材將身體義標為幼兒語。使用台灣常見的幼兒詞，保留照護或親子對話語氣。"
+    },
+    {
+      "surface": "ちんこ",
+      "upos": "NOUN",
+      "cost": 480,
+      "old_default": "肉棒",
+      "new_default": "陰莖",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_colloquial_anatomy",
+        "tw_anatomy"
+      ],
+      "reason": "孤立詞保留身體部位義，與現有執行輸出一致。日文多為口語，語調仍需依上下文重現。避免固定加入成人色情語氣。"
     }
   ],
   "prefix_review": {
@@ -7995,5 +9933,1284 @@
       "短進歩"
     ],
     "supplemental_reassessment_sha256": "9aac704af827ae1b05821158a382b6490661c20679a89c4dbb964ec533235d58"
+  },
+  "initial_prefix_follow_up_review": {
+    "actual_main": "7fba5df2e1f75e30abd904688df7e619f88e19ba",
+    "previous_candidate": "9b5fe875bb9131a63e59c731ae3e890308928fa3",
+    "historic_row_count": 113,
+    "author_table_sha256": "2eadc40069dc709753f262f4e6807c39362c6295e71717fea39b1d8ad4dc1eed",
+    "summary": {
+      "withdraw_unverified_default": 100,
+      "separate_issue": 2,
+      "handled_in_prior_candidate": 8,
+      "replace_with_first_party_gloss": 1,
+      "needs_context": 1,
+      "keep": 1
+    },
+    "separate_exact_nouns": [
+      "女将",
+      "おちんちん",
+      "ちんこ"
+    ],
+    "rows": [
+      {
+        "surface": "初アップデート",
+        "main_line": 38805,
+        "old_default": "初更新",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初更新 conflates a first performance of アップデート with an initial アップデート state."
+      },
+      {
+        "surface": "初アルゴリズム",
+        "main_line": 38806,
+        "old_default": "初演算法",
+        "new_default": "初演算法",
+        "decision": "separate_issue",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "#335 protected row. Keep outside this revision."
+      },
+      {
+        "surface": "初インターフェース",
+        "main_line": 38807,
+        "old_default": "初介面",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初介面 does not naturally identify the first インターフェース or an initial インターフェース state in Taiwan. A sequence would need 第一個/首個介面; a starting state would need 初期/初始介面. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初エラー",
+        "main_line": 38808,
+        "old_default": "初錯誤",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初錯誤 does not naturally identify the first エラー or an initial エラー state in Taiwan. A sequence would need 第一個/首個錯誤; a starting state would need 初期/初始錯誤. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初サービス",
+        "main_line": 38809,
+        "old_default": "初服務",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初服務 conflates a first performance of サービス with an initial サービス state."
+      },
+      {
+        "surface": "初システム",
+        "main_line": 38810,
+        "old_default": "初系統",
+        "new_default": "初系統",
+        "decision": "separate_issue",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "#335 protected row. Keep outside this revision."
+      },
+      {
+        "surface": "初スケジュール",
+        "main_line": 38811,
+        "old_default": "初行程",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初行程 does not naturally identify the first スケジュール or an initial スケジュール state in Taiwan. A sequence would need 第一個/首個行程; a starting state would need 初期/初始行程. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初セキュリティ",
+        "main_line": 38812,
+        "old_default": "初安全",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初安全 does not naturally identify the first セキュリティ or an initial セキュリティ state in Taiwan. A sequence would need 第一個/首個安全; a starting state would need 初期/初始安全. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初タスク",
+        "main_line": 38813,
+        "old_default": "初任務",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初任務 does not naturally identify the first タスク or an initial タスク state in Taiwan. A sequence would need 第一個/首個任務; a starting state would need 初期/初始任務. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初チーム",
+        "main_line": 38814,
+        "old_default": "初團隊",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初團隊 does not naturally identify the first チーム or an initial チーム state in Taiwan. A sequence would need 第一個/首個團隊; a starting state would need 初期/初始團隊. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初テスト",
+        "main_line": 38815,
+        "old_default": "初測試",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初測試 conflates a first performance of テスト with an initial テスト state."
+      },
+      {
+        "surface": "初データ",
+        "main_line": 38816,
+        "old_default": "初數據",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初數據 does not naturally identify the first データ or an initial データ state in Taiwan. A sequence would need 第一個/首個數據; a starting state would need 初期/初始數據. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初データベース",
+        "main_line": 38817,
+        "old_default": "初資料庫",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初資料庫 does not naturally identify the first データベース or an initial データベース state in Taiwan. A sequence would need 第一個/首個資料庫; a starting state would need 初期/初始資料庫. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初ドキュメント",
+        "main_line": 38818,
+        "old_default": "初文件",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初文件 does not naturally identify the first ドキュメント or an initial ドキュメント state in Taiwan. A sequence would need 第一個/首個文件; a starting state would need 初期/初始文件. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初ネットワーク",
+        "main_line": 38819,
+        "old_default": "初網路",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初網路 does not naturally identify the first ネットワーク or an initial ネットワーク state in Taiwan. A sequence would need 第一個/首個網路; a starting state would need 初期/初始網路. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初バグ",
+        "main_line": 38820,
+        "old_default": "初漏洞",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初漏洞 does not naturally identify the first バグ or an initial バグ state in Taiwan. A sequence would need 第一個/首個漏洞; a starting state would need 初期/初始漏洞. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初バージョン",
+        "main_line": 38821,
+        "old_default": "初版本",
+        "new_default": "第一個版本",
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "vendor_release",
+          "taiwan_version"
+        ],
+        "reason": "The vendor uses the exact source expression for the first public version of its software. The gloss preserves the order without implying a version number."
+      },
+      {
+        "surface": "初フォルダ",
+        "main_line": 38823,
+        "old_default": "初資料夾",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初資料夾 does not naturally identify the first フォルダ or an initial フォルダ state in Taiwan. A sequence would need 第一個/首個資料夾; a starting state would need 初期/初始資料夾. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初プロジェクト",
+        "main_line": 38824,
+        "old_default": "初專案",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初專案 does not naturally identify the first プロジェクト or an initial プロジェクト state in Taiwan. A sequence would need 第一個/首個專案; a starting state would need 初期/初始專案. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初プロセス",
+        "main_line": 38825,
+        "old_default": "初流程",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初流程 does not naturally identify the first プロセス or an initial プロセス state in Taiwan. A sequence would need 第一個/首個流程; a starting state would need 初期/初始流程. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初メッセージ",
+        "main_line": 38827,
+        "old_default": "初訊息",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初訊息 does not naturally identify the first メッセージ or an initial メッセージ state in Taiwan. A sequence would need 第一個/首個訊息; a starting state would need 初期/初始訊息. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初メニュー",
+        "main_line": 38828,
+        "old_default": "初選單",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初選單 does not naturally identify the first メニュー or an initial メニュー state in Taiwan. A sequence would need 第一個/首個選單; a starting state would need 初期/初始選單. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初メンバー",
+        "main_line": 38829,
+        "old_default": "初成員",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初成員 does not naturally identify the first メンバー or an initial メンバー state in Taiwan. A sequence would need 第一個/首個成員; a starting state would need 初期/初始成員. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初モデル",
+        "main_line": 38830,
+        "old_default": "初模型",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初模型 does not naturally identify the first モデル or an initial モデル state in Taiwan. A sequence would need 第一個/首個模型; a starting state would need 初期/初始模型. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初ユーザー",
+        "main_line": 38831,
+        "old_default": "初使用者",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初使用者 does not naturally identify the first ユーザー or an initial ユーザー state in Taiwan. A sequence would need 第一個/首個使用者; a starting state would need 初期/初始使用者. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初リスト",
+        "main_line": 38832,
+        "old_default": "初清單",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初清單 does not naturally identify the first リスト or an initial リスト state in Taiwan. A sequence would need 第一個/首個清單; a starting state would need 初期/初始清單. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初リソース",
+        "main_line": 38833,
+        "old_default": "初資源",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初資源 does not naturally identify the first リソース or an initial リソース state in Taiwan. A sequence would need 第一個/首個資源; a starting state would need 初期/初始資源. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初リリース",
+        "main_line": 38834,
+        "old_default": "初發布",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初發布 conflates a first performance of リリース with an initial リリース state."
+      },
+      {
+        "surface": "初リーダー",
+        "main_line": 38835,
+        "old_default": "初隊長",
+        "new_default": null,
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial",
+          "jp_first_leader_album",
+          "tw_first_captain"
+        ],
+        "reason": "原文可指第一次擔任領導角色。音樂用例涉及主領樂手，未必有隊長職位。撤下固定譯詞，讓完整語境決定職稱。"
+      },
+      {
+        "surface": "初ログ",
+        "main_line": 38836,
+        "old_default": "初日誌",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初日誌 does not naturally identify the first ログ or an initial ログ state in Taiwan. A sequence would need 第一個/首個日誌; a starting state would need 初期/初始日誌. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初予測",
+        "main_line": 38837,
+        "old_default": "初預測",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初預測 conflates a first performance of 予測 with an initial 予測 state."
+      },
+      {
+        "surface": "初位置",
+        "main_line": 38840,
+        "old_default": "初位置",
+        "new_default": "初始位置",
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial_position",
+          "tw_initial_position"
+        ],
+        "reason": "日文物理教材明確用該詞指暫態或運動開始時的位置。台灣教材用「初始位置」。"
+      },
+      {
+        "surface": "初価値",
+        "main_line": 38841,
+        "old_default": "初價值",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial",
+          "tw_initial_value"
+        ],
+        "reason": "初價值 does not clearly express an initial value in."
+      },
+      {
+        "surface": "初価格",
+        "main_line": 38842,
+        "old_default": "初價格",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初價格 does not naturally identify the first 価格 or an initial 価格 state in Taiwan. A sequence would need 第一個/首個價格; a starting state would need 初期/初始價格. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初保守",
+        "main_line": 38843,
+        "old_default": "初維護",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初維護 conflates a first performance of 保守 with an initial 保守 state."
+      },
+      {
+        "surface": "初入力",
+        "main_line": 38845,
+        "old_default": "初輸入",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初輸入 conflates a first performance of 入力 with an initial 入力 state."
+      },
+      {
+        "surface": "初処理",
+        "main_line": 38847,
+        "old_default": "初處理",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初處理 conflates a first performance of 処理 with an initial 処理 state."
+      },
+      {
+        "surface": "初出力",
+        "main_line": 38849,
+        "old_default": "初輸出",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初輸出 conflates a first performance of 出力 with an initial 出力 state."
+      },
+      {
+        "surface": "初分類",
+        "main_line": 38850,
+        "old_default": "初分類",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初分類 conflates a first performance of 分類 with an initial 分類 state."
+      },
+      {
+        "surface": "初制度",
+        "main_line": 38852,
+        "old_default": "初制度",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初制度 does not naturally identify the first 制度 or an initial 制度 state in Taiwan. A sequence would need 第一個/首個制度; a starting state would need 初期/初始制度. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初割合",
+        "main_line": 38853,
+        "old_default": "初比例",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初比例 does not naturally identify the first 割合 or an initial 割合 state in Taiwan. A sequence would need 第一個/首個比例; a starting state would need 初期/初始比例. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初効果",
+        "main_line": 38854,
+        "old_default": "初效果",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初效果 does not naturally identify the first 効果 or an initial 効果 state in Taiwan. A sequence would need 第一個/首個效果; a starting state would need 初期/初始效果. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初医療",
+        "main_line": 38856,
+        "old_default": "初醫療",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初醫療 does not naturally identify the first 医療 or an initial 医療 state in Taiwan. A sequence would need 第一個/首個醫療; a starting state would need 初期/初始醫療. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初可能性",
+        "main_line": 38857,
+        "old_default": "初可能性",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初可能性 does not naturally identify the first 可能性 or an initial 可能性 state in Taiwan. A sequence would need 第一個/首個可能性; a starting state would need 初期/初始可能性. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初品質",
+        "main_line": 38858,
+        "old_default": "初品質",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初品質 does not naturally identify the first 品質 or an initial 品質 state in Taiwan. A sequence would need 第一個/首個品質; a starting state would need 初期/初始品質. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初問題",
+        "main_line": 38859,
+        "old_default": "初問題",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初問題 does not naturally identify the first 問題 or an initial 問題 state in Taiwan. A sequence would need 第一個/首個問題; a starting state would need 初期/初始問題. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初基準",
+        "main_line": 38861,
+        "old_default": "初標準",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初標準 does not naturally identify the first 基準 or an initial 基準 state in Taiwan. A sequence would need 第一個/首個標準; a starting state would need 初期/初始標準. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初変化",
+        "main_line": 38862,
+        "old_default": "初變化",
+        "new_default": null,
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "「初變化」沒有自然表達變化首次發生或變化初期。缺少完整用例時無法選擇正確的關係。"
+      },
+      {
+        "surface": "初変換",
+        "main_line": 38863,
+        "old_default": "初轉換",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初轉換 conflates a first performance of 変換 with an initial 変換 state."
+      },
+      {
+        "surface": "初学習",
+        "main_line": 38866,
+        "old_default": "初學習",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初學習 conflates a first performance of 学習 with an initial 学習 state."
+      },
+      {
+        "surface": "初安全",
+        "main_line": 38868,
+        "old_default": "初安全",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初安全 does not naturally identify the first 安全 or an initial 安全 state in Taiwan. A sequence would need 第一個/首個安全; a starting state would need 初期/初始安全. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初実行",
+        "main_line": 38869,
+        "old_default": "初執行",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初執行 conflates a first performance of 実行 with an initial 実行 state."
+      },
+      {
+        "surface": "初容量",
+        "main_line": 38870,
+        "old_default": "初容量",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初容量 does not naturally identify the first 容量 or an initial 容量 state in Taiwan. A sequence would need 第一個/首個容量; a starting state would need 初期/初始容量. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初影響",
+        "main_line": 38874,
+        "old_default": "初影響",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初影響 does not naturally identify the first 影響 or an initial 影響 state in Taiwan. A sequence would need 第一個/首個影響; a starting state would need 初期/初始影響. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初情報",
+        "main_line": 38877,
+        "old_default": "初資訊",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初資訊 does not naturally identify the first 情報 or an initial 情報 state in Taiwan. A sequence would need 第一個/首個資訊; a starting state would need 初期/初始資訊. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初意味",
+        "main_line": 38878,
+        "old_default": "初意義",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial",
+          "tw_initial_meaning"
+        ],
+        "reason": "初意義 is not a clear."
+      },
+      {
+        "surface": "初成長",
+        "main_line": 38879,
+        "old_default": "初成長",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初成長 conflates a first performance of 成長 with an initial 成長 state."
+      },
+      {
+        "surface": "初手段",
+        "main_line": 38881,
+        "old_default": "初手段",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初手段 does not naturally identify the first 手段 or an initial 手段 state in Taiwan. A sequence would need 第一個/首個手段; a starting state would need 初期/初始手段. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初技術",
+        "main_line": 38882,
+        "old_default": "初技術",
+        "new_default": null,
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "「初技術」未交代是首創、首次採用或初期的技術。較長的「業界初」用法不足以支持固定詞界。"
+      },
+      {
+        "surface": "初推論",
+        "main_line": 38883,
+        "old_default": "初推論",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初推論 conflates a first performance of 推論 with an initial 推論 state."
+      },
+      {
+        "surface": "初政治",
+        "main_line": 38884,
+        "old_default": "初政治",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初政治 does not naturally identify the first 政治 or an initial 政治 state in Taiwan. A sequence would need 第一個/首個政治; a starting state would need 初期/初始政治. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初教育",
+        "main_line": 38885,
+        "old_default": "初教育",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初教育 conflates a first performance of 教育 with an initial 教育 state."
+      },
+      {
+        "surface": "初数値",
+        "main_line": 38886,
+        "old_default": "初數值",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初數值 does not naturally identify the first 数値 or an initial 数値 state in Taiwan. A sequence would need 第一個/首個數值; a starting state would need 初期/初始數值. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初文化",
+        "main_line": 38887,
+        "old_default": "初文化",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初文化 does not naturally identify the first 文化 or an initial 文化 state in Taiwan. A sequence would need 第一個/首個文化; a starting state would need 初期/初始文化. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初方向",
+        "main_line": 38888,
+        "old_default": "初方向",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初方向 does not naturally identify the first 方向 or an initial 方向 state in Taiwan. A sequence would need 第一個/首個方向; a starting state would need 初期/初始方向. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初方法",
+        "main_line": 38889,
+        "old_default": "初方法",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初方法 does not naturally identify the first 方法 or an initial 方法 state in Taiwan. A sequence would need 第一個/首個方法; a starting state would need 初期/初始方法. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初時間",
+        "main_line": 38892,
+        "old_default": "初時間",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初時間 does not naturally identify the first 時間 or an initial 時間 state in Taiwan. A sequence would need 第一個/首個時間; a starting state would need 初期/初始時間. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初暗号",
+        "main_line": 38893,
+        "old_default": "初加密",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初加密 conflates a first performance of 暗号 with an initial 暗号 state."
+      },
+      {
+        "surface": "初条件",
+        "main_line": 38895,
+        "old_default": "初條件",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初條件 does not naturally identify the first 条件 or an initial 条件 state in Taiwan. A sequence would need 第一個/首個條件; a starting state would need 初期/初始條件. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初検索",
+        "main_line": 38896,
+        "old_default": "初搜尋",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初搜尋 conflates a first performance of 検索 with an initial 検索 state."
+      },
+      {
+        "surface": "初構造",
+        "main_line": 38897,
+        "old_default": "初構造",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初構造 does not naturally identify the first 構造 or an initial 構造 state in Taiwan. A sequence would need 第一個/首個構造; a starting state would need 初期/初始構造. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初権限",
+        "main_line": 38898,
+        "old_default": "初權限",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初權限 does not naturally identify the first 権限 or an initial 権限 state in Taiwan. A sequence would need 第一個/首個權限; a starting state would need 初期/初始權限. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初機能",
+        "main_line": 38899,
+        "old_default": "初功能",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初功能 does not naturally identify the first 機能 or an initial 機能 state in Taiwan. A sequence would need 第一個/首個功能; a starting state would need 初期/初始功能. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初歴史",
+        "main_line": 38901,
+        "old_default": "初歷史",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初歷史 does not naturally identify the first 歴史 or an initial 歴史 state in Taiwan. A sequence would need 第一個/首個歷史; a starting state would need 初期/初始歷史. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初状態",
+        "main_line": 38905,
+        "old_default": "初狀態",
+        "new_default": "初始狀態",
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial_state",
+          "tw_initial_state"
+        ],
+        "reason": "日文物理教材用該詞表示轉換前的狀態。新譯保留起始狀態與終態的區別。"
+      },
+      {
+        "surface": "初状況",
+        "main_line": 38906,
+        "old_default": "初狀況",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初狀況 does not naturally identify the first 状況 or an initial 状況 state in Taiwan. A sequence would need 第一個/首個狀況; a starting state would need 初期/初始狀況. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初環境",
+        "main_line": 38908,
+        "old_default": "初環境",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初環境 does not naturally identify the first 環境 or an initial 環境 state in Taiwan. A sequence would need 第一個/首個環境; a starting state would need 初期/初始環境. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初生成",
+        "main_line": 38909,
+        "old_default": "初生成",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初生成 conflates a first performance of 生成 with an initial 生成 state."
+      },
+      {
+        "surface": "初画面",
+        "main_line": 38910,
+        "old_default": "初畫面",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初畫面 does not naturally identify the first 画面 or an initial 画面 state in Taiwan. A sequence would need 第一個/首個畫面; a starting state would need 初期/初始畫面. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初発展",
+        "main_line": 38911,
+        "old_default": "初發展",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初發展 conflates a first performance of 発展 with an initial 発展 state."
+      },
+      {
+        "surface": "初登録",
+        "main_line": 38912,
+        "old_default": "初註冊",
+        "new_default": "首次登記",
+        "decision": "replace_with_first_party_gloss",
+        "context_references": [
+          "jp_first_registration",
+          "tw_first_registration"
+        ],
+        "reason": "日本市政府用此詞指車輛首次登記。新譯保留首次辦理的關係，帳號等特定語境可用「首次註冊」。"
+      },
+      {
+        "surface": "初監視",
+        "main_line": 38913,
+        "old_default": "初監控",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初監控 conflates a first performance of 監視 with an initial 監視 state."
+      },
+      {
+        "surface": "初目標",
+        "main_line": 38914,
+        "old_default": "初目標",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初目標 does not naturally identify the first 目標 or an initial 目標 state in Taiwan. A sequence would need 第一個/首個目標; a starting state would need 初期/初始目標. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初目的",
+        "main_line": 38915,
+        "old_default": "初目的",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初目的 does not naturally identify the first 目的 or an initial 目的 state in Taiwan. A sequence would need 第一個/首個目的; a starting state would need 初期/初始目的. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初知識",
+        "main_line": 38916,
+        "old_default": "初知識",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初知識 does not naturally identify the first 知識 or an initial 知識 state in Taiwan. A sequence would need 第一個/首個知識; a starting state would need 初期/初始知識. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初社会",
+        "main_line": 38917,
+        "old_default": "初社會",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初社會 does not naturally identify the first 社会 or an initial 社会 state in Taiwan. A sequence would need 第一個/首個社會; a starting state would need 初期/初始社會. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初科学",
+        "main_line": 38918,
+        "old_default": "初科學",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初科學 does not naturally identify the first 科学 or an initial 科学 state in Taiwan. A sequence would need 第一個/首個科學; a starting state would need 初期/初始科學. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初空間",
+        "main_line": 38920,
+        "old_default": "初空間",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初空間 does not naturally identify the first 空間 or an initial 空間 state in Taiwan. A sequence would need 第一個/首個空間; a starting state would need 初期/初始空間. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初範囲",
+        "main_line": 38922,
+        "old_default": "初範圍",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初範圍 does not naturally identify the first 範囲 or an initial 範囲 state in Taiwan. A sequence would need 第一個/首個範圍; a starting state would need 初期/初始範圍. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初精度",
+        "main_line": 38923,
+        "old_default": "初精度",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初精度 does not naturally identify the first 精度 or an initial 精度 state in Taiwan. A sequence would need 第一個/首個精度; a starting state would need 初期/初始精度. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初経済",
+        "main_line": 38925,
+        "old_default": "初經濟",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初經濟 does not naturally identify the first 経済 or an initial 経済 state in Taiwan. A sequence would need 第一個/首個經濟; a starting state would need 初期/初始經濟. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初経験",
+        "main_line": 38926,
+        "old_default": "初經驗",
+        "new_default": "初經驗",
+        "decision": "needs_context",
+        "context_references": [
+          "jp_initial",
+          "tw_initial_experience",
+          "jp_experience_note"
+        ],
+        "reason": "Exact BCCWJ lemma, but this confirms spelling only. An original education chapter says 初体験 is idiomatic while 初経験 is not normally said: https://yoyogi-steam-lab.niye.go.jp/wp-content/uploads/2026/04/20260331sodachinochousa.chuukan_houkokusho.pdf. Preserve only if the source sentence supports a specialized first-experience sense; Taiwan has 初體驗 for the natural event reading: https://recreation.forest.gov.tw/Education/Course?id=DYS-I9701."
+      },
+      {
+        "surface": "初結果",
+        "main_line": 38927,
+        "old_default": "初結果",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初結果 does not naturally identify the first 結果 or an initial 結果 state in Taiwan. A sequence would need 第一個/首個結果; a starting state would need 初期/初始結果. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初能力",
+        "main_line": 38930,
+        "old_default": "初能力",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初能力 does not naturally identify the first 能力 or an initial 能力 state in Taiwan. A sequence would need 第一個/首個能力; a starting state would need 初期/初始能力. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初規則",
+        "main_line": 38931,
+        "old_default": "初規則",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初規則 does not naturally identify the first 規則 or an initial 規則 state in Taiwan. A sequence would need 第一個/首個規則; a starting state would need 初期/初始規則. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初規模",
+        "main_line": 38932,
+        "old_default": "初規模",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初規模 does not naturally identify the first 規模 or an initial 規模 state in Taiwan. A sequence would need 第一個/首個規模; a starting state would need 初期/初始規模. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初解析",
+        "main_line": 38933,
+        "old_default": "初解析",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初解析 conflates a first performance of 解析 with an initial 解析 state."
+      },
+      {
+        "surface": "初計画",
+        "main_line": 38934,
+        "old_default": "初計畫",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初計畫 conflates a first performance of 計画 with an initial 計画 state."
+      },
+      {
+        "surface": "初訓練",
+        "main_line": 38935,
+        "old_default": "初訓練",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初訓練 conflates a first performance of 訓練 with an initial 訓練 state."
+      },
+      {
+        "surface": "初記録",
+        "main_line": 38936,
+        "old_default": "初紀錄",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初紀錄 conflates a first performance of 記録 with an initial 記録 state."
+      },
+      {
+        "surface": "初設定",
+        "main_line": 38937,
+        "old_default": "初設定",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初設定 conflates a first performance of 設定 with an initial 設定 state."
+      },
+      {
+        "surface": "初設計",
+        "main_line": 38938,
+        "old_default": "初設計",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初設計 conflates a first performance of 設計 with an initial 設計 state."
+      },
+      {
+        "surface": "初認証",
+        "main_line": 38942,
+        "old_default": "初驗證",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初驗證 conflates a first performance of 認証 with an initial 認証 state."
+      },
+      {
+        "surface": "初課題",
+        "main_line": 38943,
+        "old_default": "初課題",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初課題 does not naturally identify the first 課題 or an initial 課題 state in Taiwan. A sequence would need 第一個/首個課題; a starting state would need 初期/初始課題. No source sentence selects either, so withdraw this fixed default."
+      },
+      {
+        "surface": "初費用",
+        "main_line": 38944,
+        "old_default": "初費用",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial",
+          "tw_initial_cost"
+        ],
+        "reason": "初費用 loses whether this means the first payment or setup cost."
+      },
+      {
+        "surface": "初距離",
+        "main_line": 38945,
+        "old_default": "初距離",
+        "new_default": null,
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "jp_initial",
+          "jp_first_distance"
+        ],
+        "reason": "日本賽事用例表達首次挑戰某一距離。舊譯漏掉挑戰該距離的關係，也不適合作為通用固定譯詞。"
+      },
+      {
+        "surface": "初通信",
+        "main_line": 38946,
+        "old_default": "初通訊",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初通訊 conflates a first performance of 通信 with an initial 通信 state."
+      },
+      {
+        "surface": "初通知",
+        "main_line": 38947,
+        "old_default": "初通知",
+        "new_default": null,
+        "decision": "handled_in_prior_candidate",
+        "context_references": [
+          "notice_form",
+          "initial_notice",
+          "taiwan_notice"
+        ],
+        "reason": "The public examples support longer 初通知書 and 初回通知 forms. The standalone surface has no verified context that establishes the fixed translation."
+      },
+      {
+        "surface": "初速度",
+        "main_line": 38948,
+        "old_default": "初速度",
+        "new_default": "初速度",
+        "decision": "keep",
+        "context_references": [
+          "jp_initial",
+          "tw_initial_position"
+        ],
+        "reason": "Established physics term for initial velocity; Taiwan usage also uses 初速度. Japan Society of Physics Education article title attests the same technical compound: https://www.jstage.jst.go.jp/article/pesj/69/4/69_235/_article/-char/ja/."
+      },
+      {
+        "surface": "初進歩",
+        "main_line": 38949,
+        "old_default": "初進步",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初進步 conflates a first performance of 進歩 with an initial 進歩 state."
+      },
+      {
+        "surface": "初運用",
+        "main_line": 38950,
+        "old_default": "初營運",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初營運 conflates a first performance of 運用 with an initial 運用 state."
+      },
+      {
+        "surface": "初開発",
+        "main_line": 38951,
+        "old_default": "初開發",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初開發 conflates a first performance of 開発 with an initial 開発 state."
+      },
+      {
+        "surface": "初関係",
+        "main_line": 38952,
+        "old_default": "初關係",
+        "new_default": null,
+        "decision": "withdraw_unverified_default",
+        "context_references": [
+          "jp_initial"
+        ],
+        "reason": "初關係 does not naturally identify the first 関係 or an initial 関係 state in Taiwan. A sequence would need 第一個/首個關係; a starting state would need 初期/初始關係. No source sentence selects either, so withdraw this fixed default."
+      }
+    ]
   }
 }

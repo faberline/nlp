@@ -11,11 +11,13 @@ use faberline_nlp::lexicon::{SemanticClass, lookup_ja};
 
 mod cohesion;
 mod connection;
+pub(super) mod conversation;
 mod fall;
 mod friction;
 mod hanging_call;
 mod humble_motion;
 mod lament;
+pub(super) mod mechanism;
 pub(super) mod reading;
 mod toreru;
 mod wear;

@@ -388,6 +388,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         }
         common_noun_sense::bind(&mut atoms, doc, chars);
         if direct_quote.is_none() && written_form_continuation.is_none() {
+            verb_sense::mechanism::bind(&mut atoms);
             ohanashi::bind(&mut atoms, doc, sentence_idx, chars, lock_table);
             ohanashi::join_light_verb(&mut atoms);
         }
@@ -514,6 +515,8 @@ pub(crate) fn translate_ja_sentence<'source>(
                         unhinted_source,
                     )
                 })
+                .or_else(|| verb_sense::conversation::plain(&atoms))
+                .or_else(|| verb_sense::mechanism::render(&atoms))
                 .or_else(|| ohanashi::render_opening(&atoms, doc, sentence_idx, chars, lock_table))
         }
     {
@@ -27884,6 +27887,9 @@ fn lookup_curated_phrase(s: &str) -> Option<&'static str> {
 }
 
 fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upos>) -> String {
+    if let Some(reading) = verb_sense::mechanism::reading(lemma) {
+        return reading.to_owned();
+    }
     if let Some(reading) = floor_reference::render(surface, lemma) {
         return reading.to_owned();
     }

@@ -1,10 +1,10 @@
 //! Preserve the audience and the reading material when someone reads aloud.
 
 use super::{
-    Aspect, Atom, Nominal, RenderedFrame, Upos, aspect, core_non_punct, linked, negative_past,
-    read_frame,
+    Aspect, Atom, Nominal, RenderedFrame, Upos, aspect, core_non_punct, linked, mechanism,
+    negative_past, read_frame,
 };
-use crate::ja_zh::{is_daypart_surface, is_transport_term, translate_single_ja_term};
+use crate::ja_zh::{is_daypart_surface, translate_single_ja_term};
 
 #[derive(Clone, Copy)]
 enum ReadingForm {
@@ -116,13 +116,7 @@ fn describes_book_topic(topic: &[Atom], book: &Atom) -> Option<String> {
             if !(linked(owner, head, "nmod") || repaired_owner) {
                 return None;
             }
-            if mechanism
-                && (is_transport_term(&owner_text)
-                    || matches!(
-                        owner.surface.as_str(),
-                        "時計" | "機械" | "装置" | "エンジン"
-                    ))
-            {
+            if mechanism && mechanism::physical_owner(owner) {
                 return Some(format!("{owner_text}構造"));
             }
             (head.upos == Some(Upos::Noun)).then(|| Nominal(topic).text())

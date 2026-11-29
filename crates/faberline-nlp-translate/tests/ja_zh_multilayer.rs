@@ -3779,6 +3779,67 @@ fn polite_direct_speech_preserves_both_roles_and_the_two_glossary_occurrences() 
 }
 
 #[test]
+fn a_question_about_a_quoted_term_preserves_the_motive_and_addressee() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[3];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+
+    for term in ["折扣", "限時促銷折扣"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, term.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.sentences.len(), 1);
+        let [reason, question] = result.clause_alignments.as_slice() else {
+            panic!("expected the reason and question as separate clauses");
+        };
+        assert_eq!(question.source_span.start_char, 16);
+        assert_eq!(
+            slice_chars(&result.target_text, reason.target_span),
+            format!("客人想知道「{term}」的意思，")
+        );
+        assert_eq!(
+            slice_chars(&result.target_text, question.target_span),
+            "便向銷售員詢問。"
+        );
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit inside the quotation");
+        };
+        assert_eq!(hit.sentence, Some(0));
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 3,
+                end_char: 5
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), term);
+    }
+
+    let copy = &cases[1];
+    let copy_glossary = serde_json::from_value(copy["fixture"]["glossary"].clone()).unwrap();
+    let source = copy["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &copy_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "標價牌上的「割引、特価。」是逐字抄上去的。確認了折扣。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

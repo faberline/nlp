@@ -578,7 +578,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && report.is_none()
         && continuation.is_none()
         && predicate_terms.is_none()
-        && let Some(rendered) = ordinary_quote::reading_for_meaning(
+        && let Some(rendered) = ordinary_quote::question_about_quoted_term(
             &segments,
             doc,
             sentence_idx,
@@ -586,6 +586,16 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             &doc_clauses,
         )
+        .or_else(|| {
+            ordinary_quote::reading_for_meaning(
+                &segments,
+                doc,
+                sentence_idx,
+                chars,
+                lock_table,
+                &doc_clauses,
+            )
+        })
     {
         return rendered;
     }

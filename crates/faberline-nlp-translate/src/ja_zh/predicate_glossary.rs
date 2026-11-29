@@ -6,7 +6,8 @@ use crate::schema::{GlossaryKind, TranslateUnknownKind};
 use super::{
     Atom, Document, Segment, Span, Token, Upos, build_sentence_atoms, classify_bunsetsu,
     dasu_case_link, household_entry, naide_adverbial, naide_ending, omitted_departure,
-    outward_look, physical_goal_head, polarity_contrast, split_ja_atoms, trip_after_meal,
+    outward_look, physical_goal_head, polarity_contrast, split_ja_atoms, te_help_glossary,
+    trip_after_meal,
 };
 
 pub(crate) fn kind(lock: &LockedSpan) -> Option<GlossaryKind> {
@@ -649,6 +650,17 @@ pub(crate) fn restore(
     let span = doc.segmentation.sentences.get(sentence)?.span;
     let empty = SpanLockTable::new();
     let mut atoms = build_sentence_atoms(sentence, chars, doc, tokens, &empty);
+    if let Some(stem) = te_help_glossary::carry_request_stem(&atoms, doc, locks)
+        && !doc.segmentation.opaque.iter().any(|part| {
+            part.span.start_char < span.end_char && span.start_char < part.span.end_char
+        })
+    {
+        let mut render = locks.clone();
+        let lock = render.locks.remove(stem);
+        let mut terms = PredicateTerms::default();
+        terms.add(lock.source_span, &lock, Coverage::Stem);
+        return Some((render, terms));
+    }
     if atoms.iter().any(|atom| atom.surface == "ず")
         && let Some((clauses, frame)) = omitted_departure::segments(&atoms, doc, chars, &empty)
         && let Some((render, terms)) = departure_term(&clauses, frame, locks)
@@ -783,6 +795,24 @@ mod tests {
                 .unwrap();
             assert_eq!(&hit.kind, kind);
             assert_eq!(&cut(expected, hit.target_span), alias);
+        }
+    }
+
+    #[test]
+    fn carry_request_keeps_the_stem_and_its_object_in_both_polite_forms() {
+        for (source, opening) in [
+            ("この荷物を持っていただけますか。", "可以請您幫我"),
+            ("この荷物を持っていただけませんか。", "可以麻煩您幫我"),
+        ] {
+            let stem = (DomainTerm, "持っ", "拿著");
+            replay(source, &[stem], &format!("{opening}拿著這件行李嗎？"));
+            for object in ["荷物", "荷物を"] {
+                replay(
+                    source,
+                    &[(Object, object, "器材"), stem],
+                    &format!("{opening}拿著這件器材嗎？"),
+                );
+            }
         }
     }
 

@@ -161,6 +161,61 @@
       "id": "tw_experience_again",
       "scope": "Taiwanese institutional example uses 再次經歷 for an experience.",
       "url": "https://yuejinartmuseum.tainan.gov.tw/index.php?id=154&modify=news&nc=3"
+    },
+    {
+      "id": "jp_remodeling",
+      "scope": "Japanese educator uses the exact nominal action in mathematical modeling.",
+      "url": "https://www.jstage.jst.go.jp/article/jsser/31/1/31_No_1_160106/_article/-char/ja/"
+    },
+    {
+      "id": "tw_remodeling",
+      "scope": "Taiwan construction research uses the proposed term for rebuilding a model.",
+      "url": "https://www.abri.gov.tw/News_Content_Table.aspx?n=807&s=39494"
+    },
+    {
+      "id": "tw_remodeling_models",
+      "scope": "Taiwan university also uses the proposed term for a revised computational model.",
+      "url": "https://nckur.lib.ncku.edu.tw/handle/987654321/301038"
+    },
+    {
+      "id": "jp_initial",
+      "scope": "Japanese dictionary distinguishes the initial state from the first occurrence.",
+      "url": "https://www.kanjipedia.jp/kanji/0003275800"
+    },
+    {
+      "id": "jp_first_leader_album",
+      "scope": "A music listing uses the compound followed by album for a first album as leader.",
+      "url": "https://www.billboard-japan.com/goods/detail/380776"
+    },
+    {
+      "id": "tw_first_captain",
+      "scope": "Taiwanese sports reporting gives the full expression for a first captaincy.",
+      "url": "https://sport112.tainan.gov.tw/Module/News/Detail.php?ID=504"
+    },
+    {
+      "id": "jp_first_distance",
+      "scope": "Japanese race reporting uses the exact surface for a first attempt at a distance.",
+      "url": "https://www.keiba.go.jp/dirtgraderace/2026/0311_diolitekinen/horses.html"
+    },
+    {
+      "id": "jp_initial_position",
+      "scope": "Japanese physics teaching material defines the exact surface as position at time zero.",
+      "url": "https://www.rs.tus.ac.jp/tkohmura/tus/is_bs_phys1/homework_1_4.pdf"
+    },
+    {
+      "id": "tw_initial_position",
+      "scope": "Taiwan physics teaching material uses 初始位置 and distinguishes 初速度.",
+      "url": "https://phy.ntnu.edu.tw/~chchang/Notes24/3-1-EOM-Projectile.pdf"
+    },
+    {
+      "id": "jp_initial_state",
+      "scope": "Japanese physics teaching material uses the exact surface for the starting state.",
+      "url": "https://www-he.scphys.kyoto-u.ac.jp/gakubu/A1/reports/a1report19b.pdf"
+    },
+    {
+      "id": "tw_initial_state",
+      "scope": "Taiwan Ministry of Education source distinguishes the starting state from subsequent change.",
+      "url": "https://pedia.cloud.edu.tw/Entry/Detail?title=%E4%B8%8D%E5%8F%AF%E9%80%86%E9%81%8E%E7%A8%8B"
     }
   ],
   "provenance": {
@@ -4887,6 +4942,183 @@
         "tw_repeat"
       ],
       "reason": "「再關係」的核心是名詞，未說明重複的動作；可能涉及建立或檢討關係，但不能從孤立詞確定是哪一項。"
+    },
+    {
+      "surface": "初リーダー",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初隊長",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial",
+        "jp_first_leader_album",
+        "tw_first_captain"
+      ],
+      "reason": "原文可指第一次擔任領導角色。音樂用例涉及主領樂手，未必有隊長職位。撤下固定譯詞，讓完整語境決定職稱。"
+    },
+    {
+      "surface": "初位置",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初位置",
+      "new_default": "初始位置",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_initial_position",
+        "tw_initial_position"
+      ],
+      "reason": "日文物理教材明確用該詞指暫態或運動開始時的位置。台灣教材用「初始位置」。"
+    },
+    {
+      "surface": "初変化",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初變化",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "「初變化」沒有自然表達變化首次發生或變化初期。缺少完整用例時無法選擇正確的關係。"
+    },
+    {
+      "surface": "初技術",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初技術",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial"
+      ],
+      "reason": "「初技術」未交代是首創、首次採用或初期的技術。較長的「業界初」用法不足以支持固定詞界。"
+    },
+    {
+      "surface": "初状態",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初狀態",
+      "new_default": "初始狀態",
+      "old_source_metadata": "-",
+      "new_source_metadata": "src=first_party_mit",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "replace_with_first_party_gloss",
+      "context_references": [
+        "jp_initial_state",
+        "tw_initial_state"
+      ],
+      "reason": "日文物理教材用該詞表示轉換前的狀態。新譯保留起始狀態與終態的區別。"
+    },
+    {
+      "surface": "初距離",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "初距離",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [
+        "jp_initial",
+        "jp_first_distance"
+      ],
+      "reason": "日本賽事用例表達首次挑戰某一距離。舊譯漏掉挑戰該距離的關係，也不適合作為通用固定譯詞。"
+    },
+    {
+      "surface": "短品質",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "短品質",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [],
+      "reason": "「短」可能涉及產品使用時間、評估期間或其他尺度。「短品質」缺少可讀的關係。"
+    },
+    {
+      "surface": "低問題",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "低問題",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [],
+      "reason": "「低」可能涉及問題的數量、程度或等級。固定詞「低問題」沒有交代所指。"
+    },
+    {
+      "surface": "強費用",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "強費用",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [],
+      "reason": "「強」和費用的關聯未明。舊譯無法表達金額、負擔或其他可能關係。"
+    },
+    {
+      "surface": "短進歩",
+      "upos": "NOUN",
+      "cost": 850,
+      "old_default": "短進步",
+      "new_default": null,
+      "old_source_metadata": "-",
+      "new_source_metadata": "-",
+      "naist_exact_surface_matches": {
+        "mecab": 0,
+        "chasen": 0
+      },
+      "disposition": "withdraw_unverified_default",
+      "context_references": [],
+      "reason": "若說的是期間，需要說明進步維持多久。若說的是幅度，需要不同譯法。舊譯無法區分。"
     }
   ],
   "prefix_review": {
@@ -6575,5 +6807,1193 @@
         ]
       }
     ]
+  },
+  "longer_term_regressions": [
+    {
+      "previous_candidate": "6873d7bb75e0fa6d0575f0b7f8de32fa680c5b22",
+      "surface": "再モデル化",
+      "old_runtime_default": "再模型化",
+      "new_default": "重新建模",
+      "new_source_metadata": "src=first_party_mit",
+      "upos": "NOUN",
+      "cost": 850,
+      "context_references": [
+        "jp_remodeling",
+        "tw_remodeling",
+        "tw_remodeling_models"
+      ],
+      "reason": "原本由較短詞「再モデル」提供部分譯文。撤下較短詞之後，已證實存在的長詞需要自己的譯文。這筆只對完整的建模動作生效。"
+    }
+  ],
+  "initial_prefix_review": {
+    "actual_main": "7fba5df2e1f75e30abd904688df7e619f88e19ba",
+    "previous_candidate": "6873d7bb75e0fa6d0575f0b7f8de32fa680c5b22",
+    "historic_row_count": 113,
+    "source_inventory_sha256": "8c2c97d35e07a91bf6f29a106b7e55d487111dbe72d493956d07519a84499d87",
+    "author_table_sha256": "15a3472bac9a2555abeb2b87eed248c58993a44280da2046abbb4c8707263f06",
+    "summary": {
+      "needs_context": 102,
+      "separate_issue": 2,
+      "previous_revision": 2,
+      "withdraw_unverified_default": 4,
+      "replace_with_first_party_gloss": 2,
+      "keep": 1
+    },
+    "rows": [
+      {
+        "surface": "初アップデート",
+        "main_line": 38805,
+        "old_default": "初更新",
+        "candidate_default": "初更新",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初アルゴリズム",
+        "main_line": 38806,
+        "old_default": "初演算法",
+        "candidate_default": "初演算法",
+        "bccwj_exact_lemma": false,
+        "decision": "separate_issue",
+        "reason": "#335 protected case; keep separate from this revision and do not decide here.",
+        "references": []
+      },
+      {
+        "surface": "初インターフェース",
+        "main_line": 38807,
+        "old_default": "初介面",
+        "candidate_default": "初介面",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初エラー",
+        "main_line": 38808,
+        "old_default": "初錯誤",
+        "candidate_default": "初錯誤",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初サービス",
+        "main_line": 38809,
+        "old_default": "初服務",
+        "candidate_default": "初服務",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初システム",
+        "main_line": 38810,
+        "old_default": "初系統",
+        "candidate_default": "初系統",
+        "bccwj_exact_lemma": false,
+        "decision": "separate_issue",
+        "reason": "#335 protected case; keep separate from this revision and do not decide here.",
+        "references": []
+      },
+      {
+        "surface": "初スケジュール",
+        "main_line": 38811,
+        "old_default": "初行程",
+        "candidate_default": "初行程",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初セキュリティ",
+        "main_line": 38812,
+        "old_default": "初安全",
+        "candidate_default": "初安全",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初タスク",
+        "main_line": 38813,
+        "old_default": "初任務",
+        "candidate_default": "初任務",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初チーム",
+        "main_line": 38814,
+        "old_default": "初團隊",
+        "candidate_default": "初團隊",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初テスト",
+        "main_line": 38815,
+        "old_default": "初測試",
+        "candidate_default": "初測試",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初データ",
+        "main_line": 38816,
+        "old_default": "初數據",
+        "candidate_default": "初數據",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初データベース",
+        "main_line": 38817,
+        "old_default": "初資料庫",
+        "candidate_default": "初資料庫",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初ドキュメント",
+        "main_line": 38818,
+        "old_default": "初文件",
+        "candidate_default": "初文件",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初ネットワーク",
+        "main_line": 38819,
+        "old_default": "初網路",
+        "candidate_default": "初網路",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初バグ",
+        "main_line": 38820,
+        "old_default": "初漏洞",
+        "candidate_default": "初漏洞",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初バージョン",
+        "main_line": 38821,
+        "old_default": "初版本",
+        "candidate_default": "第一個版本",
+        "bccwj_exact_lemma": false,
+        "decision": "previous_revision",
+        "reason": "#632 prior handling; do not reopen in this 初-prefix revision.",
+        "references": []
+      },
+      {
+        "surface": "初フォルダ",
+        "main_line": 38823,
+        "old_default": "初資料夾",
+        "candidate_default": "初資料夾",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初プロジェクト",
+        "main_line": 38824,
+        "old_default": "初專案",
+        "candidate_default": "初專案",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初プロセス",
+        "main_line": 38825,
+        "old_default": "初流程",
+        "candidate_default": "初流程",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初メッセージ",
+        "main_line": 38827,
+        "old_default": "初訊息",
+        "candidate_default": "初訊息",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初メニュー",
+        "main_line": 38828,
+        "old_default": "初選單",
+        "candidate_default": "初選單",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初メンバー",
+        "main_line": 38829,
+        "old_default": "初成員",
+        "candidate_default": "初成員",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初モデル",
+        "main_line": 38830,
+        "old_default": "初模型",
+        "candidate_default": "初模型",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初ユーザー",
+        "main_line": 38831,
+        "old_default": "初使用者",
+        "candidate_default": "初使用者",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初リスト",
+        "main_line": 38832,
+        "old_default": "初清單",
+        "candidate_default": "初清單",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初リソース",
+        "main_line": 38833,
+        "old_default": "初資源",
+        "candidate_default": "初資源",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初リリース",
+        "main_line": 38834,
+        "old_default": "初發布",
+        "candidate_default": "初發布",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初リーダー",
+        "main_line": 38835,
+        "old_default": "初隊長",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "原文可指第一次擔任領導角色。音樂用例涉及主領樂手，未必有隊長職位。撤下固定譯詞，讓完整語境決定職稱。",
+        "references": [
+          "jp_initial",
+          "jp_first_leader_album",
+          "tw_first_captain"
+        ]
+      },
+      {
+        "surface": "初ログ",
+        "main_line": 38836,
+        "old_default": "初日誌",
+        "candidate_default": "初日誌",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初予測",
+        "main_line": 38837,
+        "old_default": "初預測",
+        "candidate_default": "初預測",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初位置",
+        "main_line": 38840,
+        "old_default": "初位置",
+        "candidate_default": "初始位置",
+        "bccwj_exact_lemma": false,
+        "decision": "replace_with_first_party_gloss",
+        "reason": "日文物理教材明確用該詞指暫態或運動開始時的位置。台灣教材用「初始位置」。",
+        "references": [
+          "jp_initial_position",
+          "tw_initial_position"
+        ]
+      },
+      {
+        "surface": "初価値",
+        "main_line": 38841,
+        "old_default": "初價值",
+        "candidate_default": "初價值",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初価格",
+        "main_line": 38842,
+        "old_default": "初價格",
+        "candidate_default": "初價格",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初保守",
+        "main_line": 38843,
+        "old_default": "初維護",
+        "candidate_default": "初維護",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初入力",
+        "main_line": 38845,
+        "old_default": "初輸入",
+        "candidate_default": "初輸入",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初処理",
+        "main_line": 38847,
+        "old_default": "初處理",
+        "candidate_default": "初處理",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初出力",
+        "main_line": 38849,
+        "old_default": "初輸出",
+        "candidate_default": "初輸出",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初分類",
+        "main_line": 38850,
+        "old_default": "初分類",
+        "candidate_default": "初分類",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初制度",
+        "main_line": 38852,
+        "old_default": "初制度",
+        "candidate_default": "初制度",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初割合",
+        "main_line": 38853,
+        "old_default": "初比例",
+        "candidate_default": "初比例",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初効果",
+        "main_line": 38854,
+        "old_default": "初效果",
+        "candidate_default": "初效果",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初医療",
+        "main_line": 38856,
+        "old_default": "初醫療",
+        "candidate_default": "初醫療",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初可能性",
+        "main_line": 38857,
+        "old_default": "初可能性",
+        "candidate_default": "初可能性",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初品質",
+        "main_line": 38858,
+        "old_default": "初品質",
+        "candidate_default": "初品質",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初問題",
+        "main_line": 38859,
+        "old_default": "初問題",
+        "candidate_default": "初問題",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初基準",
+        "main_line": 38861,
+        "old_default": "初標準",
+        "candidate_default": "初標準",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初変化",
+        "main_line": 38862,
+        "old_default": "初變化",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「初變化」沒有自然表達變化首次發生或變化初期。缺少完整用例時無法選擇正確的關係。",
+        "references": [
+          "jp_initial"
+        ]
+      },
+      {
+        "surface": "初変換",
+        "main_line": 38863,
+        "old_default": "初轉換",
+        "candidate_default": "初轉換",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初学習",
+        "main_line": 38866,
+        "old_default": "初學習",
+        "candidate_default": "初學習",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初安全",
+        "main_line": 38868,
+        "old_default": "初安全",
+        "candidate_default": "初安全",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初実行",
+        "main_line": 38869,
+        "old_default": "初執行",
+        "candidate_default": "初執行",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初容量",
+        "main_line": 38870,
+        "old_default": "初容量",
+        "candidate_default": "初容量",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初影響",
+        "main_line": 38874,
+        "old_default": "初影響",
+        "candidate_default": "初影響",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初情報",
+        "main_line": 38877,
+        "old_default": "初資訊",
+        "candidate_default": "初資訊",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初意味",
+        "main_line": 38878,
+        "old_default": "初意義",
+        "candidate_default": "初意義",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初成長",
+        "main_line": 38879,
+        "old_default": "初成長",
+        "candidate_default": "初成長",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初手段",
+        "main_line": 38881,
+        "old_default": "初手段",
+        "candidate_default": "初手段",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初技術",
+        "main_line": 38882,
+        "old_default": "初技術",
+        "candidate_default": null,
+        "bccwj_exact_lemma": false,
+        "decision": "withdraw_unverified_default",
+        "reason": "「初技術」未交代是首創、首次採用或初期的技術。較長的「業界初」用法不足以支持固定詞界。",
+        "references": [
+          "jp_initial"
+        ]
+      },
+      {
+        "surface": "初推論",
+        "main_line": 38883,
+        "old_default": "初推論",
+        "candidate_default": "初推論",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初政治",
+        "main_line": 38884,
+        "old_default": "初政治",
+        "candidate_default": "初政治",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初教育",
+        "main_line": 38885,
+        "old_default": "初教育",
+        "candidate_default": "初教育",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初数値",
+        "main_line": 38886,
+        "old_default": "初數值",
+        "candidate_default": "初數值",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初文化",
+        "main_line": 38887,
+        "old_default": "初文化",
+        "candidate_default": "初文化",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初方向",
+        "main_line": 38888,
+        "old_default": "初方向",
+        "candidate_default": "初方向",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初方法",
+        "main_line": 38889,
+        "old_default": "初方法",
+        "candidate_default": "初方法",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初時間",
+        "main_line": 38892,
+        "old_default": "初時間",
+        "candidate_default": "初時間",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初暗号",
+        "main_line": 38893,
+        "old_default": "初加密",
+        "candidate_default": "初加密",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初条件",
+        "main_line": 38895,
+        "old_default": "初條件",
+        "candidate_default": "初條件",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初検索",
+        "main_line": 38896,
+        "old_default": "初搜尋",
+        "candidate_default": "初搜尋",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初構造",
+        "main_line": 38897,
+        "old_default": "初構造",
+        "candidate_default": "初構造",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初権限",
+        "main_line": 38898,
+        "old_default": "初權限",
+        "candidate_default": "初權限",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初機能",
+        "main_line": 38899,
+        "old_default": "初功能",
+        "candidate_default": "初功能",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初歴史",
+        "main_line": 38901,
+        "old_default": "初歷史",
+        "candidate_default": "初歷史",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初状態",
+        "main_line": 38905,
+        "old_default": "初狀態",
+        "candidate_default": "初始狀態",
+        "bccwj_exact_lemma": false,
+        "decision": "replace_with_first_party_gloss",
+        "reason": "日文物理教材用該詞表示轉換前的狀態。新譯保留起始狀態與終態的區別。",
+        "references": [
+          "jp_initial_state",
+          "tw_initial_state"
+        ]
+      },
+      {
+        "surface": "初状況",
+        "main_line": 38906,
+        "old_default": "初狀況",
+        "candidate_default": "初狀況",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初環境",
+        "main_line": 38908,
+        "old_default": "初環境",
+        "candidate_default": "初環境",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初生成",
+        "main_line": 38909,
+        "old_default": "初生成",
+        "candidate_default": "初生成",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初画面",
+        "main_line": 38910,
+        "old_default": "初畫面",
+        "candidate_default": "初畫面",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初発展",
+        "main_line": 38911,
+        "old_default": "初發展",
+        "candidate_default": "初發展",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初登録",
+        "main_line": 38912,
+        "old_default": "初註冊",
+        "candidate_default": "初註冊",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初監視",
+        "main_line": 38913,
+        "old_default": "初監控",
+        "candidate_default": "初監控",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初目標",
+        "main_line": 38914,
+        "old_default": "初目標",
+        "candidate_default": "初目標",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初目的",
+        "main_line": 38915,
+        "old_default": "初目的",
+        "candidate_default": "初目的",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初知識",
+        "main_line": 38916,
+        "old_default": "初知識",
+        "candidate_default": "初知識",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初社会",
+        "main_line": 38917,
+        "old_default": "初社會",
+        "candidate_default": "初社會",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初科学",
+        "main_line": 38918,
+        "old_default": "初科學",
+        "candidate_default": "初科學",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初空間",
+        "main_line": 38920,
+        "old_default": "初空間",
+        "candidate_default": "初空間",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初範囲",
+        "main_line": 38922,
+        "old_default": "初範圍",
+        "candidate_default": "初範圍",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初精度",
+        "main_line": 38923,
+        "old_default": "初精度",
+        "candidate_default": "初精度",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初経済",
+        "main_line": 38925,
+        "old_default": "初經濟",
+        "candidate_default": "初經濟",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初経験",
+        "main_line": 38926,
+        "old_default": "初經驗",
+        "candidate_default": "初經驗",
+        "bccwj_exact_lemma": true,
+        "decision": "needs_context",
+        "reason": "Exact BCCWJ lemma, but that proves spelling only. A university-hosted original education chapter explicitly contrasts natural 初体験 with 初経験 as a phrase not normally said: https://yoyogi-steam-lab.niye.go.jp/wp-content/uploads/2026/04/20260331sodachinochousa.chuukan_houkokusho.pdf. Keep only if its source sentence establishes a specialized sense; otherwise withdraw bare 初經驗.",
+        "references": []
+      },
+      {
+        "surface": "初結果",
+        "main_line": 38927,
+        "old_default": "初結果",
+        "candidate_default": "初結果",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初能力",
+        "main_line": 38930,
+        "old_default": "初能力",
+        "candidate_default": "初能力",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初規則",
+        "main_line": 38931,
+        "old_default": "初規則",
+        "candidate_default": "初規則",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初規模",
+        "main_line": 38932,
+        "old_default": "初規模",
+        "candidate_default": "初規模",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初解析",
+        "main_line": 38933,
+        "old_default": "初解析",
+        "candidate_default": "初解析",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初計画",
+        "main_line": 38934,
+        "old_default": "初計畫",
+        "candidate_default": "初計畫",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初訓練",
+        "main_line": 38935,
+        "old_default": "初訓練",
+        "candidate_default": "初訓練",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初記録",
+        "main_line": 38936,
+        "old_default": "初紀錄",
+        "candidate_default": "初紀錄",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初設定",
+        "main_line": 38937,
+        "old_default": "初設定",
+        "candidate_default": "初設定",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初設計",
+        "main_line": 38938,
+        "old_default": "初設計",
+        "candidate_default": "初設計",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初認証",
+        "main_line": 38942,
+        "old_default": "初驗證",
+        "candidate_default": "初驗證",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初課題",
+        "main_line": 38943,
+        "old_default": "初課題",
+        "candidate_default": "初課題",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初費用",
+        "main_line": 38944,
+        "old_default": "初費用",
+        "candidate_default": "初費用",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初距離",
+        "main_line": 38945,
+        "old_default": "初距離",
+        "candidate_default": null,
+        "bccwj_exact_lemma": true,
+        "decision": "withdraw_unverified_default",
+        "reason": "日本賽事用例表達首次挑戰某一距離。舊譯漏掉挑戰該距離的關係，也不適合作為通用固定譯詞。",
+        "references": [
+          "jp_initial",
+          "jp_first_distance"
+        ]
+      },
+      {
+        "surface": "初通信",
+        "main_line": 38946,
+        "old_default": "初通訊",
+        "candidate_default": "初通訊",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初通知",
+        "main_line": 38947,
+        "old_default": "初通知",
+        "candidate_default": "-",
+        "bccwj_exact_lemma": false,
+        "decision": "previous_revision",
+        "reason": "#632 prior handling; do not reopen in this 初-prefix revision.",
+        "references": []
+      },
+      {
+        "surface": "初速度",
+        "main_line": 38948,
+        "old_default": "初速度",
+        "candidate_default": "初速度",
+        "bccwj_exact_lemma": true,
+        "decision": "keep",
+        "reason": "Exact BCCWJ lemma; also established physics term 初速度 (initial velocity), used in a Japanese Society of Physics Education journal title: https://www.jstage.jst.go.jp/article/pesj/69/4/69_235/_article/-char/ja/. Preserve this technical sense; do not generalize 初- to other nouns.",
+        "references": []
+      },
+      {
+        "surface": "初進歩",
+        "main_line": 38949,
+        "old_default": "初進步",
+        "candidate_default": "初進步",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初運用",
+        "main_line": 38950,
+        "old_default": "初營運",
+        "candidate_default": "初營運",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初開発",
+        "main_line": 38951,
+        "old_default": "初開發",
+        "candidate_default": "初開發",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      },
+      {
+        "surface": "初関係",
+        "main_line": 38952,
+        "old_default": "初關係",
+        "candidate_default": "初關係",
+        "bccwj_exact_lemma": false,
+        "decision": "needs_context",
+        "reason": "The historic row provides no source sentence, and BCCWJ exact-lemma flag is false. Bare 初+N can mean first-ever, initial state, or first-time action; decide from the source sentence. Use 首次/初次 for a first event or 初期 for an initial state. Do not approve this compound from morphemes alone.",
+        "references": []
+      }
+    ],
+    "additional_withdrawals_after_supplemental_review": [
+      "短品質",
+      "低問題",
+      "強費用",
+      "短進歩"
+    ],
+    "supplemental_reassessment_sha256": "9aac704af827ae1b05821158a382b6490661c20679a89c4dbb964ec533235d58"
   }
 }

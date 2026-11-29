@@ -36222,7 +36222,7 @@
 低吟	ja	763	-	NOUN|VERB	-	-	-
 低品質	ja	850	NOUN	NOUN	-	低品質	-
 低唱	ja	763	-	NOUN|VERB	-	-	-
-低問題	ja	850	NOUN	NOUN	-	低問題	-
+低問題	ja	850	NOUN	NOUN	-	-	-
 低回	ja	763	-	NOUN|VERB	-	-	-
 低基準	ja	850	NOUN	NOUN	-	低標準	-
 低変化	ja	850	NOUN	NOUN	-	低變化	-
@@ -37954,6 +37954,7 @@
 再メニュー	ja	850	NOUN	NOUN	-	-	-
 再メンバー	ja	850	NOUN	NOUN	-	-	-
 再モデル	ja	850	NOUN	NOUN	-	-	-
+再モデル化	ja	850	NOUN	NOUN	-	重新建模	src=first_party_mit
 再ユーザー	ja	850	NOUN	NOUN	-	-	-
 再リスト	ja	850	NOUN	NOUN	-	-	-
 再リソース	ja	850	NOUN	NOUN	-	-	-
@@ -38832,12 +38833,12 @@
 初リスト	ja	850	NOUN	NOUN	-	初清單	-
 初リソース	ja	850	NOUN	NOUN	-	初資源	-
 初リリース	ja	850	NOUN	NOUN	-	初發布	-
-初リーダー	ja	850	NOUN	NOUN	-	初隊長	-
+初リーダー	ja	850	NOUN	NOUN	-	-	-
 初ログ	ja	850	NOUN	NOUN	-	初日誌	-
 初予測	ja	850	NOUN	NOUN	-	初預測	-
 初代	ja	965	NOUN	NOUN	-	-	-
 初任	ja	1013	NOUN	NOUN	-	初任	-
-初位置	ja	850	NOUN	NOUN	-	初位置	-
+初位置	ja	850	NOUN	NOUN	-	初始位置	src=first_party_mit
 初価値	ja	850	NOUN	NOUN	-	初價值	-
 初価格	ja	850	NOUN	NOUN	-	初價格	-
 初保守	ja	850	NOUN	NOUN	-	初維護	-
@@ -38859,7 +38860,7 @@
 初問題	ja	850	NOUN	NOUN	-	初問題	-
 初回	ja	999	NOUN	NOUN	-	-	-
 初基準	ja	850	NOUN	NOUN	-	初標準	-
-初変化	ja	850	NOUN	NOUN	-	初變化	-
+初変化	ja	850	NOUN	NOUN	-	-	-
 初変換	ja	850	NOUN	NOUN	-	初轉換	-
 初夏	ja	1031	NOUN	NOUN	-	初夏	-
 初婚	ja	1039	NOUN	NOUN	-	-	-
@@ -38879,7 +38880,7 @@
 初成長	ja	850	NOUN	NOUN	-	初成長	-
 初戦	ja	973	NOUN	NOUN	-	初戰	-
 初手段	ja	850	NOUN	NOUN	-	初手段	-
-初技術	ja	850	NOUN	NOUN	-	初技術	-
+初技術	ja	850	NOUN	NOUN	-	-	-
 初推論	ja	850	NOUN	NOUN	-	初推論	-
 初政治	ja	850	NOUN	NOUN	-	初政治	-
 初教育	ja	850	NOUN	NOUN	-	初教育	-
@@ -38902,7 +38903,7 @@
 初演	ja	761	-	NOUN|VERB	-	-	-
 初潮	ja	1036	NOUN	NOUN	-	初潮	-
 初版	ja	1038	NOUN	NOUN	-	初版	-
-初状態	ja	850	NOUN	NOUN	-	初狀態	-
+初状態	ja	850	NOUN	NOUN	-	初始狀態	src=first_party_mit
 初状況	ja	850	NOUN	NOUN	-	初狀況	-
 初球	ja	1021	NOUN	NOUN	-	-	-
 初環境	ja	850	NOUN	NOUN	-	初環境	-
@@ -38942,7 +38943,7 @@
 初認証	ja	850	NOUN	NOUN	-	初驗證	-
 初課題	ja	850	NOUN	NOUN	-	初課題	-
 初費用	ja	850	NOUN	NOUN	-	初費用	-
-初距離	ja	850	NOUN	NOUN	-	初距離	-
+初距離	ja	850	NOUN	NOUN	-	-	-
 初通信	ja	850	NOUN	NOUN	-	初通訊	-
 初通知	ja	850	NOUN	NOUN	-	-	-
 初速度	ja	850	NOUN	NOUN	-	初速度	-
@@ -47054,7 +47055,7 @@
 強調	ja	759	-	NOUN|VERB	-	強調	-
 強請	ja	762	-	NOUN|VERB	-	-	-
 強請る	ja	1162	VERB	VERB	-	央求	infl=godan_ra;src=first_party_mit
-強費用	ja	850	NOUN	NOUN	-	強費用	-
+強費用	ja	850	NOUN	NOUN	-	-	-
 強距離	ja	850	NOUN	NOUN	-	強距離	-
 強迫	ja	763	-	NOUN|VERB	-	強迫	-
 強通信	ja	850	NOUN	NOUN	-	強通訊	-
@@ -58822,7 +58823,7 @@
 短効果	ja	850	NOUN	NOUN	-	短效果	-
 短医療	ja	850	NOUN	NOUN	-	短醫療	-
 短可能性	ja	850	NOUN	NOUN	-	短可能性	-
-短品質	ja	850	NOUN	NOUN	-	短品質	-
+短品質	ja	850	NOUN	NOUN	-	-	-
 短問題	ja	850	NOUN	NOUN	-	短問題	-
 短基準	ja	850	NOUN	NOUN	-	短標準	-
 短変化	ja	850	NOUN	NOUN	-	短變化	-
@@ -58901,7 +58902,7 @@
 短通信	ja	850	NOUN	NOUN	-	短通訊	-
 短通知	ja	850	NOUN	NOUN	-	短通知	-
 短速度	ja	850	NOUN	NOUN	-	短速度	-
-短進歩	ja	850	NOUN	NOUN	-	短進步	-
+短進歩	ja	850	NOUN	NOUN	-	-	-
 短運用	ja	850	NOUN	NOUN	-	短營運	-
 短長	ja	971	NOUN	NOUN	-	短長	-
 短開発	ja	850	NOUN	NOUN	-	短開發	-

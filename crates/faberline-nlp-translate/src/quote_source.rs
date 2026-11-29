@@ -107,6 +107,14 @@ pub(crate) fn plan_written_form_quotes(chars: &[char], doc: &Document) -> Vec<Ve
     let sentences = &segmentation.sentences;
     for paragraph in &segmentation.paragraphs {
         let mut quotes = written_form_quotes(chars, paragraph.span, syntax);
+        let first_sentence =
+            sentences.partition_point(|sent| sent.span.end_char <= paragraph.span.start_char);
+        quotes.extend(
+            sentences[first_sentence..]
+                .iter()
+                .take_while(|sent| sent.span.end_char <= paragraph.span.end_char)
+                .filter_map(|sent| explicit_request::completed_inscription_form(chars, sent.span)),
+        );
         quotes.sort_unstable_by_key(|span| (span.start_char, std::cmp::Reverse(span.end_char)));
         let mut last_end = paragraph.span.start_char;
         for quote in quotes {

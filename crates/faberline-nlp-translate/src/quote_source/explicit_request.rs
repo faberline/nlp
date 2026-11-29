@@ -2,8 +2,8 @@ use super::{
     after_character_step, after_character_unit, after_clause_comma, skip_space, strip_prefix,
     trim_space_end,
 };
-use crate::lock::{LockOrigin, SpanLockTable};
-use crate::schema::GlossaryKind;
+use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
+use crate::schema::{ClauseAlignment, GlossaryKind};
 use faberline_nlp::Span;
 
 #[derive(Clone, Copy)]
@@ -163,7 +163,7 @@ fn paper_source(before: &[char]) -> Option<&'static str> {
     }
 }
 
-fn counted_writing_script(after_quote: &[char]) -> Option<(WritingScript, &str)> {
+fn counted_writing_script(after_quote: &[char]) -> Option<(WritingScript, &str, bool)> {
     let (&('と' | 'を'), rest) = skip_space(after_quote).split_first()? else {
         return None;
     };
@@ -176,8 +176,18 @@ fn counted_writing_script(after_quote: &[char]) -> Option<(WritingScript, &str)>
     .into_iter()
     .find_map(|(tag, script)| after_prefix(rest, tag).map(|tail| (script, tail)))?;
     let action = single_character_step(amount)?;
-    let tail = after_prefix(action, "書いてください")?;
-    Some((script, request_punctuation(tail)?))
+    if let Some(tail) = after_prefix(action, "書いてください") {
+        return Some((script, request_punctuation(tail)?, true));
+    }
+    // A completed Japanese inscription is literal too. Requests for another
+    // script still use the caller's terms in the request renderer.
+    matches!(script, WritingScript::Japanese).then_some(())?;
+    Some((script, completed_writing(action)?, false))
+}
+
+fn completed_writing(action: &[char]) -> Option<&'static str> {
+    let tail = after_prefix(action, "書きました").or_else(|| after_prefix(action, "書いた"))?;
+    request_punctuation(tail)
 }
 
 fn request_punctuation(tail: &[char]) -> Option<&'static str> {
@@ -198,10 +208,25 @@ fn has_only_latin_letters(text: &str) -> bool {
         })
 }
 
-/// Render a request for one quoted form in a specified script. The quote
-/// classifier still decides which operands use written-form protection.
-fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
-    let source = chars.get(span.start_char..span.end_char)?;
+struct WritingQuote<'a> {
+    before: &'a [char],
+    operand: &'a [char],
+    after: &'a [char],
+    opener: char,
+    closer: char,
+}
+
+impl WritingQuote<'_> {
+    fn span(&self, source_start: usize) -> Span {
+        let start_char = source_start + self.before.len() + 1;
+        Span {
+            start_char,
+            end_char: start_char + self.operand.len(),
+        }
+    }
+}
+
+fn writing_quote(source: &[char]) -> Option<WritingQuote<'_>> {
     let open = source.iter().position(|ch| matches!(ch, '「' | '『'))?;
     let opener = source[open];
     let closer = if opener == '「' { '」' } else { '』' };
@@ -215,41 +240,26 @@ fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> 
     {
         return None;
     }
-    let (script, punct) = counted_writing_script(&source[close + 1..])?;
-    let quote_span = Span {
-        start_char: span.start_char + open + 1,
-        end_char: span.start_char + close,
-    };
+    Some(WritingQuote {
+        before: &source[..open],
+        operand,
+        after: &source[close + 1..],
+        opener,
+        closer,
+    })
+}
 
-    let before = &source[..open];
-    let trimmed = skip_space(before);
-    let start = span.start_char + before.len() - trimmed.len();
-    let destination = trim_space_end(trimmed);
-    let (place_span, mut place) = if destination.is_empty() {
-        (None, "")
-    } else if destination == ['案', '内', 'に'] {
-        (
-            Some(Span {
-                start_char: start,
-                end_char: start + 2,
-            }),
-            "告示",
-        )
-    } else {
-        let (place_span, label) = copy_destination(
-            chars,
-            Span {
-                start_char: start,
-                end_char: start + destination.len(),
-            },
-        )?;
-        (Some(place_span), label)
-    };
+fn writing_locks(
+    locks: &SpanLockTable,
+    quote: Span,
+    place: Option<Span>,
+) -> Option<(Option<&LockedSpan>, Option<&str>)> {
     let mut quote_lock = None;
+    let mut location_label = None;
     for lock in &locks.locks {
-        if lock.source_span == quote_span {
+        if lock.source_span == quote {
             quote_lock = Some(lock);
-        } else if Some(lock.source_span) == place_span
+        } else if Some(lock.source_span) == place
             && matches!(
                 lock.origin,
                 LockOrigin::Glossary {
@@ -258,17 +268,72 @@ fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> 
                 }
             )
         {
-            place = &lock.placeholder;
+            location_label = Some(lock.placeholder.as_str());
         } else {
             return None;
         }
     }
+    Some((quote_lock, location_label))
+}
+
+fn writing_destination(
+    chars: &[char],
+    sentence_start: usize,
+    before: &[char],
+) -> Option<(Option<Span>, &'static str)> {
+    let trimmed = skip_space(before);
+    let start = sentence_start + before.len() - trimmed.len();
+    let destination = trim_space_end(trimmed);
+    if destination.is_empty() {
+        return Some((None, ""));
+    }
+    if destination == ['案', '内', 'に'] {
+        return Some((
+            Some(Span {
+                start_char: start,
+                end_char: start + 2,
+            }),
+            "告示",
+        ));
+    }
+    let (place, label) = copy_destination(
+        chars,
+        Span {
+            start_char: start,
+            end_char: start + destination.len(),
+        },
+    )?;
+    Some((Some(place), label))
+}
+
+/// Render one counted writing action in a specified script. The quote
+/// classifier still decides which operands use written-form protection.
+fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
+    let quote = writing_quote(chars.get(span.start_char..span.end_char)?)?;
+    let (script, punct, request) = counted_writing_script(quote.after)?;
+    let WritingQuote {
+        before,
+        operand,
+        opener,
+        closer,
+        ..
+    } = quote;
+
+    let (place_span, place) = writing_destination(chars, span.start_char, before)?;
+    let (quote_lock, place_override) =
+        writing_locks(locks, quote.span(span.start_char), place_span)?;
+    let place = place_override.unwrap_or(place);
     let location = place_span.map_or_else(String::new, |_| format!("在{place}上"));
     let (script_name, instruction) = match script {
         WritingScript::Japanese => {
             let lock = quote_lock.filter(|lock| lock.origin == LockOrigin::QuotedSource)?;
+            let (prefix, manner) = if request {
+                ("請", "照日文原字一字一字")
+            } else {
+                ("", "用日文字逐字")
+            };
             return Some(format!(
-                "請{location}照日文原字一字一字寫下{opener}{}{closer}{punct}",
+                "{prefix}{location}{manner}寫下{opener}{}{closer}{punct}",
                 lock.placeholder
             ));
         }
@@ -299,6 +364,113 @@ fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> 
     Some(format!(
         "請{location}把{quoted}{instruction}，再逐字寫下{punct}"
     ))
+}
+
+struct AdjacentEnglish<'a> {
+    quote: WritingQuote<'a>,
+    location: Span,
+    location_name: Span,
+    writing_start: usize,
+    punctuation: &'static str,
+}
+
+fn adjacent_english(quote: WritingQuote<'_>, sentence: Span) -> Option<AdjacentEnglish<'_>> {
+    let prefix = skip_space(quote.before);
+    let start = sentence.start_char + quote.before.len() - prefix.len();
+    let neighbor =
+        strip_prefix(prefix, "その隣には").or_else(|| strip_prefix(prefix, "その隣に"))?;
+    let location_end = start + prefix.len() - neighbor.len();
+    let activity = skip_space(skip_space(neighbor).strip_prefix(&['、'])?);
+    let after_meaning = after_prefix(activity, "同じ意味を")?;
+    if !after_prefix(after_meaning, "英語で")?.is_empty() {
+        return None;
+    }
+    let punctuation = completed_writing(counted_quote_action(quote.after)?)?;
+    let operand: String = quote.operand.iter().collect();
+    if !has_only_latin_letters(&operand) {
+        return None;
+    }
+    let writing_start = sentence.start_char + quote.before.len() - activity.len();
+    Some(AdjacentEnglish {
+        quote,
+        location: Span {
+            start_char: start,
+            end_char: location_end,
+        },
+        location_name: Span {
+            start_char: start,
+            end_char: start + "その隣".chars().count(),
+        },
+        writing_start,
+        punctuation,
+    })
+}
+
+/// Explicit completed inscriptions identify a literal operand even if a
+/// caller glossary entry changes how the analyzer sees the writing verb.
+pub(super) fn completed_inscription_form(chars: &[char], sentence: Span) -> Option<Span> {
+    let quote = writing_quote(chars.get(sentence.start_char..sentence.end_char)?)?;
+    if let Some((WritingScript::Japanese, _, false)) = counted_writing_script(quote.after) {
+        writing_destination(chars, sentence.start_char, quote.before)?;
+        return Some(quote.span(sentence.start_char));
+    }
+    Some(
+        adjacent_english(quote, sentence)?
+            .quote
+            .span(sentence.start_char),
+    )
+}
+
+pub(crate) fn render_adjacent_english(
+    chars: &[char],
+    span: Span,
+    locks: &SpanLockTable,
+    sentence: usize,
+    clauses: &[(usize, Span)],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [(place_clause, place_span), (action_clause, action_span)] = clauses else {
+        return None;
+    };
+    let quote = writing_quote(chars.get(span.start_char..span.end_char)?)?;
+    let inscription = adjacent_english(quote, span)?;
+    if *place_span != inscription.location
+        || action_span.start_char != inscription.writing_start
+        || action_span.end_char != span.end_char
+    {
+        return None;
+    }
+    let (quote_lock, location) = writing_locks(
+        locks,
+        inscription.quote.span(span.start_char),
+        Some(inscription.location_name),
+    )?;
+    let lock = quote_lock.filter(|lock| lock.origin == LockOrigin::QuotedSource)?;
+    let WritingQuote { opener, closer, .. } = inscription.quote;
+    let location = location.unwrap_or("旁邊");
+    let text = format!(
+        "{location}用英文逐字寫下同義的{opener}{}{closer}{}",
+        lock.placeholder, inscription.punctuation
+    );
+    let middle = location.chars().count();
+    let end = text.chars().count();
+    let alignments = [
+        (place_clause, place_span, 0, middle),
+        (action_clause, action_span, middle, end),
+    ]
+    .into_iter()
+    .map(
+        |(clause, source_span, start_char, end_char)| ClauseAlignment {
+            clause: *clause,
+            sentence,
+            source_span: *source_span,
+            target_span: Span {
+                start_char,
+                end_char,
+            },
+        },
+    )
+    .collect();
+    Some((text, alignments))
 }
 
 pub(crate) fn render(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {

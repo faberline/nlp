@@ -3,6 +3,7 @@ use super::{
     trim_space_end,
 };
 use crate::lock::{LockOrigin, SpanLockTable};
+use crate::schema::GlossaryKind;
 use faberline_nlp::Span;
 
 #[derive(Clone, Copy)]
@@ -11,6 +12,13 @@ enum Request {
     WriteAsWritten,
     Copy { as_written: bool },
     ReadingQuestion,
+}
+
+#[derive(Clone, Copy)]
+enum WritingScript {
+    Japanese,
+    English,
+    Romaji,
 }
 
 fn after_prefix<'a>(text: &'a [char], prefix: &str) -> Option<&'a [char]> {
@@ -44,6 +52,10 @@ pub(crate) fn counted_reading_tail(after: &[char]) -> Option<&'static str> {
 
 fn counted_quote_action(after: &[char]) -> Option<&[char]> {
     let amount = after_clause_comma(after_prefix(after, "と")?);
+    single_character_step(amount)
+}
+
+fn single_character_step(amount: &[char]) -> Option<&[char]> {
     let (&('一' | '1' | '１'), unit) = amount.split_first()? else {
         return None;
     };
@@ -151,7 +163,148 @@ fn paper_source(before: &[char]) -> Option<&'static str> {
     }
 }
 
+fn counted_writing_script(after_quote: &[char]) -> Option<(WritingScript, &str)> {
+    let (&('と' | 'を'), rest) = skip_space(after_quote).split_first()? else {
+        return None;
+    };
+    let rest = after_clause_comma(rest);
+    let (script, amount) = [
+        ("日本語の文字で", WritingScript::Japanese),
+        ("英語で", WritingScript::English),
+        ("ローマ字で", WritingScript::Romaji),
+    ]
+    .into_iter()
+    .find_map(|(tag, script)| after_prefix(rest, tag).map(|tail| (script, tail)))?;
+    let action = single_character_step(amount)?;
+    let tail = after_prefix(action, "書いてください")?;
+    Some((script, request_punctuation(tail)?))
+}
+
+fn request_punctuation(tail: &[char]) -> Option<&'static str> {
+    match trim_space_end(tail) {
+        [] => Some(""),
+        ['。'] => Some("。"),
+        ['！' | '!'] => Some("！"),
+        ['？' | '?'] => Some("？"),
+        _ => None,
+    }
+}
+
+fn has_only_latin_letters(text: &str) -> bool {
+    let mut letters = text.chars().filter(|ch| ch.is_alphabetic()).peekable();
+    letters.peek().is_some()
+        && letters.all(|ch| {
+            matches!(ch, 'A'..='Z' | 'a'..='z' | '\u{00C0}'..='\u{024F}' | '\u{1E00}'..='\u{1EFF}' | 'Ａ'..='Ｚ' | 'ａ'..='ｚ')
+        })
+}
+
+/// Render a request for one quoted form in a specified script. The quote
+/// classifier still decides which operands use written-form protection.
+fn render_counted_writing(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
+    let source = chars.get(span.start_char..span.end_char)?;
+    let open = source.iter().position(|ch| matches!(ch, '「' | '『'))?;
+    let opener = source[open];
+    let closer = if opener == '「' { '」' } else { '』' };
+    let quote_content = source.get(open + 1..)?;
+    let close = open + 1 + quote_content.iter().position(|ch| *ch == closer)?;
+    let operand = &source[open + 1..close];
+    if operand.is_empty()
+        || operand
+            .iter()
+            .any(|ch| matches!(ch, '「' | '」' | '『' | '』'))
+    {
+        return None;
+    }
+    let (script, punct) = counted_writing_script(&source[close + 1..])?;
+    let quote_span = Span {
+        start_char: span.start_char + open + 1,
+        end_char: span.start_char + close,
+    };
+
+    let before = &source[..open];
+    let trimmed = skip_space(before);
+    let start = span.start_char + before.len() - trimmed.len();
+    let destination = trim_space_end(trimmed);
+    let (place_span, mut place) = if destination.is_empty() {
+        (None, "")
+    } else if destination == ['案', '内', 'に'] {
+        (
+            Some(Span {
+                start_char: start,
+                end_char: start + 2,
+            }),
+            "告示",
+        )
+    } else {
+        let (place_span, label) = copy_destination(
+            chars,
+            Span {
+                start_char: start,
+                end_char: start + destination.len(),
+            },
+        )?;
+        (Some(place_span), label)
+    };
+    let mut quote_lock = None;
+    for lock in &locks.locks {
+        if lock.source_span == quote_span {
+            quote_lock = Some(lock);
+        } else if Some(lock.source_span) == place_span
+            && matches!(
+                lock.origin,
+                LockOrigin::Glossary {
+                    kind: GlossaryKind::Place | GlossaryKind::Object | GlossaryKind::DomainTerm,
+                    ..
+                }
+            )
+        {
+            place = &lock.placeholder;
+        } else {
+            return None;
+        }
+    }
+    let location = place_span.map_or_else(String::new, |_| format!("在{place}上"));
+    let (script_name, instruction) = match script {
+        WritingScript::Japanese => {
+            let lock = quote_lock.filter(|lock| lock.origin == LockOrigin::QuotedSource)?;
+            return Some(format!(
+                "請{location}照日文原字一字一字寫下{opener}{}{closer}{punct}",
+                lock.placeholder
+            ));
+        }
+        WritingScript::English => ("英文字母", "譯成英文"),
+        WritingScript::Romaji => ("羅馬字", "轉成羅馬字"),
+    };
+    let source_word: String = operand.iter().collect();
+    let quoted = if let Some(lock) = quote_lock {
+        if !matches!(lock.origin, LockOrigin::Glossary { .. }) {
+            return None;
+        }
+        if has_only_latin_letters(&lock.replacement) {
+            return Some(format!(
+                "請{location}用{script_name}逐字寫下{opener}{}{closer}{punct}",
+                lock.placeholder
+            ));
+        }
+        if lock.replacement == source_word {
+            format!("{opener}{}{closer}", lock.placeholder)
+        } else {
+            // Keep the input word available for conversion. An ordinary
+            // glossary meaning does not replace its spelling or pronunciation.
+            format!("{opener}{source_word}{closer}（{}）", lock.placeholder)
+        }
+    } else {
+        format!("{opener}{source_word}{closer}")
+    };
+    Some(format!(
+        "請{location}把{quoted}{instruction}，再逐字寫下{punct}"
+    ))
+}
+
 pub(crate) fn render(chars: &[char], span: Span, locks: &SpanLockTable) -> Option<String> {
+    if let Some(text) = render_counted_writing(chars, span, locks) {
+        return Some(text);
+    }
     // Leave a more elaborate clause to the general renderer. In particular,
     // never swallow an opaque fragment or an unrelated caller glossary match.
     let [lock] = locks.locks.as_slice() else {
@@ -173,9 +326,7 @@ pub(crate) fn render(chars: &[char], span: Span, locks: &SpanLockTable) -> Optio
     let before = trim_space_end(skip_space(chars.get(span.start_char..open)?));
     let after = chars.get(close + 1..span.end_char)?;
     let (request, tail) = parse(after)?;
-    if !matches!(trim_space_end(tail), [] | ['。' | '！' | '!' | '？' | '?']) {
-        return None;
-    }
+    let punctuation = request_punctuation(tail)?;
     let quote = format!("{opener}{}{closer}", lock.placeholder);
     let text = match request {
         Request::ReadingQuestion if before.is_empty() => return Some(format!("{quote}怎麼讀？")),
@@ -198,12 +349,6 @@ pub(crate) fn render(chars: &[char], span: Span, locks: &SpanLockTable) -> Optio
             }
         }
         _ => return None,
-    };
-    let punctuation = match tail.first() {
-        Some('！' | '!') => "！",
-        Some('？' | '?') => "？",
-        Some('。') => "。",
-        _ => "",
     };
     Some(text + punctuation)
 }

@@ -1080,6 +1080,8 @@ fn translate_single_sentence(
             can_repair && ja_zh::first_step::may_restore(&raw_sent, &lock_table);
         let restore_opening =
             can_repair && ja_zh::written_opening::may_restore(&raw_sent, chars, &lock_table);
+        let restore_homework =
+            can_repair && ja_zh::homework_glossary::may_restore(&raw_sent, chars, &lock_table);
         // Only built-in CPU entry points can identify hints added by the glossary.
         // Keep external analysis as supplied and preserve sentence boundaries.
         let unhinted_source = || {
@@ -1100,6 +1102,7 @@ fn translate_single_sentence(
             || restore_joint
             || restore_first_step
             || restore_opening
+            || restore_homework
         {
             let repair = |source: &Document, tokens: &[&Token]| {
                 if restore_omission
@@ -1198,9 +1201,17 @@ fn translate_single_sentence(
                         &mut terms,
                     )
                     .is_some();
-                (opening || first_step).then_some((locks, terms))
+                let homework = restore_homework
+                    && ja_zh::homework_glossary::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &mut locks,
+                    );
+                (opening || first_step || homework).then_some((locks, terms))
             };
-            let repaired_arguments = (restore_first_step || restore_opening)
+            let repaired_arguments = (restore_first_step || restore_opening || restore_homework)
                 .then(|| {
                     repair_arguments(doc, sent_tokens, false)
                         .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))

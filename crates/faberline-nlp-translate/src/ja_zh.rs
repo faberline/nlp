@@ -26,6 +26,7 @@ mod floor_reference;
 mod focused_goal_glossary;
 mod handover;
 mod homework_desire;
+pub(crate) mod homework_glossary;
 mod homework_relative;
 mod household_entry;
 mod lesson_start;
@@ -378,7 +379,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             partitive::normalize(&mut atoms);
         }
         outward_look::restore_case(&mut atoms, chars, sent_span, doc, lock_table);
-        normalize_drawer_extraction(&mut atoms, doc);
+        normalize_drawer_extraction(&mut atoms, doc, chars);
         join_sequential_connector(&mut atoms);
         daytime::bind_leading_course_time(&mut atoms);
         daytime::bind_form_time(&mut atoms, chars, doc);
@@ -2575,7 +2576,7 @@ fn normalized_sentence_atoms(
 
 // The inflection analyzer can read 引き出し as the stem of 引き出す. A linked
 // から source on an extraction predicate instead identifies the drawer noun.
-fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document) {
+fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document, chars: &[char]) {
     for index in 0..atoms.len().saturating_sub(1) {
         let drawer = &atoms[index];
         let source = &atoms[index + 1];
@@ -2597,7 +2598,16 @@ fn normalize_drawer_extraction(atoms: &mut [Atom], doc: &Document) {
         let after_start = index + 2;
         let clause_end = atoms[after_start..]
             .iter()
-            .position(|atom| is_punct_atom(atom) || atom.is_locked)
+            .enumerate()
+            .position(|(offset, atom)| {
+                is_punct_atom(atom)
+                    || (atom.is_locked
+                        && !(atom.head == predicate
+                            && homework_glossary::is_locked_homework(atom, chars)
+                            && atoms.get(after_start + offset + 1).is_some_and(|marker| {
+                                marker.surface == "を" && dasu_case_link(atom, marker)
+                            })))
+            })
             .map_or(atoms.len(), |boundary| after_start + boundary);
         let after = &atoms[after_start..clause_end];
         if !after.iter().any(|atom| {
@@ -7971,15 +7981,8 @@ fn translate_clause_atoms(
     }
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
-        && let Some(homework) = render_homework_transfer(
-            &bunsetsus,
-            body,
-            doc,
-            target,
-            None,
-            None,
-            ctx.preceding_activity,
-        )
+        && let Some(homework) =
+            render_homework_transfer(&bunsetsus, body, doc, target, None, None, Some(ctx))
     {
         return (homework, false);
     }
@@ -8308,7 +8311,7 @@ fn try_translate_homework_transfer(
     desire: Option<homework_desire::Desire<'_>>,
     relative: Option<ClassroomRole>,
 ) -> Option<String> {
-    render_homework_transfer(bunsetsus, source, doc, target, desire, relative, &[])
+    render_homework_transfer(bunsetsus, source, doc, target, desire, relative, None)
 }
 
 /// A conjunctive movement verb and its classroom subject must both be linked
@@ -8383,13 +8386,15 @@ fn render_homework_transfer(
     target: TargetVariant,
     desire: Option<homework_desire::Desire<'_>>,
     relative: Option<ClassroomRole>,
-    previous: &[Atom],
+    context: Option<&ClauseDiscourseCtx<'_>>,
 ) -> Option<String> {
-    // Inspect the source before nominal groups render protected atoms.
-    // Normalized dates and clocks retain their source heads. A glossary
-    // placeholder cannot supply a time or a classroom participant.
+    // A protected object still supplies the original noun's role.
+    let locked_homework = |atom: &Atom| {
+        context.is_some_and(|ctx| homework_glossary::is_locked_homework(atom, ctx.source_chars))
+    };
     if source.iter().any(|atom| {
         atom.is_locked
+            && !locked_homework(atom)
             && (atom.surface.contains("[[PH")
                 || (atom.lemma.as_deref() != Some(CLOCK_ATOM) && !calendar::is_date(atom)))
     }) {
@@ -8434,6 +8439,7 @@ fn render_homework_transfer(
     {
         return None;
     }
+    let previous = context.map_or(&[][..], |ctx| ctx.preceding_activity);
     let shared_actor = preceding_homework_actor(previous, verb)
         .filter(|_| !source.iter().any(|a| a.deprel == "nsubj" && a.head == head));
     let mut deadline = None;
@@ -8638,9 +8644,9 @@ fn render_homework_transfer(
                 adjuncts.push(render_bunsetsu_obl(bunsetsu, target, false));
             }
             ("obj", "を")
-                if noun.upos == Some(Upos::Noun)
-                    && noun.surface == "宿題"
-                    && homework.is_none() =>
+                if homework.is_none()
+                    && ((noun.upos == Some(Upos::Noun) && noun.surface == "宿題")
+                        || locked_homework(noun)) =>
             {
                 homework = Some(render_bunsetsu_np(bunsetsu, target));
             }

@@ -3939,6 +3939,78 @@ fn counted_writing_requests_follow_the_specified_script_and_keep_glossary_ranges
 }
 
 #[test]
+fn an_inquiry_about_a_duration_preserves_the_addressee_and_glossary_term() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[7];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+
+    for label in ["折扣", "門市限時優惠"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, label.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.target_text, format!("向銷售員詢問{label}期間。"));
+        assert_eq!(result.sentences.len(), 1);
+        assert_eq!(result.clause_alignments.len(), 1);
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected exactly one glossary hit for the subject of the inquiry");
+        };
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(hit.sentence, Some(0));
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 4,
+                end_char: 6
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), label);
+    }
+
+    for (word, gloss, expected) in [
+        ("期間", "適用期限", "向銷售員詢問折扣適用期限。"),
+        ("割引の期間", "優惠期限", "向銷售員詢問優惠期限。"),
+    ] {
+        let mut glossary: TranslationGlossary =
+            serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: word.to_owned(),
+            surfaces: vec![word.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, gloss.to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.target_text, expected);
+        let hit = result.glossary_hits.last().unwrap();
+        assert_eq!(slice_chars(source, hit.source_span), word);
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), gloss);
+    }
+
+    let quoted = &cases[3];
+    let quote_glossary = serde_json::from_value(quoted["fixture"]["glossary"].clone()).unwrap();
+    let source = quoted["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &quote_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "客人想知道「折扣」的意思，便向銷售員詢問。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
 fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     let fixture: serde_json::Value =
         serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();

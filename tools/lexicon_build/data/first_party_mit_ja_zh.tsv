@@ -29,6 +29,7 @@
 # Audited default glosses for existing nouns. Keep the original costs.
 女児	NOUN	女童	1005	-
 居間	NOUN	起居室	1027	-
+信号	NOUN	信號	749	-
 窓口	NOUN	窗口	1018	-
 予約	NOUN	預約	763	-
 # Cost follows the existing ja.tsv management title 部長 (956).

@@ -46,6 +46,7 @@ REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS = {
     ("マンション", "ja", "466", "NOUN", "NOUN", "-", "大樓", "src=first_party_mit"),
     ("女児", "ja", "1005", "NOUN", "NOUN", "-", "女兒", "-"),
     ("居間", "ja", "1027", "NOUN", "NOUN", "-", "居間", "-"),
+    ("信号", "ja", "749", "NOUN", "NOUN", "-", "信号", "-"),
 }
 
 # Match every field of the previously shipped A4 rows before replacing their glosses.

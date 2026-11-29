@@ -21,7 +21,7 @@ mod toreru;
 mod wear;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Aspect {
+pub(super) enum Aspect {
     Plain,
     Past,
     Continuing,
@@ -756,7 +756,7 @@ fn render_frame(
     })
 }
 
-fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
+pub(super) fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
     match tail {
         [] if verb.deprel == "root" && verb.lemma.as_deref() == Some(verb.surface.as_str()) => {
             Some(Aspect::Plain)
@@ -814,6 +814,24 @@ fn aspect(verb: &Atom, tail: &[Atom]) -> Option<Aspect> {
         {
             Some(Aspect::Continuing)
         }
+        _ => None,
+    }
+}
+
+pub(super) fn negative_past(verb: &Atom, tail: &[Atom]) -> Option<bool> {
+    if verb.deprel != "root"
+        || !adjacent(verb, tail.first()?)
+        || !tail
+            .iter()
+            .all(|atom| atom.upos == Some(Upos::Aux) && linked(atom, verb, "aux"))
+        || !tail.windows(2).all(|pair| adjacent(&pair[0], &pair[1]))
+    {
+        return None;
+    }
+    let words: Vec<_> = tail.iter().map(|atom| atom.surface.as_str()).collect();
+    match words.as_slice() {
+        ["ない"] | ["ませ", "ん"] => Some(false),
+        ["なかっ", "た"] | ["ませ", "ん", "でし", "た"] => Some(true),
         _ => None,
     }
 }

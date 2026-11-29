@@ -1506,6 +1506,16 @@ pub(crate) fn translate_ja_sentence<'source>(
                     ("然而".to_owned(), false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(1)
+                    && let Some(label) = ohanashi::event_time_prefix(trimmed_atoms, following)
+                {
+                    (label.to_owned(), false)
                 } else {
                     translate_clause_atoms(
                         trimmed_atoms,

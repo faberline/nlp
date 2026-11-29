@@ -633,6 +633,101 @@ fn render_explanation_showing_aid(
     ))
 }
 
+pub(super) fn event_time_prefix(left: &[Atom], right: &[Atom]) -> Option<&'static str> {
+    let [event, genitive, after] = left else {
+        return None;
+    };
+    let root = right.iter().find(|atom| atom.deprel == "root")?;
+    if protected(left)
+        || event.upos != Some(Upos::Noun)
+        || event.deprel != "nmod"
+        || !linked_case(genitive, event, "の")
+        || !matches!(after.surface.as_str(), "あと" | "後")
+        || after.upos != Some(Upos::Adv)
+        || after.deprel != "advmod"
+        || !belongs_to(after, root)
+        || event.span.end_char != genitive.span.start_char
+        || genitive.span.end_char != after.span.start_char
+    {
+        return None;
+    }
+    match event.surface.as_str() {
+        "朝食" | "朝ご飯" => Some("早餐後"),
+        "昼食" | "昼ご飯" => Some("午餐後"),
+        "夕食" | "晩ご飯" => Some("晚餐後"),
+        "相談" => Some("商量後"),
+        "会議" => Some("開會後"),
+        "授業" => Some("下課後"),
+        _ => None,
+    }
+}
+
+fn shared_talk_after_event(left: &[Atom], right: &[Atom]) -> Option<(String, String)> {
+    let time = event_time_prefix(left, right)?;
+    let [participants @ .., period] = right else {
+        return None;
+    };
+    let root = participants.iter().position(|atom| atom.deprel == "root")?;
+    let [partner, with, speaker, topic, matter @ .., about] = &participants[..root] else {
+        return None;
+    };
+    let head = matter.last()?;
+    let action = &participants[root];
+    if period.surface != "。"
+        || action.lemma.as_deref() != Some(CONVERSE)
+        || !matches!(partner.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+        || !linked_case(with, partner, "と")
+        || partner.deprel != "obl"
+        || !belongs_to(partner, action)
+        || speaker.upos != Some(Upos::Pron)
+        || !linked_case(topic, speaker, "は")
+        || speaker.deprel != "nsubj"
+        || !belongs_to(speaker, action)
+        || head.upos != Some(Upos::Noun)
+        || head.deprel != "obl"
+        || !linked_case(about, head, "について")
+        || !belongs_to(head, action)
+    {
+        return None;
+    }
+    let term =
+        |atom: &Atom| translate_single_ja_term(&atom.surface, atom.lemma.as_deref(), atom.upos);
+    let noun = if head.surface == "予定" {
+        "安排".to_owned()
+    } else {
+        term(head)
+    };
+    let subject = match matter {
+        [_] => noun,
+        [owner, genitive, _]
+            if owner.upos == Some(Upos::Noun)
+                && owner.deprel == "nmod"
+                && linked_case(genitive, owner, "の")
+                && belongs_to(owner, head) =>
+        {
+            format!("{}的{noun}", term(owner))
+        }
+        _ => return None,
+    };
+    let tail = &participants[root + 1..];
+    let tense = match super::verb_sense::aspect(action, tail) {
+        Some(super::verb_sense::Aspect::Plain) => "聊",
+        Some(super::verb_sense::Aspect::Past) => "聊了",
+        Some(super::verb_sense::Aspect::Continuing) => "正在聊",
+        None => {
+            if super::verb_sense::negative_past(action, tail)? {
+                "沒有聊"
+            } else {
+                "不聊"
+            }
+        }
+    };
+    Some((
+        format!("{time}，"),
+        format!("{}和{}{tense}{subject}。", term(partner), term(speaker)),
+    ))
+}
+
 pub(super) fn render_linked_clauses(
     atoms: &[Atom],
     locks: &SpanLockTable,
@@ -662,7 +757,10 @@ pub(super) fn render_linked_clauses(
     {
         return None;
     }
-    let (mut text, rest) = render_story(left, right).or_else(|| render_explanation(left, right))?;
+    let (mut text, rest) = render_story(left, right)
+        .or_else(|| render_explanation(left, right))
+        .or_else(|| reading::render_described_book(left, right))
+        .or_else(|| shared_talk_after_event(left, right))?;
     let first_end = text.chars().count();
     text.push_str(&rest);
     let last_end = text.chars().count();
@@ -931,6 +1029,37 @@ mod tests {
     use super::*;
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::{Span, doc::model::Backend};
+
+    #[test]
+    fn after_an_event_keeps_the_conversation_participants_and_negation() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, expected) in [
+            (
+                "朝食のあと、父と私は来週の予定についてお話をしました。",
+                "早餐後，父親和我聊了下週的安排。",
+            ),
+            (
+                "夕食のあと、母と私は明日の予定についてお話をしませんでした。",
+                "晚餐後，母親和我沒有聊明天的安排。",
+            ),
+            (
+                "夕食のあと、母は明日の予定を説明しました。",
+                "晚餐後，母親說明了明天的預定。",
+            ),
+        ] {
+            let output = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(output.target_text, expected, "{source}");
+            assert_eq!(output.clause_alignments.len(), 2);
+        }
+    }
 
     #[test]
     fn explicit_story_clauses_keep_the_action_with_the_right_participant() {

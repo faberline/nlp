@@ -2,8 +2,8 @@
 
 use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos,
-    clock_case_governor, has_temporal_deadline, normalized_sentence_atoms, predicate_glossary,
-    render_clock_surface, selects_time_value,
+    clock_case_governor, has_temporal_deadline, is_event_boundary, normalized_sentence_atoms,
+    predicate_glossary, render_clock_surface, selects_time_value,
 };
 
 const VERIFIED_CLOCK: &str = "__ja_verified_glossary_clock";
@@ -97,6 +97,10 @@ pub(super) fn render_atoms(
         })?;
         let point = case.surface == "に";
         let lemma = action.lemma.as_deref().unwrap_or(&action.surface);
+        // Scheduled starts and ends already render clock points without an added 在.
+        if point && is_event_boundary(lemma) {
+            return None;
+        }
         // Plain transitive する can set a value without a separate lexical verb.
         if point
             && (selects_time_value(lemma)
@@ -184,6 +188,26 @@ mod tests {
             for term in terms {
                 check_clock_term(source, term, "六點整", expected);
             }
+        }
+    }
+
+    #[test]
+    fn event_boundary_clock_points_keep_the_native_format() {
+        for term in ["午後二時半", "午後二時半に"] {
+            check_clock_term(
+                "会議は午後二時半に始まります。",
+                term,
+                "下午兩點半",
+                "會議下午兩點半開始。",
+            );
+        }
+        for term in ["六時", "六時に"] {
+            check_clock_term(
+                "会議は六時に終わります。",
+                term,
+                "六點整",
+                "會議六點整結束。",
+            );
         }
     }
 

@@ -2249,6 +2249,10 @@ fn clock_continuation(text: &str) -> bool {
     })
 }
 
+fn is_event_boundary(lemma: &str) -> bool {
+    matches!(lemma, "始まる" | "終わる")
+}
+
 // Preserve an opaque prefix immediately adjoining a visible clock. An initial
 // opaque prefix, or one after a visible topic marker, stays before that clock.
 // For an entirely opaque oblique, only an intransitive event boundary plus the
@@ -2306,7 +2310,7 @@ fn preserve_clock_adjacent_locks(atoms: &[Atom], doc: &Document, sentence_idx: u
                         .tokens
                         .get(frame.predicate)
                         .and_then(|t| t.lemma.as_deref())
-                        .is_some_and(|lemma| matches!(lemma, "始まる" | "終わる"))
+                        .is_some_and(is_event_boundary)
             })
         {
             item.lemma = Some(OPAQUE_EVENT_OBLIQUE.to_owned());

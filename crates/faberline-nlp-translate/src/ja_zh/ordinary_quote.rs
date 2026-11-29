@@ -2,6 +2,53 @@
 
 use super::*;
 
+// A sentence can be inside a quotation even when its delimiters are in other sentences.
+// Opaque spans do not open or close quotations.
+pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_idx: usize) -> bool {
+    let Some(sentence) = doc.segmentation.sentences.get(sentence_idx) else {
+        return true;
+    };
+    let Some(paragraph) = doc.segmentation.paragraphs.get(sentence.paragraph) else {
+        return true;
+    };
+    let Some(before) = chars.get(paragraph.span.start_char..sentence.span.start_char) else {
+        return true;
+    };
+    let Some(current) = chars.get(sentence.span.start_char..sentence.span.end_char) else {
+        return true;
+    };
+    if current
+        .iter()
+        .any(|c| matches!(c, '「' | '」' | '『' | '』' | '“' | '”' | '"'))
+    {
+        return true;
+    }
+    let mut closers = Vec::new();
+    for (offset, ch) in before.iter().enumerate() {
+        let index = paragraph.span.start_char + offset;
+        if doc
+            .segmentation
+            .opaque
+            .iter()
+            .any(|o| o.span.start_char <= index && index < o.span.end_char)
+        {
+            continue;
+        }
+        match ch {
+            '「' => closers.push('」'),
+            '『' => closers.push('』'),
+            '“' => closers.push('”'),
+            '"' if closers.last() == Some(&'"') => {
+                closers.pop();
+            }
+            '"' => closers.push('"'),
+            '」' | '』' | '”' if closers.pop() != Some(*ch) => return true,
+            _ => {}
+        }
+    }
+    !closers.is_empty()
+}
+
 /// Recognize a completed direct report ending in と…伝えました.
 pub(super) fn polite_delivery_report(atoms: &[Atom]) -> Option<(&[Atom], &Atom)> {
     let [marker, args @ .., verb, polite, past] = atoms else {

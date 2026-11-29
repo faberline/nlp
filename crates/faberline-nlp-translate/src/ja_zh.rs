@@ -481,7 +481,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         calendar::bind_day_arguments(&mut atoms, doc, || {
             direct_quote.is_some()
                 || written_form_continuation.is_some()
-                || calendar::protects_negative_goal_quote(chars, doc, sentence_idx)
+                || ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
         });
         daytime::join_recipient_pauses(&mut atoms);
         nominal_possession::join_choice_commas(&mut atoms, doc, sentence_idx, target, chars);

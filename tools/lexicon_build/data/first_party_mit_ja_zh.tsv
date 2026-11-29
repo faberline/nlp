@@ -26,6 +26,9 @@
 はがき	NOUN	明信片	998	-
 葉書	NOUN	明信片	998	-
 ハガキ	NOUN	明信片	487	-
+# Audited default glosses for existing nouns. Keep the original costs.
+女児	NOUN	女童	1005	-
+居間	NOUN	起居室	1027	-
 窓口	NOUN	窗口	1018	-
 予約	NOUN	預約	763	-
 # Cost follows the existing ja.tsv management title 部長 (956).

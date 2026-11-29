@@ -43869,7 +43869,7 @@
 女めしい	ja	755	ADJ	ADJ	-	-	infl=adj_i
 女らしい	ja	754	ADJ	ADJ	-	-	infl=adj_i
 女優	ja	1011	NOUN	NOUN	-	-	-
-女児	ja	1005	NOUN	NOUN	-	女兒	-
+女児	ja	1005	NOUN	NOUN	-	女童	src=first_party_mit
 女史	ja	943	NOUN	NOUN	-	-	-
 女声	ja	972	NOUN	NOUN	-	女聲	-
 女女しい	ja	755	ADJ	ADJ	-	-	infl=adj_i
@@ -45248,7 +45248,7 @@
 居着く	ja	1162	VERB	VERB	-	-	infl=godan_ka
 居竦まる	ja	1162	VERB	VERB	-	-	infl=godan_ra
 居酒屋	ja	760	NOUN	NOUN	-	居酒屋	-
-居間	ja	1027	NOUN	NOUN	-	居間	-
+居間	ja	1027	NOUN	NOUN	-	起居室	src=first_party_mit
 屈す	ja	1160	VERB	VERB	-	屈服	infl=godan_sa;src=first_party_mit
 屈する	ja	1162	VERB	VERB	-	屈服	infl=sahen;src=first_party_mit
 屈まる	ja	1162	VERB	VERB	-	-	infl=godan_ra

@@ -1,6 +1,11 @@
 //! Select the use of a written application and the sense of 出す from its
 //! own object, destination and source. Preserve the ordinary predicate path.
-use super::{Atom, Document, Upos, dasu_case_link, direct_quote_time, is_clock_atom};
+use super::{
+    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockedSpan, SpanLockTable, Token, Upos,
+    build_sentence_atoms, dasu_case_link, direct_quote_time, is_clock_atom, predicate_glossary,
+};
+
+const FORM_NOUNS: [&str; 3] = ["申込書", "申込み書", "申し込み書"];
 
 pub(super) const SUBMIT: &str = "__ja_submit_application";
 pub(super) const CAN_SUBMIT: &str = "__ja_can_submit_application";
@@ -29,7 +34,7 @@ fn form_start(atoms: &[Atom], end: usize, chars: &[char]) -> Option<usize> {
         return None;
     }
     let raw = spelling(form, chars);
-    if matches!(raw.as_str(), "申込書" | "申込み書" | "申し込み書") {
+    if FORM_NOUNS.contains(&raw.as_str()) {
         return Some(end);
     }
     if raw != "書" || end == 0 {
@@ -106,15 +111,95 @@ fn named_purpose(label: &str, subject: bool) -> Option<&'static str> {
 // The glossary can make a protected qualified noun one source token.
 // Its visible case and source spelling identify the filing argument.
 fn covered_purpose(form: &Atom, chars: &[char]) -> bool {
-    if !form.is_locked {
-        return false;
-    }
-    let raw = spelling(form, chars);
-    ["申込書", "申込み書", "申し込み書"]
+    form.is_locked && qualified_form(&spelling(form, chars))
+}
+
+fn qualified_form(raw: &str) -> bool {
+    FORM_NOUNS
         .iter()
         .find_map(|ending| raw.strip_suffix(ending))
         .and_then(|name| named_purpose(name.strip_suffix('の').unwrap_or(name), false))
         .is_some()
+}
+
+fn form_with_object_case<'a>(
+    locks: &'a SpanLockTable,
+    chars: &[char],
+) -> Option<(&'a LockedSpan, bool)> {
+    let [lock] = locks.locks.as_slice() else {
+        return None;
+    };
+    if predicate_glossary::kind(lock) != Some(GlossaryKind::Object) {
+        return None;
+    }
+    let source = chars.get(lock.source_span.start_char..lock.source_span.end_char)?;
+    let [noun @ .., 'を'] = source else {
+        return None;
+    };
+    let noun: String = noun.iter().collect();
+    let qualified = qualified_form(&noun);
+    (qualified || FORM_NOUNS.contains(&noun.as_str())).then_some((lock, qualified))
+}
+
+pub(super) fn may_restore_object_case(
+    locks: &SpanLockTable,
+    chars: &[char],
+    sentence: &[char],
+) -> bool {
+    sentence.contains(&'出')
+        && !sentence
+            .iter()
+            .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
+        && form_with_object_case(locks, chars).is_some()
+}
+
+pub(super) fn object_case_render_locks(
+    sentence: usize,
+    doc: &Document,
+    tokens: &[&Token],
+    chars: &[char],
+    locks: &SpanLockTable,
+) -> Option<SpanLockTable> {
+    let (lock, qualified) = form_with_object_case(locks, chars)?;
+    let original = build_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
+    let case = original.windows(2).enumerate().find_map(|(end, pair)| {
+        let [form, case] = pair else { return None };
+        if case.span.end_char != lock.source_span.end_char
+            || case.surface != "を"
+            || form.deprel != "obj"
+            || !dasu_case_link(form, case)
+        {
+            return None;
+        }
+        let noun = form_start(&original, end, chars)?;
+        let first = if qualified {
+            let (owner, _) = purpose(&original, noun, form, chars)?;
+            noun_start(&original, owner)
+        } else {
+            noun
+        };
+        let action = form.head?;
+        (original[first].span.start_char == lock.source_span.start_char
+            && original.iter().any(|atom| {
+                atom.doc_tok_idx == Some(action) && filing_reading(atom, &original).is_some()
+            }))
+        .then_some(case)
+    })?;
+    let mut render = locks.clone();
+    // Keep the full source span in the original table used for public hits.
+    render.locks[0].source_span.end_char = case.span.start_char;
+    Some(render)
+}
+
+pub(super) fn is_locked_form_object(object: &Atom, chars: &[char]) -> bool {
+    if !object.is_locked
+        || object.lemma.as_deref() != Some(LOCKED_OBJECT_ATOM)
+        || object.deprel != "obj"
+    {
+        return false;
+    }
+    let raw = spelling(object, chars);
+    FORM_NOUNS.contains(&raw.as_str()) || qualified_form(&raw)
 }
 
 fn writable_surface(atoms: &[Atom], end: usize) -> bool {
@@ -1461,4 +1546,68 @@ pub(super) fn normalize(atoms: &mut Vec<Atom>, chars: &[char], doc: &Document) {
         atoms.splice(first..=end, [noun]);
     }
     bind_filing_purpose(atoms, doc, chars);
+}
+
+#[cfg(test)]
+mod tests {
+    use faberline_nlp::doc::model::Backend;
+
+    use crate::{
+        GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslationGlossary,
+        analyze_and_translate,
+    };
+
+    #[test]
+    fn form_glossary_with_object_case_preserves_filing_and_extraction() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (term, form) in [("申込書を", "課程指定表單"), ("講座の申込書を", "指定表單")]
+        {
+            let glossary = TranslationGlossary {
+                objects: vec![GlossaryEntry {
+                    canonical: term.into(),
+                    surfaces: vec![term.into()],
+                    targets: [(TargetVariant::ZhHant, "指定表單".into())].into(),
+                    ..GlossaryEntry::default()
+                }],
+                ..TranslationGlossary::new()
+            };
+            for (source, expected) in [
+                (
+                    "今月は何日までに講座の申込書を出しますか。",
+                    format!("這個月最晚幾號交{form}？"),
+                ),
+                (
+                    "今月は何日に講座の申込書を出しますか。",
+                    format!("這個月幾號交{form}？"),
+                ),
+                (
+                    "鞄から講座の申込書を出しました。",
+                    format!("從包包拿出了{form}。"),
+                ),
+                (
+                    "私は机の引き出しから講座の申込書を出しました。",
+                    format!("我從書桌的抽屜拿出了{form}。"),
+                ),
+            ] {
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text, expected, "{source}: {term}");
+                let [hit] = result.glossary_hits.as_slice() else {
+                    panic!("expected one glossary hit for {source}: {term}");
+                };
+                let start_char = source[..source.find(term).unwrap()].chars().count();
+                assert_eq!(hit.kind, GlossaryKind::Object);
+                assert_eq!(hit.source_span.start_char, start_char);
+                assert_eq!(hit.source_span.end_char, start_char + term.chars().count());
+                let target: String = result
+                    .target_text
+                    .chars()
+                    .skip(hit.target_span.start_char)
+                    .take(hit.target_span.end_char - hit.target_span.start_char)
+                    .collect();
+                assert_eq!(target, "指定表單");
+            }
+        }
+    }
 }

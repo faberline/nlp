@@ -1,11 +1,59 @@
-//! Keep the caller's object in a request proven by the original Japanese syntax.
+//! Keep caller terms in a request proven by the original Japanese syntax.
+
+use crate::schema::GlossaryKind;
 
 use super::{
     Atom, Document, LOCKED_OBJECT_ATOM, LockedSpan, SpanLockTable, TargetVariant, Token, Upos,
     attached_demonstrative, core_non_punct, dasu_case_link, demonstrative_classifier,
     is_object_or_domain_lock, nominal_receiving_glossary, normalized_sentence_atoms,
-    te_help_request, translate_single_ja_term,
+    predicate_glossary, te_help_request, translate_single_ja_term,
 };
+
+pub(super) fn carry_request_stem(
+    atoms: &[Atom],
+    doc: &Document,
+    locks: &SpanLockTable,
+) -> Option<usize> {
+    if !(1..=2).contains(&locks.locks.len()) {
+        return None;
+    }
+    let body = core_non_punct(atoms);
+    let ending = &atoms[body.len()..];
+    if !ending.is_empty()
+        && !matches!(ending, [punct] if !punct.is_locked && matches!(punct.surface.as_str(), "。" | "？" | "?"))
+    {
+        return None;
+    }
+    let request = te_help_request(body, doc, None)?;
+    let [det, noun, particle, verb] = request.action else {
+        return None;
+    };
+    if !request.humble
+        || verb.surface != "持っ"
+        || verb.lemma.as_deref() != Some("持つ")
+        || noun.surface != "荷物"
+        || !is_direct_object(noun, particle, verb.doc_tok_idx?)
+        || attached_demonstrative(det, noun).is_none()
+    {
+        return None;
+    }
+    let stem = locks.locks.iter().position(|lock| {
+        predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+            && lock.source_span == verb.span
+    })?;
+    locks
+        .locks
+        .iter()
+        .enumerate()
+        .all(|(index, lock)| {
+            index == stem
+                || predicate_glossary::kind(lock) == Some(GlossaryKind::Object)
+                    && lock.source_span.start_char == noun.span.start_char
+                    && [noun.span.end_char, particle.span.end_char]
+                        .contains(&lock.source_span.end_char)
+        })
+        .then_some(stem)
+}
 
 pub(super) fn restore_object<'source>(
     atoms: &[Atom],
@@ -153,11 +201,7 @@ fn direct_object<'a>(
     action.windows(2).enumerate().find_map(|(index, pair)| {
         let [noun, particle] = pair else { return None };
         let case_is_locked = lock.source_span.end_char == particle.span.end_char;
-        if !matches!(noun.upos, Some(Upos::Noun | Upos::Propn))
-            || noun.head != Some(verb_index)
-            || noun.deprel != "obj"
-            || particle.surface != "を"
-            || !dasu_case_link(noun, particle)
+        if !is_direct_object(noun, particle, verb_index)
             || !(case_is_locked || lock.source_span.end_char == noun.span.end_char)
         {
             return None;
@@ -176,4 +220,12 @@ fn direct_object<'a>(
             determiner,
         })
     })
+}
+
+fn is_direct_object(noun: &Atom, particle: &Atom, verb_index: usize) -> bool {
+    matches!(noun.upos, Some(Upos::Noun | Upos::Propn))
+        && noun.head == Some(verb_index)
+        && noun.deprel == "obj"
+        && particle.surface == "を"
+        && dasu_case_link(noun, particle)
 }

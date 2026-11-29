@@ -4,10 +4,12 @@ use std::collections::BTreeMap;
 
 use faberline_nlp::Span;
 use faberline_nlp::doc::model::Backend;
+use faberline_nlp::doc::{Document, analyze_document};
 use faberline_nlp_translate::{
-    GlossaryEntry, PronounClass, SpeechRegister, TRANSLATE_SCHEMA, TargetVariant, TranslateOptions,
-    TranslatedDocument, TranslationGlossary, TranslationTrack, analyze_and_translate,
-    doc_options_for_translate, render_bilingual_jsonl, sha256_hex,
+    GlossaryEntry, GlossaryKind, PronounClass, SpeechRegister, TRANSLATE_SCHEMA, TargetVariant,
+    TranslateOptions, TranslatedDocument, TranslationGlossary, TranslationTrack,
+    analyze_and_translate, doc_options_for_translate, render_bilingual_jsonl, sha256_hex,
+    translate_document,
 };
 
 fn assert_valid_ja_zh_doc(src: &str, doc: &TranslatedDocument) {
@@ -192,7 +194,7 @@ fn homework_dasu_preserves_modifiers_tense_and_transfer_direction() {
             "生徒は鍵を引き出しから出しました。",
             "生徒從抽屜拿出了鑰匙。",
         ),
-        ("生徒は先生に鍵を渡しました。", "生徒給老師遞給了鑰匙。"),
+        ("生徒は先生に鍵を渡しました。", "生徒把鑰匙交給老師。"),
         ("生徒は宿題を出しました。", "生徒拿出了作業。"),
         ("先生に宿題を出しませんでした。", "給老師沒有拿出作業。"),
         (
@@ -2139,7 +2141,7 @@ fn nominal_receiving_request_keeps_eligibility_assistance_and_ability_paths() {
     for (source, expected) in [
         (
             "この資料は参加者だけに配ります。参加者以外の人は資料をいただけませんか。",
-            "這份資料給參加者只發放。參加者以外面的人不能得到資料嗎？",
+            "這份資料只發給參加者。參加者以外的人不能領取資料嗎？",
         ),
         (
             "この荷物を持っていただけますか。",
@@ -2151,11 +2153,11 @@ fn nominal_receiving_request_keeps_eligibility_assistance_and_ability_paths() {
         ),
         (
             "この犬の泳ぐ力を調べています。泳げますか。",
-            "正在調查這狗的游泳的力。能游泳嗎？",
+            "正在調查這隻狗的游泳能力。能游泳嗎？",
         ),
         (
             "この犬の泳ぐ力を調べています。泳げませんか。",
-            "正在調查這狗的游泳的力。不能游泳嗎？",
+            "正在調查這隻狗的游泳能力。不能游泳嗎？",
         ),
         ("写真を撮ってもらえますか。", "可以幫我拍攝照片嗎？"),
     ] {
@@ -2173,27 +2175,617 @@ fn nominal_receiving_request_keeps_eligibility_assistance_and_ability_paths() {
 }
 
 #[test]
-fn nominal_receiving_request_leaves_a_locked_object_on_its_existing_path() {
-    let source = "この資料をいただけませんか。";
+fn nominal_receiving_request_preserves_the_locked_object_and_its_demonstrative() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+        for (source, surface, label, expected) in [
+            (
+                "この資料をいただけませんか。",
+                "資料",
+                "講義",
+                "可以給我這份講義嗎？",
+            ),
+            (
+                "この資料をいただけませんか。",
+                "資料を",
+                "講義",
+                "可以給我這份講義嗎？",
+            ),
+            (
+                "この資料をいただけませんか。",
+                "この資料",
+                "這份講義",
+                "可以給我這份講義嗎？",
+            ),
+            (
+                "この資料をいただけませんか。",
+                "この資料を",
+                "這份講義",
+                "可以給我這份講義嗎？",
+            ),
+            (
+                "この紙を一枚いただけませんか。",
+                "紙を",
+                "表單",
+                "可以給我這一張表單嗎？",
+            ),
+            (
+                "この紙を一枚いただけませんか。",
+                "この紙",
+                "樣張",
+                "可以給我一張樣張嗎？",
+            ),
+        ] {
+            let glossary = nominal_request_glossary(kind, surface, label);
+            let doc =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_nominal_request_hit(source, &doc, kind, surface, label);
+            assert_eq!(doc.target_text, expected, "{surface} ({kind:?})");
+        }
+    }
+}
+
+fn nominal_request_glossary(kind: GlossaryKind, surface: &str, label: &str) -> TranslationGlossary {
     let mut glossary = TranslationGlossary::new();
-    glossary.objects.push(GlossaryEntry {
-        canonical: "資料".to_owned(),
-        surfaces: vec!["資料".to_owned()],
-        targets: BTreeMap::from([(TargetVariant::ZhHant, "資料原件".to_owned())]),
+    let entries = match kind {
+        GlossaryKind::Object => &mut glossary.objects,
+        GlossaryKind::DomainTerm => &mut glossary.domain_terms,
+        _ => unreachable!("only nominal glossary entries"),
+    };
+    entries.push(GlossaryEntry {
+        canonical: surface.to_owned(),
+        surfaces: vec![surface.to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, label.to_owned())]),
         ..GlossaryEntry::default()
     });
-    let doc = analyze_and_translate(
-        source,
-        &TranslateOptions::new(TargetVariant::ZhHant),
-        &glossary,
+    glossary
+}
+
+fn assert_nominal_request_hit(
+    source: &str,
+    doc: &TranslatedDocument,
+    kind: GlossaryKind,
+    surface: &str,
+    label: &str,
+) {
+    assert_valid_ja_zh_doc(source, doc);
+    let [hit] = doc.glossary_hits.as_slice() else {
+        panic!(
+            "expected one hit for {surface}, got {:?}",
+            doc.glossary_hits
+        );
+    };
+    assert_eq!(hit.kind, kind);
+    assert_eq!(hit.canonical, surface);
+    assert_eq!(slice_chars(source, hit.source_span), surface);
+    assert_eq!(slice_chars(&doc.target_text, hit.target_span), label);
+}
+
+#[test]
+fn partitive_respects_the_supplied_noun_attachment() {
+    let source = "ケーキの半分を食べました。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let mut analysis = analyze_document(source, &doc_options_for_translate(&options, &empty));
+    let kind = GlossaryKind::Object;
+    let glossary = nominal_request_glossary(kind, "の半", "的半量");
+    let translate = |doc: &Document, glossary: &TranslationGlossary| {
+        translate_document(
+            source,
+            doc,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            glossary,
+            None,
+        )
+        .unwrap()
+    };
+    assert_eq!(translate(&analysis, &empty).target_text, "吃了蛋糕的一半。");
+    let locked = translate(&analysis, &glossary);
+    assert_nominal_request_hit(source, &locked, kind, "の半", "的半量");
+    assert_eq!(locked.target_text, "吃了蛋糕的半量。");
+
+    let mut protected = analysis.clone();
+    let portion = Span {
+        start_char: 4,
+        end_char: 6,
+    };
+    assert_eq!(slice_chars(source, portion), "半分");
+    protected
+        .segmentation
+        .opaque
+        .push(faberline_nlp::doc::Opaque {
+            kind: faberline_nlp::doc::OpaqueKind::Code,
+            span: portion,
+        });
+    let preserved = translate(&protected, &glossary);
+    let [literal] = preserved.opaque_spans.as_slice() else {
+        panic!("expected the original protected portion");
+    };
+    assert_eq!(literal.source_span, portion);
+    assert_eq!(
+        slice_chars(&preserved.target_text, literal.target_span.unwrap()),
+        "半分"
+    );
+    assert!(preserved.glossary_hits.is_empty());
+
+    let modifier = analysis
+        .syntax
+        .iter_mut()
+        .find(|arc| arc.deprel == "nmod" && slice_chars(source, arc.span) == "ケーキ")
+        .unwrap();
+    modifier.head = None;
+    assert_ne!(translate(&analysis, &empty).target_text, "吃了蛋糕的一半。");
+    let detached = translate(&analysis, &glossary);
+    assert_nominal_request_hit(source, &detached, kind, "の半", "的半量");
+}
+
+#[test]
+fn written_opening_uses_the_original_genitive_and_preserves_caller_terms() {
+    let source = "本の始めは大切です。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let stock = analyze_and_translate(source, &options, &empty, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &stock);
+    assert_eq!(stock.target_text, "書的開頭很重要。");
+
+    for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+        for surface in ["本", "本の"] {
+            for target in ["手冊", "手冊的"] {
+                let glossary = nominal_request_glossary(kind, surface, target);
+                let translated =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_nominal_request_hit(source, &translated, kind, surface, target);
+                assert_eq!(translated.target_text, "手冊的開頭很重要。");
+            }
+        }
+        let glossary = nominal_request_glossary(kind, "始め", "起首");
+        let translated =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_nominal_request_hit(source, &translated, kind, "始め", "起首");
+        assert_eq!(translated.target_text, "書的起首很重要。");
+    }
+}
+
+#[test]
+fn written_opening_respects_the_supplied_genitive_link() {
+    let source = "本の始めは大切です。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let mut analysis = analyze_document(source, &doc_options_for_translate(&options, &empty));
+    let kind = GlossaryKind::DomainTerm;
+    let glossary = nominal_request_glossary(kind, "本の", "手冊");
+    let translate = |doc: &Document| {
+        translate_document(
+            source,
+            doc,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            &glossary,
+            None,
+        )
+        .unwrap()
+    };
+    let linked = translate(&analysis);
+    assert_nominal_request_hit(source, &linked, kind, "本の", "手冊");
+    assert_eq!(linked.target_text, "手冊的開頭很重要。");
+
+    let arc = analysis
+        .syntax
+        .iter_mut()
+        .find(|arc| arc.deprel == "nmod" && slice_chars(source, arc.span) == "本")
+        .unwrap();
+    assert!(arc.head.is_some());
+    arc.head = None;
+    let detached = translate(&analysis);
+    assert_nominal_request_hit(source, &detached, kind, "本の", "手冊");
+    assert!(
+        !detached.target_text.contains("開頭"),
+        "{}",
+        detached.target_text
+    );
+}
+
+#[test]
+fn first_step_keeps_the_adverb_and_verb_glossary_spans() {
+    let source = "私は初めに名前を書きます。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let stock = analyze_and_translate(source, &options, &empty, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &stock);
+    assert_eq!(stock.target_text, "我先寫名字。");
+
+    for term in ["初め", "初めに"] {
+        let kind = GlossaryKind::DomainTerm;
+        let mut glossary = nominal_request_glossary(kind, term, "首先");
+        let plain =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_nominal_request_hit(source, &plain, kind, term, "首先");
+        assert_eq!(plain.target_text, "我首先寫名字。");
+
+        let stem = nominal_request_glossary(kind, "書き", "填寫");
+        glossary.domain_terms.extend(stem.domain_terms);
+        let translated =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &translated);
+        assert_eq!(translated.target_text, "我首先填寫名字。");
+        let [adverb, verb] = translated.glossary_hits.as_slice() else {
+            panic!("expected the sequence adjunct and verb hits");
+        };
+        assert_eq!(adverb.kind, kind);
+        assert_eq!(slice_chars(source, adverb.source_span), term);
+        assert_eq!(
+            slice_chars(&translated.target_text, adverb.target_span),
+            "首先"
+        );
+        assert_eq!(verb.kind, kind);
+        assert_eq!(slice_chars(source, verb.source_span), "書き");
+        assert_eq!(
+            slice_chars(&translated.target_text, verb.target_span),
+            "填寫"
+        );
+    }
+}
+
+#[test]
+fn first_step_respects_the_supplied_action_attachment() {
+    let source = "私は初めに名前を書きます。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let mut analysis = analyze_document(source, &doc_options_for_translate(&options, &empty));
+    let kind = GlossaryKind::DomainTerm;
+    let glossary = nominal_request_glossary(kind, "初めに", "首先");
+    let translate = |analysis: &Document, glossary: &TranslationGlossary| {
+        translate_document(
+            source,
+            analysis,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            glossary,
+            None,
+        )
+        .unwrap()
+    };
+    let linked = translate(&analysis, &glossary);
+    assert_nominal_request_hit(source, &linked, kind, "初めに", "首先");
+    assert_eq!(linked.target_text, "我首先寫名字。");
+    assert_eq!(translate(&analysis, &empty).target_text, "我先寫名字。");
+
+    let adjunct = analysis
+        .syntax
+        .iter_mut()
+        .find(|arc| slice_chars(source, arc.span) == "初め")
+        .unwrap();
+    assert!(adjunct.head.is_some());
+    adjunct.head = None;
+    let detached = translate(&analysis, &glossary);
+    assert_nominal_request_hit(source, &detached, kind, "初めに", "首先");
+    assert_ne!(translate(&analysis, &empty).target_text, "我先寫名字。");
+}
+
+#[test]
+fn te_help_request_keeps_caller_glossary_objects() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let affirmative = "この荷物を持っていただけますか。";
+    let softened = "この荷物を持っていただけませんか。";
+    for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+        for (source, opening) in [(affirmative, "可以請您幫我"), (softened, "可以麻煩您幫我")]
+        {
+            for (term, label) in [
+                ("荷物", "器材"),
+                ("荷物を", "器材"),
+                ("この荷物を", "這件器材"),
+            ] {
+                let glossary = nominal_request_glossary(kind, term, label);
+                let doc = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                    .unwrap();
+                assert_nominal_request_hit(source, &doc, kind, term, label);
+                assert_eq!(
+                    doc.target_text,
+                    format!("{opening}拿著這件器材嗎？"),
+                    "{source} {kind:?} {term}"
+                );
+            }
+        }
+
+        let photo = "写真を撮ってもらえますか。";
+        for term in ["写真", "写真を"] {
+            let glossary = nominal_request_glossary(kind, term, "紀錄照");
+            let doc =
+                analyze_and_translate(photo, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_nominal_request_hit(photo, &doc, kind, term, "紀錄照");
+            assert_eq!(doc.target_text, "可以幫我拍攝紀錄照嗎？");
+        }
+    }
+
+    let empty = TranslationGlossary::new();
+    let mut analysis = analyze_document(affirmative, &doc_options_for_translate(&options, &empty));
+    let kind = GlossaryKind::Object;
+    let glossary = nominal_request_glossary(kind, "荷物を", "器材");
+    let supplied = |analysis: &Document| {
+        translate_document(
+            affirmative,
+            analysis,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            &glossary,
+            None,
+        )
+        .unwrap()
+    };
+    let linked = supplied(&analysis);
+    assert_nominal_request_hit(affirmative, &linked, kind, "荷物を", "器材");
+    assert_eq!(linked.target_text, "可以請您幫我拿著這件器材嗎？");
+    let object = analysis
+        .syntax
+        .iter_mut()
+        .find(|arc| arc.deprel == "obj" && slice_chars(affirmative, arc.span) == "荷物")
+        .unwrap();
+    object.head = None;
+    let unlinked = supplied(&analysis);
+    assert_nominal_request_hit(affirmative, &unlinked, kind, "荷物を", "器材");
+    assert!(!unlinked.target_text.contains("幫我"));
+}
+
+#[test]
+fn nominal_receiving_request_keeps_the_time_after_an_eligibility_question() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let context = "この資料は参加者だけに配ります。参加者以外の人は資料をいただけませんか。";
+    let prior = analyze_and_translate(
+        context,
+        &options,
+        &TranslationGlossary::new(),
         None,
         Backend::Onnx,
     )
     .unwrap();
-    assert_valid_ja_zh_doc(source, &doc);
-    assert!(doc.target_text.contains("資料原件"), "{}", doc.target_text);
-    assert!(doc.target_text.contains("不能得到"), "{}", doc.target_text);
-    assert_eq!(doc.glossary_hits.len(), 1);
+    for prefix in ["", context] {
+        let expected = format!(
+            "{}明天下午，可以占用您一點談話時間嗎？",
+            if prefix.is_empty() {
+                ""
+            } else {
+                &prior.target_text
+            }
+        );
+        for daypart in ["明日の午後、", "明日の午後"] {
+            let source = format!("{prefix}{daypart}少しお時間をいただけませんか。");
+            for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+                for surface in ["時間", "時間を", "お時間", "お時間を"] {
+                    let label = "談話時間";
+                    let glossary = nominal_request_glossary(kind, surface, label);
+                    let doc =
+                        analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                            .unwrap();
+                    assert_nominal_request_hit(&source, &doc, kind, surface, label);
+                    assert_eq!(doc.target_text, expected, "{source} {surface} ({kind:?})");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn dog_classifier_respects_the_target_glossary_and_supplied_attachment() {
+    let source = "この犬は泳ぎませんか。";
+    let empty = TranslationGlossary::new();
+    let traditional = TranslateOptions::new(TargetVariant::ZhHant);
+    let simplified = TranslateOptions::new(TargetVariant::ZhHans);
+    let baseline =
+        analyze_and_translate(source, &traditional, &empty, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &baseline);
+    assert_eq!(baseline.target_text, "這隻狗不游泳嗎？");
+    let simplified =
+        analyze_and_translate(source, &simplified, &empty, None, Backend::Onnx).unwrap();
+    assert_eq!(simplified.target_text, "这狗不游泳吗？");
+
+    for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+        for (term, label, expected) in [
+            ("犬", "警犬", "這個的警犬不游泳嗎？"),
+            ("この犬", "本犬", "本犬不游泳嗎？"),
+        ] {
+            let glossary = nominal_request_glossary(kind, term, label);
+            let locked =
+                analyze_and_translate(source, &traditional, &glossary, None, Backend::Onnx)
+                    .unwrap();
+            assert_nominal_request_hit(source, &locked, kind, term, label);
+            assert_eq!(locked.target_text, expected);
+        }
+    }
+
+    let mut analysis = analyze_document(source, &doc_options_for_translate(&traditional, &empty));
+    let determiner = analysis
+        .syntax
+        .iter_mut()
+        .find(|arc| arc.deprel == "det" && slice_chars(source, arc.span) == "この")
+        .unwrap();
+    determiner.head = None;
+    let detached = translate_document(
+        source,
+        &analysis,
+        #[cfg(feature = "narrative")]
+        None,
+        &traditional,
+        &empty,
+        None,
+    )
+    .unwrap();
+    assert_valid_ja_zh_doc(source, &detached);
+    assert!(!detached.target_text.contains("隻"));
+}
+
+#[test]
+fn receiving_eligibility_preserves_the_restriction_and_the_glossary() {
+    let source = "この資料は参加者だけに配ります。参加者以外の人は資料をいただけませんか。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+        for (term, label, distributed, received, count) in [
+            ("資料", "講義", "這份講義", "講義", 2),
+            ("資料を", "講義", "這份資料", "講義", 1),
+            ("この資料", "本資料", "本資料", "資料", 1),
+            ("この資料を", "本資料", "這份資料", "資料", 0),
+        ] {
+            let glossary = nominal_request_glossary(kind, term, label);
+            let output =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_valid_ja_zh_doc(source, &output);
+            assert_eq!(
+                output.target_text,
+                format!("{distributed}只發給參加者。參加者以外的人不能領取{received}嗎？")
+            );
+            assert_eq!(output.glossary_hits.len(), count);
+            for hit in &output.glossary_hits {
+                assert_eq!(hit.kind, kind);
+                assert_eq!(hit.canonical, term);
+                assert_eq!(slice_chars(source, hit.source_span), term);
+                assert_eq!(slice_chars(&output.target_text, hit.target_span), label);
+            }
+        }
+    }
+    let mut glossary = nominal_request_glossary(GlossaryKind::Object, "この資料", "本資料");
+    glossary.domain_terms =
+        nominal_request_glossary(GlossaryKind::DomainTerm, "資料を", "講義").domain_terms;
+    let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &output);
+    assert_eq!(
+        output.target_text,
+        "本資料只發給參加者。參加者以外的人不能領取講義嗎？"
+    );
+    let [topic, item] = output.glossary_hits.as_slice() else {
+        panic!(
+            "expected the topic and item, got {:?}",
+            output.glossary_hits
+        );
+    };
+    assert_eq!(topic.kind, GlossaryKind::Object);
+    assert_eq!(slice_chars(source, topic.source_span), "この資料");
+    assert_eq!(
+        slice_chars(&output.target_text, topic.target_span),
+        "本資料"
+    );
+    assert_eq!(item.kind, GlossaryKind::DomainTerm);
+    assert_eq!(slice_chars(source, item.source_span), "資料を");
+    assert_eq!(slice_chars(&output.target_text, item.target_span), "講義");
+}
+
+#[test]
+fn receiving_eligibility_respects_supplied_dependencies_and_paragraphs() {
+    let source = "この資料は参加者だけに配ります。参加者以外の人は資料をいただけませんか。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let kind = GlossaryKind::Object;
+    let term = "資料を";
+    let label = "講義";
+    let glossary = nominal_request_glossary(kind, term, label);
+    let mut analysis = analyze_document(
+        source,
+        &doc_options_for_translate(&options, &TranslationGlossary::new()),
+    );
+    // The caller can supply tokens with their own syntax despite carrying
+    // glossary lexicon hints. Those hints do not authorize a new analysis.
+    analysis.options.lexicon.push(term.to_owned());
+    let render = |doc: &faberline_nlp::doc::Document| {
+        translate_document(
+            source,
+            doc,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            &glossary,
+            None,
+        )
+        .unwrap()
+    };
+    let valid = render(&analysis);
+    assert_nominal_request_hit(source, &valid, kind, term, label);
+    assert_eq!(
+        valid.target_text,
+        "這份資料只發給參加者。參加者以外的人不能領取講義嗎？"
+    );
+    for (sentence, token) in [(0, "だけ"), (0, "者"), (1, "を"), (1, "資料")] {
+        let mut conflicting = analysis.clone();
+        let arc = conflicting
+            .syntax
+            .iter_mut()
+            .find(|arc| arc.sentence == sentence && slice_chars(source, arc.span) == token)
+            .unwrap();
+        arc.head = None;
+        let output = render(&conflicting);
+        assert_nominal_request_hit(source, &output, kind, term, label);
+        assert!(
+            !output.target_text.contains("領取"),
+            "{token}: {}",
+            output.target_text
+        );
+    }
+    let separated = source.replacen('。', "。\n\n", 1);
+    let output =
+        analyze_and_translate(&separated, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_nominal_request_hit(&separated, &output, kind, term, label);
+    assert!(
+        output
+            .target_text
+            .ends_with("參加者以外的人不能得到講義嗎？")
+    );
+}
+
+#[test]
+fn nominal_receiving_request_respects_supplied_dependencies() {
+    let source = "この資料をいただけませんか。";
+    let kind = GlossaryKind::Object;
+    let surface = "資料を";
+    let label = "講義";
+    let glossary = nominal_request_glossary(kind, surface, label);
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let analysis = analyze_document(
+        source,
+        &doc_options_for_translate(&options, &TranslationGlossary::new()),
+    );
+    let render = |doc: &faberline_nlp::doc::Document| {
+        translate_document(
+            source,
+            doc,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            &glossary,
+            None,
+        )
+        .unwrap()
+    };
+    let valid = render(&analysis);
+    assert_nominal_request_hit(source, &valid, kind, surface, label);
+    assert_eq!(valid.target_text, "可以給我這份講義嗎？");
+    for (token, conflicting_relation) in [
+        ("資料", Some("nsubj")),
+        ("を", Some("dep")),
+        ("この", Some("dep")),
+        ("ん", None),
+        ("か", None),
+    ] {
+        let mut conflict = analysis.clone();
+        let arc = conflict
+            .syntax
+            .iter_mut()
+            .find(|arc| slice_chars(source, arc.span) == token)
+            .unwrap();
+        if let Some(relation) = conflicting_relation {
+            arc.deprel = relation.to_owned();
+        } else {
+            arc.head = None;
+        }
+        let output = render(&conflict);
+        assert_nominal_request_hit(source, &output, kind, surface, label);
+        assert!(
+            !output.target_text.contains("可以給我"),
+            "{token}: {}",
+            output.target_text
+        );
+    }
 }
 
 #[test]
@@ -2942,4 +3534,674 @@ fn graded_register_casual_keigo_and_n1_editorial_with_holdouts() {
             );
         }
     }
+}
+
+#[test]
+fn quoted_japanese_requests_keep_the_source_text_and_question_open() {
+    let public: serde_json::Value =
+        serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();
+    let cases = public["items"].as_array().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "予約".to_owned(),
+        surfaces: vec!["予約".to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "訂位".to_owned())]),
+        ..GlossaryEntry::default()
+    });
+
+    for number in [1, 2, 3, 7, 8] {
+        let row = &cases[number - 1];
+        let source = row["jp"].as_str().unwrap();
+        let expected = row["zh_hant"].as_str().unwrap();
+        let translated =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &translated);
+        assert_eq!(translated.target_text, expected, "{source}");
+        assert!(translated.glossary_hits.is_empty(), "{source}");
+    }
+
+    let reading = cases[6]["jp"].as_str().unwrap();
+    let ordinary = cases[3]["jp"].as_str().unwrap();
+    for join in ["と", "、"] {
+        let coordinated = format!("{ordinary}「予約を確認します」{join}{reading}");
+        let translated =
+            analyze_and_translate(&coordinated, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(&coordinated, &translated);
+        assert!(translated.target_text.contains("「予約を確認します」"));
+        assert!(translated.target_text.contains("「山田」"));
+        let [hit] = translated.glossary_hits.as_slice() else {
+            panic!("only the independent ordinary quotation should match the glossary");
+        };
+        assert!(hit.source_span.end_char <= ordinary.chars().count());
+        assert_eq!(
+            slice_chars(&translated.target_text, hit.target_span),
+            "訂位"
+        );
+    }
+
+    for number in [4, 5] {
+        let source = cases[number - 1]["jp"].as_str().unwrap();
+        let translated =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &translated);
+        let [hit] = translated.glossary_hits.as_slice() else {
+            panic!("expected one normal translation hit for {source}");
+        };
+        assert_eq!(slice_chars(source, hit.source_span), "予約");
+        assert_eq!(
+            slice_chars(&translated.target_text, hit.target_span),
+            "訂位"
+        );
+        let expected = if number == 4 {
+            "店員對客人說：「會確認訂位。」"
+        } else {
+            "我讀了「會確認訂位」這句話，明白了它的意思。"
+        };
+        assert_eq!(translated.target_text, expected, "{source}");
+    }
+}
+
+#[test]
+fn a_split_verbatim_quote_and_its_counted_reading_form_one_translated_sentence() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let cases = fixture["items"].as_array().unwrap();
+    for (index, outside_hits) in [(0, 1), (1, 1), (2, 2)] {
+        let row = &cases[index];
+        let source = row["jp"].as_str().unwrap();
+        let glossary = serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.glossary_hits.len(), outside_hits);
+        if index != 0 {
+            assert!(!result.target_text.contains("逐字念出來"));
+            continue;
+        }
+        let [reading, confirmation] = result.sentences.as_slice() else {
+            panic!("expected separate reading and confirmation sentences");
+        };
+        assert_eq!(reading.target_text, "「特価。」是逐字念出來的。");
+        assert_eq!(reading.source_span.end_char, 21);
+        assert_eq!(confirmation.target_text, "確認了特價。");
+        assert_eq!(confirmation.source_span.start_char, 21);
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected only the confirmation glossary hit");
+        };
+        assert_eq!(hit.sentence, Some(confirmation.sentence));
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 21,
+                end_char: 23,
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), "特價");
+    }
+}
+
+#[test]
+fn split_counted_copy_preserves_the_destination_and_the_following_glossary_match() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+
+    for (index, location, noun, quotation, next) in [
+        (1, "標價牌", "値札", "「割引、特価。」", 24),
+        (8, "告示牌", "案内板", "「割引。」", 23),
+    ] {
+        let row = &cases[index];
+        let source = row["jp"].as_str().unwrap();
+        let mut glossary: TranslationGlossary =
+            serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        for label in [location, "臨時展示牌"] {
+            if label != location {
+                glossary.objects.push(GlossaryEntry {
+                    canonical: noun.to_owned(),
+                    surfaces: vec![noun.to_owned()],
+                    targets: BTreeMap::from([(TargetVariant::ZhHant, label.to_owned())]),
+                    ..GlossaryEntry::default()
+                });
+            }
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_valid_ja_zh_doc(source, &result);
+            let [copy, confirmation] = result.sentences.as_slice() else {
+                panic!(
+                    "expected separate copy and confirmation sentences: {}",
+                    result.target_text
+                );
+            };
+            assert_eq!(
+                copy.target_text,
+                format!("{label}上的{quotation}是逐字抄上去的。")
+            );
+            assert_eq!(copy.source_span.end_char, next);
+            assert_eq!(confirmation.source_span.start_char, next);
+            assert_eq!(confirmation.target_text, "確認了折扣。");
+            assert_eq!(
+                result.glossary_hits.len(),
+                1 + usize::from(label != location)
+            );
+            let hit = result.glossary_hits.last().unwrap();
+            assert_eq!(hit.sentence, Some(confirmation.sentence));
+            assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+            assert_eq!(
+                hit.source_span,
+                Span {
+                    start_char: next,
+                    end_char: next + 2
+                }
+            );
+            assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+            if label != location {
+                let hit = &result.glossary_hits[0];
+                assert_eq!(hit.sentence, Some(copy.sentence));
+                assert_eq!(hit.kind, GlossaryKind::Object);
+                assert_eq!(slice_chars(source, hit.source_span), noun);
+                assert_eq!(slice_chars(&result.target_text, hit.target_span), label);
+            }
+        }
+    }
+    let speech = &cases[2];
+    let source = speech["jp"].as_str().unwrap();
+    let glossary = serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert!(!result.target_text.contains("逐字抄上去"));
+    assert_eq!(result.glossary_hits.len(), 2);
+}
+
+#[test]
+fn polite_direct_speech_preserves_both_roles_and_the_two_glossary_occurrences() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let speech = &cases[2];
+    let source = speech["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
+
+    for term in ["特價", "促銷優惠價"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, term.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        let [report, confirmation] = result.sentences.as_slice() else {
+            panic!("expected two separate sentences: {}", result.target_text);
+        };
+        assert_eq!(
+            report.target_text,
+            format!("銷售員告訴客人：「有{term}。」")
+        );
+        assert_eq!(confirmation.target_text, format!("確認了{term}。"));
+        assert_eq!(report.source_span.end_char, 19);
+        assert_eq!(confirmation.source_span.start_char, 19);
+        assert_eq!(result.clause_alignments.len(), 2);
+        assert_eq!(result.glossary_hits.len(), 2);
+        for (sentence, source_start) in [7, 19].into_iter().enumerate() {
+            let hit = &result.glossary_hits[sentence];
+            assert_eq!(hit.canonical, "特価");
+            assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+            assert_eq!(hit.sentence, Some(sentence));
+            assert_eq!(
+                hit.source_span,
+                Span {
+                    start_char: source_start,
+                    end_char: source_start + 2,
+                }
+            );
+            assert_eq!(slice_chars(&result.target_text, hit.target_span), term);
+        }
+    }
+
+    let reading = cases[0]["jp"].as_str().unwrap();
+    let result = analyze_and_translate(reading, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(reading, &result);
+    assert_eq!(
+        result.target_text,
+        "「特価。」是逐字念出來的。確認了促銷優惠價。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
+fn a_question_about_a_quoted_term_preserves_the_motive_and_addressee() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[3];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+
+    for term in ["折扣", "限時促銷折扣"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, term.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.sentences.len(), 1);
+        let [reason, question] = result.clause_alignments.as_slice() else {
+            panic!("expected the reason and question as separate clauses");
+        };
+        assert_eq!(question.source_span.start_char, 16);
+        assert_eq!(
+            slice_chars(&result.target_text, reason.target_span),
+            format!("客人想知道「{term}」的意思，")
+        );
+        assert_eq!(
+            slice_chars(&result.target_text, question.target_span),
+            "便向銷售員詢問。"
+        );
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit inside the quotation");
+        };
+        assert_eq!(hit.sentence, Some(0));
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 3,
+                end_char: 5
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), term);
+    }
+
+    let copy = &cases[1];
+    let copy_glossary = serde_json::from_value(copy["fixture"]["glossary"].clone()).unwrap();
+    let source = copy["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &copy_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "標價牌上的「割引、特価。」是逐字抄上去的。確認了折扣。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
+fn counted_writing_requests_follow_the_specified_script_and_keep_glossary_ranges() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+
+    for (index, request, hit_sentence, hit_start, term) in [
+        (
+            4,
+            "請在告示上照日文原字一字一字寫下「割引」。",
+            1,
+            27,
+            "折扣",
+        ),
+        (
+            5,
+            "請在告示上用英文字母逐字寫下「discount」。",
+            0,
+            4,
+            "discount",
+        ),
+        (
+            6,
+            "請在告示上用羅馬字逐字寫下「waribiki」。",
+            0,
+            4,
+            "waribiki",
+        ),
+    ] {
+        let row = &cases[index];
+        let source = row["jp"].as_str().unwrap();
+        let glossary = serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.sentences.len(), hit_sentence + 1);
+        assert_eq!(result.sentences[0].target_text, request);
+        if hit_sentence == 1 {
+            assert_eq!(result.sentences[1].target_text, "折扣到今天。");
+        }
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit for {source}");
+        };
+        assert_eq!(hit.sentence, Some(hit_sentence));
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: hit_start,
+                end_char: hit_start + 2,
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), term);
+    }
+
+    let english = cases[5]["jp"].as_str().unwrap();
+    let empty = TranslationGlossary::default();
+    let result = analyze_and_translate(english, &options, &empty, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(english, &result);
+    assert_eq!(
+        result.target_text,
+        "請在告示上把「割引」譯成英文，再逐字寫下。"
+    );
+    assert!(result.glossary_hits.is_empty());
+
+    let row = &cases[6];
+    let romaji = row["jp"].as_str().unwrap();
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+    glossary.domain_terms[0]
+        .targets
+        .insert(TargetVariant::ZhHant, "折扣".to_owned());
+    let result = analyze_and_translate(romaji, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(romaji, &result);
+    assert_eq!(
+        result.target_text,
+        "請在告示上把「割引」（折扣）轉成羅馬字，再逐字寫下。"
+    );
+    let [hit] = result.glossary_hits.as_slice() else {
+        panic!("expected the supplied glossary meaning next to the source form");
+    };
+    assert_eq!(slice_chars(romaji, hit.source_span), "割引");
+    assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+
+    let speech = &cases[2];
+    let glossary = serde_json::from_value(speech["fixture"]["glossary"].clone()).unwrap();
+    let source = speech["jp"].as_str().unwrap();
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "銷售員告訴客人：「有特價。」確認了特價。"
+    );
+    assert_eq!(result.glossary_hits.len(), 2);
+}
+
+#[test]
+fn an_inquiry_about_a_duration_preserves_the_addressee_and_glossary_term() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[7];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+
+    for label in ["折扣", "門市限時優惠"] {
+        glossary.domain_terms[0]
+            .targets
+            .insert(TargetVariant::ZhHant, label.to_owned());
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.target_text, format!("向銷售員詢問{label}期間。"));
+        assert_eq!(result.sentences.len(), 1);
+        assert_eq!(result.clause_alignments.len(), 1);
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected exactly one glossary hit for the subject of the inquiry");
+        };
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(hit.sentence, Some(0));
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: 4,
+                end_char: 6
+            }
+        );
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), label);
+    }
+
+    for (word, gloss, expected) in [
+        ("期間", "適用期限", "向銷售員詢問折扣適用期限。"),
+        ("割引の期間", "優惠期限", "向銷售員詢問優惠期限。"),
+    ] {
+        let mut glossary: TranslationGlossary =
+            serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: word.to_owned(),
+            surfaces: vec![word.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, gloss.to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &result);
+        assert_eq!(result.target_text, expected);
+        let hit = result.glossary_hits.last().unwrap();
+        assert_eq!(slice_chars(source, hit.source_span), word);
+        assert_eq!(slice_chars(&result.target_text, hit.target_span), gloss);
+    }
+
+    let quoted = &cases[3];
+    let quote_glossary = serde_json::from_value(quoted["fixture"]["glossary"].clone()).unwrap();
+    let source = quoted["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &quote_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "客人想知道「折扣」的意思，便向銷售員詢問。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
+fn adjacent_inscriptions_keep_both_written_forms_and_the_later_glossary_hit() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "data/ja_zh/quoted_writing_boundary_dev_v1.json"
+    ))
+    .unwrap();
+    let cases = fixture["items"].as_array().unwrap();
+    let row = &cases[9];
+    let source = row["jp"].as_str().unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary: TranslationGlossary =
+        serde_json::from_value(row["fixture"]["glossary"].clone()).unwrap();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "discount".to_owned(),
+        surfaces: vec!["discount".to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "英文折扣詞".to_owned())]),
+        ..GlossaryEntry::default()
+    });
+
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result
+            .sentences
+            .iter()
+            .map(|s| s.target_text.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "在黑板上用日文字逐字寫下「割引」。",
+            "旁邊用英文逐字寫下同義的「discount」。",
+            "折扣到今天。",
+        ]
+    );
+    let [_, place, writing, _] = result.clause_alignments.as_slice() else {
+        panic!("expected one alignment for the location and one for the English action");
+    };
+    assert_eq!(slice_chars(source, place.source_span), "その隣には");
+    assert_eq!(slice_chars(&result.target_text, place.target_span), "旁邊");
+    assert_eq!(
+        slice_chars(&result.target_text, writing.target_span),
+        "用英文逐字寫下同義的「discount」。"
+    );
+    let [hit] = result.glossary_hits.as_slice() else {
+        panic!("only the ordinary use after both inscriptions should match");
+    };
+    assert_eq!(hit.sentence, Some(2));
+    assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+    assert_eq!(
+        hit.source_span,
+        Span {
+            start_char: 62,
+            end_char: 64
+        }
+    );
+    assert_eq!(slice_chars(&result.target_text, hit.target_span), "折扣");
+
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "書きました".to_owned(),
+        surfaces: vec!["書きました".to_owned()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "落筆寫了".to_owned())]),
+        ..GlossaryEntry::default()
+    });
+    let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert!(result.sentences[0].target_text.contains("「割引」"));
+    assert!(result.sentences[1].target_text.contains("「discount」"));
+    assert_eq!(
+        result
+            .glossary_hits
+            .iter()
+            .map(|hit| hit.canonical.as_str())
+            .collect::<Vec<_>>(),
+        ["書きました", "書きました", "割引"]
+    );
+
+    let request = &cases[5];
+    let request_glossary = serde_json::from_value(request["fixture"]["glossary"].clone()).unwrap();
+    let source = request["jp"].as_str().unwrap();
+    let result =
+        analyze_and_translate(source, &options, &request_glossary, None, Backend::Onnx).unwrap();
+    assert_valid_ja_zh_doc(source, &result);
+    assert_eq!(
+        result.target_text,
+        "請在告示上用英文字母逐字寫下「discount」。"
+    );
+    assert_eq!(result.glossary_hits.len(), 1);
+}
+
+#[test]
+fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/ja_zh/quoted_reading_dev_v1.json")).unwrap();
+    let source = fixture["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == "quoted-reading-06")
+        .unwrap()["jp"]
+        .as_str()
+        .unwrap();
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let expected = "我看見在小學教書的山田老師了。";
+    let mut analysis = analyze_document(source, &doc_options_for_translate(&options, &empty));
+    let translate_supplied = |text: &str, document: &Document| {
+        translate_document(
+            text,
+            document,
+            #[cfg(feature = "narrative")]
+            None,
+            &options,
+            &empty,
+            None,
+        )
+        .unwrap()
+    };
+    assert_eq!(translate_supplied(source, &analysis).target_text, expected);
+
+    let alternate = source
+        .replacen("小学校", "中学校", 1)
+        .replacen("山田", "田中", 1);
+    let doc = analyze_and_translate(&alternate, &options, &empty, None, Backend::Onnx).unwrap();
+    assert_eq!(doc.target_text, "我看見在國中教書的田中老師了。");
+
+    let school = nominal_request_glossary(GlossaryKind::Object, "小学校", "國小");
+    let doc = analyze_and_translate(source, &options, &school, None, Backend::Onnx).unwrap();
+    assert_nominal_request_hit(source, &doc, GlossaryKind::Object, "小学校", "國小");
+    assert_eq!(doc.target_text, "我看見在國小教書的山田老師了。");
+
+    let teacher = nominal_request_glossary(GlossaryKind::DomainTerm, "先生", "教師");
+    let doc = analyze_and_translate(source, &options, &teacher, None, Backend::Onnx).unwrap();
+    assert_nominal_request_hit(source, &doc, GlossaryKind::DomainTerm, "先生", "教師");
+    assert_eq!(doc.target_text, "我看見在小學擔任教師的山田了。");
+
+    for (name, label) in [("山田", "張老師"), ("山田さん", "張代表")] {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(GlossaryEntry {
+            canonical: name.to_owned(),
+            surfaces: vec![name.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, label.to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let doc = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_nominal_request_hit(source, &doc, GlossaryKind::Actor, name, label);
+        assert_eq!(doc.target_text, format!("我看見在小學教書的{label}了。"));
+    }
+
+    let mut opaque = analysis.clone();
+    opaque.segmentation.opaque.push(faberline_nlp::doc::Opaque {
+        kind: faberline_nlp::doc::OpaqueKind::Code,
+        span: Span {
+            start_char: 2,
+            end_char: 5,
+        },
+    });
+    let written = translate_supplied(source, &opaque);
+    assert_ne!(written.target_text, expected);
+    let [protected] = written.opaque_spans.as_slice() else {
+        panic!("expected the caller-supplied opaque range");
+    };
+    assert_eq!(
+        slice_chars(&written.target_text, protected.target_span.unwrap()),
+        "小学校"
+    );
+
+    let subordinate_source = source.replacen("私は", "私が", 1);
+    let mut subordinate = analyze_document(
+        &subordinate_source,
+        &doc_options_for_translate(&options, &empty),
+    );
+    let work = subordinate
+        .syntax
+        .iter()
+        .find(|arc| arc.deprel == "advcl" && slice_chars(&subordinate_source, arc.span) == "し")
+        .unwrap()
+        .token;
+    let observer = subordinate
+        .syntax
+        .iter_mut()
+        .find(|arc| arc.deprel == "nsubj" && slice_chars(&subordinate_source, arc.span) == "私")
+        .unwrap();
+    observer.head = Some(work);
+    assert_ne!(
+        translate_supplied(&subordinate_source, &subordinate).target_text,
+        expected
+    );
+
+    let state = analysis
+        .syntax
+        .iter_mut()
+        .find(|entry| entry.deprel == "acl" && slice_chars(source, entry.span) == "いる")
+        .unwrap();
+    state.head = None;
+    assert_ne!(translate_supplied(source, &analysis).target_text, expected);
 }

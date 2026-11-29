@@ -6,20 +6,24 @@ Reads:
   - tools/lexicon_build/data/first_party_mit_ja_zh.tsv
   - tools/lexicon_build/data/a4_first_party_mit_ja_zh.tsv
   - tools/lexicon_build/data/cldr_territory_ja_zh_hant.tsv
+  - tools/lexicon_build/data/reviewed_345_ja_zh.tsv
 
 Strict A2 rules:
   1. Preserve ja.tsv UTF-8 byte row ordering `(c[0].encode("utf-8"), c[1].encode("utf-8"))`
      matching apply_a1_lexemes.py / build_ja.py so diffs only touch modified/inserted rows.
   2. Never modify `cost` or any column other than `counterpart` (col 6) and `meta` (col 7)
      on existing rows; fill unglossed (`cols[6] == '-'`) rows. Reviewed exceptions
-     replace the `午後` identity gloss and four A4 glosses with first-party
-     source glosses after matching the previously shipped rows.
+     replace the `午後` identity gloss, three first-party noun glosses, and four
+     A4 glosses after matching the previously shipped rows. Five audited
+     mixed-POS corrections are applied after the existing overlays, matching
+     each previously shipped row exactly.
   3. Only insert missing rows (<= 35 total) for the explicit closed paradigms and
      approved everyday nouns:
      (a) Step 4 Keigo verbs (`拝見する`)
      (b) 4-kana reduplicated ABAB / mimetic adverbs (`ざあざあ`, `ざわざわ`, `くたくた`,
          `にゃあにゃあ`, `ちゅんちゅん`, `ねばねば`, `ぽっちゃり`, `さらっと`, `しーん`).
-     (c) The NOUN entries `かばん`, `みかん`, `係員`, `店長`, `申込書`, and `はがき`.
+     (c) The NOUN entries `かばん`, `みかん`, `係員`, `店長`, `申込書`,
+         `朝ご飯`, and `はがき`.
 """
 
 from __future__ import annotations
@@ -33,6 +37,14 @@ JA_TSV = REPO_ROOT / "crates" / "faberline-nlp" / "lexicon" / "data" / "ja.tsv"
 GLOSS_TSV = Path(__file__).resolve().parent / "data" / "first_party_mit_ja_zh.tsv"
 A4_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "a4_first_party_mit_ja_zh.tsv"
 CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_ja_zh_hant.tsv"
+REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
+
+# Preserve every field except the reviewed counterpart.
+REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS = {
+    ("ケーブル", "ja", "519", "NOUN", "NOUN", "-", "電線", "src=first_party_mit"),
+    ("ドラマ", "ja", "520", "NOUN", "NOUN", "-", "連續劇", "src=first_party_mit"),
+    ("マンション", "ja", "466", "NOUN", "NOUN", "-", "大樓", "src=first_party_mit"),
+}
 
 # Match every field of the previously shipped A4 rows before replacing their glosses.
 REVIEWED_A4_GLOSS_REPLACEMENTS = {
@@ -49,6 +61,7 @@ ALLOWED_INSERT_SURFACES = {
     "係員",
     "店長",
     "申込書",
+    "朝ご飯",
     "はがき",
     # Step 4 Keigo verb missing from ja.tsv
     "拝見する",
@@ -107,6 +120,42 @@ def apply_cldr_territory_glosses(by_surface: dict[str, list[list[str]]]) -> int:
             row[6] = counterpart
             row[7] = tagged
             updated += 1
+    return updated
+
+
+def apply_reviewed_345(by_surface: dict[str, list[list[str]]]) -> int:
+    """Apply five audited corrections after the existing gloss overlays."""
+    updated = 0
+    seen: set[str] = set()
+    with REVIEWED_345_TSV.open(encoding="utf-8") as table:
+        for line_no, line in enumerate(table, 1):
+            raw = line.rstrip("\n")
+            if not raw or raw.startswith("#"):
+                continue
+            fields = raw.split("\t")
+            if len(fields) != 9:
+                raise ValueError(f"{REVIEWED_345_TSV}:{line_no}: expected 9 columns")
+            old, new = fields[:8], fields[8]
+            surface = old[0]
+            if surface in seen:
+                raise ValueError(f"duplicate reviewed surface: {surface}")
+            seen.add(surface)
+            matches = by_surface.get(surface, [])
+            if len(matches) != 1:
+                raise ValueError(f"expected one row for {surface}")
+            row = matches[0]
+            corrected = old[:6] + [new, merge_meta(old[7], "-")]
+            if row == corrected:
+                continue
+            # The base builder emits blank counterparts. Earlier overlays may
+            # fill them, so accept only the exact blank or shipped identity.
+            blank = row[:6] == old[:6] and row[6] == "-" and row[7] in ("-", old[7])
+            if row != old and not blank:
+                raise ValueError(f"unexpected row for {surface}: {row!r}")
+            row[:] = corrected
+            updated += 1
+    if seen != {"供応", "敷衍", "パンチ", "気絶", "暗算"}:
+        raise ValueError("reviewed corrections must contain exactly the five audited surfaces")
     return updated
 
 
@@ -170,7 +219,8 @@ def main() -> int:
                     and r[6] == surf
                     and cp not in ("-", surf)
                 )
-                if (r[6] == "-" or reviewed_identity) and cp != "-":
+                reviewed_noun = upos == "NOUN" and tuple(r) in REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS
+                if (r[6] == "-" or reviewed_identity or reviewed_noun) and cp not in ("-", r[6]):
                     r[6] = cp
                     r[7] = merge_meta(r[7], "-")
                     updated_count += 1
@@ -206,6 +256,7 @@ def main() -> int:
         updated_count += a4_updated
 
     updated_count += apply_cldr_territory_glosses(by_surface)
+    updated_count += apply_reviewed_345(by_surface)
 
     # Preserve exact UTF-8 byte row order matching apply_a1_lexemes.py / build_ja.py.
     rows.sort(key=lambda c: (c[0].encode("utf-8"), c[1].encode("utf-8")))

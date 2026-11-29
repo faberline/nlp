@@ -15,7 +15,7 @@ pub mod render;
 pub mod schema;
 pub mod variant;
 
-use std::{collections::HashMap, path::Path};
+use std::{cell::OnceCell, collections::HashMap, path::Path};
 
 use faberline_nlp::Span;
 use faberline_nlp::doc::model::{Backend, ModelError};
@@ -138,7 +138,7 @@ pub fn analyze_and_translate(
         None => None,
     };
 
-    translate_document(
+    translate_document_inner(
         text,
         &doc,
         #[cfg(feature = "narrative")]
@@ -146,6 +146,7 @@ pub fn analyze_and_translate(
         options,
         glossary,
         loaded_seq2seq.as_ref(),
+        models_dir.is_none(),
     )
 }
 
@@ -159,6 +160,27 @@ pub fn translate_document(
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     seq2seq: Option<&LoadedTranslateModel>,
+) -> anyhow::Result<TranslatedDocument> {
+    translate_document_inner(
+        text,
+        doc,
+        #[cfg(feature = "narrative")]
+        narrative,
+        options,
+        glossary,
+        seq2seq,
+        false,
+    )
+}
+
+fn translate_document_inner(
+    text: &str,
+    doc: &Document,
+    #[cfg(feature = "narrative")] narrative: Option<&ChapterNarrative>,
+    options: &TranslateOptions,
+    glossary: &TranslationGlossary,
+    seq2seq: Option<&LoadedTranslateModel>,
+    builtin_cpu_analysis: bool,
 ) -> anyhow::Result<TranslatedDocument> {
     #[cfg(not(feature = "narrative"))]
     let narrative: Option<&()> = None;
@@ -259,7 +281,9 @@ pub fn translate_document(
     let mut out_opaque_records: Vec<OpaqueSpanRecord> =
         Vec::with_capacity(doc.segmentation.opaque.len());
     let mut out_unknown: Vec<TranslateUnknown> = Vec::new();
-    let mut consumed_direct_reports = HashMap::new();
+    let mut paired_quote_tails = HashMap::new();
+    let source_without_glossary = builtin_cpu_analysis.then(OnceCell::new);
+    let partitive_source = builtin_cpu_analysis.then(OnceCell::new);
     let mut dates = ja_zh::DateContext::default();
     let mut honorifics = ja_zh::HonorificContext::default();
 
@@ -371,6 +395,8 @@ pub fn translate_document(
                     seq2seq,
                     direct_quote_placements.get(&si),
                     &written_quotes,
+                    source_without_glossary.as_ref(),
+                    partitive_source.as_ref(),
                     &mut dates,
                     &mut honorifics,
                 );
@@ -378,15 +404,16 @@ pub fn translate_document(
                 let start = target_char_pos;
                 let s_chars = outcome.target_text.chars().count();
                 let end = start + s_chars;
-                if s_chars == 0
+                if let Some(placement) = direct_quote_placements.get(&si)
+                    && let Some(first) = placement.detached_from
+                    && placement
+                        .written_action_tail
+                        .map_or(s_chars == 0, |tail| tail == outcome.target_text)
                     && outcome.glossary_hits.is_empty()
                     && outcome.opaque_records.is_empty()
                     && outcome.unknown.is_empty()
-                    && let Some(first) = direct_quote_placements
-                        .get(&si)
-                        .and_then(|quote| quote.detached_from)
                 {
-                    consumed_direct_reports.insert(first, si);
+                    paired_quote_tails.insert(first, si);
                 }
                 target_text.push_str(&outcome.target_text);
                 target_char_pos = end;
@@ -448,7 +475,7 @@ pub fn translate_document(
     }
 
     if let Some(sentence_ids) =
-        pair_consumed_direct_reports(&mut out_sentences, &consumed_direct_reports, &target_text)
+        pair_quote_tails(&mut out_sentences, &paired_quote_tails, &target_text)
     {
         for clause in &mut out_clauses {
             clause.sentence = sentence_ids[clause.sentence];
@@ -529,14 +556,14 @@ struct SentenceOutcome {
     unknown: Vec<TranslateUnknown>,
 }
 
-// A consumed standalone report still belongs to the source of the translated
-// quote. Group only that empty tail and its quote; the Japanese analysis is unchanged.
-fn pair_consumed_direct_reports(
+// A detached report or verbatim action still belongs to its translated
+// quote. Group their alignments without altering the Japanese analysis.
+fn pair_quote_tails(
     sentences: &mut Vec<TranslatedSentence>,
-    consumed: &HashMap<usize, usize>,
+    tails: &HashMap<usize, usize>,
     target_text: &str,
 ) -> Option<Vec<usize>> {
-    if consumed.is_empty()
+    if tails.is_empty()
         || !sentences
             .iter()
             .enumerate()
@@ -553,11 +580,14 @@ fn pair_consumed_direct_reports(
         let new_id = aligned.len();
         sentence.sentence = new_id;
         ids[index] = new_id;
-        if let Some(&last) = consumed.get(&index) {
+        if let Some(&last) = tails.get(&index) {
             for following in old.by_ref().take(last - index) {
                 ids[following.sentence] = new_id;
                 sentence.source_span.end_char = following.source_span.end_char;
                 sentence.target_span.end_char = following.target_span.end_char;
+                if following.sentence == last && !following.target_text.is_empty() {
+                    sentence.conditioning = following.conditioning;
+                }
             }
             sentence.target_text = target
                 [sentence.target_span.start_char..sentence.target_span.end_char]
@@ -642,6 +672,18 @@ fn plan_cross_sentence_direct_quotes(
         );
         let tokens = &tokens_by_sent[index];
         if let Some((first, mut frame)) = opening.take() {
+            if frame.literal_operand
+                && first + 1 == index
+                && sentences[first].span.end_char == sent.span.start_char
+                && locks.is_empty()
+                && let Some(text) = quote_source::explicit_request::counted_reading_tail(raw)
+                && has_one_whole_clause(doc, index)
+            {
+                let tail = placements.entry(index).or_default();
+                tail.written_action_tail = Some(text);
+                tail.detached_from = Some(first);
+                continue;
+            }
             match ja_zh::direct_quote_end(index, chars, doc, tokens, &locks, &frame) {
                 ja_zh::DirectQuoteEnd::Continues => {
                     opening = Some((first, frame));
@@ -665,12 +707,50 @@ fn plan_cross_sentence_direct_quotes(
             }
         }
         if has_open
+            && has_close
+            && let Some(next) = sentences.get(index + 1)
+            && next.paragraph == sent.paragraph
+            && next.span.start_char == sent.span.end_char
+            && next.lang == Lang::Ja
+            && let next_raw = &chars[next.span.start_char..next.span.end_char]
+            && let Some(text) = quote_source::explicit_request::counted_copy_tail(next_raw)
+            && let Some(prefix) = ja_zh::counted_copy_opening(index, chars, doc, tokens, &locks)
+            && has_one_whole_clause(doc, index + 1)
+            && !is_unsupported_sentence(doc, next.span)
+            && build_sentence_locks(
+                index + 1,
+                chars,
+                doc,
+                &sentence_opaques(inline_opaques, next.span),
+                &next_raw.iter().collect::<String>(),
+                options,
+                compiled_glossary,
+                written_quotes.get(index + 1).map_or(&[], Vec::as_slice),
+            )
+            .is_empty()
+        {
+            placements.entry(index).or_default().opening = Some(prefix);
+            let tail = placements.entry(index + 1).or_default();
+            tail.written_action_tail = Some(text);
+            tail.detached_from = Some(index);
+            continue;
+        }
+        if has_open
             && let Some(frame) = ja_zh::direct_quote_opening(index, chars, doc, tokens, &locks)
         {
             opening = Some((index, frame));
         }
     }
     placements
+}
+
+fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
+    doc.segmentation
+        .clauses
+        .iter()
+        .filter(|clause| clause.sentence == index)
+        .map(|clause| clause.span)
+        .eq([doc.segmentation.sentences[index].span])
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -763,6 +843,8 @@ fn translate_single_sentence(
     seq2seq: Option<&LoadedTranslateModel>,
     direct_quote: Option<&ja_zh::DirectQuotePlacement>,
     written_quotes_by_sentence: &[Vec<quote_source::WrittenForm>],
+    source_without_glossary: Option<&OnceCell<Option<Document>>>,
+    partitive_source: Option<&OnceCell<Option<Document>>>,
     dates: &mut ja_zh::DateContext,
     honorifics: &mut ja_zh::HonorificContext,
 ) -> SentenceOutcome {
@@ -929,13 +1011,238 @@ fn translate_single_sentence(
             );
             ja_zh::prior_letter_distribution(idx, chars, doc, &locks)
         });
+        let can_repair = options.target == TargetVariant::ZhHant
+            && doc.options.enrich_morphology
+            && doc.options.cpu_syntax
+            && direct_quote.is_none()
+            && written_quotes.is_empty();
+        let partitive_view = partitive_source
+            .filter(|_| can_repair && ja_zh::partitive::may_repair(sent_span, chars, &lock_table))
+            .and_then(|cached| {
+                cached
+                    .get_or_init(|| {
+                        let mut source_options = doc.options.clone();
+                        // Remove only hints that split 半分 or absorb its particle.
+                        source_options
+                            .lexicon
+                            .retain(|term| ja_zh::partitive::retain_other_terms(term));
+                        if source_options.lexicon == doc.options.lexicon {
+                            return None;
+                        }
+                        let text: String = chars.iter().collect();
+                        let source = analyze_document(&text, &source_options);
+                        (source.segmentation == doc.segmentation).then_some(source)
+                    })
+                    .as_ref()
+            })
+            .and_then(|source| {
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let last = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                let tokens = source.tokens[first..last].iter().collect::<Vec<_>>();
+                let original = ja_zh::partitive::source_proof_spans(
+                    sentence_idx,
+                    chars,
+                    doc,
+                    sent_tokens,
+                    &lock_table,
+                );
+                let repaired = ja_zh::partitive::source_proof_spans(
+                    sentence_idx,
+                    chars,
+                    source,
+                    &tokens,
+                    &lock_table,
+                );
+                (repaired.len() > original.len()
+                    && original.iter().all(|span| repaired.contains(span)))
+                .then_some((source, tokens))
+            });
+        let (doc, sent_tokens) = partitive_view
+            .as_ref()
+            .map_or((doc, sent_tokens), |(source, tokens)| {
+                (*source, tokens.as_slice())
+            });
+        let restore_topics = can_repair
+            && ja_zh::polarity_contrast::may_restore_topics(&raw_sent, chars, &lock_table);
+        let restore_omission =
+            can_repair && ja_zh::naide_locks::may_restore(&raw_sent, &lock_table);
+        let restore_verbs =
+            can_repair && ja_zh::predicate_glossary::may_restore(&raw_sent, &lock_table);
+        let restore_companions = can_repair
+            && ja_zh::finished_go::may_restore_companion_locks(&raw_sent, chars, &lock_table);
+        let restore_joint =
+            can_repair && ja_zh::polite_joint::may_restore(&raw_sent, chars, &lock_table);
+        let restore_first_step =
+            can_repair && ja_zh::first_step::may_restore(&raw_sent, &lock_table);
+        let restore_opening =
+            can_repair && ja_zh::written_opening::may_restore(&raw_sent, chars, &lock_table);
+        // Only built-in CPU entry points can identify hints added by the glossary.
+        // Keep external analysis as supplied and preserve sentence boundaries.
+        let unhinted_source = || {
+            source_without_glossary?
+                .get_or_init(|| {
+                    let text: String = chars.iter().collect();
+                    let source_options =
+                        doc_options_for_translate(options, &TranslationGlossary::new());
+                    let source = analyze_document(&text, &source_options);
+                    (doc.segmentation == source.segmentation).then_some(source)
+                })
+                .as_ref()
+        };
+        let repaired = if restore_topics
+            || restore_omission
+            || restore_verbs
+            || restore_companions
+            || restore_joint
+            || restore_first_step
+            || restore_opening
+        {
+            let repair = |source: &Document, tokens: &[&Token]| {
+                if restore_omission
+                    && let Some((locks, omission)) = ja_zh::naide_locks::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &lock_table,
+                    )
+                {
+                    return Some((locks, Some(omission)));
+                }
+                if restore_verbs
+                    && let Some((locks, terms)) = ja_zh::predicate_glossary::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &lock_table,
+                    )
+                {
+                    return Some((locks, Some(terms)));
+                }
+                if restore_companions
+                    && let Some(locks) = ja_zh::finished_go::restore_companion_locks(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &lock_table,
+                    )
+                {
+                    return Some((locks, None));
+                }
+                if restore_joint
+                    && let Some(repaired) = ja_zh::polite_joint::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &lock_table,
+                    )
+                {
+                    return Some(repaired);
+                }
+                restore_topics
+                    .then(|| {
+                        ja_zh::polarity_contrast::restore_topics(
+                            sentence_idx,
+                            source,
+                            tokens,
+                            chars,
+                            &lock_table,
+                        )
+                    })
+                    .flatten()
+                    .map(|locks| (locks, None))
+            };
+            let unhinted_tokens = || {
+                let source = unhinted_source()?;
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let last = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                Some((
+                    source,
+                    source.tokens[first..last].iter().collect::<Vec<_>>(),
+                ))
+            };
+            let repair_arguments = |source: &Document,
+                                    tokens: &[&Token],
+                                    retain_prior_repair: bool| {
+                let prior = repair(source, tokens);
+                if retain_prior_repair && prior.is_none() {
+                    return None;
+                }
+                let (mut locks, mut terms) = prior.unwrap_or_else(|| (lock_table.clone(), None));
+                let opening = restore_opening
+                    && ja_zh::written_opening::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &mut locks,
+                    );
+                let first_step = restore_first_step
+                    && ja_zh::first_step::restore(
+                        sentence_idx,
+                        source,
+                        tokens,
+                        chars,
+                        &mut locks,
+                        &mut terms,
+                    )
+                    .is_some();
+                (opening || first_step).then_some((locks, terms))
+            };
+            let repaired_arguments = (restore_first_step || restore_opening)
+                .then(|| {
+                    repair_arguments(doc, sent_tokens, false)
+                        .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))
+                        .or_else(|| {
+                            let (source, tokens) = unhinted_tokens()?;
+                            let retain_prior_repair = repair(doc, sent_tokens).is_some();
+                            repair_arguments(source, &tokens, retain_prior_repair)
+                                .map(|(locks, terms)| (source, tokens, locks, terms))
+                        })
+                })
+                .flatten();
+            repaired_arguments.or_else(|| {
+                repair(doc, sent_tokens)
+                    .map(|(locks, terms)| (doc, sent_tokens.to_vec(), locks, terms))
+                    .or_else(|| {
+                        let (source, tokens) = unhinted_tokens()?;
+                        repair(source, &tokens).map(|(locks, terms)| (source, tokens, locks, terms))
+                    })
+            })
+        } else {
+            None
+        };
+        let (render_doc, render_tokens, render_locks, predicate_terms) = match &repaired {
+            Some((source, tokens, locks, omission)) => {
+                (*source, tokens.as_slice(), locks, omission.as_ref())
+            }
+            None => (doc, sent_tokens, &lock_table, None),
+        };
+        let unhinted_fare_roles = |content| {
+            ja_zh::fare_roles_for_sentence(unhinted_source()?, sentence_idx, chars, content)
+        };
+        let unhinted_clause_source = || can_repair.then(unhinted_source).flatten();
         let (masked_zh, mut clause_alignments) = ja_zh::translate_ja_sentence(
             sentence_idx,
             chars,
-            doc,
-            sent_tokens,
-            &lock_table,
-            &conditioning,
+            render_doc,
+            render_tokens,
+            render_locks,
+            predicate_terms,
+            can_repair.then_some(&unhinted_fare_roles),
+            &unhinted_clause_source,
+            &mut conditioning,
             options.target,
             direct_quote,
             written_quotes
@@ -950,7 +1257,10 @@ fn translate_single_sentence(
             .iter()
             .map(|clause| clause.target_span)
             .collect();
-        let report = lock_table.restore_with_spans(&masked_zh, &mut clause_spans);
+        let report = match predicate_terms {
+            Some(terms) => terms.restore_terms(&lock_table, &masked_zh, &mut clause_spans),
+            None => lock_table.restore_with_spans(&masked_zh, &mut clause_spans),
+        };
         for (clause, span) in clause_alignments.iter_mut().zip(clause_spans) {
             clause.target_span = span;
         }

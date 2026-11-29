@@ -1,6 +1,105 @@
-//! Resolve the potential of 払う from its arguments within one clause.
+//! Resolve payment and potential 払う from their source arguments.
 
 use super::*;
+
+fn method_part<'a>(
+    atom: &'a Atom,
+    chars: &[char],
+    source: &[char],
+    gloss: &'static str,
+    locks: Option<&SpanLockTable>,
+) -> Option<&'a str> {
+    if chars.get(atom.span.start_char..atom.span.end_char)? != source {
+        return None;
+    }
+    if !atom.is_locked {
+        return atom
+            .surface
+            .chars()
+            .eq(source.iter().copied())
+            .then_some(gloss);
+    }
+    locks?
+        .locks
+        .iter()
+        .any(|lock| {
+            lock.mandatory
+                && lock.source_span == atom.span
+                && lock.placeholder == atom.surface
+                && matches!(
+                    lock.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                        ..
+                    }
+                )
+        })
+        .then_some(atom.surface.as_str())
+}
+
+// Treat the bare compound as one noun. Keep separate placeholders for its
+// two parts so each glossary hit retains its own source and target span.
+pub(super) fn bind_method(
+    atoms: &mut Vec<Atom>,
+    doc: &Document,
+    chars: &[char],
+    locks: Option<&SpanLockTable>,
+) {
+    for end in (1..atoms.len()).rev() {
+        let payment = &atoms[end - 1];
+        let method = &atoms[end];
+        if payment.span.end_char != method.span.start_char {
+            continue;
+        }
+        let (Some(left), Some(right)) = (
+            method_part(payment, chars, &['支', '払', 'い'], "付款", locks),
+            method_part(method, chars, &['方', '法'], "方式", locks),
+        ) else {
+            continue;
+        };
+        let (Some(payment_idx), Some(method_idx)) = (payment.doc_tok_idx, method.doc_tok_idx)
+        else {
+            continue;
+        };
+        let (Some(payment_token), Some(method_token)) =
+            (doc.tokens.get(payment_idx), doc.tokens.get(method_idx))
+        else {
+            continue;
+        };
+        // A caller's lexicon entry can tag 支払い as an adjectival modifier.
+        // Its link to 方法 must still be present in the supplied analysis.
+        let describes_method = match payment.deprel.as_str() {
+            "acl" => {
+                payment_token.upos == Some(Upos::Verb)
+                    && payment_token.lemma.as_deref() == Some("支払う")
+            }
+            "amod" => payment.is_locked && payment_token.upos == Some(Upos::Adj),
+            _ => false,
+        };
+        if !describes_method
+            || method_token.upos != Some(Upos::Noun)
+            || payment_token.span != payment.span
+            || method_token.span != method.span
+            || payment.head != Some(method_idx)
+            || doc.syntax.get(payment_idx).is_none_or(|link| {
+                link.token != payment_idx
+                    || link.span != payment.span
+                    || link.sentence != method_token.sentence
+                    || link.deprel != payment.deprel
+                    || link.head != Some(method_idx)
+            })
+            || atoms.iter().any(|atom| atom.head == Some(payment_idx))
+        {
+            continue;
+        }
+        let mut compound = method.clone();
+        compound.span.start_char = payment.span.start_char;
+        compound.surface = format!("{left}{right}");
+        compound.upos = Some(Upos::Noun);
+        compound.is_locked = true;
+        atoms.splice(end - 1..=end, [compound]);
+    }
+}
 
 fn potential(atom: &Atom) -> bool {
     !atom.is_locked
@@ -34,7 +133,7 @@ pub(super) fn quoted_clause(
             }
             _ => (clause, ""),
         };
-        return render(body, target, true).map(|mut text| {
+        return render(body, target, true, None).map(|mut text| {
             text.push_str(suffix);
             text
         });
@@ -544,12 +643,82 @@ struct Arguments<'a> {
     object: Option<(Sense, String)>,
 }
 
+fn payment_instrument(head: &Atom, modifier: Option<&Atom>) -> bool {
+    is_payment_medium(head, modifier) || matches!(head.surface.as_str(), "スマホ" | "携帯")
+}
+
+// A glossary replacement still denotes a payment instrument when the
+// complete source noun and its case attach to this same payment verb.
+fn locked_payment_instrument(
+    source: &[Atom],
+    governor: usize,
+    doc: &Document,
+    chars: &[char],
+    locks: &SpanLockTable,
+) -> Option<Span> {
+    let mut locked = source.iter().enumerate().filter(|(_, atom)| atom.is_locked);
+    let (index, noun) = locked.next()?;
+    let case = source.get(index + 1)?;
+    if locked.next().is_some()
+        || noun.deprel != "obl"
+        || noun.head != Some(governor)
+        || case.surface != "で"
+        || !dasu_case_link(noun, case)
+        || !locks.locks.iter().any(|lock| {
+            lock.mandatory
+                && lock.source_span == noun.span
+                && lock.placeholder == noun.surface
+                && matches!(
+                    lock.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                        ..
+                    }
+                )
+        })
+    {
+        return None;
+    }
+
+    let noun_index = noun.doc_tok_idx?;
+    let case_index = case.doc_tok_idx?;
+    let token = doc.tokens.get(noun_index)?;
+    let sentence = doc.tokens.get(governor)?.sentence;
+    if token.span != noun.span
+        || token.sentence != sentence
+        || !matches!(token.upos, Some(Upos::Noun | Upos::Propn))
+        || ![(noun_index, noun), (case_index, case)]
+            .iter()
+            .all(|&(i, atom)| {
+                doc.syntax.get(i).is_some_and(|arc| {
+                    (
+                        arc.token,
+                        arc.sentence,
+                        arc.span,
+                        arc.head,
+                        arc.deprel.as_str(),
+                    ) == (i, sentence, atom.span, atom.head, atom.deprel.as_str())
+                })
+            })
+    {
+        return None;
+    }
+    let mut original = noun.clone();
+    original.surface = chars
+        .get(noun.span.start_char..noun.span.end_char)?
+        .iter()
+        .collect();
+    original.lemma.clone_from(&token.lemma);
+    payment_instrument(&original, None).then_some(noun.span)
+}
+
 impl<'a> Arguments<'a> {
     fn read(
         mut words: &'a [Atom],
         governor: usize,
         target: TargetVariant,
         explicit_payment: bool,
+        locked_instrument: Option<Span>,
     ) -> Option<Self> {
         let mut args = Self::default();
         let dust_object = words
@@ -624,8 +793,8 @@ impl<'a> Arguments<'a> {
                 ("で", "obl" | "nsubj") if head.deprel == "obl" || focused => {
                     let brush =
                         dust_object.is_some() && matches!(head.surface.as_str(), "ブラシ" | "刷毛");
-                    let instrument = is_payment_medium(head, phrase.iter().rev().nth(1))
-                        || matches!(head.surface.as_str(), "スマホ" | "携帯")
+                    let instrument = locked_instrument == Some(head.span)
+                        || payment_instrument(head, phrase.iter().rev().nth(1))
                         || brush;
                     if instrument {
                         if args.instrument.is_some() {
@@ -660,13 +829,27 @@ impl<'a> Arguments<'a> {
     }
 }
 
-pub(super) fn render(source: &[Atom], target: TargetVariant, reported: bool) -> Option<String> {
+pub(super) fn render(
+    source: &[Atom],
+    target: TargetVariant,
+    reported: bool,
+    source_context: Option<(&Document, &[char], &SpanLockTable)>,
+) -> Option<String> {
     let verb_index = source.iter().position(potential)?;
     let verb = &source[verb_index];
     let governor = verb.doc_tok_idx?;
-    if source.iter().any(|a| a.is_locked) {
-        return None;
-    }
+    let explicit_payment = verb.lemma.as_deref().unwrap_or(&verb.surface) == "支払える";
+    let locked_instrument = if source.iter().any(|a| a.is_locked) {
+        let (doc, chars, locks) = source_context?;
+        if !explicit_payment {
+            return None;
+        }
+        Some(locked_payment_instrument(
+            source, governor, doc, chars, locks,
+        )?)
+    } else {
+        None
+    };
     let tail = &source[verb_index + 1..];
     let (tail, question) = match tail.split_last() {
         Some((q, t)) if q.surface == "か" && q.head == Some(governor) => (t, true),
@@ -687,8 +870,13 @@ pub(super) fn render(source: &[Atom], target: TargetVariant, reported: bool) -> 
         "なかった" | "ませんでした" => "沒能",
         _ => return None,
     };
-    let explicit_payment = verb.lemma.as_deref().unwrap_or(&verb.surface) == "支払える";
-    let args = Arguments::read(&source[..verb_index], governor, target, explicit_payment)?;
+    let args = Arguments::read(
+        &source[..verb_index],
+        governor,
+        target,
+        explicit_payment,
+        locked_instrument,
+    )?;
     let (sense, obj) = match args.object {
         Some(pair) => pair,
         None if explicit_payment
@@ -730,10 +918,444 @@ pub(super) fn render(source: &[Atom], target: TargetVariant, reported: bool) -> 
     ))
 }
 
+pub(crate) struct FareRoles {
+    amount: Span,
+    medium: Span,
+    medium_with_case: Span,
+    stem: Span,
+    native_medium: &'static str,
+    ending: FareEnding,
+    report: Option<FareReport>,
+}
+
+impl FareRoles {
+    fn render(&self, overrides: &[&crate::lock::LockedSpan]) -> Option<String> {
+        let mut amount = "票款";
+        let mut method = self.native_medium.to_owned();
+        let mut action = None;
+        for lock in overrides {
+            if lock.source_span == self.amount {
+                amount = &lock.placeholder;
+            } else if lock.source_span == self.medium {
+                method = format!("用{}", lock.placeholder);
+            } else if lock.source_span == self.medium_with_case {
+                method.clone_from(&lock.placeholder);
+            } else if lock.source_span == self.stem
+                && matches!(
+                    lock.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::DomainTerm,
+                        ..
+                    }
+                )
+            {
+                action = Some(lock.placeholder.as_str());
+            } else {
+                return None;
+            }
+        }
+        if self.report.is_none() && self.ending.is_affirmative_present() {
+            return Some(format!("{method}{}{amount}", action.unwrap_or("付")));
+        }
+        // Extended forms recover grammar for a protected stem. Keep the
+        // ordinary renderer for statements that do not carry such a term.
+        let action = action?;
+        let marker = match (self.ending.negative, self.ending.past) {
+            (true, true) => "沒有",
+            (true, false) => "不",
+            (false, true) => "已",
+            (false, false) => "會",
+        };
+        let closing = if self.ending.question { "嗎？" } else { "" };
+        Some(format!("{amount}{marker}{method}{action}{closing}"))
+    }
+}
+
+pub(super) fn render_fare_statement(
+    source: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+    locks: &SpanLockTable,
+    unhinted_roles: &dyn Fn(Span) -> Option<FareRoles>,
+) -> Option<(String, Option<&'static str>)> {
+    let sentence_span = doc.segmentation.sentences.get(sentence)?.span;
+    let span = atom_span(source)?;
+    if !chars
+        .get(sentence_span.start_char..span.start_char)?
+        .iter()
+        .all(|c| c.is_whitespace())
+        || !chars
+            .get(span.end_char..sentence_span.end_char)?
+            .iter()
+            .all(|c| matches!(c, '。' | '.' | '?' | '？') || c.is_whitespace())
+    {
+        return None;
+    }
+    let (mut roles, overrides) = recover_fare(source, doc, sentence, chars, locks, unhinted_roles)?;
+    if roles.report.is_some() {
+        return None;
+    }
+    roles.ending.question |= chars[span.end_char..sentence_span.end_char]
+        .iter()
+        .any(|c| matches!(c, '?' | '？'));
+    let factuality = if roles.ending.question {
+        Some("hypothetical")
+    } else if roles.ending.negative {
+        Some("negated")
+    } else {
+        None
+    };
+    Some((roles.render(&overrides)?, factuality))
+}
+
+pub(super) fn render_reported_fare(
+    segments: &[Segment],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+    locks: &SpanLockTable,
+    unhinted_roles: &dyn Fn(Span) -> Option<FareRoles>,
+) -> Option<String> {
+    let [
+        Segment::Clause {
+            atoms: prefix,
+            trailing_punct: None,
+            ..
+        },
+        Segment::Quote {
+            open_q,
+            inner_atoms,
+            close_q,
+            ..
+        },
+        Segment::Clause {
+            atoms: suffix,
+            trailing_punct,
+            ..
+        },
+    ] = segments
+    else {
+        return None;
+    };
+    let inner = core_non_punct(inner_atoms);
+    if inner_atoms.iter().any(is_quote_mark)
+        || suffix.iter().any(|atom| atom.is_locked)
+        || !matches!(trailing_punct.as_deref(), None | Some("。" | "."))
+    {
+        return None;
+    }
+    let (mut roles, overrides) = recover_fare(inner, doc, sentence, chars, locks, unhinted_roles)?;
+    let report = roles.report.as_ref()?;
+    let (case, speaker) = prefix.split_last()?;
+    if !matches!(case.surface.as_str(), "は" | "が")
+        || case.is_locked
+        || atom_span(speaker)? != report.speaker
+        || atom_span(core_non_punct(suffix))? != report.clause
+    {
+        return None;
+    }
+    let who = render_direct_quote_person(speaker, doc, locks).or_else(|| {
+        // The source proof already established a speech subject. Some role
+        // nouns have no person class in the supplied token analysis.
+        speaker
+            .iter()
+            .all(|atom| {
+                !atom.is_locked && matches!(atom.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+            })
+            .then(|| nominal(speaker, TargetVariant::ZhHant))
+    })?;
+    let speech = if report.past { "曾說" } else { "說" };
+    let inner_span = atom_span(inner)?;
+    let inner_end = inner_atoms.last()?.span.end_char;
+    roles.ending.question |= chars
+        .get(inner_span.end_char..inner_end)?
+        .iter()
+        .any(|c| matches!(c, '?' | '？'));
+    let spoken = roles.render(&overrides)?;
+    let terminal = if spoken.ends_with('？') { "" } else { "。" };
+    let open = localize_open_quote(*open_q, TargetVariant::ZhHant);
+    let close = localize_close_quote(*close_q, TargetVariant::ZhHant);
+    Some(format!("{who}{speech}：{open}{spoken}{terminal}{close}"))
+}
+
+fn atom_span(atoms: &[Atom]) -> Option<Span> {
+    Some(Span {
+        start_char: atoms.first()?.span.start_char,
+        end_char: atoms.last()?.span.end_char,
+    })
+}
+
+fn recover_fare<'a>(
+    source: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+    locks: &'a SpanLockTable,
+    unhinted_roles: &dyn Fn(Span) -> Option<FareRoles>,
+) -> Option<(FareRoles, Vec<&'a crate::lock::LockedSpan>)> {
+    let content = atom_span(source)?;
+    let Span {
+        start_char: start,
+        end_char: end,
+    } = content;
+    if !chars.get(start..end)?.starts_with(&['切', '符', '代'])
+        || doc
+            .segmentation
+            .opaque
+            .iter()
+            .any(|opaque| opaque.span.start_char < end && start < opaque.span.end_char)
+    {
+        return None;
+    }
+    let overrides: Vec<_> = locks
+        .locks
+        .iter()
+        .filter(|lock| lock.source_span.start_char < end && start < lock.source_span.end_char)
+        .collect();
+    if overrides.is_empty() {
+        return Some((fare_roles(source, None)?, overrides));
+    }
+    if overrides.iter().any(|lock| {
+        !lock.mandatory
+            || !matches!(
+                lock.origin,
+                LockOrigin::Glossary {
+                    kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                    ..
+                }
+            )
+            || !source.iter().any(|atom| {
+                atom.is_locked && atom.span == lock.source_span && atom.surface == lock.placeholder
+            })
+    }) || source.iter().filter(|atom| atom.is_locked).count() != overrides.len()
+    {
+        return None;
+    }
+
+    // The lock can hide で. Prove the roles using the source analysis while
+    // keeping the active placeholders and their original ranges.
+    let roles = fare_roles_for_sentence(doc, sentence, chars, content)
+        .or_else(|| unhinted_roles(content))?;
+    Some((roles, overrides))
+}
+
+pub(crate) fn fare_roles_for_sentence(
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+    content: Span,
+) -> Option<FareRoles> {
+    let first = doc
+        .tokens
+        .partition_point(|token| token.sentence < sentence);
+    let last = doc
+        .tokens
+        .partition_point(|token| token.sentence <= sentence);
+    let tokens: Vec<_> = doc.tokens[first..last].iter().collect();
+    let original = build_sentence_atoms(sentence, chars, doc, &tokens, &SpanLockTable::default());
+    let original = core_non_punct(&original);
+    let first = original.partition_point(|atom| atom.span.end_char <= content.start_char);
+    let last = original.partition_point(|atom| atom.span.start_char < content.end_char);
+    let body = original.get(first..last)?;
+    if atom_span(body)? != content {
+        return None;
+    }
+    if first == 0 && last == original.len() {
+        return fare_roles(body, None);
+    }
+    let (report, governor) = fare_report(&original[..first], &original[last..], body)?;
+    let mut roles = fare_roles(body, Some(governor))?;
+    roles.report = Some(report);
+    Some(roles)
+}
+
+#[derive(Clone, Copy)]
+struct FareEnding {
+    negative: bool,
+    past: bool,
+    question: bool,
+}
+
+impl FareEnding {
+    fn is_affirmative_present(self) -> bool {
+        !self.negative && !self.past && !self.question
+    }
+
+    fn parse(verb: &Atom, suffix: &[Atom]) -> Option<Self> {
+        let (aux, question) = match suffix.split_last() {
+            Some((last, aux))
+                if last.surface == "か"
+                    && last.upos == Some(Upos::Part)
+                    && last.deprel == "discourse"
+                    && last.head == verb.doc_tok_idx =>
+            {
+                (aux, true)
+            }
+            _ => (suffix, false),
+        };
+        if suffix.first()?.span.start_char != verb.span.end_char
+            || suffix
+                .windows(2)
+                .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+            || suffix.iter().any(|atom| atom.is_locked)
+            || aux.iter().any(|atom| {
+                atom.upos != Some(Upos::Aux)
+                    || atom.deprel != "aux"
+                    || atom.head != verb.doc_tok_idx
+            })
+        {
+            return None;
+        }
+        let (negative, past) = match joined(aux).as_str() {
+            "ます" => (false, false),
+            "ました" => (false, true),
+            "ません" => (true, false),
+            "ませんでした" => (true, true),
+            _ => return None,
+        };
+        Some(Self {
+            negative,
+            past,
+            question,
+        })
+    }
+}
+
+struct FareReport {
+    speaker: Span,
+    clause: Span,
+    past: bool,
+}
+
+fn fare_report(before: &[Atom], after: &[Atom], body: &[Atom]) -> Option<(FareReport, usize)> {
+    let [speaker @ .., topic, open] = before else {
+        return None;
+    };
+    let after = match after {
+        [punct, rest @ ..]
+            if matches!(punct.surface.as_str(), "。" | "." | "？" | "?") && !punct.is_locked =>
+        {
+            rest
+        }
+        _ => after,
+    };
+    let [close, marker, verb, ending @ ..] = after else {
+        return None;
+    };
+    let report = verb.doc_tok_idx?;
+    let speech = FareEnding::parse(verb, ending)?;
+    let speaker_head = speaker.last()?;
+    if !matches!(
+        (open.surface.as_str(), close.surface.as_str()),
+        ("「", "」") | ("『", "』")
+    ) || !matches!(topic.surface.as_str(), "は" | "が")
+        || !dasu_case_link(speaker_head, topic)
+        || speaker_head.deprel != "nsubj"
+        || !(speaker_head.head == Some(report)
+            || body.iter().any(|a| {
+                a.lemma.as_deref() == Some("支払う") && a.doc_tok_idx == speaker_head.head
+            }))
+        || !speaker
+            .iter()
+            .all(|a| matches!(a.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron)))
+        || marker.surface != "と"
+        || marker.head != Some(report)
+        || verb.upos != Some(Upos::Verb)
+        || verb.lemma.as_deref() != Some("言う")
+        || verb.deprel != "root"
+        || verb.head.is_some()
+        || speech.negative
+        || speech.question
+    {
+        return None;
+    }
+    let clause = atom_span(&after[1..])?;
+    Some((
+        FareReport {
+            speaker: atom_span(speaker)?,
+            clause,
+            past: speech.past,
+        },
+        report,
+    ))
+}
+
+fn fare_roles(source: &[Atom], parent: Option<usize>) -> Option<FareRoles> {
+    let verb_idx = source.iter().position(|atom| {
+        atom.upos == Some(Upos::Verb) && atom.lemma.as_deref() == Some("支払う")
+    })?;
+    let [charge @ .., topic, medium, by] = &source[..verb_idx] else {
+        return None;
+    };
+    let verb = &source[verb_idx];
+    let ending = FareEnding::parse(verb, &source[verb_idx + 1..])?;
+    if source.iter().any(|atom| atom.is_locked) {
+        return None;
+    }
+    let fare = match charge {
+        [fare] if fare.surface == "切符代" => fare,
+        [ticket, fare]
+            if ticket.surface == "切符"
+                && ticket.upos == Some(Upos::Noun)
+                && ticket.deprel == "compound"
+                && ticket.head == fare.doc_tok_idx
+                && ticket.span.end_char == fare.span.start_char
+                && fare.surface == "代" =>
+        {
+            fare
+        }
+        _ => return None,
+    };
+    let governor = verb.doc_tok_idx?;
+    if fare.upos != Some(Upos::Noun)
+        || fare.deprel != "nsubj"
+        || fare.head != Some(governor)
+        || topic.surface != "は"
+        || !dasu_case_link(fare, topic)
+        || medium.upos != Some(Upos::Noun)
+        || medium.deprel != "obl"
+        || medium.head != Some(governor)
+        || by.surface != "で"
+        || !dasu_case_link(medium, by)
+        || verb.head != parent
+        || match parent {
+            Some(_) => !matches!(verb.deprel.as_str(), "advcl" | "ccomp"),
+            None => verb.deprel != "root",
+        }
+    {
+        return None;
+    }
+    let native_medium = match medium.surface.as_str() {
+        "カード" => "刷卡",
+        "現金" => "用現金",
+        _ => return None,
+    };
+    Some(FareRoles {
+        amount: Span {
+            start_char: charge.first()?.span.start_char,
+            end_char: fare.span.end_char,
+        },
+        medium: medium.span,
+        medium_with_case: Span {
+            start_char: medium.span.start_char,
+            end_char: by.span.end_char,
+        },
+        stem: verb.span,
+        native_medium,
+        ending,
+        report: None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use crate::{
+        GlossaryEntry, Span, TargetVariant, TranslateOptions, TranslationGlossary,
+        analyze_and_translate,
+    };
     use faberline_nlp::doc::model::Backend;
+    use faberline_nlp::doc::{Document, analyze_document};
 
     fn translate(jp: &str) -> String {
         let mut options = TranslateOptions::new(TargetVariant::ZhHant);
@@ -747,6 +1369,179 @@ mod tests {
         )
         .unwrap()
         .target_text
+    }
+
+    #[test]
+    fn locked_instrument_keeps_payment_question_polarity_and_spans() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(glossary_entry("スマホ", "手機"));
+        for (source, question) in [
+            (
+                "この店の支払い方法を調べています。お客さんはスマホで支払えますか。",
+                "客人能用手機付款嗎？",
+            ),
+            (
+                "この店の支払い方法を調べています。お客さんはスマホで支払えませんか。",
+                "客人不能用手機付款嗎？",
+            ),
+        ] {
+            let output =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                output.target_text,
+                format!("正在調查這家商店的付款方式。{question}")
+            );
+            let [hit] = output.glossary_hits.as_slice() else {
+                panic!("expected one instrument glossary hit");
+            };
+            let slice = |text: &str, span: Span| -> String {
+                text.chars()
+                    .skip(span.start_char)
+                    .take(span.end_char - span.start_char)
+                    .collect()
+            };
+            assert_eq!(slice(source, hit.source_span), "スマホ");
+            assert_eq!(slice(&output.target_text, hit.target_span), "手機");
+
+            let mut supplied = analyze_document(
+                source,
+                &crate::doc_options_for_translate(&options, &glossary),
+            );
+            let relation = supplied
+                .syntax
+                .iter_mut()
+                .find(|arc| arc.span == hit.source_span)
+                .unwrap();
+            relation.deprel = "obj".to_owned();
+            let fallback = crate::translate_document(
+                source,
+                &supplied,
+                #[cfg(feature = "narrative")]
+                None,
+                &options,
+                &glossary,
+                None,
+            )
+            .unwrap();
+            assert!(!fallback.target_text.ends_with(question));
+            assert_eq!(fallback.glossary_hits.len(), 1);
+        }
+    }
+
+    #[test]
+    fn payment_method_keeps_the_store_and_question_polarity() {
+        for (source, expected) in [
+            (
+                "この店の支払い方法を調べています。お客さんはスマホで支払えますか。",
+                "正在調查這家商店的付款方式。客人能用智慧型手機付款嗎？",
+            ),
+            (
+                "この店の支払い方法を調べています。お客さんはスマホで支払えませんか。",
+                "正在調查這家商店的付款方式。客人不能用智慧型手機付款嗎？",
+            ),
+            ("兄は今月の家賃を払えます。", "哥哥能付這個月的房租。"),
+        ] {
+            assert_eq!(translate(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn payment_method_keeps_whole_and_split_glossary_matches() {
+        let source = "この店の支払い方法を調べています。お客さんはスマホで支払えますか。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let slice = |text: &str, span: Span| {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect::<String>()
+        };
+        for (terms, expected) in [
+            (vec![("支払い方法", "支付管道")], "支付管道"),
+            (vec![("支払い", "結清")], "結清方式"),
+            (vec![("方法", "途徑")], "付款途徑"),
+            (vec![("支払い", "結清"), ("方法", "途徑")], "結清途徑"),
+        ] {
+            let glossary = TranslationGlossary {
+                domain_terms: terms
+                    .iter()
+                    .map(|&(term, replacement)| GlossaryEntry {
+                        canonical: term.to_owned(),
+                        surfaces: vec![term.to_owned()],
+                        targets: [(TargetVariant::ZhHant, replacement.to_owned())].into(),
+                        ..GlossaryEntry::default()
+                    })
+                    .collect(),
+                ..TranslationGlossary::new()
+            };
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                result.target_text,
+                format!("正在調查這家商店的{expected}。客人能用智慧型手機付款嗎？")
+            );
+            assert_eq!(result.glossary_hits.len(), terms.len());
+            for (hit, (term, replacement)) in result.glossary_hits.iter().zip(terms) {
+                assert_eq!(slice(source, hit.source_span), term);
+                assert_eq!(slice(&result.target_text, hit.target_span), replacement);
+            }
+        }
+    }
+
+    #[test]
+    fn adopted_protected_fare_keeps_endings_and_boundaries() {
+        let bank: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/data/ja_zh/payment_fare_stem_dev_v1.json"
+        ))
+        .unwrap();
+        for row in bank["items"].as_array().unwrap() {
+            assert_eq!(row["visibility"], "development-visible");
+            assert_eq!(row["heldout"], false);
+            let id = row["id"].as_str().unwrap();
+            let source = row["jp"].as_str().unwrap();
+            let fixture = &row["fixture"];
+            let options = serde_json::from_value(fixture["translate_options"].clone()).unwrap();
+            let glossary = serde_json::from_value(fixture["glossary"].clone()).unwrap();
+            let translated =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                translated.target_text,
+                row["zh_hant"].as_str().unwrap(),
+                "{id}"
+            );
+            let factuality = match id {
+                "PFST-N5-02" | "PFST-N5-03" => Some("negated"),
+                "PFST-N5-04" | "PFST-N5-05" => Some("hypothetical"),
+                _ => None,
+            };
+            if let Some(expected) = factuality {
+                assert_eq!(
+                    translated.sentences[0].conditioning.factuality.as_deref(),
+                    Some(expected),
+                    "{id}"
+                );
+            }
+            let expected = row["lock_expectation"]["expected_hits"].as_array().unwrap();
+            assert_eq!(translated.glossary_hits.len(), expected.len(), "{id}");
+            for reference in expected {
+                let scalar = |span: &serde_json::Value| Span {
+                    start_char: span[0].as_u64().unwrap() as usize,
+                    end_char: span[1].as_u64().unwrap() as usize,
+                };
+                let source_span = scalar(&reference["source_span"]["scalar"]);
+                let canonical = reference["canonical"].as_str().unwrap();
+                let hit = translated
+                    .glossary_hits
+                    .iter()
+                    .find(|hit| hit.source_span == source_span && hit.canonical == canonical)
+                    .unwrap_or_else(|| panic!("{id}: missing hit for {canonical}"));
+                assert_eq!(
+                    hit.target_span,
+                    scalar(&reference["target_spans"][0]["scalar"]),
+                    "{id}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -780,6 +1575,158 @@ mod tests {
         ] {
             assert_eq!(translate(jp), expected, "{jp}");
         }
+    }
+
+    #[test]
+    fn ticket_fare_is_the_amount_paid() {
+        for (source, expected) in [
+            (
+                "窓口で切符を買います。切符代はカードで支払います。",
+                "刷卡付票款。",
+            ),
+            (
+                "窓口で切符を買います。切符代は現金で支払います。",
+                "用現金付票款。",
+            ),
+        ] {
+            let translated = translate(source);
+            assert_eq!(
+                translated.split_once('。').map(|(_, payment)| payment),
+                Some(expected)
+            );
+        }
+    }
+
+    fn glossary_entry(source: &str, replacement: &str) -> GlossaryEntry {
+        GlossaryEntry {
+            canonical: source.into(),
+            surfaces: vec![source.into()],
+            targets: [(TargetVariant::ZhHant, replacement.into())].into(),
+            ..GlossaryEntry::default()
+        }
+    }
+
+    #[test]
+    fn fare_glossary_keeps_the_amount_payment_method_and_stem() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let slice = |text: &str, span: Span| {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect::<String>()
+        };
+        for (method, native, replacement, whole, whole_replacement) in [
+            ("カード", "刷卡", "信用卡", "カードで", "以信用卡"),
+            ("現金", "用現金", "現鈔", "現金で", "以現鈔"),
+        ] {
+            let source = format!("窓口で切符を買います。切符代は{method}で支払います。");
+            for (amount, medium, stem, expected) in [
+                (true, None, false, format!("{native}付車資。")),
+                (false, None, true, format!("{native}結清票款。")),
+                (
+                    false,
+                    Some((method, replacement)),
+                    false,
+                    format!("用{replacement}付票款。"),
+                ),
+                (
+                    false,
+                    Some((method, replacement)),
+                    true,
+                    format!("用{replacement}結清票款。"),
+                ),
+                (
+                    false,
+                    Some((whole, whole_replacement)),
+                    false,
+                    format!("{whole_replacement}付票款。"),
+                ),
+                (
+                    true,
+                    Some((whole, whole_replacement)),
+                    false,
+                    format!("{whole_replacement}付車資。"),
+                ),
+                (
+                    true,
+                    Some((whole, whole_replacement)),
+                    true,
+                    format!("{whole_replacement}結清車資。"),
+                ),
+            ] {
+                let mut glossary = TranslationGlossary::new();
+                let mut expected_hits = Vec::new();
+                if amount {
+                    glossary.objects.push(glossary_entry("切符代", "車資"));
+                    expected_hits.push(("切符代", "車資"));
+                }
+                if let Some((word, gloss)) = medium {
+                    glossary.domain_terms.push(glossary_entry(word, gloss));
+                    expected_hits.push((word, gloss));
+                }
+                if stem {
+                    glossary.domain_terms.push(glossary_entry("支払い", "結清"));
+                    expected_hits.push(("支払い", "結清"));
+                }
+                let result =
+                    analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text.split_once('。').unwrap().1, expected);
+                assert_eq!(result.glossary_hits.len(), expected_hits.len());
+                for (hit, (word, gloss)) in result.glossary_hits.iter().zip(expected_hits) {
+                    assert_eq!(slice(&source, hit.source_span), word);
+                    assert_eq!(slice(&result.target_text, hit.target_span), gloss);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn fare_reordering_respects_the_callers_payment_dependency() {
+        let source = "窓口で切符を買います。切符代はカードで支払います。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let mut glossary = TranslationGlossary::new();
+        glossary
+            .domain_terms
+            .push(glossary_entry("カードで", "以信用卡"));
+        glossary.domain_terms.push(glossary_entry("支払い", "結清"));
+        let mut analysis = analyze_document(
+            source,
+            &crate::doc_options_for_translate(&options, &TranslationGlossary::new()),
+        );
+        let translate = |input: &Document| {
+            crate::translate_document(
+                source,
+                input,
+                #[cfg(feature = "narrative")]
+                None,
+                &options,
+                &glossary,
+                None,
+            )
+            .unwrap()
+        };
+        assert!(
+            translate(&analysis)
+                .target_text
+                .ends_with("以信用卡結清票款。")
+        );
+
+        let medium = analysis
+            .syntax
+            .iter_mut()
+            .find(|arc| {
+                source
+                    .chars()
+                    .skip(arc.span.start_char)
+                    .take(arc.span.end_char - arc.span.start_char)
+                    .eq("カード".chars())
+            })
+            .unwrap();
+        medium.deprel = "obj".to_owned();
+        let output = translate(&analysis);
+        assert!(!output.target_text.ends_with("以信用卡結清票款。"));
+        assert_eq!(output.glossary_hits.len(), 2);
     }
 
     #[test]

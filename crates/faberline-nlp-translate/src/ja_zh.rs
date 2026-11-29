@@ -9,23 +9,58 @@ use std::collections::HashMap;
 
 mod application_form;
 mod calendar;
+mod class_period;
 pub(crate) use calendar::DateContext;
+mod carrying;
+mod common_noun_sense;
 mod copular_time;
 mod counted_object;
+mod course_duration;
 mod daytime;
+mod direct_smoking;
+mod fare_boundaries;
+pub(crate) mod finished_go;
 mod finite_adjective;
+pub(crate) mod first_step;
+mod floor_reference;
+mod focused_goal_glossary;
+mod handover;
 mod homework_desire;
 mod homework_relative;
+mod household_entry;
+mod lesson_start;
+mod meeting_voice;
+pub(crate) mod naide_locks;
 mod nominal_possession;
+mod nominal_receiving_glossary;
+mod omitted_departure;
+mod order_noun;
+mod ordinary_quote;
+mod outward_look;
+pub(crate) mod partitive;
 mod payment_potential;
+pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
+mod place_goal_glossary;
+pub(crate) mod polarity_contrast;
+pub(crate) mod polite_joint;
+pub(crate) mod predicate_glossary;
 mod reception;
+mod recipient_scope;
 mod return_endpoint;
+mod te_help_glossary;
+mod teaching_relative;
+mod trip_after_meal;
+mod verb_sense;
+pub(crate) mod written_opening;
+
+#[cfg(test)]
+mod focused_negative_go_tests;
 
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Document, FrameRole, SemanticClass, Token, Upos};
 
 use crate::conditioning::zh_pronoun_for_hint;
-use crate::lock::{LockOrigin, SpanLockTable};
+use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::{ClauseAlignment, GlossaryKind, SentenceConditioning, TargetVariant};
 use crate::variant::{convert_zh_text_to_target, convert_zh_text_to_target_with_spans};
 
@@ -126,6 +161,7 @@ enum BunsetsuRole {
     },
     JointCompanion,
     TravelCompanion,
+    TravelTogether,
     ResidencePlace {
         form: ResidenceForm,
         past: bool,
@@ -173,6 +209,7 @@ pub(crate) struct DirectQuoteOpening {
     roles: DirectQuoteRoles,
     elapsed_question: bool,
     pub(crate) close: Option<char>,
+    pub(crate) literal_operand: bool,
 }
 
 pub(crate) struct DirectQuotePrefix {
@@ -192,19 +229,23 @@ pub(crate) struct DirectQuotePlacement {
     pub(crate) opening: Option<DirectQuotePrefix>,
     pub(crate) report: Option<Span>,
     pub(crate) detached_from: Option<usize>,
+    pub(crate) written_action_tail: Option<&'static str>,
 }
 
 /// Translate a single Japanese (or Ja-dominant Mixed) sentence into `target` (`zh-Hant` / `zh-Hans`),
 /// returning the masked target string (with `[[PHk]]` placeholders intact for `SpanLockTable::restore`)
 /// and `ClauseAlignment` entries relative to sentence start (0-based within the sentence).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn translate_ja_sentence(
+pub(crate) fn translate_ja_sentence<'source>(
     sentence_idx: usize,
     chars: &[char],
     doc: &Document,
     sent_tokens: &[&Token],
     lock_table: &SpanLockTable,
-    conditioning: &SentenceConditioning,
+    predicate_terms: Option<&predicate_glossary::PredicateTerms>,
+    fare_source: Option<&dyn Fn(Span) -> Option<FareRoles>>,
+    unhinted_source: &dyn Fn() -> Option<&'source Document>,
+    conditioning: &mut SentenceConditioning,
     target: TargetVariant,
     direct_quote: Option<&DirectQuotePlacement>,
     written_form_continuation: Option<Span>,
@@ -213,18 +254,124 @@ pub(crate) fn translate_ja_sentence(
     honorifics: &mut HonorificContext,
 ) -> (String, Vec<ClauseAlignment>) {
     let sent_span = doc.segmentation.sentences[sentence_idx].span;
-    let atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
+    let handover = (target == TargetVariant::ZhHant
+        && predicate_terms.is_none()
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && doc.options.cpu_syntax
+        && doc.options.enrich_morphology
+        && handover::has_handover_glossary(
+            &chars[sent_span.start_char..sent_span.end_char],
+            lock_table,
+        ))
+    .then(|| {
+        let from_unhinted = || {
+            // A glossary hint can merge a whole relative into one token.
+            // Only built-in analysis can supply the unhinted view.
+            let source = unhinted_source()?;
+            let first = source
+                .tokens
+                .partition_point(|token| token.sentence < sentence_idx);
+            let end = source
+                .tokens
+                .partition_point(|token| token.sentence <= sentence_idx);
+            let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
+            let locks =
+                handover::handover_render_locks(sentence_idx, source, &tokens, chars, lock_table)?;
+            Some((source, Some(tokens), locks))
+        };
+        from_unhinted().or_else(|| {
+            handover::handover_render_locks(sentence_idx, doc, sent_tokens, chars, lock_table)
+                .map(|locks| (doc, None, locks))
+        })
+    })
+    .flatten();
+    let (doc, sent_tokens, lock_table) =
+        handover
+            .as_ref()
+            .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
+                (
+                    *source,
+                    tokens.as_deref().unwrap_or(sent_tokens),
+                    &locks.table,
+                )
+            });
+    let mut atoms = normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table);
+    if let Some((_, _, locks)) = handover.as_ref() {
+        locks.apply(&mut atoms);
+    }
     honorifics.enter_sentence(doc.segmentation.sentences[sentence_idx].paragraph, &atoms);
     if let Some(definition) = honorifics.definition(&atoms, lock_table) {
         return definition.render(doc, sentence_idx, target);
     }
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && let Some(boundary) =
+            fare_boundaries::render(&atoms, doc, sentence_idx, chars, lock_table)
+    {
+        return boundary;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translation) = teaching_relative::render(
+            chars,
+            sentence_idx,
+            doc,
+            sent_tokens,
+            lock_table,
+            unhinted_source,
+        )
+    {
+        return translation;
+    }
+
     let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table);
+    if let Some(terms) = predicate_terms {
+        terms.expose_polite_joint_stem(&mut atoms);
+        predicate_glossary::normalize_linked_comma(&mut atoms);
+    }
+    let (glossary_carry, glossary_goals) =
+        if target == TargetVariant::ZhHant && direct_quote.is_none() {
+            (
+                carrying::restore_case(&mut atoms, chars, sent_span, doc, lock_table),
+                focused_goal_glossary::restore(&mut atoms, chars, sent_span, doc, lock_table),
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
     if target == TargetVariant::ZhHant {
+        if let Some(definition) =
+            common_noun_sense::quoted_definition(&atoms, doc, sentence_idx, chars)
+        {
+            return definition;
+        }
+        class_period::normalize(&mut atoms, doc, chars, lock_table);
+        course_duration::normalize(&mut atoms, doc, chars, lock_table);
+        if direct_quote.is_none() && written_form_continuation.is_none() {
+            partitive::restore(
+                &mut atoms,
+                sentence_idx,
+                chars,
+                doc,
+                sent_tokens,
+                lock_table,
+            );
+            partitive::normalize(&mut atoms);
+        }
+        outward_look::restore_case(&mut atoms, chars, sent_span, doc, lock_table);
         normalize_drawer_extraction(&mut atoms, doc);
         join_sequential_connector(&mut atoms);
         daytime::bind_form_time(&mut atoms, chars, doc);
         application_form::normalize(&mut atoms, chars, doc);
         reception::normalize(&mut atoms);
+        if direct_quote.is_none() && written_form_continuation.is_none() {
+            floor_reference::normalize(&mut atoms);
+        }
+        common_noun_sense::bind(&mut atoms, doc, chars);
         dates.normalize(&mut atoms, sentence_idx, chars, doc, lock_table);
         calendar::bind_day_arguments(&mut atoms, doc, || {
             direct_quote.is_some()
@@ -233,6 +380,15 @@ pub(crate) fn translate_ja_sentence(
         });
         daytime::join_recipient_pauses(&mut atoms);
         nominal_possession::join_choice_commas(&mut atoms, doc, sentence_idx, target, chars);
+        if direct_quote.is_none()
+            && written_form_continuation.is_none()
+            && let Some(addition) = common_noun_sense::script_addition(&atoms, doc, sentence_idx)
+                .or_else(|| {
+                    common_noun_sense::contextual_sentence(&atoms, doc, sentence_idx, chars)
+                })
+        {
+            return addition;
+        }
     }
 
     if atoms.is_empty() {
@@ -250,6 +406,132 @@ pub(crate) fn translate_ja_sentence(
         .filter(|(_, c)| c.sentence == sentence_idx)
         .map(|(i, c)| (i, c.span))
         .collect();
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && doc.options.cpu_syntax
+        && doc.options.enrich_morphology
+        && doc_clauses.len() == 2
+        && chars[sent_span.start_char..sent_span.end_char].contains(&'渡')
+    {
+        let original = || {
+            if lock_table.is_empty() {
+                return None;
+            }
+            let source = unhinted_source()?;
+            let tokens = source
+                .tokens
+                .iter()
+                .filter(|token| token.sentence == sentence_idx)
+                .collect::<Vec<_>>();
+            handover::coordination::render(
+                chars,
+                source,
+                sentence_idx,
+                &tokens,
+                lock_table,
+                &doc_clauses,
+            )
+        };
+        if let Some(translation) = original().or_else(|| {
+            handover::coordination::render(
+                chars,
+                doc,
+                sentence_idx,
+                sent_tokens,
+                lock_table,
+                &doc_clauses,
+            )
+        }) {
+            return translation;
+        }
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translated) = crate::quote_source::explicit_request::render_adjacent_english(
+            chars,
+            sent_span,
+            lock_table,
+            sentence_idx,
+            &doc_clauses,
+        )
+    {
+        return translated;
+    }
+
+    if target == TargetVariant::ZhHant
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let [(clause, source_span)] = doc_clauses.as_slice()
+        && *source_span == sent_span
+        && let Some(text) = if let Some(placement) = direct_quote {
+            placement.written_action_tail.map(str::to_owned)
+        } else {
+            crate::quote_source::explicit_request::render(chars, sent_span, lock_table)
+                .or_else(|| verb_sense::render_duration_inquiry(&atoms, doc, chars, lock_table))
+                .or_else(|| {
+                    lesson_start::render_locked(
+                        chars,
+                        sentence_idx,
+                        doc,
+                        sent_tokens,
+                        &atoms,
+                        lock_table,
+                        unhinted_source,
+                    )
+                })
+        }
+    {
+        let target_span = Span {
+            start_char: 0,
+            end_char: text.chars().count(),
+        };
+        return (
+            text,
+            vec![ClauseAlignment {
+                clause: *clause,
+                sentence: sentence_idx,
+                source_span: *source_span,
+                target_span,
+            }],
+        );
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(rendered) = verb_sense::render(&atoms, doc, chars, sentence_idx, &doc_clauses)
+            .or_else(|| {
+                verb_sense::render_locked_toreru(
+                    chars,
+                    doc,
+                    sentence_idx,
+                    sent_span,
+                    &doc_clauses,
+                    lock_table,
+                    unhinted_source,
+                )
+            })
+            .or_else(|| {
+                verb_sense::render_locked_destination(
+                    chars,
+                    doc,
+                    sentence_idx,
+                    sent_span,
+                    &doc_clauses,
+                    lock_table,
+                    unhinted_source,
+                )
+            })
+    {
+        return rendered;
+    }
 
     // A written form can cross an analysis sentence boundary. Emit the
     // continuation before syntax can put a translated particle in front of it.
@@ -271,10 +553,150 @@ pub(crate) fn translate_ja_sentence(
     if target == TargetVariant::ZhHant {
         calendar::bind_relative_contrast(&mut atoms, chars);
         homework_relative::mark_argument_commas(&mut atoms, doc);
+        finished_go::mark_reading_pause(&mut atoms, doc, chars);
+        place_goal_glossary::restore_destination(&mut atoms, chars, sent_span, doc, lock_table);
+        if direct_quote.is_none()
+            && written_form_continuation.is_none()
+            && report.is_none()
+            && let Some(restored) = te_help_glossary::restore_object(
+                &atoms,
+                chars,
+                doc,
+                sent_tokens,
+                sentence_idx,
+                lock_table,
+                unhinted_source,
+            )
+        {
+            atoms = restored;
+        }
     }
 
     // Split atoms into clauses at `、` / `，` / quoted spans / SCONJ tails.
-    let segments = split_atoms_into_segments(&atoms, doc, sent_span);
+    let (segments, departure) = if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && report.is_none()
+        && continuation.is_none()
+        && let Some((segments, departure)) =
+            omitted_departure::segments(&atoms, doc, chars, lock_table)
+    {
+        (segments, Some(departure))
+    } else {
+        (
+            split_ja_atoms(
+                &atoms,
+                doc,
+                sent_span,
+                (target == TargetVariant::ZhHant).then_some(chars),
+            ),
+            None,
+        )
+    };
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && report.is_none()
+        && continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(rendered) = ordinary_quote::question_about_quoted_term(
+            &segments,
+            doc,
+            sentence_idx,
+            chars,
+            lock_table,
+            &doc_clauses,
+        )
+        .or_else(|| {
+            ordinary_quote::reading_for_meaning(
+                &segments,
+                doc,
+                sentence_idx,
+                chars,
+                lock_table,
+                &doc_clauses,
+            )
+        })
+    {
+        return rendered;
+    }
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && report.is_none()
+        && continuation.is_none()
+        && let Some(source) = fare_source
+    {
+        let fare = match segments.as_slice() {
+            [
+                Segment::Clause {
+                    atoms,
+                    trailing_punct,
+                    ..
+                },
+            ] => payment_potential::render_fare_statement(
+                core_non_punct(atoms),
+                doc,
+                sentence_idx,
+                chars,
+                lock_table,
+                source,
+            )
+            .map(|(mut text, factuality)| {
+                if let Some(punctuation) = trailing_punct
+                    && !text.ends_with('？')
+                {
+                    text.push_str(&localize_punct(punctuation));
+                }
+                (text, factuality)
+            }),
+            _ if matches!(doc_clauses.as_slice(), [(_, span)] if *span == sent_span) => {
+                payment_potential::render_reported_fare(
+                    &segments,
+                    doc,
+                    sentence_idx,
+                    chars,
+                    lock_table,
+                    source,
+                )
+                .map(|text| (text, None))
+            }
+            _ => None,
+        };
+        if let Some((text, factuality)) = fare {
+            if let Some(factuality) = factuality {
+                conditioning.factuality = Some(factuality.to_owned());
+            }
+            let target_span = Span {
+                start_char: 0,
+                end_char: text.chars().count(),
+            };
+            let alignments = doc_clauses
+                .into_iter()
+                .map(|(clause, source_span)| ClauseAlignment {
+                    clause,
+                    sentence: sentence_idx,
+                    source_span,
+                    target_span,
+                })
+                .collect();
+            return (text, alignments);
+        }
+    }
+    let recovered_meal_trip = match segments.as_slice() {
+        [
+            Segment::Clause {
+                atoms: meal,
+                trailing_punct: Some(comma),
+                ..
+            },
+            Segment::Clause {
+                atoms: trip,
+                trailing_punct: trip_punct,
+                ..
+            },
+        ] if matches!(comma.as_str(), "、" | "，") && target == TargetVariant::ZhHant => {
+            trip_after_meal::recover(meal, trip, trip_punct.as_deref(), doc, chars, lock_table)
+        }
+        _ => None,
+    };
     let prior_letter_distribution = prior_letter_distribution.filter(|_| {
         direct_quote.is_none() && matches!(segments.as_slice(), [Segment::Clause { .. }])
     });
@@ -321,8 +743,16 @@ pub(crate) fn translate_ja_sentence(
     let mut moved_report = direct_quote.and_then(|quote| quote.report);
     let opening = direct_quote.and_then(|quote| quote.opening.as_ref());
     let mut direct_quote_prefix_segments = 0;
+    // Track only a comma actually emitted from the immediately preceding
+    // clause, so a later verified event can adjust its own reading pause.
+    let mut emitted_clause_comma: Option<(usize, Span, usize, usize)> = None;
+    let mut emitted_preparation: Option<(usize, usize, String)> = None;
+    let mut emitted_omission_action = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
+        let previous_clause_comma = emitted_clause_comma.take();
+        let previous_preparation = emitted_preparation.take();
+        let preceding_omission_action = emitted_omission_action.take();
         if direct_quote_prefix_segments > 0 {
             direct_quote_prefix_segments -= 1;
             continue;
@@ -331,7 +761,7 @@ pub(crate) fn translate_ja_sentence(
             skip_next_seg = false;
             continue;
         }
-        let tgt_start = out.chars().count();
+        let mut tgt_start = out.chars().count();
         if target == TargetVariant::ZhHant
             && moved_report.is_none()
             && let Some((prefix, report, quote_index)) =
@@ -383,6 +813,11 @@ pub(crate) fn translate_ja_sentence(
                 }
                 let quote_start = out.len();
                 emitted_pre_quote_verb = false;
+                let moved_plain_report = segments.get(seg_idx + 1).is_some_and(|post| {
+                    matches!(post, Segment::Clause { span, .. } if Some(*span) == moved_report)
+                        && next_post_quote
+                            .is_some_and(|(_, kind)| kind == PostQuoteKind::QuotePlainSay)
+                });
                 if let Some((is_kagon, post_kind)) = next_post_quote {
                     if is_kagon {
                         out.push('說');
@@ -394,7 +829,9 @@ pub(crate) fn translate_ja_sentence(
                             "明明說著"
                         });
                         emitted_pre_quote_verb = true;
-                    } else if post_kind == PostQuoteKind::QuotePlainSay && sentence_has_overt_topic
+                    } else if post_kind == PostQuoteKind::QuotePlainSay
+                        && sentence_has_overt_topic
+                        && !moved_plain_report
                     {
                         out.push('說');
                         emitted_pre_quote_verb = true;
@@ -405,6 +842,11 @@ pub(crate) fn translate_ja_sentence(
                 out.push(open_zh);
                 let inner_segs = split_atoms_into_segments(inner_atoms, doc, *span);
                 let after_quote = &segments[seg_idx + 1..];
+                let moved_polite_delivery = after_quote.first().is_some_and(|post| {
+                    matches!(post, Segment::Clause { atoms, span, .. }
+                        if Some(*span) == moved_report
+                            && ordinary_quote::polite_delivery_report(atoms).is_some())
+                });
                 let adjacent = if target == TargetVariant::ZhHant && after_quote.is_empty() {
                     payment_potential::adjacent_report(
                         inner_atoms,
@@ -435,7 +877,16 @@ pub(crate) fn translate_ja_sentence(
                                     target,
                                 )
                             })
-                            .flatten();
+                            .flatten()
+                            .or_else(|| {
+                                (target == TargetVariant::ZhHant
+                                    && moved_polite_delivery
+                                    && inner_segs.len() == 1)
+                                    .then(|| {
+                                        ordinary_quote::retail_offer(catoms, chars, lock_table)
+                                    })
+                                    .flatten()
+                            });
                         let rendered = quoted.unwrap_or_else(|| {
                             translate_clause_atoms(
                                 catoms,
@@ -445,6 +896,7 @@ pub(crate) fn translate_ja_sentence(
                                 false,
                                 &ClauseDiscourseCtx {
                                     source_chars: chars,
+                                    source_locks: Some(lock_table),
                                     inside_quote: true,
                                     elapsed_modal_applied: elapsed_modal_applied.clone(),
                                     following: &inner_segs[idx + 1..],
@@ -460,6 +912,13 @@ pub(crate) fn translate_ja_sentence(
                             )
                             .0
                         });
+                        if target == TargetVariant::ZhHant
+                            && moved_plain_report
+                            && inner_segs.len() == 1
+                            && ordinary_quote::future_confirmation(catoms)
+                        {
+                            out.push('會');
+                        }
                         out.push_str(&rendered);
                         if let Some(p) = trailing_punct
                             && !(matches!(p.as_str(), "、" | "," | "，")
@@ -532,6 +991,7 @@ pub(crate) fn translate_ja_sentence(
                             false,
                             &ClauseDiscourseCtx {
                                 source_chars: chars,
+                                source_locks: Some(lock_table),
                                 inside_quote: true,
                                 following: &inner_segs[idx + 1..],
                                 adjective: finite_adjective::Context::in_quote(
@@ -832,20 +1292,97 @@ pub(crate) fn translate_ja_sentence(
                 } else {
                     false
                 };
-                let cond_opt = Some(conditioning);
+                let cond_opt = Some(&*conditioning);
                 let inside_quote =
                     ends_continued_quote(segments.get(seg_idx + 1), doc, sentence_idx, chars);
+                let meeting_evidence = std::rc::Rc::new(std::cell::Cell::new(None));
+                let measured_activity = std::cell::Cell::new(None);
+                let joined_omission = std::cell::Cell::new(None);
+                let previous_preparation = previous_preparation.filter(|_| {
+                    !inside_quote
+                        && previous_clause_comma.is_some_and(
+                            |(previous_index, previous_span, byte_end, char_end)| {
+                                previous_index.checked_add(1) == Some(seg_idx)
+                                    && out.len() == byte_end
+                                    && tgt_start == char_end
+                                    && out.ends_with('，')
+                                    && seg_target_spans.last().is_some_and(|(source, target)| {
+                                        *source == previous_span && target.end_char == char_end
+                                    })
+                            },
+                        )
+                });
                 let ctx = ClauseDiscourseCtx {
                     adjective: finite_adjective::Context::at(&segments, seg_idx, doc),
                     contrasts_recurrence: seg_idx.checked_sub(1).is_some_and(|i|
                         matches!(&segments[i], Segment::Clause { atoms, .. } if calendar::contrasts_recurrence(atoms))),
                     source_chars: chars,
+                    source_locks: Some(lock_table),
                     following: &segments[seg_idx + 1..],
+                    glossary_carry: &glossary_carry,
+                    glossary_goals: &glossary_goals,
+                    affirmative_meal: match (trailing_punct.as_deref(), segments.get(seg_idx + 1)) {
+                        (Some("、" | "，"), Some(Segment::Clause { atoms: trip, .. }))
+                            if target == TargetVariant::ZhHant && !inside_quote =>
+                        {
+                            polarity_contrast::affirmative_meal(trimmed_atoms, trip, doc, chars)
+                        }
+                        _ => None,
+                    },
                     preceding_activity: match segments[..seg_idx].last() {
                         Some(Segment::Clause { atoms, trailing_punct: Some(comma), .. })
                             if !inside_quote && matches!(comma.as_str(), "、" | "，") => atoms,
                         _ => &[],
                     },
+                    prior_meal: match segments.as_slice() {
+                        [Segment::Clause { atoms: meal, trailing_punct: Some(comma), .. }, Segment::Clause { atoms: trip, .. }]
+                            if matches!(comma.as_str(), "、" | "，")
+                                && target == TargetVariant::ZhHant && !inside_quote =>
+                        {
+                            trip_after_meal::prior_meal(meal, trip, doc, chars)
+                                .or(recovered_meal_trip
+                                    .filter(|frame| frame.omission.is_none())
+                                    .map(|frame| frame.meal_predicate))
+                        }
+                        _ => None,
+                    },
+                    recovered_meal_trip: recovered_meal_trip.filter(|_| !inside_quote),
+                    measured_activity: Some(&measured_activity),
+                    departure_omission: departure.filter(|_| seg_idx == 0 && !inside_quote),
+                    completed_departure: departure.filter(|_| {
+                        seg_idx == 1 && preceding_omission_action.is_some() && !inside_quote
+                    }),
+                    prepared_for_predicate: previous_preparation
+                        .as_ref()
+                        .map(|(_, predicate, _)| *predicate),
+                    naide_adverbial: match (trailing_punct.as_deref(), segments.get(seg_idx + 1)) {
+                        (
+                            Some("、" | "，" | ","),
+                            Some(Segment::Clause {
+                                atoms: next,
+                                trailing_punct: next_punct,
+                                ..
+                            }),
+                        ) if target == TargetVariant::ZhHant && !inside_quote => {
+                            naide_adverbial(trimmed_atoms, next, next_punct.as_deref(), chars)
+                                .or(recovered_meal_trip.and_then(|frame| frame.omission))
+                                .or_else(|| {
+                                    let (action, _, _) = naide_ending(trimmed_atoms)?;
+                                    let (intermediate, _, _) = naide_ending(next)?;
+                                    if action.head != intermediate.doc_tok_idx {
+                                        return None;
+                                    }
+                                    let start = next.first()?.span.start_char;
+                                    let index = atoms.partition_point(|atom| atom.span.start_char < start);
+                                    naide_adverbial(trimmed_atoms, &atoms[index..], None, chars)
+                                },
+                            )
+                        }
+                        _ => None,
+                    },
+                    joined_omission: Some(&joined_omission),
+                    preceding_naide_action: preceding_omission_action.filter(|_| departure.is_none()),
+                    predicate_term: predicate_terms.and_then(|terms| terms.verb(trimmed_atoms)),
                     return_trip: None,
                     parallel_elapsed_te: if target == TargetVariant::ZhHant
                         && !prev_was_quote
@@ -869,15 +1406,68 @@ pub(crate) fn translate_ja_sentence(
                     sentence_topic_pronoun,
                     sonomono_antecedent: sonomono_antecedent.clone(),
                     prior_letter_distribution,
+                    meeting_evidence: Some(meeting_evidence.clone()),
                 };
                 let receiving_request = if target == TargetVariant::ZhHant
-                    && nominal_receiving_request_position(&segments, seg_idx, doc, sentence_idx)
+                    && nominal_receiving_request_position(&segments, seg_idx, doc)
                 {
-                    try_translate_nominal_receiving_request(trimmed_atoms, doc, sentence_idx)
+                    let context = NominalRequestContext {
+                        prior_sentence: sentence_idx > 0
+                            && doc.segmentation.sentences[sentence_idx - 1].paragraph
+                                == doc.segmentation.sentences[sentence_idx].paragraph,
+                        separate_time: seg_idx > 0,
+                        extensions: !inside_quote
+                            && direct_quote.is_none()
+                            && written_form_continuation.is_none()
+                            && !nominal_receiving_glossary::has_quote_marks(
+                                &chars[sent_span.start_char..sent_span.end_char],
+                            ),
+                    };
+                    if context.extensions
+                        && seg_idx == 0
+                        && let Some(text) = recipient_scope::render_question(
+                            trimmed_atoms,
+                            chars,
+                            doc,
+                            sent_tokens,
+                            sentence_idx,
+                            lock_table,
+                            unhinted_source,
+                        )
+                    {
+                        Some(text)
+                    } else if trimmed_atoms.iter().any(|atom| atom.is_locked) {
+                        context
+                            .extensions
+                            .then(|| {
+                                nominal_receiving_glossary::render(
+                                    trimmed_atoms,
+                                    chars,
+                                    doc,
+                                    sent_tokens,
+                                    sentence_idx,
+                                    lock_table,
+                                    unhinted_source,
+                                    context,
+                                )
+                            })
+                            .flatten()
+                    } else {
+                        render_nominal_receiving_request(
+                            trimmed_atoms,
+                            doc,
+                            sentence_idx,
+                            None,
+                            chars,
+                            context,
+                        )
+                    }
                 } else {
                     None
                 };
-                let trailing_punct = if receiving_request.is_some() {
+                let protected_question =
+                    predicate_terms.is_some_and(|terms| terms.is_question(trimmed_atoms));
+                let trailing_punct = if receiving_request.is_some() || protected_question {
                     Some("？")
                 } else {
                     trailing_punct.as_deref()
@@ -947,7 +1537,70 @@ pub(crate) fn translate_ja_sentence(
                     }
                 }
 
+                if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && let Some(evidence) = meeting_evidence.get()
+                    && let Some((previous_index, previous_span, byte_end, char_end)) =
+                        previous_clause_comma
+                    && previous_index.checked_add(1) == Some(seg_idx)
+                    && out.len() == byte_end
+                    && tgt_start == char_end
+                    && out.ends_with('，')
+                    && let Some(Segment::Clause {
+                        atoms: previous,
+                        span: prev_span,
+                        ..
+                    }) = segments.get(previous_index)
+                    && *prev_span == previous_span
+                    && let Some(source_comma) = meeting_removable_pause(
+                        previous,
+                        trimmed_atoms,
+                        &atoms,
+                        doc,
+                        chars,
+                        evidence,
+                    )
+                    && source_comma.start_char == previous_span.end_char
+                    && let Some((aligned_source, aligned_target)) = seg_target_spans.last_mut()
+                    && *aligned_source == previous_span
+                    && aligned_target.end_char == char_end
+                    && aligned_target.start_char < aligned_target.end_char
+                {
+                    out.pop();
+                    aligned_target.end_char -= 1;
+                    tgt_start -= 1;
+                }
+                let measured_activity = measured_activity.into_inner();
+                if matches!(measured_activity, Some(MeasuredActivity::Continuation))
+                    && let Some((byte_start, _, preparation)) = previous_preparation
+                    && let Some((_, aligned_target)) = seg_target_spans.last_mut()
+                {
+                    out.truncate(byte_start);
+                    out.push_str(&preparation);
+                    out.push('。');
+                    tgt_start = out.chars().count();
+                    aligned_target.end_char = tgt_start;
+                    rendered.insert_str(0, "接著");
+                }
+                if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && !rendered.is_empty()
+                    && !protected_question
+                    && !rendered.starts_with(['但', '卻'])
+                    && let Some((previous_index, _, byte_end, char_end)) = previous_clause_comma
+                    && previous_index.checked_add(1) == Some(seg_idx)
+                    && out.len() == byte_end
+                    && tgt_start == char_end
+                    && let Some(Segment::Clause {
+                        atoms: previous, ..
+                    }) = segments.get(previous_index)
+                    && polarity_contrast::matches(previous, trimmed_atoms, doc, chars)
+                {
+                    rendered.insert(0, '但');
+                }
+                let byte_start = out.len();
                 out.push_str(&rendered);
+                emitted_omission_action = joined_omission.get();
                 let next_quote_framed = match (segments.get(seg_idx + 1), segments.get(seg_idx + 2))
                 {
                     (Some(Segment::Quote { .. }), Some(Segment::Clause { atoms: nx2, .. })) => {
@@ -975,7 +1628,8 @@ pub(crate) fn translate_ja_sentence(
                             && topic.deprel == "case" && topic.head == name.doc_tok_idx
                             && matches!(segments.get(seg_idx + 1), Some(Segment::Clause { atoms, .. })
                                 if atoms.iter().any(|verb| verb.upos == Some(Upos::Verb) && verb.doc_tok_idx == name.head)));
-                    if !(suppress_cleft_comma
+                    if !(emitted_omission_action.is_some()
+                        || suppress_cleft_comma
                         || inside_habitual_action
                         || (continued_subject && matches!(p, "、" | ","))
                         || (rendered.ends_with('？') && matches!(p, "。" | "？" | "?"))
@@ -991,7 +1645,12 @@ pub(crate) fn translate_ja_sentence(
                                 || rendered.ends_with("，以及")
                                 || rendered.ends_with('，'))))
                     {
-                        out.push_str(&localize_punct(p));
+                        let localized = localize_punct(p);
+                        out.push_str(&localized);
+                        if matches!(p, "、" | "，") && localized == "，" {
+                            emitted_clause_comma =
+                                Some((seg_idx, *span, out.len(), out.chars().count()));
+                        }
                     }
                 } else if matches!(segments.get(seg_idx + 1), Some(Segment::Quote { .. }))
                     && !next_quote_framed
@@ -1009,6 +1668,15 @@ pub(crate) fn translate_ja_sentence(
                         end_char: tgt_end,
                     },
                 ));
+                // Only the first clause can establish a sequence without
+                // crossing a preceding condition, deadline or setting.
+                if seg_idx == 0
+                    && emitted_clause_comma.is_some()
+                    && let Some(MeasuredActivity::Preparation { following, text }) =
+                        measured_activity
+                {
+                    emitted_preparation = Some((byte_start, following, text));
+                }
             }
             Segment::Punct(p, span) => {
                 prev_was_quote = false;
@@ -1097,14 +1765,17 @@ pub(crate) fn translate_ja_fragment(
         }
         let sent_tokens: Vec<&Token> = doc.tokens.iter().filter(|t| t.sentence == si).collect();
         let lock_table = SpanLockTable::build(Vec::new());
-        let cond = SentenceConditioning::default();
+        let mut cond = SentenceConditioning::default();
         let (tr, _) = translate_ja_sentence(
             si,
             &chars,
             &doc,
             &sent_tokens,
             &lock_table,
-            &cond,
+            None,
+            Some(&|_| None),
+            &|| None,
+            &mut cond,
             target,
             None,
             None,
@@ -4027,6 +4698,100 @@ fn has_temporal_te_kara_tail(atoms: &[Atom]) -> bool {
         && atoms[i - 2].upos == Some(Upos::Verb)
 }
 
+fn following_measured_action(atoms: &[Atom], owner: usize) -> Option<usize> {
+    if !has_temporal_te_kara_tail(atoms) {
+        return None;
+    }
+    let [body @ .., verb, te, kara] = core_non_punct(atoms) else {
+        return None;
+    };
+    let tail = verb.doc_tok_idx?;
+    if te.deprel != "mark"
+        || kara.deprel != "case"
+        || te.head != Some(tail)
+        || kara.head != Some(tail)
+        || verb.span.end_char != te.span.start_char
+        || te.span.end_char != kara.span.start_char
+        || (tail != owner
+            && !atoms.iter().any(|atom| {
+                atom.doc_tok_idx == Some(owner)
+                    && atom.head == Some(tail)
+                    && !atom.is_locked
+                    && verb.lemma.as_deref() == Some("する")
+                    && atom.span.end_char == verb.span.start_char
+            }))
+    {
+        return None;
+    }
+    let (subject, topic) = match body {
+        [actor, topic, ..] if actor.deprel == "nsubj" => (actor, topic),
+        [name, actor, topic, ..]
+            if name.deprel == "compound"
+                && name.head == actor.doc_tok_idx
+                && name.span.end_char == actor.span.start_char
+                && actor.deprel == "nsubj" =>
+        {
+            (actor, topic)
+        }
+        _ => return None,
+    };
+    let subject_id = subject.doc_tok_idx?;
+    if !matches!(subject.head, Some(head) if head == owner || head == tail)
+        || !matches!(topic.surface.as_str(), "は" | "が")
+        || topic.deprel != "case"
+        || topic.head != Some(subject_id)
+        || topic.is_locked
+        || subject.span.end_char != topic.span.start_char
+    {
+        return None;
+    }
+    // A context marker inside the first segment can still govern both
+    // actions. Only join an ordinary preparation with its own actor.
+    if body.iter().any(|atom| match atom.deprel.as_str() {
+        "nsubj" => atom.doc_tok_idx != Some(subject_id),
+        "case" => match atom.surface.as_str() {
+            "は" | "が" => atom.head != Some(subject_id),
+            "を" | "の" => false,
+            _ => true,
+        },
+        "advmod" => {
+            !matches!(atom.head, Some(head) if head == owner || head == tail)
+                || matches!(atom.surface.as_str(), "もし" | "たとえ")
+        }
+        "mark" => true,
+        _ => atom.upos == Some(Upos::Verb) && atom.doc_tok_idx != Some(owner),
+    }) {
+        return None;
+    }
+    verb.head
+}
+
+fn reservation_record_object(atoms: &[Atom], owner: usize) -> bool {
+    atoms.windows(4).any(|group| {
+        let [reservation, genitive, record, accusative] = group else {
+            return false;
+        };
+        group
+            .iter()
+            .all(|atom| !atom.is_locked && atom.doc_tok_idx.is_some())
+            && group
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            && reservation.surface == "予約"
+            && reservation.deprel == "nmod"
+            && reservation.head == record.doc_tok_idx
+            && genitive.surface == "の"
+            && genitive.deprel == "case"
+            && genitive.head == reservation.doc_tok_idx
+            && record.surface == "記録"
+            && record.deprel == "obj"
+            && record.head == Some(owner)
+            && accusative.surface == "を"
+            && accusative.deprel == "case"
+            && accusative.head == record.doc_tok_idx
+    })
+}
+
 // Japanese can write a full stop after the question particle. Only replace
 // the stop belonging to this clause. A quoted or embedded か cannot change
 // the punctuation of a later clause.
@@ -4395,7 +5160,230 @@ fn return_trip_at(atoms: &[Atom], link: usize, doc: &Document) -> Option<ReturnT
     })
 }
 
+#[derive(Clone, Copy)]
+struct NaideAdverbial {
+    action: usize,
+    negative: usize,
+    connective: usize,
+    past: bool,
+    join_unstated_subject: bool,
+}
+
+impl NaideAdverbial {
+    fn matches_predicate(self, predicate: &Bunsetsu) -> bool {
+        [self.action, self.negative, self.connective]
+            .into_iter()
+            .all(|index| {
+                predicate
+                    .atoms
+                    .iter()
+                    .any(|atom| !atom.is_locked && atom.doc_tok_idx == Some(index))
+            })
+    }
+}
+
+fn naide_ending(atoms: &[Atom]) -> Option<(&Atom, &Atom, &Atom)> {
+    let [.., action, negative, connective] = atoms else {
+        return None;
+    };
+    let action_id = action.doc_tok_idx?;
+    if action.is_locked
+        || negative.is_locked
+        || connective.is_locked
+        || action.upos != Some(Upos::Verb)
+        || action.deprel != "advcl"
+        || negative.surface != "ない"
+        || negative.upos != Some(Upos::Aux)
+        || negative.deprel != "aux"
+        || negative.head != Some(action_id)
+        || connective.surface != "で"
+        || connective.upos != Some(Upos::Sconj)
+        || connective.deprel != "mark"
+        || connective.head != Some(action_id)
+        || action.span.end_char != negative.span.start_char
+        || negative.span.end_char != connective.span.start_char
+    {
+        return None;
+    }
+    Some((action, negative, connective))
+}
+
+fn naide_adverbial(
+    before: &[Atom],
+    mut following: &[Atom],
+    following_punct: Option<&str>,
+    source: &[char],
+) -> Option<NaideAdverbial> {
+    let (action, negative, connective) = naide_ending(before)?;
+    let mut governor = action.head?;
+    let mut previous_connective = connective;
+    let mut intermediate = false;
+    let (clause, main_index, end_punct) = loop {
+        let end = following
+            .iter()
+            .position(is_punct_atom)
+            .unwrap_or(following.len());
+        let clause = &following[..end];
+        let index = clause.iter().position(|atom| {
+            atom.doc_tok_idx == Some(governor) && atom.upos == Some(Upos::Verb) && !atom.is_locked
+        })?;
+        let governing_verb = &clause[index];
+        if governing_verb.deprel == "root" {
+            let end_punct = following
+                .get(end)
+                .map(|atom| atom.surface.as_str())
+                .or(following_punct);
+            break (clause, index, end_punct);
+        }
+        // Follow only another complete omission. An unrelated predicate or a
+        // quote cannot supply the final affirmative event for this omission.
+        let prefix = clause.get(..index + 3)?;
+        let (omitted, _, marker) = naide_ending(prefix)?;
+        if prefix[..index]
+            .iter()
+            .any(|atom| atom.upos == Some(Upos::Verb))
+        {
+            return None;
+        }
+        governor = omitted.head?;
+        previous_connective = marker;
+        intermediate = true;
+        following = &following[index + 3..];
+        if let [comma, rest @ ..] = following
+            && !comma.is_locked
+            && matches!(comma.surface.as_str(), "、" | "，" | ",")
+        {
+            following = rest;
+        }
+    };
+    let main = &clause[main_index];
+    if matches!(end_punct, Some("？" | "?"))
+        || source
+            .get(connective.span.end_char..main.span.start_char)?
+            .iter()
+            .any(|ch| {
+                matches!(
+                    ch,
+                    '。' | '！'
+                        | '？'
+                        | '.'
+                        | '!'
+                        | '?'
+                        | '\n'
+                        | '\r'
+                        | '「'
+                        | '」'
+                        | '『'
+                        | '』'
+                        | '"'
+                        | '“'
+                        | '”'
+                        | '‘'
+                        | '’'
+                )
+            })
+    {
+        return None;
+    }
+    // An immediately following subsidiary can govern で without adding
+    // a second action. This includes requests and the state ないでいる.
+    let request = |atom: &Atom| {
+        !atom.is_locked
+            && matches!(
+                atom.surface.as_str(),
+                "ください" | "下さい" | "なさい" | "な"
+            )
+    };
+    if clause.first().is_some_and(|first| {
+        matches!(first.surface.as_str(), "と" | "って")
+            || (first.doc_tok_idx == Some(governor)
+                && previous_connective.span.end_char == first.span.start_char
+                && (is_te_subsidiary_atom(first)
+                    || matches!(first.lemma.as_deref(), Some("いただける" | "もらえる"))))
+    }) || request(main)
+        || clause.iter().any(|atom| {
+            !atom.is_locked
+                && atom.head == Some(governor)
+                && (request(atom)
+                    || (atom.surface == "か"
+                        && atom.upos == Some(Upos::Part)
+                        && atom.deprel == "discourse")
+                    // A negated matrix action does not establish a later
+                    // event. Adding 就 can change the scope of its negation.
+                    || (atom.upos == Some(Upos::Aux)
+                        && atom.deprel == "aux"
+                        && (matches!(atom.lemma.as_deref(), Some("ない" | "ぬ" | "ず"))
+                            || matches!(
+                                atom.surface.as_str(),
+                                "ない" | "なかっ" | "なかった" | "ぬ" | "ず" | "ん"
+                                    | "ませ" | "ません" | "ませんでした"
+                            ))))
+        })
+    {
+        return None;
+    }
+    let dictionary_form = main.lemma.as_deref().map_or_else(
+        || {
+            main.surface
+                .ends_with(['う', 'く', 'ぐ', 'す', 'つ', 'ぬ', 'ぶ', 'む', 'る'])
+        },
+        |lemma| main.surface == lemma,
+    );
+    // A finite affirmative ending supports the result. A condition,
+    // conjecture, question, or other unattested auxiliary may not.
+    let ending = &clause[main_index + 1..];
+    let finite = ending
+        .iter()
+        .rposition(|atom| {
+            atom.is_locked
+                || atom.head != Some(governor)
+                || atom.deprel != "discourse"
+                || !matches!(atom.surface.as_str(), "よ" | "ね" | "よね")
+        })
+        .map_or(&ending[..0], |index| &ending[..=index]);
+    let is_aux = |atom: &Atom| {
+        !atom.is_locked
+            && atom.head == Some(governor)
+            && atom.deprel == "aux"
+            && atom.upos == Some(Upos::Aux)
+    };
+    let past = match finite {
+        [] if dictionary_form => false,
+        [aux] if is_aux(aux) && aux.surface == "ます" => false,
+        [aux] if is_aux(aux) && matches!(aux.surface.as_str(), "た" | "だ" | "ました") => true,
+        [polite, past]
+            if is_aux(polite)
+                && is_aux(past)
+                && polite.surface == "まし"
+                && past.surface == "た" =>
+        {
+            true
+        }
+        _ => return None,
+    };
+    let join_unstated_subject = !intermediate
+        && !clause
+            .iter()
+            .any(|atom| atom.deprel == "nsubj" && atom.head == Some(governor));
+    Some(NaideAdverbial {
+        action: action.doc_tok_idx?,
+        negative: negative.doc_tok_idx?,
+        connective: connective.doc_tok_idx?,
+        past,
+        join_unstated_subject,
+    })
+}
+
 fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) -> Vec<Segment> {
+    split_ja_atoms(atoms, doc, parent_span, None)
+}
+
+fn split_ja_atoms(
+    atoms: &[Atom],
+    doc: &Document,
+    parent_span: Span,
+    naide_source: Option<&[char]>,
+) -> Vec<Segment> {
     let mut segments = Vec::new();
     let mut current: Vec<Atom> = Vec::new();
     let mut i = 0usize;
@@ -4495,7 +5483,7 @@ fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) 
             continue;
         }
 
-        if homework_relative::is_argument_comma(a) {
+        if homework_relative::is_argument_comma(a) || finished_go::is_reading_pause(a) {
             current.push(a.clone());
             i += 1;
             continue;
@@ -4739,6 +5727,16 @@ fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) 
             continue;
         }
 
+        if let Some(source) = naide_source
+            && a.surface == "で"
+            && atoms.get(i + 1).is_some_and(|next| !is_punct_atom(next))
+            && naide_adverbial(&current, &atoms[i + 1..], None, source).is_some()
+        {
+            flush_clause(&mut current, Some("，".to_owned()), &mut segments);
+            i += 1;
+            continue;
+        }
+
         // Conjunctive `て`/`で` clause boundary (preserving `ないで`, `なくては`/`なくても`, `によって`, `て初めて`, and `て + subsidiary verb`).
         let prev_is_neg = i > 0
             && !atoms[i - 1].is_locked
@@ -4969,6 +5967,11 @@ impl DirectQuoteRoles {
         let speaker = self.speaker?;
         let listener = self.listener?;
         let time = self.time.unwrap_or_default();
+        let listener = if listener == "客" {
+            "客人"
+        } else {
+            &listener
+        };
         Some(format!("{speaker}{time}告訴{listener}："))
     }
 }
@@ -5089,7 +6092,11 @@ fn local_direct_quote(
     ) {
         return Some((prefix, *span, quote_index));
     }
-    let (after, verb) = direct_quote_report_parts(report)?;
+    if let Some(ordinary) = ordinary_quote::reported_speech(segments, doc, locks) {
+        return Some(ordinary);
+    }
+    let (after, verb) = direct_quote_report_parts(report)
+        .or_else(|| ordinary_quote::polite_delivery_report(report))?;
     let mut roles = DirectQuoteRoles::default();
     for before in &segments[..quote_index] {
         let Segment::Clause {
@@ -5114,6 +6121,21 @@ fn render_direct_quote_person(
     doc: &Document,
     locks: &SpanLockTable,
 ) -> Option<String> {
+    // The analyzer may split the occupation at the suffix 員.
+    let sales_staff = match atoms {
+        [title] => !title.is_locked && title.surface == "販売員",
+        [sales, staff] => {
+            !sales.is_locked
+                && !staff.is_locked
+                && sales.surface == "販売"
+                && staff.surface == "員"
+                && sales.span.end_char == staff.span.start_char
+        }
+        _ => false,
+    };
+    if sales_staff {
+        return Some("銷售員".to_owned());
+    }
     let person_like = |atom: &Atom| {
         if atom.is_locked {
             return locks.locks.iter().any(|lock| {
@@ -5133,7 +6155,14 @@ fn render_direct_quote_person(
             .filter(|token| token.span == atom.span)
             .and_then(|token| token.sem_class);
         class.map_or_else(
-            || is_person_like_atom(atom),
+            || {
+                is_person_like_atom(atom)
+                    || (atom.upos == Some(Upos::Noun)
+                        && matches!(
+                            atom.surface.as_str(),
+                            "店員" | "職員" | "係員" | "客" | "来客" | "顧客"
+                        ))
+            },
             |kind| kind == SemanticClass::Person,
         )
     };
@@ -5199,6 +6228,64 @@ fn complete_cross_sentence_direct_quote(
     })
 }
 
+pub(crate) fn counted_copy_opening(
+    sentence_idx: usize,
+    chars: &[char],
+    doc: &Document,
+    tokens: &[&Token],
+    locks: &SpanLockTable,
+) -> Option<DirectQuotePrefix> {
+    let sentence = doc.segmentation.sentences[sentence_idx].span;
+    let atoms = normalized_sentence_atoms(sentence_idx, chars, doc, tokens, locks);
+    let segments = split_atoms_into_segments(&atoms, doc, sentence);
+    let [
+        Segment::Clause {
+            span: before,
+            trailing_punct: None,
+            ..
+        },
+        Segment::Quote { span: quote, .. },
+    ] = segments.as_slice()
+    else {
+        return None;
+    };
+    if before.start_char != sentence.start_char
+        || before.end_char != quote.start_char
+        || quote.end_char != sentence.end_char
+    {
+        return None;
+    }
+    let (destination, default_label) =
+        crate::quote_source::explicit_request::copy_destination(chars, *before)?;
+    let (label, literal) = match locks.locks.as_slice() {
+        [literal] => (default_label, literal),
+        [place, literal]
+            if place.source_span == destination
+                && matches!(
+                    place.origin,
+                    LockOrigin::Glossary {
+                        kind: GlossaryKind::Place | GlossaryKind::Object | GlossaryKind::DomainTerm,
+                        ..
+                    }
+                ) =>
+        {
+            (place.placeholder.as_str(), literal)
+        }
+        _ => return None,
+    };
+    if literal.origin != LockOrigin::QuotedSource
+        || literal.source_span.start_char != quote.start_char + 1
+        || literal.source_span.end_char != quote.end_char - 1
+        || !terminal_before_quote(chars, quote.end_char - 1)
+    {
+        return None;
+    }
+    Some(DirectQuotePrefix {
+        span: *before,
+        text: format!("{label}上的"),
+    })
+}
+
 pub(crate) fn direct_quote_opening(
     sentence_idx: usize,
     chars: &[char],
@@ -5207,8 +6294,8 @@ pub(crate) fn direct_quote_opening(
     locks: &SpanLockTable,
 ) -> Option<DirectQuoteOpening> {
     let atoms = normalized_sentence_atoms(sentence_idx, chars, doc, tokens, locks);
-    let segments =
-        split_atoms_into_segments(&atoms, doc, doc.segmentation.sentences[sentence_idx].span);
+    let sentence_span = doc.segmentation.sentences[sentence_idx].span;
+    let segments = split_atoms_into_segments(&atoms, doc, sentence_span);
     let (quote, before) = segments.split_last()?;
     let (inner_atoms, span, close) = match quote {
         Segment::OpenQuote {
@@ -5250,6 +6337,13 @@ pub(crate) fn direct_quote_opening(
         elapsed_question: elapsed_question_finite(inner_atoms)
             .is_some_and(|finite| finite.deprel == "root"),
         close,
+        literal_operand: close.is_none()
+            && before.is_empty()
+            && *span == sentence_span
+            && matches!(locks.locks.as_slice(), [lock]
+                if lock.origin == LockOrigin::QuotedSource
+                    && lock.source_span.start_char == span.start_char + 1
+                    && lock.source_span.end_char == span.end_char - 1),
     })
 }
 
@@ -5303,13 +6397,32 @@ pub(crate) fn direct_quote_end(
     }
 }
 
+enum MeasuredActivity {
+    Preparation { following: usize, text: String },
+    Continuation,
+}
+
 #[derive(Clone, Default)]
 struct ClauseDiscourseCtx<'a> {
     adjective: finite_adjective::Context,
     contrasts_recurrence: bool,
     source_chars: &'a [char],
+    source_locks: Option<&'a SpanLockTable>,
     following: &'a [Segment],
+    glossary_carry: &'a [carrying::GlossaryCarry],
+    glossary_goals: &'a [focused_goal_glossary::FocusedGoal],
+    affirmative_meal: Option<polarity_contrast::AffirmativeMeal>,
     preceding_activity: &'a [Atom],
+    prior_meal: Option<usize>,
+    recovered_meal_trip: Option<trip_after_meal::RecoveredTrip>,
+    measured_activity: Option<&'a std::cell::Cell<Option<MeasuredActivity>>>,
+    departure_omission: Option<omitted_departure::OmittedDeparture>,
+    completed_departure: Option<omitted_departure::OmittedDeparture>,
+    prepared_for_predicate: Option<usize>,
+    naide_adverbial: Option<NaideAdverbial>,
+    joined_omission: Option<&'a std::cell::Cell<Option<usize>>>,
+    preceding_naide_action: Option<usize>,
+    predicate_term: Option<&'a predicate_glossary::PredicateTerm>,
     return_trip: Option<ReturnTrip>,
     parallel_elapsed_te: Option<usize>,
     inside_quote: bool,
@@ -5327,6 +6440,129 @@ struct ClauseDiscourseCtx<'a> {
     sentence_topic_pronoun: Option<&'static str>,
     sonomono_antecedent: Option<String>,
     prior_letter_distribution: Option<PriorLetterDistribution>,
+    meeting_evidence: Option<std::rc::Rc<std::cell::Cell<Option<meeting_voice::MeetingEvidence>>>>,
+}
+
+// A previously emitted reading pause can be removed only after the next
+// clause actually matched the same meeting event. Preserve all source spans.
+fn meeting_removable_pause(
+    previous: &[Atom],
+    current: &[Atom],
+    sentence_atoms: &[Atom],
+    doc: &Document,
+    chars: &[char],
+    evidence: meeting_voice::MeetingEvidence,
+) -> Option<Span> {
+    let [subject, topic, day] = previous else {
+        return None;
+    };
+    let original = |atom: &Atom| {
+        let Some(id) = atom.doc_tok_idx else {
+            return false;
+        };
+        let Some(token) = doc.tokens.get(id) else {
+            return false;
+        };
+        let mut edges = doc.syntax.iter().filter(|edge| edge.token == id);
+        let Some(edge) = edges.next() else {
+            return false;
+        };
+        !atom.is_locked
+            && edges.next().is_none()
+            && token.span == atom.span
+            && token.upos == atom.upos
+            && edge.span == atom.span
+            && edge.sentence == token.sentence
+            && edge.head == atom.head
+            && edge.deprel == atom.deprel
+            && chars
+                .get(atom.span.start_char..atom.span.end_char)
+                .is_some_and(|raw| raw.iter().copied().eq(atom.surface.chars()))
+    };
+    let mut commas = sentence_atoms
+        .iter()
+        .filter(|atom| !atom.is_locked && matches!(atom.surface.as_str(), "、" | "，"));
+    let comma = commas.next()?;
+    if commas.next().is_some()
+        || ![subject, topic, day, comma].into_iter().all(original)
+        || subject.deprel != "nsubj"
+        || subject.head != Some(evidence.predicate)
+        || !matches!(topic.surface.as_str(), "は" | "が")
+        || topic.deprel != "case"
+        || topic.head != subject.doc_tok_idx
+        || subject.span.end_char != topic.span.start_char
+        || topic.span.end_char != day.span.start_char
+        || day.deprel != "advmod"
+        || day.head != Some(evidence.predicate)
+        || day.span.end_char != comma.span.start_char
+        || comma.deprel != "punct"
+        || comma.head != Some(evidence.predicate)
+        || comma.span.end_char != evidence.counterpart_start
+        || current.first()?.span.start_char != evidence.counterpart_start
+        || sentence_atoms
+            .iter()
+            .filter(|atom| atom.upos == Some(Upos::Verb))
+            .count()
+            != 1
+    {
+        return None;
+    }
+    let verb = current
+        .iter()
+        .find(|atom| atom.doc_tok_idx == Some(evidence.predicate))?;
+    if !original(verb) || verb.deprel != "root" {
+        return None;
+    }
+    let day_token = doc.tokens.get(day.doc_tok_idx?)?;
+    let sentence = day_token.sentence;
+    let span = doc.segmentation.sentences.get(sentence)?.span;
+    let mut original_verbs = doc.tokens.iter().enumerate().filter(|(_, token)| {
+        token.upos == Some(Upos::Verb)
+            && (token.sentence == sentence
+                || (token.span.start_char < span.end_char && span.start_char < token.span.end_char))
+    });
+    if original_verbs.next().is_none_or(|(index, token)| {
+        index != evidence.predicate
+            || token.sentence != sentence
+            || token.span.start_char < span.start_char
+            || token.span.end_char > span.end_char
+    }) || original_verbs.next().is_some()
+    {
+        return None;
+    }
+    if [subject, topic, comma, verb].into_iter().any(|atom| {
+        atom.doc_tok_idx
+            .and_then(|id| doc.tokens.get(id))
+            .is_none_or(|token| token.sentence != sentence)
+            || atom.span.start_char < span.start_char
+            || atom.span.end_char > span.end_char
+    }) || !doc.entities.iter().any(|entity| {
+        entity.kind == faberline_nlp::doc::EntityKind::RelativeDate
+            && entity.span == day.span
+            && entity.sentence == sentence
+    }) {
+        return None;
+    }
+    let sentence_chars = chars.get(span.start_char..span.end_char)?;
+    if day.span.start_char < span.start_char
+        || day.span.end_char > span.end_char
+        || sentence_chars
+            .iter()
+            .filter(|ch| matches!(**ch, '、' | '，'))
+            .count()
+            != 1
+        || sentence_chars
+            .iter()
+            .any(|ch| matches!(ch, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
+        || sentence_atoms.iter().any(|atom| {
+            atom.is_locked
+                && atom.span.start_char < comma.span.end_char
+                && day.span.start_char < atom.span.end_char
+        })
+    {
+        return None;
+    }
+    Some(comma.span)
 }
 
 // A quoted object can divide the next clause into segments. Only the
@@ -5925,21 +7161,12 @@ fn nominal_receiving_request_position(
     segments: &[Segment],
     seg_idx: usize,
     doc: &Document,
-    sentence_idx: usize,
 ) -> bool {
     let [prefix @ .., Segment::Clause { trailing_punct, .. }] = segments else {
         return false;
     };
     if seg_idx != prefix.len()
         || !matches!(trailing_punct.as_deref(), None | Some("。" | "？" | "?"))
-    {
-        return false;
-    }
-    // A preceding sentence in the same paragraph can supply a restriction
-    // or a third-person receiver even when this question has no subject.
-    if sentence_idx > 0
-        && doc.segmentation.sentences[sentence_idx - 1].paragraph
-            == doc.segmentation.sentences[sentence_idx].paragraph
     {
         return false;
     }
@@ -5953,21 +7180,37 @@ fn nominal_receiving_request_position(
             },
         ] if matches!(comma.as_str(), "、" | "，" | ",") => match atoms.as_slice() {
             [time] => direct_quote_time(time, doc).is_some(),
-            [date, no, period] => {
-                !date.is_locked
-                    && !no.is_locked
-                    && !period.is_locked
-                    && matches!(date.surface.as_str(), "今日" | "明日" | "昨日")
-                    && no.surface == "の"
-                    && matches!(
-                        period.surface.as_str(),
-                        "朝" | "午前" | "午後" | "昼" | "夜"
-                    )
-            }
+            [date, no, period] => nominal_receiving_daypart(date, no, period),
             _ => false,
         },
         _ => false,
     }
+}
+
+fn nominal_receiving_daypart(date: &Atom, no: &Atom, period: &Atom) -> bool {
+    !date.is_locked
+        && !no.is_locked
+        && !period.is_locked
+        && matches!(date.surface.as_str(), "今日" | "明日" | "昨日")
+        && no.surface == "の"
+        && matches!(
+            period.surface.as_str(),
+            "朝" | "午前" | "午後" | "昼" | "夜"
+        )
+}
+
+fn has_courtesy_time_prefix(phrase: &[Atom]) -> bool {
+    matches!(phrase, [prefix, noun, _]
+        if prefix.surface == "お"
+            && noun.surface == "時間"
+            && prefix.span.end_char == noun.span.start_char)
+}
+
+#[derive(Clone, Copy)]
+struct NominalRequestContext {
+    prior_sentence: bool,
+    separate_time: bool,
+    extensions: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -6022,6 +7265,7 @@ fn render_nominal_receiving_count(
     noun: &Atom,
     numeral: &str,
     unit: &str,
+    covered_determiner: bool,
 ) -> Option<String> {
     let zh = translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
     let counter = counted_object::classifier(unit, &zh)?;
@@ -6032,17 +7276,23 @@ fn render_nominal_receiving_count(
         let [det, head, _] = object.atoms.as_slice() else {
             return None;
         };
-        quantity.push(attached_demonstrative(det, head)?);
+        let demonstrative = attached_demonstrative(det, head)?;
+        if !covered_determiner {
+            quantity.push(demonstrative);
+        }
         object.atoms.remove(0);
     }
     counted_object::push_quantity(&mut quantity, numeral, counter);
     Some(quantity)
 }
 
-fn try_translate_nominal_receiving_request(
+fn render_nominal_receiving_request(
     atoms: &[Atom],
     doc: &Document,
     sentence_idx: usize,
+    lock: Option<&LockedSpan>,
+    source: &[char],
+    context: NominalRequestContext,
 ) -> Option<String> {
     let [args @ .., verb, masu, neg, question] = atoms else {
         return None;
@@ -6070,6 +7320,28 @@ fn try_translate_nominal_receiving_request(
     {
         return None;
     }
+
+    let (args, time) = if context.extensions
+        && !context.separate_time
+        && let [date, no, period, rest @ ..] = args
+        && nominal_receiving_daypart(date, no, period)
+        && dasu_case_link(date, no)
+        && no.span.end_char == period.span.start_char
+        && period.deprel == "advmod"
+        && (period.head == Some(predicate)
+            || rest.first().is_some_and(|amount| {
+                period.head == amount.doc_tok_idx
+                    && matches!(
+                        nominal_receiving_amount(std::slice::from_ref(amount), predicate),
+                        Some(NominalReceivingAmount::Approximate(_))
+                    )
+            })) {
+        let date = render_temporal_made_atom(date)?;
+        let period = render_temporal_made_atom(period)?;
+        (rest, format!("{date}{period}，"))
+    } else {
+        (args, String::new())
+    };
 
     let case_index = args
         .iter()
@@ -6114,23 +7386,61 @@ fn try_translate_nominal_receiving_request(
     }) {
         return None;
     }
+    if lock.is_some()
+        && modifiers
+            .iter()
+            .any(|a| a.upos == Some(Upos::Det) && attached_demonstrative(a, noun).is_none())
+    {
+        return None;
+    }
     let normalized = normalize_ja_atoms(&apply_phrase_matches(phrase));
     let mut object = classify_bunsetsu(normalized, doc, sentence_idx);
     if object.role != BunsetsuRole::Obj || object.case_particle.as_deref() != Some("を") {
         return None;
     }
+    let covered_determiner = matches!((lock, modifiers), (Some(term), [det, ..])
+        if det.upos == Some(Upos::Det) && term.source_span.start_char == det.span.start_char);
     let amount_text = match amount {
         Some(NominalReceivingAmount::Count { numeral, unit }) => {
-            render_nominal_receiving_count(&mut object, noun, numeral, unit)?
+            render_nominal_receiving_count(&mut object, noun, numeral, unit, covered_determiner)?
         }
         Some(NominalReceivingAmount::Approximate(text)) => text.to_owned(),
         None => String::new(),
     };
-    let object = render_bunsetsu_np(&object, TargetVariant::ZhHant);
-    if object.is_empty() || has_kana_no_hangul(&object) {
+    let raw_object = render_bunsetsu_np(&object, TargetVariant::ZhHant);
+    if raw_object.is_empty() || has_kana_no_hangul(&raw_object) {
         return None;
     }
-    if object == "時間" {
+    let time_request = raw_object == "時間";
+    // Earlier sentences can supply a restriction or a third-party receiver.
+    // An explicit time with a courteous request for a small amount is distinct.
+    if (context.prior_sentence || !time.is_empty())
+        && !(context.extensions
+            && (context.separate_time || !time.is_empty())
+            && time_request
+            && has_courtesy_time_prefix(phrase)
+            && matches!(amount, Some(NominalReceivingAmount::Approximate(_))))
+    {
+        return None;
+    }
+    let object = if let Some(lock) = lock {
+        let qualifier = usize::from(
+            matches!(amount, Some(NominalReceivingAmount::Count { .. }))
+                && !covered_determiner
+                && phrase.first().is_some_and(|a| a.upos == Some(Upos::Det)),
+        );
+        nominal_receiving_glossary::render_object(
+            &phrase[qualifier..],
+            lock,
+            doc,
+            sentence_idx,
+            source,
+            time_request,
+        )?
+    } else {
+        raw_object
+    };
+    if time_request {
         if matches!(amount, Some(NominalReceivingAmount::Count { .. })) {
             return None;
         }
@@ -6139,9 +7449,9 @@ fn try_translate_nominal_receiving_request(
         } else {
             &amount_text
         };
-        return Some(format!("可以占用您{quantity}{object}嗎"));
+        return Some(format!("{time}可以占用您{quantity}{object}嗎"));
     }
-    Some(format!("可以給我{amount_text}{object}嗎"))
+    Some(format!("{time}可以給我{amount_text}{object}嗎"))
 }
 
 // A final yes/no question can ask whether someone asked an embedded duration
@@ -6263,6 +7573,13 @@ fn translate_clause_atoms(
 
     if target == TargetVariant::ZhHant
         && !ctx.inside_quote
+        && let Some(text) = handover::before_travel(atoms, ctx.following, doc, ctx.source_chars)
+    {
+        return (text, false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
         && let Some(text) =
             translate_elapsed_embedded_question(atoms, doc, sentence_idx, ctx, target)
     {
@@ -6299,7 +7616,25 @@ fn translate_clause_atoms(
     }
 
     if target == TargetVariant::ZhHant
-        && let Some(text) = payment_potential::render(core_non_punct(atoms), target, false)
+        && let Some(text) = payment_potential::render(
+            core_non_punct(atoms),
+            target,
+            false,
+            ctx.source_locks
+                .filter(|_| !ctx.inside_quote)
+                .map(|locks| (doc, ctx.source_chars, locks)),
+        )
+    {
+        return (text, false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some(text) =
+            common_noun_sense::render_argument_frame(core_non_punct(atoms), doc, sentence_idx)
+                .or_else(|| {
+                    common_noun_sense::teamwork_idiom(core_non_punct(atoms)).map(str::to_owned)
+                })
     {
         return (text, false);
     }
@@ -6472,15 +7807,28 @@ fn translate_clause_atoms(
         std::borrow::Cow::Borrowed(phrases)
     };
     let mut merged_atoms = apply_phrase_matches(&attributed);
+    if let Some(omission) = ctx.departure_omission {
+        // This に belongs to the omission marker, rather than a location.
+        merged_atoms.retain(|atom| atom.doc_tok_idx != Some(omission.connective));
+    }
+    if let Some(departure) = ctx.completed_departure {
+        departure.expose_source_case(&mut merged_atoms);
+    }
     if target == TargetVariant::ZhHant {
         bind_tidied_tabletops(&mut merged_atoms);
         localize_sufficiency(&mut merged_atoms);
         honorific::bind_voice_manners(&mut merged_atoms);
+        payment_potential::bind_method(&mut merged_atoms, doc, ctx.source_chars, ctx.source_locks);
     }
     let mut norm_atoms = normalize_building_floors(normalize_ja_atoms(&merged_atoms), doc);
     if target == TargetVariant::ZhHant {
         payment_potential::localize_money_verb(&mut norm_atoms, body, target);
         daytime::bind(&mut norm_atoms, body, doc);
+        order_noun::bind(&mut norm_atoms, body, ctx.source_chars);
+        if !ctx.inside_quote {
+            recipient_scope::mark_exclusions(&mut norm_atoms);
+            written_opening::localize_importance(&mut norm_atoms, ctx);
+        }
     }
     calendar::normalize(&mut norm_atoms, ctx.contrasts_recurrence);
     if target == TargetVariant::ZhHant
@@ -6499,6 +7847,15 @@ fn translate_clause_atoms(
     // Group into bunsetsus, then fold adnominal modifiers (`の`, prenominal `Adj`, `acl`).
     let mut grouped = group_into_bunsetsus(&norm_atoms, doc, sentence_idx);
     mark_return_arguments(&mut grouped, original_body, doc);
+    if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        finished_go::mark_companions(
+            &mut grouped,
+            original_body,
+            doc,
+            ctx.source_chars,
+            ctx.preceding_naide_action.or(ctx.prior_meal),
+        );
+    }
     for group in &mut grouped {
         if group
             .atoms
@@ -6507,8 +7864,9 @@ fn translate_clause_atoms(
         {
             group.role = BunsetsuRole::Adv;
         }
-        if deadline_governor(group, doc).is_some_and(|head| has_detached_voice_negation(body, head))
-        {
+        if deadline_governor(group, doc).is_some_and(|head| {
+            has_detached_voice_negation(body, head) || has_attached_voice_negation(body, head)
+        }) {
             group.role = BunsetsuRole::DeadlineWithDetachedNegation;
         }
     }
@@ -6518,6 +7876,9 @@ fn translate_clause_atoms(
     }
     mark_residence_place(&mut grouped, body);
     mark_joint_question(&mut grouped, &norm_atoms, body);
+    if target == TargetVariant::ZhHant {
+        polite_joint::mark(&mut grouped, &norm_atoms, doc, ctx.source_chars);
+    }
     if target == TargetVariant::ZhHant
         && localize_elapsed_modal(&mut grouped, body, doc, ctx.inside_quote)
         && let Some(applied) = &ctx.elapsed_modal_applied
@@ -6531,7 +7892,24 @@ fn translate_clause_atoms(
     if let Some((predicate, _)) = proposal {
         localize_proposal_arguments(&mut grouped, predicate, body, target);
     }
-    let mut bunsetsus = merge_adnominal_bunsetsus(grouped, body, doc, target);
+    if let Some(departure) = ctx.completed_departure {
+        departure.restore_source(&mut grouped, atoms);
+    }
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some(locks) = ctx.source_locks
+        && locks.locks.iter().any(is_object_or_domain_lock)
+    {
+        grouped = fold_locked_document_demonstratives(grouped, doc, ctx.source_chars, locks);
+    }
+    let mut bunsetsus = merge_adnominal_bunsetsus(grouped, body, doc, target, Some(ctx));
+    if target == TargetVariant::ZhHant
+        && condition_tail.is_none()
+        && proposal.is_none()
+        && let Some(text) = common_noun_sense::render_transfer(body, doc, sentence_idx)
+    {
+        return (text, false);
+    }
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
         && let Some(homework) = render_homework_transfer(
@@ -7238,7 +8616,7 @@ fn render_homework_transfer(
         (ClassroomRole::Teacher, None) => format!("出{homework}"),
     };
     let (before_verb, verb, after_verb, passive) =
-        synthesize_predicate_complex(std::slice::from_ref(predicate), false, target, None);
+        synthesize_predicate_complex(std::slice::from_ref(predicate), false, target, None, None);
     if verb != "拿出" || passive {
         return None;
     }
@@ -10758,12 +12136,19 @@ fn elapsed_interposed_argument(atoms: &[Atom], action: usize) -> bool {
     })
 }
 
+struct ElapsedDuration {
+    text: String,
+    is_wh_question: bool,
+    owner: usize,
+    is_bare_day_period: bool,
+}
+
 fn take_elapsed_duration(
     groups: &mut Vec<Bunsetsu>,
     source: &[Atom],
     parallel_te: Option<usize>,
     doc: &Document,
-) -> Option<(String, bool, usize)> {
+) -> Option<ElapsedDuration> {
     for (action_index, action) in source.iter().enumerate() {
         if action.is_locked || action.doc_tok_idx.is_none() || action.upos != Some(Upos::Verb) {
             continue;
@@ -10837,7 +12222,12 @@ fn take_elapsed_duration(
             || groups.iter().filter(|g| g.role == BunsetsuRole::Predicate).count() == 1)
         {
             let day = groups.remove(index).atoms.remove(0);
-            return Some((day.surface, false, action_id));
+            return Some(ElapsedDuration {
+                text: day.surface,
+                is_wh_question: false,
+                owner: action_id,
+                is_bare_day_period: true,
+            });
         }
         for (end, argument_id) in elapsed_argument_ends(source, action_index, action_id) {
             for start in 0..end {
@@ -10944,7 +12334,12 @@ fn take_elapsed_duration(
                     }
                 }
                 groups.retain(|g| !g.atoms.is_empty());
-                return Some((rendered, surface == "何時間", action_id));
+                return Some(ElapsedDuration {
+                    text: rendered,
+                    is_wh_question: surface == "何時間",
+                    owner: action_id,
+                    is_bare_day_period: surface.ends_with("日間"),
+                });
             }
         }
     }
@@ -10962,6 +12357,44 @@ fn translate_clause_bunsetsus(
     ctx: &ClauseDiscourseCtx,
     target: TargetVariant,
 ) -> (String, bool) {
+    let restored_tobacco = if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some(locks) = ctx.source_locks
+    {
+        direct_smoking::restore_locked_object(&mut bunsetsus, source, doc, ctx.source_chars, locks)
+    } else {
+        None
+    };
+    let recovered_goal = ctx
+        .recovered_meal_trip
+        .and_then(|frame| frame.restore_arguments(&mut bunsetsus));
+    let affirmative_meal = ctx.affirmative_meal.and_then(|meal| {
+        let topic = bunsetsus.iter().position(|group| {
+            group.role == BunsetsuRole::Subj
+                && group.case_particle.as_deref() == Some("は")
+                && group
+                    .atoms
+                    .iter()
+                    .any(|atom| atom.doc_tok_idx == Some(meal.topic))
+        })?;
+        bunsetsus
+            .iter()
+            .filter(|group| group.role == BunsetsuRole::Predicate)
+            .flat_map(|group| &group.atoms)
+            .any(|atom| !atom.is_locked && atom.doc_tok_idx == Some(meal.predicate))
+            .then_some((meal, topic))
+    });
+    // An explicit time can lead the clause. Keep a bare meal topic in front.
+    if let Some((meal, topic)) = affirmative_meal
+        && meal.time_first
+    {
+        bunsetsus[topic].role = BunsetsuRole::Obj;
+    }
+    let allow_pro_drop_inject = allow_pro_drop_inject && affirmative_meal.is_none();
+
+    let departure = ctx
+        .completed_departure
+        .filter(|frame| frame.restore_source(&mut bunsetsus, source));
     let focused_days = if target == TargetVariant::ZhHant {
         calendar::take_focused_days(&mut bunsetsus, source)
     } else {
@@ -10970,25 +12403,31 @@ fn translate_clause_bunsetsus(
     let focus = focused_days.as_ref().map(|(_, _, shika)| *shika);
     let elapsed = if target == TargetVariant::ZhHant {
         focused_days
-            .map(|(amount, owner, _)| (amount, false, owner))
+            .map(|(text, owner, _)| ElapsedDuration {
+                text,
+                is_wh_question: false,
+                owner,
+                is_bare_day_period: false,
+            })
             .or_else(|| take_elapsed_duration(&mut bunsetsus, source, ctx.parallel_elapsed_te, doc))
     } else {
         None
     };
-    let elapsed_progressive_relative = elapsed.as_ref().is_some_and(|(_, _, id)| {
+    let elapsed_progressive_relative = elapsed.as_ref().is_some_and(|duration| {
         bunsetsus.iter().any(|g| {
-            progressive_acl_action(g).is_some_and(|(action, _)| action.doc_tok_idx == Some(*id))
+            progressive_acl_action(g)
+                .is_some_and(|(action, _)| action.doc_tok_idx == Some(duration.owner))
         })
     });
-    let elapsed_progressive_negative = elapsed.as_ref().is_some_and(|(_, _, id)| {
+    let elapsed_progressive_negative = elapsed.as_ref().is_some_and(|duration| {
         bunsetsus.iter().any(|g| {
             progressive_acl_is_negative(g)
                 && progressive_acl_action(g)
-                    .is_some_and(|(action, _)| action.doc_tok_idx == Some(*id))
+                    .is_some_and(|(action, _)| action.doc_tok_idx == Some(duration.owner))
         })
     });
-    let elapsed_wh = elapsed.as_ref().is_some_and(|(_, wh, action_id)| {
-        if !*wh {
+    let elapsed_wh = elapsed.as_ref().is_some_and(|duration| {
+        if !duration.is_wh_question {
             return false;
         }
         let Some(question) = core_non_punct(source).last() else {
@@ -11002,10 +12441,13 @@ fn translate_clause_bunsetsus(
         {
             return false;
         }
-        if question.head == Some(*action_id) {
+        if question.head == Some(duration.owner) {
             return true;
         }
-        let Some(action) = source.iter().find(|a| a.doc_tok_idx == Some(*action_id)) else {
+        let Some(action) = source
+            .iter()
+            .find(|a| a.doc_tok_idx == Some(duration.owner))
+        else {
             return false;
         };
         let Some(modal) = source.iter().find(|a| {
@@ -11018,10 +12460,14 @@ fn translate_clause_bunsetsus(
         };
         question.head == modal.doc_tok_idx || question.head == modal.head
     });
-    let held_for_days = elapsed.as_ref().is_some_and(|(amount, _, owner)| {
-        amount.ends_with('天') && calendar::is_held_event(source, *owner)
+    let held_for_days = elapsed.as_ref().is_some_and(|duration| {
+        duration.text.ends_with('天') && calendar::is_held_event(source, duration.owner)
     });
-    let mut elapsed_duration = elapsed.map(|(text, _, _)| text);
+    let activity_period_owner = elapsed
+        .as_ref()
+        .filter(|duration| duration.is_bare_day_period)
+        .map(|duration| duration.owner);
+    let mut elapsed_duration = elapsed.map(|duration| duration.text);
 
     #[derive(Clone, Copy)]
     enum DeadlineEndpoint {
@@ -11045,7 +12491,19 @@ fn translate_clause_bunsetsus(
         is_event_time_ni: bool,
         transfer_dative: bool,
         physical_goal_head: Option<usize>,
+        household_goal_head: Option<usize>,
+        focused_goal_head: Option<usize>,
+        completed_go_place: Option<String>,
     }
+
+    let focused_goal = |group: &Bunsetsu| {
+        if target == TargetVariant::ZhHant {
+            focused_physical_goal_head(group, doc, ctx.source_chars)
+                .or_else(|| focused_goal_glossary::restored_head(group, ctx.glossary_goals))
+        } else {
+            None
+        }
+    };
 
     struct PlacedSubj {
         text: String,
@@ -11060,6 +12518,7 @@ fn translate_clause_bunsetsus(
     let mut subjects: Vec<String> = Vec::new();
     let mut obliques: Vec<PlacedArg> = Vec::new();
     let mut temporal_others: Vec<String> = Vec::new();
+    let mut first_steps = Vec::new();
     let state_interval = if target == TargetVariant::ZhHant {
         finite_adjective::take_time_interval(&mut bunsetsus, source, doc, &ctx.adjective)
     } else {
@@ -11080,6 +12539,7 @@ fn translate_clause_bunsetsus(
     let mut joint_participants = None;
     let mut joint_companions = Vec::new();
     let mut travel_companions = Vec::new();
+    let mut travel_together = false;
     let mut residence = None;
     let mut residence_additive = false;
     let mut additional_residences = Vec::new();
@@ -11372,7 +12832,77 @@ fn translate_clause_bunsetsus(
         .flat_map(|g| &g.atoms)
         .filter(|a| daytime::is_modifier(a))
         .find_map(|day| daytime::meeting_verb(source, day));
+    let handover = handover::resolve(&bunsetsus, ctx.source_chars, doc, target);
+    let completed_go = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        finished_go::resolve(
+            &bunsetsus,
+            source,
+            doc,
+            ctx.source_chars,
+            ctx.preceding_naide_action.or(ctx.prior_meal),
+        )
+        .or(recovered_goal)
+    } else {
+        None
+    };
+    let meeting_group = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        meeting_voice::counterpart(&bunsetsus, source, doc, ctx.source_chars)
+            .and_then(|index| meeting_voice::expand_name(&bunsetsus, index, doc))
+            .and_then(|(range, group)| {
+                let name =
+                    meeting_voice::localized_counterpart(&group, source, doc, ctx.source_chars)
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| render_bunsetsu_np(&group, target));
+                if !name.is_empty()
+                    && let Some(signal) = &ctx.meeting_evidence
+                    && let Some(case) = group.atoms.iter().find(|atom| {
+                        !atom.is_locked && atom.deprel == "case" && atom.surface == "に"
+                    })
+                    && let Some(noun) = case.head
+                    && let Some(predicate) = doc
+                        .syntax
+                        .iter()
+                        .find(|edge| edge.token == noun)
+                        .and_then(|edge| edge.head)
+                    && let Some(first) = group.atoms.first()
+                {
+                    signal.set(Some(meeting_voice::MeetingEvidence {
+                        predicate,
+                        counterpart_start: first.span.start_char,
+                    }));
+                }
+                (!name.is_empty()).then_some((range, name))
+            })
+    } else {
+        None
+    };
+    let meeting_place = meeting_group.as_ref().and_then(|(partner, _)| {
+        meeting_voice::event_place(&bunsetsus, *partner.end(), source, doc, ctx.source_chars)
+            .and_then(|(range, group)| {
+                let place = render_bunsetsu_obl(&group, target, false);
+                (!place.is_empty()).then_some((range, place))
+            })
+    });
+    let meeting_partner = meeting_group.as_ref().map(|(_, name)| name.clone());
     for (idx, b) in bunsetsus.drain(..).enumerate() {
+        if meeting_group
+            .as_ref()
+            .is_some_and(|(range, _)| range.contains(&idx))
+        {
+            continue;
+        }
+        if meeting_place
+            .as_ref()
+            .is_some_and(|(range, _)| range.contains(&idx))
+        {
+            continue;
+        }
+        if handover
+            .as_ref()
+            .is_some_and(|event| idx == event.object_group || idx == event.recipient_group)
+        {
+            continue;
+        }
         let protected_manner = b.atoms.iter().find(|a| {
             a.lemma.as_deref() == Some(application_form::LOCKED_ADJUNCT)
                 && a.head == form_manner_verb
@@ -11542,6 +13072,18 @@ fn translate_clause_bunsetsus(
             setting_origin = Some(format!("從{}", setting_time_label(&b, target)));
             continue;
         }
+        if target == TargetVariant::ZhHant
+            && !ctx.inside_quote
+            && let Some(label) = first_step::render(
+                &b,
+                source,
+                ctx.source_chars,
+                ctx.source_locks.map_or(&[], |table| table.locks.as_slice()),
+            )
+        {
+            first_steps.push(label);
+            continue;
+        }
         if daypart_groups.contains(&idx)
             || timed_result.is_some_and(|f| f.time == SettingTime::At(idx))
             || hand_return
@@ -11606,6 +13148,10 @@ fn translate_clause_bunsetsus(
             };
         }
 
+        let completed_go_place = completed_go
+            .as_ref()
+            .filter(|action| action.goal_group == idx)
+            .map(|_| render_bunsetsu_np(&b, target));
         match b.role {
             BunsetsuRole::ResidencePlace {
                 form,
@@ -11673,7 +13219,11 @@ fn translate_clause_bunsetsus(
                         None
                     }
                     JointManner::Together => None,
-                    JointManner::Everyone => Some("大家".to_owned()),
+                    JointManner::Everyone => Some(if b.atoms[0].is_locked {
+                        b.atoms[0].surface.clone()
+                    } else {
+                        "大家".to_owned()
+                    }),
                     JointManner::Counted => Some(render_joint_people(&b.atoms[0].surface)),
                 };
                 joint_manner = Some((manner, invitation, wh_question));
@@ -11684,6 +13234,7 @@ fn translate_clause_bunsetsus(
             BunsetsuRole::TravelCompanion => {
                 travel_companions.push(format!("跟{}", render_bunsetsu_np(&b, target)));
             }
+            BunsetsuRole::TravelTogether => travel_together = true,
             BunsetsuRole::MotionPurpose => purpose = b.atoms[0].lemma.clone(),
             BunsetsuRole::PurposeModifier if b.atoms[0].surface == "一緒" => {
                 go_together.push(render_bunsetsu_np(&b, target));
@@ -11812,10 +13363,9 @@ fn translate_clause_bunsetsus(
                         is_instrument_de: is_inst,
                         is_spatial_made: is_spatial_made_bunsetsu(&b),
                         temporal_made_time: until,
-                        is_event_time: b
-                            .atoms
-                            .iter()
-                            .any(|a| is_clock_atom(a) || calendar::is_date(a)),
+                        is_event_time: b.atoms.iter().any(|a| {
+                            is_clock_atom(a) || calendar::is_date(a) || class_period::is_period(a)
+                        }),
                         is_building_floor: b.atoms.iter().any(is_building_floor),
                         deadline_endpoint: if b.atoms.iter().any(|a| open_event_time(a).is_some()) {
                             DeadlineEndpoint::Question { calendar: true }
@@ -11832,10 +13382,15 @@ fn translate_clause_bunsetsus(
                             == BunsetsuRole::DeadlineWithDetachedNegation,
                         is_event_time_ni: is_plain_clock_ni(&b)
                             || (b.case_particle.as_deref() == Some("に")
-                                && b.atoms.iter().any(calendar::is_date)),
+                                && b.atoms
+                                    .iter()
+                                    .any(|a| calendar::is_date(a) || class_period::is_period(a))),
                         transfer_dative: b.case_particle.as_deref() == Some("に")
                             && !is_time_or_place_bunsetsu(&b.atoms),
                         physical_goal_head: physical_goal_head(&b),
+                        household_goal_head: bare_household_goal_head(&b),
+                        focused_goal_head: focused_goal(&b),
+                        completed_go_place,
                     });
                 }
             }
@@ -11883,11 +13438,21 @@ fn translate_clause_bunsetsus(
                         transfer_dative: b.case_particle.as_deref() == Some("に")
                             && !is_time_or_place_bunsetsu(&b.atoms),
                         physical_goal_head: physical_goal_head(&b),
+                        household_goal_head: bare_household_goal_head(&b),
+                        focused_goal_head: focused_goal(&b),
+                        completed_go_place,
                     });
                 }
             }
             BunsetsuRole::Obj => {
-                let text = render_bunsetsu_np(&b, target);
+                let text = if target == TargetVariant::ZhHant
+                    && !ctx.inside_quote
+                    && lesson_start::uses_native_object(&b.atoms, source)
+                {
+                    "上課".to_owned()
+                } else {
+                    render_bunsetsu_np(&b, target)
+                };
                 if let Some(marker) = motion
                     .filter(|m| !m.expressed_by_verb)
                     .and_then(|m| route_marker(&b, source, m.head))
@@ -11950,8 +13515,13 @@ fn translate_clause_bunsetsus(
     }
 
     let had_overt_subj_no_pred = !subj_entries.is_empty() && predicates.is_empty();
-    let pred_is_imperative = predicates.iter().any(predicate_is_imperative);
-    let pred_looks_passive = predicates_has_passive(&predicates);
+    let naide_adverbial = ctx.naide_adverbial.filter(|adverbial| {
+        matches!(predicates.as_slice(), [predicate] if adverbial.matches_predicate(predicate))
+    });
+    let pred_is_imperative = predicates
+        .iter()
+        .any(|predicate| predicate_is_imperative(predicate, naide_adverbial.is_some()));
+    let pred_looks_passive = meeting_partner.is_none() && predicates_has_passive(&predicates);
 
     // Layer 6 Pro-Drop resolution: if no overt subject and narrative/coref resolved pro-drop,
     // inject pronoun when appropriate (skip when passive clause has a promotable patient in `objs`).
@@ -12019,11 +13589,67 @@ fn translate_clause_bunsetsus(
     });
 
     // Synthesize predicate complex.
-    let (mut pre_verb_mods, mut verb_core, mut post_verb_mods, passive_agent_needed) =
-        synthesize_predicate_complex(&predicates, past_until, target, transfer);
+    let (mut pre_verb_mods, mut verb_core, mut post_verb_mods, mut passive_agent_needed) =
+        synthesize_predicate_complex(
+            &predicates,
+            past_until,
+            target,
+            transfer,
+            naide_adverbial.map(|adverbial| adverbial.past),
+        );
+    let joined_departure = ctx
+        .departure_omission
+        .filter(|frame| frame.matches_action(&predicates))
+        .and_then(|frame| {
+            let negative = pre_verb_mods
+                .iter_mut()
+                .find(|modifier| modifier.as_str() == "不")?;
+            *negative = "沒有".to_owned();
+            Some(frame.action)
+        });
+    let completed_departure = verb_core == "出去"
+        && departure.is_some_and(|frame| {
+            source
+                .iter()
+                .any(|atom| !atom.is_locked && atom.doc_tok_idx == Some(frame.governor))
+        });
+    if completed_departure {
+        verb_core = "離開".to_owned();
+    }
+    if meeting_partner.is_some() {
+        passive_agent_needed = false;
+    }
+    if affirmative_meal.is_some()
+        && verb_core == "吃"
+        && pre_verb_mods.is_empty()
+        && post_verb_mods.is_empty()
+        && !passive_agent_needed
+    {
+        pre_verb_mods.push("有".to_owned());
+    }
     if let Some(state) = bounded_state {
         verb_core = state.to_owned();
         post_verb_mods.retain(|m| m != "著");
+    }
+    if target == TargetVariant::ZhHant
+        && verb_core == "拿著"
+        && !ctx.inside_quote
+        && !passive_agent_needed
+        && !pre_verb_mods.iter().any(|m| m == "讓")
+        && (carrying::restored_carry(source, &predicates, ctx.following, ctx.glossary_carry)
+            || carrying::with_motion(
+                source,
+                &predicates,
+                ctx.following,
+                doc,
+                ctx.source_chars,
+                ctx.source_locks,
+            ))
+    {
+        let negative = pre_verb_mods
+            .iter()
+            .any(|modifier| matches!(modifier.as_str(), "不" | "沒有" | "不要" | "請不要"));
+        verb_core = if negative { "帶" } else { "帶著" }.to_owned();
     }
     if past_until && adverbs.iter().any(|adv| adv == "一直") {
         pre_verb_mods.retain(|modifier| modifier != "一直");
@@ -12059,6 +13685,16 @@ fn translate_clause_bunsetsus(
             format!("向{office}{verb_core}")
         };
     }
+    if target == TargetVariant::ZhHant
+        && verb_core == "看"
+        && !passive_agent_needed
+        && !pre_verb_mods.iter().any(|modifier| modifier == "讓")
+        && matches!(objs.as_slice(), [object] if object == "外面")
+        && outward_look::is_direction(source, &predicates, doc)
+    {
+        objs.clear();
+        verb_core = "往外看".to_owned();
+    }
     if let Some((span, action)) = daylight_meeting
         && matches!(verb_core.as_str(), "開" | "舉辦")
         && predicates
@@ -12068,6 +13704,41 @@ fn translate_clause_bunsetsus(
     {
         verb_core = action.to_owned();
     }
+    if target == TargetVariant::ZhHant
+        && verb_core == "吮吸"
+        && let [object] = objs.as_mut_slice()
+        && let Some(sense) = restored_tobacco
+            .map(direct_smoking::SenseObject::Tobacco)
+            .or_else(|| direct_smoking::sense_object(source, &predicates, doc, ctx.source_chars))
+    {
+        match sense {
+            direct_smoking::SenseObject::Tobacco(tobacco) => {
+                if !tobacco.is_locked
+                    && let Some(modifiers) = object.strip_suffix(&tobacco.surface)
+                {
+                    *object = format!("{modifiers}菸");
+                }
+                verb_core = "抽".to_owned();
+            }
+            direct_smoking::SenseObject::Breath(breath) if breath.is_locked => {
+                verb_core = "吸".to_owned();
+            }
+            direct_smoking::SenseObject::Breath(_) if object == "呼吸" => {
+                verb_core = "吸氣".to_owned();
+                objs.clear();
+            }
+            direct_smoking::SenseObject::Breath(_) => {}
+        }
+    }
+    let departure_origin_note = if let Some(term) = ctx.predicate_term
+        && term.includes_native_object
+        && (!term.has_uncovered_origin_modifier || completed_departure)
+        && objs.len() == 1
+    {
+        objs.pop().filter(|_| term.has_uncovered_origin_modifier)
+    } else {
+        None
+    };
     if elapsed_progressive_relative && !elapsed_progressive_negative {
         pre_verb_mods.retain(|m| m != "正在");
         pre_verb_mods.push("已經".to_owned());
@@ -12450,6 +14121,9 @@ fn translate_clause_bunsetsus(
                     is_event_time_ni: false,
                     transfer_dative: false,
                     physical_goal_head: None,
+                    household_goal_head: None,
+                    focused_goal_head: None,
+                    completed_go_place: None,
                 });
             }
         }
@@ -12638,47 +14312,103 @@ fn translate_clause_bunsetsus(
     let is_cause_verb = predicates_is_cause_verb(&predicates);
     let has_causative = pre_verb_mods.iter().any(|m| m == "讓");
 
-    // Only a single directly linked physical goal of a directly negated 行く
-    // can use Chinese 去 + place order. Leave competing に / まで untouched.
     let mut lexical_verbs = predicates
         .iter()
         .flat_map(|b| &b.atoms)
         .filter(|a| !a.is_locked && a.upos == Some(Upos::Verb));
-    let direct_go = lexical_verbs
-        .next()
-        .filter(|a| a.lemma.as_deref().unwrap_or(&a.surface) == "行く");
+    let first_verb = lexical_verbs.next();
+    let single_verb = lexical_verbs.next().is_none();
+    let direct_go = first_verb.filter(|a| a.lemma.as_deref().unwrap_or(&a.surface) == "行く");
+    // Keep the original argument unless the ordinary renderer still has
+    // the same affirmative past action and its proved destination.
+    let completed_destination = if verb_core == "去"
+        && pre_verb_mods.is_empty()
+        && post_verb_mods.as_slice() == ["了"]
+        && !passive_agent_needed
+        && objs.is_empty()
+        && route.is_none()
+        && purpose.is_none()
+        && elapsed_duration.is_none()
+        && completed_go.as_ref().is_some_and(|action| {
+            direct_go.and_then(|verb| verb.doc_tok_idx) == Some(action.predicate)
+        }) {
+        let is_completed_goal = |arg: &mut PlacedArg| {
+            arg.completed_go_place
+                .as_ref()
+                .is_some_and(|place| !place.is_empty())
+        };
+        obliques
+            .extract_if(.., is_completed_goal)
+            .next()
+            .or_else(|| iobjs.extract_if(.., is_completed_goal).next())
+            .and_then(|arg| arg.completed_go_place)
+    } else {
+        None
+    };
+    // Only a single directly linked physical goal of a directly negated 行く
+    // can use Chinese 去 + place order. Leave competing に / まで untouched.
     let is_negative_go = verb_core == "去"
         && pre_verb_mods
             .iter()
             .any(|m| matches!(m.as_str(), "不" | "沒有"));
-    let negative_go_head = if lexical_verbs.next().is_none()
+    let unlocked_predicate = !predicates
+        .iter()
+        .flat_map(|b| &b.atoms)
+        .any(|a| a.is_locked);
+    let negative_go_head = if single_verb
         && is_negative_go
         && !has_causative
         && !passive_agent_needed
         && objs.is_empty()
-        && !predicates
-            .iter()
-            .flat_map(|b| &b.atoms)
-            .any(|a| a.is_locked)
+        && unlocked_predicate
     {
         direct_go.and_then(|a| a.doc_tok_idx)
     } else {
         None
     };
+    let household_entry_head = first_verb
+        .filter(|verb| {
+            target == TargetVariant::ZhHant
+                && verb_core == "進入"
+                && verb.lemma.as_deref().unwrap_or(&verb.surface) == "入る"
+                && single_verb
+                && unlocked_predicate
+                && !has_causative
+                && !passive_agent_needed
+                && objs.is_empty()
+        })
+        .and_then(|verb| verb.doc_tok_idx);
     let mut marked_goals = obliques
         .iter()
         .chain(&iobjs)
         .filter(|o| matches!(o.case_particle.as_deref(), Some("に" | "へ")) && !o.is_event_time_ni);
     let only_goal = marked_goals.next();
-    let direct_negative_physical_go = negative_go_head.is_some()
-        && only_goal.is_some_and(|o| o.physical_goal_head == negative_go_head)
-        && marked_goals.next().is_none()
-        && !obliques
-            .iter()
-            .any(|o| o.case_particle.as_deref() == Some("まで"));
+    let single_goal = marked_goals.next().is_none();
+    let has_until = obliques
+        .iter()
+        .any(|o| o.case_particle.as_deref() == Some("まで"));
+    let goes_to_arg = |arg: &PlacedArg| {
+        negative_go_head
+            .is_some_and(|head| arg.physical_goal_head.or(arg.focused_goal_head) == Some(head))
+    };
+    let direct_negative_physical_go =
+        only_goal.is_some_and(goes_to_arg) && single_goal && !has_until;
+    let household_entry = single_goal
+        && !has_until
+        && household_entry_head.is_some_and(|predicate| {
+            only_goal.is_some_and(|o| o.household_goal_head == Some(predicate))
+                && household_entry::allows_physical_entry(
+                    doc,
+                    ctx.source_chars,
+                    predicate,
+                    household_entry::EntryUse::NativeWording,
+                )
+        });
     let seated_until = past_until && verb_core == "坐";
     let format_directional_goal = |arg: &PlacedArg, raw_np: &str| {
-        if direct_negative_physical_go && arg.physical_goal_head == negative_go_head {
+        if household_entry && arg.household_goal_head == household_entry_head {
+            "屋".to_owned()
+        } else if direct_negative_physical_go && goes_to_arg(arg) {
             raw_np.to_owned()
         } else if seated_until && arg.case_particle.as_deref() == Some("に") {
             let place = raw_np.strip_prefix('到').unwrap_or(raw_np);
@@ -12731,8 +14461,12 @@ fn translate_clause_bunsetsus(
         iobjs = kept_iobjs;
     }
 
-    if !goal_tails.is_empty() && verb_core == "回去" {
-        verb_core = "回".to_owned();
+    if !goal_tails.is_empty() {
+        if household_entry {
+            verb_core = "進".to_owned();
+        } else if verb_core == "回去" {
+            verb_core = "回".to_owned();
+        }
     }
 
     if is_cause_verb && !passive_agent_needed {
@@ -12804,6 +14538,18 @@ fn translate_clause_bunsetsus(
     // Separate top-level pre-verbal modals (`請不要` / `不要` / `請` / `讓` / `聽說`) so modals precede adverbs.
     let mut front_modals: Vec<String> = Vec::new();
     let mut inner_pre_mods: Vec<String> = Vec::new();
+    let completed_prior_meal = ctx.prior_meal.is_some_and(|action| {
+        matches!(predicates.as_slice(), [predicate] if predicate.atoms.iter().any(
+            |atom| !atom.is_locked && atom.doc_tok_idx == Some(action)))
+            && verb_core == "吃"
+            && objs.len() == 1
+            && pre_verb_mods.is_empty()
+            && post_verb_mods.is_empty()
+            && !passive_agent_needed
+    });
+    if completed_prior_meal {
+        post_verb_mods.push("了".to_owned());
+    }
     for m in pre_verb_mods.drain(..) {
         if matches!(m.as_str(), "請不要" | "不要" | "請" | "讓" | "聽說") {
             front_modals.push(m);
@@ -12869,6 +14615,25 @@ fn translate_clause_bunsetsus(
 
     let mut transfer_prefix = None;
     let mut transfer_recipient = None;
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && verb_core == "發放"
+        && transfer.is_none()
+        && objs.is_empty()
+        && !passive_agent_needed
+        && recipient_scope::distributes_only_to(source)
+        && let [recipient] = iobjs.as_slice()
+        && recipient.transfer_dative
+        && let Some(person) = recipient
+            .text
+            .strip_prefix('對')
+            .and_then(|text| text.strip_suffix('只'))
+        && !person.is_empty()
+    {
+        transfer_recipient = Some(person.to_owned());
+        iobjs.clear();
+        verb_core = "只發給".to_owned();
+    }
     if let Some(transfer) = transfer
         && subjects.len() <= 1
     {
@@ -13023,6 +14788,9 @@ fn translate_clause_bunsetsus(
         adverbs = remaining;
     }
     let has_front_modal = !front_modals.is_empty();
+    if !matches!(joint_manner, Some((JointManner::Everyone, false, _))) {
+        temporal_others.append(&mut first_steps);
+    }
     let mut manner_adverbs = Vec::new();
     if !has_front_modal {
         parts.append(&mut temporal_others);
@@ -13069,6 +14837,28 @@ fn translate_clause_bunsetsus(
     }
 
     // Place front modals (`請不要` / `不要` / `請` / `讓`), attaching causative causee right after `讓`.
+    if let Some(term) = ctx
+        .predicate_term
+        .filter(|term| term.coverage != predicate_glossary::Coverage::Stem)
+    {
+        front_modals.retain_mut(|modifier| match modifier.as_str() {
+            "請不要" => match (term.has_request, term.has_negation) {
+                (true, true) => false,
+                (false, true) => {
+                    *modifier = "請".to_owned();
+                    true
+                }
+                (true, false) => {
+                    *modifier = "不要".to_owned();
+                    true
+                }
+                (false, false) => true,
+            },
+            "請" => !term.has_request,
+            "不要" => !term.has_negation,
+            _ => true,
+        });
+    }
     parts.extend(front_modals);
     if has_causative && !passive_agent_needed && !iobjs.is_empty() {
         for io in iobjs.drain(..) {
@@ -13102,6 +14892,9 @@ fn translate_clause_bunsetsus(
         parts.extend(temporal_others);
     }
     parts.extend(travel_companions);
+    if travel_together {
+        parts.push("一起".to_owned());
+    }
     // A place marked by まで is the endpoint of a motion event. Keep this
     // local to まで: the global goal flag also changes recipients and vehicles.
     let mut made_endpoints = Vec::new();
@@ -13181,7 +14974,7 @@ fn translate_clause_bunsetsus(
             parts.push(format!("連{raw_np}都"));
         } else if direct_negative_physical_go
             && o.case_particle.as_deref() == Some("へ")
-            && o.physical_goal_head == negative_go_head
+            && goes_to_arg(&o)
         {
             if let Some(place) = o.text.strip_prefix('往') {
                 goal_tails.push(place.to_owned());
@@ -13211,6 +15004,7 @@ fn translate_clause_bunsetsus(
     if !counted_companion {
         parts.extend(joint_participants.take());
     }
+    parts.extend(first_steps);
     // A span of days before a negation measures how long the action did
     // not occur. It does not imply that an event of that length took place.
     if predicate_is_negative
@@ -13222,7 +15016,27 @@ fn translate_clause_bunsetsus(
             days
         });
     }
+    if let Some(term) = ctx
+        .predicate_term
+        .filter(|term| term.coverage != predicate_glossary::Coverage::Stem)
+    {
+        // Whole caller terms own their inflection. Placement above still
+        // uses the original negative, affirmative, and past grammar.
+        inner_pre_mods.retain(|m| {
+            !(term.has_negation && matches!(m.as_str(), "沒有" | "不" | "不要" | "請不要"))
+                && !(m == "有" && term.has_affirmation)
+        });
+        if term.has_past {
+            post_verb_mods.retain(|m| m != "了");
+        }
+    }
     parts.extend(inner_pre_mods);
+    if let Some(partner) = meeting_partner {
+        parts.push(format!("和{partner}"));
+    }
+    if let Some((_, place)) = meeting_place {
+        parts.push(place);
+    }
     // 遊べる and 飲める already carry ability in their Chinese lexical gloss.
     // Keep 不能 together, then put the shared activity before the action.
     if joint_manner.is_some() && !offer {
@@ -13252,6 +15066,18 @@ fn translate_clause_bunsetsus(
     parts.extend(route);
     parts.extend(route_directions);
     parts.extend(transfer_prefix);
+    if let Some(event) = handover {
+        debug_assert!(
+            predicates
+                .iter()
+                .flat_map(|group| &group.atoms)
+                .any(|atom| { !atom.is_locked && atom.doc_tok_idx == Some(event.predicate) })
+        );
+        parts.push(format!("把{}", event.object));
+        verb_core = format!("{}{}", event.action, event.recipient);
+        // The completed handover is explicit without a second aspect marker.
+        post_verb_mods.retain(|modifier| modifier != "了");
+    }
     if let Some(object) = affected_object {
         parts.push(format!("把{object}"));
     }
@@ -13262,6 +15088,8 @@ fn translate_clause_bunsetsus(
     if has_spatial_made && verb_core == "去" && !preserve_go {
         verb_core.clear();
     }
+    let mut activity_period_tail = None;
+    let mut measured_preparation = None;
     // The event held is the object of 開催. Its duration belongs with that object.
     if let [event] = objs.as_mut_slice()
         && purpose.is_none()
@@ -13271,9 +15099,90 @@ fn translate_clause_bunsetsus(
             let only = if focus.is_some() { "僅" } else { "" };
             *event = format!("為期{only}{days}的{event}");
         } else if post_verb_mods.iter().any(|m| m == "了") {
-            parts.push(format!("花了{days}"));
+            // With a specified object, 花了 can sound like the time it
+            // took to finish the task. Give the verified action its own
+            // period while leaving the compact form for ordinary activity.
+            if let Some(owner) = activity_period_owner
+                && post_verb_mods.as_slice() == ["了"]
+                && !verb_core.is_empty()
+                && !passive_agent_needed
+                && !has_front_modal
+                && goal_tails.is_empty()
+                && made_endpoints.is_empty()
+                && result_value.is_none()
+                && sfp_suffix.is_none()
+                && matches!(predicates.as_slice(), [predicate] if predicate.atoms.iter().any(
+                    |atom| !atom.is_locked && atom.doc_tok_idx == Some(owner)
+                ))
+                && source.iter().any(|object| {
+                    object.deprel == "obj"
+                        && object.head == Some(owner)
+                        && object.doc_tok_idx.is_some()
+                        && source.windows(2).any(|pair| {
+                            matches!(pair, [modifier, marker]
+                                if modifier.deprel == "nmod"
+                                    && modifier.head == object.doc_tok_idx
+                                    && modifier.doc_tok_idx.is_some()
+                                    && marker.surface == "の"
+                                    && marker.deprel == "case"
+                                    && marker.head == modifier.doc_tok_idx
+                                    && marker.span.start_char == modifier.span.end_char)
+                        })
+                })
+            {
+                let follows_preparation = has_temporal_te_kara_tail(ctx.preceding_activity);
+                // A sentence boundary is safe only before a terminal main
+                // assertion by the actor already named in the preparation.
+                let paired = ctx.prepared_for_predicate == Some(owner)
+                    && follows_preparation
+                    && implicit_subject
+                    && sconj_prefix.is_none()
+                    && sconj_suffix.is_none()
+                    && ctx.following.is_empty()
+                    && source.iter().any(|atom| {
+                        atom.doc_tok_idx == Some(owner)
+                            && atom.deprel == "root"
+                            && atom.head.is_none()
+                    });
+                activity_period_tail = Some(
+                    if !ctx.inside_quote
+                        && (!follows_preparation || paired)
+                        && event == "預約的記錄"
+                        && reservation_record_object(source, owner)
+                    {
+                        *event = "預約紀錄".to_owned();
+                        if paired && let Some(activity) = ctx.measured_activity {
+                            activity.set(Some(MeasuredActivity::Continuation));
+                        }
+                        format!("，歷時{days}")
+                    } else if follows_preparation {
+                        format!("，這一階段歷時{days}")
+                    } else {
+                        format!("，這個過程歷時{days}")
+                    },
+                );
+            } else {
+                parts.push(format!("花了{days}"));
+            }
             post_verb_mods.retain(|m| m != "了");
         } else {
+            if ctx.measured_activity.is_some()
+                && !ctx.inside_quote
+                && !implicit_subject
+                && !has_front_modal
+                && sconj_prefix.is_none()
+                && sconj_suffix == Some("後")
+                && !verb_core.is_empty()
+                && goal_tails.is_empty()
+                && made_endpoints.is_empty()
+                && result_value.is_none()
+                && sfp_suffix.is_none()
+                && !parts.iter().any(|part| part == "先に")
+                && let Some(following) =
+                    activity_period_owner.and_then(|owner| following_measured_action(source, owner))
+            {
+                measured_preparation = Some((parts.len(), following, days.clone()));
+            }
             parts.push(format!("花{days}"));
         }
     }
@@ -13294,7 +15203,20 @@ fn translate_clause_bunsetsus(
         parts.push(verb_core.clone());
         parts.push(objs.remove(0));
     }
-    if !verb_core.is_empty() {
+    if let Some(term) = ctx.predicate_term {
+        if verb_core == "往外看" {
+            parts.push("往外".to_owned());
+        }
+        if completed_departure
+            && term.coverage == predicate_glossary::Coverage::Complete
+            && !term.includes_native_object
+            && let [origin] = objs.as_slice()
+        {
+            parts.push(format!("從{origin}"));
+            objs.clear();
+        }
+        parts.push(term.placeholder.clone());
+    } else if !verb_core.is_empty() {
         parts.push(verb_core);
     }
     if keep_go {
@@ -13308,14 +15230,16 @@ fn translate_clause_bunsetsus(
     parts.extend(result_value);
     let is_change_of_state_you =
         raw_clause.contains("ようになり") || raw_clause.contains("ようになった");
-    let trailing_change_le =
-        if (is_change_of_state_you || purpose.is_some() || !route_endpoints.is_empty())
-            && post_verb_mods.last().is_some_and(|m| m == "了")
-        {
-            post_verb_mods.pop()
-        } else {
-            None
-        };
+    let trailing_change_le = if (completed_departure
+        || is_change_of_state_you
+        || purpose.is_some()
+        || !route_endpoints.is_empty())
+        && post_verb_mods.last().is_some_and(|m| m == "了")
+    {
+        post_verb_mods.pop()
+    } else {
+        None
+    };
     // A temporal continuation endpoint already bounds the activity. Omit the
     // ordinary perfective marker rather than break up the activity and endpoint.
     if !temporal_made_tails.is_empty() {
@@ -13327,6 +15251,7 @@ fn translate_clause_bunsetsus(
     } else {
         parts.extend(post_verb_mods);
     }
+    parts.extend(completed_destination);
     // A duration follows an explicit object: 動詞了 + 物件 + 時長.
     // A separate purpose has its own verb and must not take this duration.
     if objs.is_empty() || purpose.is_some() {
@@ -13356,7 +15281,11 @@ fn translate_clause_bunsetsus(
     parts.extend(event_counts);
     parts.extend(counted_arrival);
     parts.extend(objs);
+    if completed_prior_meal {
+        parts.push("後".to_owned());
+    }
     parts.extend(elapsed_duration);
+    parts.extend(activity_period_tail);
     parts.extend(purpose_recipients);
     parts.extend(route_endpoints);
     parts.extend(temporal_made_tails);
@@ -13369,7 +15298,44 @@ fn translate_clause_bunsetsus(
     if let Some(ss) = sconj_suffix {
         parts.push(ss.to_owned());
     }
+    if let Some(origin) = departure_origin_note {
+        parts.push(format!("，那是{origin}"));
+    }
 
+    if let Some((duration_index, following, days)) = measured_preparation
+        && let Some(activity) = ctx.measured_activity
+    {
+        let mut preparation = parts.clone();
+        // Reuse an order marker already present, and move the duration
+        // after its own action in place of the temporal 後.
+        if preparation[..duration_index]
+            .iter()
+            .any(|part| matches!(part.as_str(), "先" | "首先" | "最先" | "一開始"))
+        {
+            preparation.remove(duration_index);
+        } else {
+            preparation[duration_index] = "先".to_owned();
+        }
+        preparation.pop();
+        preparation.push(days);
+        activity.set(Some(MeasuredActivity::Preparation {
+            following,
+            text: join_zh_parts(&preparation),
+        }));
+    }
+    if let Some(adverbial) = naide_adverbial.filter(|adverbial| adverbial.join_unstated_subject)
+        && let Some(joined) = ctx.joined_omission
+    {
+        if !ctx.predicate_term.is_some_and(|term| term.has_result_link) {
+            parts.push("就".to_owned());
+        }
+        joined.set(Some(adverbial.action));
+    } else if let Some(action) = joined_departure
+        && let Some(joined) = ctx.joined_omission
+    {
+        parts.push("就".to_owned());
+        joined.set(Some(action));
+    }
     (join_zh_parts(&parts), had_overt_subj_no_pred)
 }
 
@@ -14882,17 +16848,10 @@ fn render_joint_people(number: &str) -> String {
     format!("{number}人")
 }
 
-// An overt joint participant or a joint manner can invite the listener.
-// With an overt third party, the same finite form asks a negative question.
-fn mark_joint_question(groups: &mut Vec<Bunsetsu>, source: &[Atom], original: &[Atom]) {
-    let [body @ .., verb, polite, neg, ka] = source else {
-        return;
-    };
-    let Some(head) = verb.doc_tok_idx else { return };
-    // 勉強し can be split into a bound verbal noun and the finite light verb.
-    // The former owns its objects and manner, the latter owns ませんか.
-    let action = body
-        .last()
+fn joint_action<'a>(body: &'a [Atom], verb: &'a Atom, head: usize) -> &'a Atom {
+    // In 勉強し, the bound verbal noun can own the manner and objects
+    // even though the light verb owns the polite ending.
+    body.last()
         .filter(|word| {
             verb.lemma.as_deref() == Some("する")
                 && !word.is_locked
@@ -14905,7 +16864,17 @@ fn mark_joint_question(groups: &mut Vec<Bunsetsu>, source: &[Atom], original: &[
                         && hit.upos_candidates.contains(&Upos::Verb)
                 })
         })
-        .unwrap_or(verb);
+        .unwrap_or(verb)
+}
+
+// An overt joint participant or a joint manner can invite the listener.
+// With an overt third party, the same finite form asks a negative question.
+fn mark_joint_question(groups: &mut Vec<Bunsetsu>, source: &[Atom], original: &[Atom]) {
+    let [body @ .., verb, polite, neg, ka] = source else {
+        return;
+    };
+    let Some(head) = verb.doc_tok_idx else { return };
+    let action = joint_action(body, verb, head);
     let lemma = action.lemma.as_deref().unwrap_or(&action.surface);
     let governs = |atom: &Atom| {
         atom.head == Some(head) || action.doc_tok_idx.is_some() && atom.head == action.doc_tok_idx
@@ -15514,7 +17483,7 @@ fn group_into_bunsetsus(atoms: &[Atom], doc: &Document, sentence_idx: usize) -> 
     let mut cur: Vec<Atom> = Vec::new();
 
     for (idx, atom) in atoms.iter().enumerate() {
-        if homework_relative::is_argument_comma(atom) {
+        if homework_relative::is_argument_comma(atom) || finished_go::is_reading_pause(atom) {
             if !cur.is_empty() {
                 bunsetsus.push(classify_bunsetsu(
                     std::mem::take(&mut cur),
@@ -15904,15 +17873,19 @@ fn attached_demonstrative(det: &Atom, noun: &Atom) -> Option<char> {
 }
 
 fn attached_demonstrative_at(det: &Atom, noun: &Atom, nominal_start: usize) -> Option<char> {
+    if noun.is_locked || noun.upos != Some(Upos::Noun) {
+        return None;
+    }
+    source_demonstrative(det, noun.doc_tok_idx?, nominal_start)
+}
+
+fn source_demonstrative(det: &Atom, noun_index: usize, nominal_start: usize) -> Option<char> {
     if det.is_locked
-        || noun.is_locked
         || det.upos != Some(Upos::Det)
-        || noun.upos != Some(Upos::Noun)
         || det.span.end_char != nominal_start
         || det.deprel != "det"
         || det.doc_tok_idx.is_none()
-        || noun.doc_tok_idx.is_none()
-        || det.head != noun.doc_tok_idx
+        || det.head != Some(noun_index)
     {
         return None;
     }
@@ -15921,6 +17894,70 @@ fn attached_demonstrative_at(det: &Atom, noun: &Atom, nominal_start: usize) -> O
         "その" | "あの" => Some('那'),
         _ => None,
     }
+}
+
+fn is_object_or_domain_lock(lock: &LockedSpan) -> bool {
+    matches!(
+        predicate_glossary::kind(lock),
+        Some(GlossaryKind::Object | GlossaryKind::DomainTerm)
+    )
+}
+
+fn locked_document_demonstrative(
+    det: &Atom,
+    noun: &Atom,
+    doc: &Document,
+    source: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let noun_index = noun.doc_tok_idx?;
+    let pointer = source_demonstrative(det, noun_index, noun.span.start_char)?;
+    let token = doc.tokens.get(noun_index)?;
+    if !noun.is_locked
+        || token.span != noun.span
+        || token.upos != Some(Upos::Noun)
+        || doc.tokens.get(noun_index + 1).is_some_and(|next| {
+            next.sentence == token.sentence
+                && next.span.start_char == token.span.end_char
+                && matches!(next.upos, Some(Upos::Noun | Upos::Propn))
+        })
+        || !locks.locks.iter().any(|lock| {
+            lock.source_span == noun.span
+                && lock.placeholder == noun.surface
+                && is_object_or_domain_lock(lock)
+        })
+    {
+        return None;
+    }
+    // The glossary supplies the noun text. The original noun supplies its unit.
+    let original: String = source
+        .get(noun.span.start_char..noun.span.end_char)?
+        .iter()
+        .collect();
+    let word = translate_single_ja_term(&original, token.lemma.as_deref(), token.upos);
+    let classifier = demonstrative_classifier(&word, noun, None);
+    (classifier == "份").then(|| format!("{pointer}{classifier}"))
+}
+
+fn fold_locked_document_demonstratives(
+    groups: Vec<Bunsetsu>,
+    doc: &Document,
+    source: &[char],
+    locks: &SpanLockTable,
+) -> Vec<Bunsetsu> {
+    let mut merged: Vec<Bunsetsu> = Vec::with_capacity(groups.len());
+    for mut group in groups {
+        if let Some(previous) = merged.last()
+            && let [det] = previous.atoms.as_slice()
+            && let Some(noun) = group.atoms.first()
+            && let Some(prefix) = locked_document_demonstrative(det, noun, doc, source, locks)
+        {
+            merged.pop();
+            prepend_locked_atom(&mut group, prefix);
+        }
+        merged.push(group);
+    }
+    merged
 }
 
 /// A demonstrative already has an attached noun here. Use complete person nouns,
@@ -16390,11 +18427,69 @@ fn coordinated_elapsed_both_genitive(
     })
 }
 
+fn fold_motion_ability(
+    modifier: &Bunsetsu,
+    noun_group: &mut Bunsetsu,
+    preceding: Option<&Bunsetsu>,
+    source: &[Atom],
+) -> bool {
+    let ([action], [noun, tail @ ..]) =
+        (modifier.atoms.as_slice(), noun_group.atoms.as_mut_slice())
+    else {
+        return false;
+    };
+    let Some(action_id) = action.doc_tok_idx else {
+        return false;
+    };
+    let coordinated_noun = preceding
+        .filter(|group| ends_in_coord_to(group) || ends_in_coord_ya(group))
+        .and_then(|group| group.atoms.last())
+        .and_then(|case| case.head);
+    if action.is_locked
+        || action.upos != Some(Upos::Verb)
+        || action.deprel != "acl"
+        || noun.is_locked
+        || noun.upos != Some(Upos::Noun)
+        || noun.surface != "力"
+        || noun.doc_tok_idx.is_none()
+        || action.head != noun.doc_tok_idx
+        || action.span.end_char != noun.span.start_char
+        || tail.iter().any(|part| {
+            part.is_locked
+                || part.upos != Some(Upos::Adp)
+                || part.deprel != "case"
+                || part.head != noun.doc_tok_idx
+                || part.surface == "で"
+        })
+        || source.iter().any(|part| {
+            part.head == Some(action_id)
+                && !(part.surface == "力"
+                    && part.doc_tok_idx.is_some()
+                    && part.doc_tok_idx == coordinated_noun)
+        })
+    {
+        return false;
+    }
+    // A bare motion verb can name a learned ability. An instrumental で
+    // can describe the means or force that drives a separate action.
+    let ability = match action.lemma.as_deref().unwrap_or(&action.surface) {
+        "泳ぐ" => "游泳能力",
+        "歩く" => "步行能力",
+        "走る" => "跑步能力",
+        _ => return false,
+    };
+    noun.span.start_char = action.span.start_char;
+    noun.surface = ability.to_owned();
+    noun.is_locked = true;
+    true
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
     doc: &Document,
     target: TargetVariant,
+    ctx: Option<&ClauseDiscourseCtx<'_>>,
 ) -> Vec<Bunsetsu> {
     let mut res: Vec<Bunsetsu> = Vec::with_capacity(bunsetsus.len());
 
@@ -16511,8 +18606,14 @@ fn merge_adnominal_bunsetsus(
                     }
 
                     // Pure `N の` modifier (e.g. `美咲の`, `机の`, `3冊の`, `今回の`).
+                    let supplied_genitive = target == TargetVariant::ZhHant
+                        && b.atoms.first_mut().is_some_and(|noun| {
+                            partitive::supplies_genitive(noun, &mod_b.atoms)
+                                || written_opening::localize(noun, &mod_b.atoms, ctx)
+                        });
                     mod_b.atoms.pop();
-                    let omit_de = starts_with_num_counter(&mod_b)
+                    let omit_de = supplied_genitive
+                        || starts_with_num_counter(&mod_b)
                         || is_spatial_head_bunsetsu(&b)
                         || mod_b.atoms.first().is_some_and(|a| a.surface == "今回");
                     let mut mod_str = render_bunsetsu_np(&mod_b, target);
@@ -16602,6 +18703,11 @@ fn merge_adnominal_bunsetsus(
 
                     if target == TargetVariant::ZhHant
                         && homework_relative::fold(&mut res, &pred_b, &mut b, source, doc, target)
+                    {
+                        continue;
+                    }
+                    if target == TargetVariant::ZhHant
+                        && fold_motion_ability(&pred_b, &mut b, res.last(), source)
                     {
                         continue;
                     }
@@ -16869,6 +18975,30 @@ fn has_detached_voice_negation(source: &[Atom], timed: usize) -> bool {
         })
 }
 
+fn has_attached_voice_negation(source: &[Atom], timed: usize) -> bool {
+    source.windows(4).any(|tokens| {
+        let [verb, voice, polite, negative] = tokens else {
+            return false;
+        };
+        tokens.iter().all(|token| !token.is_locked)
+            && verb.doc_tok_idx == Some(timed)
+            && verb.upos == Some(Upos::Verb)
+            && [voice, polite, negative].iter().all(|token| {
+                token.upos == Some(Upos::Aux) && token.deprel == "aux" && token.head == Some(timed)
+            })
+            && matches!(
+                (voice.surface.as_str(), voice.lemma.as_deref()),
+                ("れ", Some("れる")) | ("られ", Some("られる"))
+            )
+            && polite.surface == "ませ"
+            && polite.lemma.as_deref() == Some("ます")
+            && negative.surface == "ん"
+            && tokens
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+    })
+}
+
 fn deadline_governor(group: &Bunsetsu, doc: &Document) -> Option<usize> {
     if group.case_particle.as_deref() != Some("までに") {
         return None;
@@ -16960,7 +19090,7 @@ fn fold_nominalized_deadline_ability(
         return;
     }
     let (before, _, after, passive) =
-        synthesize_predicate_complex(std::slice::from_ref(matrix), false, target, None);
+        synthesize_predicate_complex(std::slice::from_ref(matrix), false, target, None, None);
     let modal = match (before.as_slice(), after.as_slice(), passive) {
         ([], [], false) => "可以",
         ([], [past], false) if past == "了" => "得以",
@@ -17418,7 +19548,7 @@ fn is_payment_medium(method: &Atom, modifier: Option<&Atom>) -> bool {
 fn is_time_or_place_bunsetsu(atoms: &[Atom]) -> bool {
     atoms
         .iter()
-        .any(|a| is_clock_atom(a) || calendar::is_date(a))
+        .any(|a| is_clock_atom(a) || calendar::is_date(a) || class_period::is_period(a))
         || is_place_location_bunsetsu(atoms)
         || atoms.iter().any(|a| {
             matches!(
@@ -18137,6 +20267,374 @@ fn predicates_has_passive(predicates: &[Bunsetsu]) -> bool {
 }
 
 #[cfg(test)]
+mod household_entry_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslatedDocument, TranslationGlossary,
+        analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+
+    fn translate(text: &str, glossary: &TranslationGlossary) -> TranslatedDocument {
+        analyze_and_translate(
+            text,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            glossary,
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese on CPU")
+    }
+
+    #[test]
+    fn bare_household_entry_keeps_the_actions_tense_and_negation() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("犬は家に入りました。", &glossary).target_text,
+            "狗進屋了。"
+        );
+        assert_eq!(
+            translate("犬は家に入りませんでした。", &glossary).target_text,
+            "狗沒有進屋。"
+        );
+    }
+
+    #[test]
+    fn other_locations_and_household_roles_keep_their_rendering() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("犬は庭に入りました。", &glossary).target_text,
+            "狗進入庭了。"
+        );
+        assert_eq!(
+            translate("犬は家で休みました。", &glossary).target_text,
+            "狗在家休息了。"
+        );
+    }
+
+    #[test]
+    fn a_glossary_location_keeps_its_rendering_and_match() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.places.push(GlossaryEntry {
+            canonical: "家".to_owned(),
+            surfaces: vec!["家".to_owned()],
+            targets: [(TargetVariant::ZhHant, "舊屋".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        let translated = translate("犬は家に入りました。", &glossary);
+        assert_eq!(translated.target_text, "狗進入舊屋了。");
+        assert_eq!(translated.glossary_hits.len(), 1);
+        assert_eq!(translated.glossary_hits[0].canonical, "家");
+    }
+
+    #[test]
+    fn a_family_role_or_family_work_does_not_assert_physical_entry() {
+        let glossary = TranslationGlossary::new();
+        for text in [
+            "一人娘と結婚し、婿養子として家に入った。",
+            "養子に迎えられて、家に入った。",
+            "妻は家に入って専業主婦になった。",
+            "結婚後、仕事を辞めて家に入り、子育てに専念しました。",
+        ] {
+            assert!(!translate(text, &glossary).target_text.contains("進屋"));
+        }
+        assert!(
+            translate("訪問客として、家に入った。", &glossary)
+                .target_text
+                .contains("進屋")
+        );
+    }
+
+    #[test]
+    fn linked_family_context_requires_a_physical_cue() {
+        let glossary = TranslationGlossary::new();
+        for text in [
+            "兄は結婚して家に入りました。",
+            "妹は結婚してから家に入りました。",
+            "妹は家に入って家業を継ぎました。",
+            "兄は家に入って家業を引き継いだ。",
+        ] {
+            let target = translate(text, &glossary).target_text;
+            assert!(!target.contains("進屋"), "{text} => {target}");
+        }
+        for text in [
+            "兄は結婚して、玄関の戸を開けて家に入りました。",
+            "妹は結婚して、家に入ってから戸を閉めた。",
+            "妹は玄関で靴を脱いで家に入って家業を継ぎました。",
+            "兄が結婚して、犬が家に入りました。",
+            "兄は家に入って、姉が家業を継ぎました。",
+            "兄は結婚しました。犬は家に入りました。",
+        ] {
+            let target = translate(text, &glossary).target_text;
+            assert!(target.contains("進屋"), "{text} => {target}");
+        }
+    }
+
+    #[test]
+    fn an_uncertain_or_other_persons_door_action_does_not_prove_entry() {
+        let glossary = TranslationGlossary::new();
+        for (source, ending) in [
+            (
+                "妹は結婚して、家に入ってから戸を閉めなかった。",
+                "沒有關上戶。",
+            ),
+            (
+                "妹は結婚して、家に入ってから戸を閉めませんでした。",
+                "沒有關上戶。",
+            ),
+            (
+                "妹は結婚して、家に入ってから戸を閉めましたか。",
+                "關上了戶嗎？",
+            ),
+            ("妹は結婚して、家に入ってから戸を閉めたら。", "如果關上戶。"),
+            ("妹は結婚して、家に入ってから戸を閉めたい。", "想關上戶。"),
+            (
+                "妹は結婚して、家に入ってから父が戸を閉めた。",
+                "父親關上了戶。",
+            ),
+        ] {
+            let target = translate(source, &glossary).target_text;
+            assert!(
+                target.contains("進入家後") && target.ends_with(ending),
+                "{target}"
+            );
+        }
+        let shared_actor = "私は結婚して、家に入ってから私が戸を閉めた。";
+        assert_eq!(
+            translate(shared_actor, &glossary).target_text,
+            "我結婚，進屋後，我關上了戶。"
+        );
+    }
+
+    #[test]
+    fn linked_family_context_keeps_a_caller_destination_in_place() {
+        let entry = GlossaryEntry {
+            canonical: "家に".to_owned(),
+            surfaces: vec!["家に".to_owned()],
+            targets: [(TargetVariant::ZhHant, "舊屋".to_owned())].into(),
+            ..GlossaryEntry::default()
+        };
+        let text = "兄は結婚して家に入りました。";
+        for glossary in [
+            TranslationGlossary {
+                places: vec![entry.clone()],
+                ..TranslationGlossary::new()
+            },
+            TranslationGlossary {
+                domain_terms: vec![entry],
+                ..TranslationGlossary::new()
+            },
+        ] {
+            let translated = translate(text, &glossary);
+            assert_eq!(translated.target_text, "哥哥結婚，進入舊屋了。");
+            let [hit] = translated.glossary_hits.as_slice() else {
+                panic!("expected one complete destination match");
+            };
+            assert_eq!(hit.source_span.start_char, 6);
+            assert_eq!(hit.source_span.end_char, 8);
+            assert_eq!(hit.target_span.start_char, 7);
+            assert_eq!(hit.target_span.end_char, 9);
+        }
+    }
+}
+
+#[cfg(test)]
+mod naide_adverbial_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    fn translate(text: &str) -> String {
+        analyze_and_translate(
+            text,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese without a model")
+        .target_text
+    }
+
+    #[test]
+    fn declarative_naide_keeps_the_omitted_action_and_the_later_action() {
+        for text in ["水を飲まないで走りました。", "水を飲まないで、走りました。"]
+        {
+            assert_eq!(translate(text), "沒有喝水就跑了。");
+        }
+        assert_eq!(
+            translate("朝ご飯を食べないで、学校へ行きました。"),
+            "沒有吃早餐就去了學校。"
+        );
+    }
+
+    #[test]
+    fn adopted_naide_sequence_keeps_each_polarity_and_the_terminal_action() {
+        let data: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/data/ja_zh/naide_chain_dev_v1.json"))
+                .expect("read the adopted development-only fixture");
+        let cases = data["items"]
+            .as_array()
+            .expect("read the three adopted cases");
+        let translations: Vec<_> = cases
+            .iter()
+            .map(|row| {
+                assert_eq!(row["visibility"], "development-visible");
+                assert_eq!(row["heldout"], false);
+                translate(row["jp"].as_str().expect("read the Japanese source"))
+            })
+            .collect();
+        let [both_omitted, second_omitted, requests] = translations.as_slice() else {
+            panic!("expected three adopted cases")
+        };
+        assert!(both_omitted.contains("沒有讀報紙"), "{both_omitted}");
+        assert!(second_omitted.contains("讀報紙"), "{second_omitted}");
+        assert!(!second_omitted.contains("沒有讀報紙"), "{second_omitted}");
+        for text in [both_omitted, second_omitted] {
+            assert!(
+                text.contains("沒有看電視就") && text.contains("車站") && text.contains("去了"),
+                "{text}"
+            );
+            assert!(!text.contains("不要"), "{text}");
+        }
+        assert_eq!(requests.matches("請不要").count(), 2);
+        assert_eq!(requests.matches('。').count(), 2);
+    }
+
+    #[test]
+    fn a_naide_sequence_keeps_distinct_subjects() {
+        let text = translate("私は新聞を読まないで、父はテレビを見ないで、妹は駅へ行きました。");
+        assert_eq!(text, "我沒有讀報紙，父親沒有看電視，妹妹往車站去了。");
+    }
+
+    #[test]
+    fn an_omitted_door_action_keeps_the_linked_family_context() {
+        let text = translate("兄は結婚して、玄関の戸を開けないで家に入りました。");
+        assert!(text.contains("沒有開玄關的戶"), "{text}");
+        assert!(text.ends_with("就進入家了。"), "{text}");
+    }
+
+    #[test]
+    fn a_conditional_or_conjectured_result_is_not_asserted_by_naide() {
+        let conditional = translate("水を飲まないで、走るなら、先に教えてください。");
+        assert!(conditional.contains("如果") && !conditional.contains("就跑了"));
+        let conjectured = translate("水を飲まないで走るだろう。");
+        assert!(conjectured.contains('跑') && !conjectured.contains('就'));
+    }
+
+    #[test]
+    fn standalone_requests_and_subsidiary_states_keep_the_existing_rendering() {
+        assert_eq!(translate("窓を開けないで。"), "不要開窗戶。");
+        assert_eq!(translate("窓を開けないでください。"), "請不要打開窗戶。");
+        assert_eq!(translate("話さないでいました。"), "不說了。");
+    }
+
+    #[test]
+    fn questions_and_attached_help_keep_the_existing_rendering() {
+        assert_eq!(
+            translate("案内を読まないで手紙を二通書けますか。"),
+            "二通不讀能寫說明信嗎？"
+        );
+        assert_eq!(
+            translate("案内を読まないで、手紙を二通書けます？"),
+            "不要讀說明，二通能寫信？"
+        );
+        assert_eq!(
+            translate("市長に手紙を四通書かないでいただけた。"),
+            "給市長四通不寫能得到了信。"
+        );
+    }
+
+    #[test]
+    fn a_negated_following_action_does_not_add_a_result() {
+        for text in [
+            "傘を持たないで出かけませんでした。傘を持って出かけました。",
+            "傘を持たないで、出かけませんでした。",
+            "水を飲まないで走らなかった。",
+            "水を飲まないで、走らない。",
+        ] {
+            assert!(!translate(text).contains('就'));
+        }
+    }
+}
+
+#[cfg(test)]
+mod measured_activity_tests {
+    use faberline_nlp::doc::model::Backend;
+
+    use crate::{
+        TargetVariant, TranslateOptions, TranslatedDocument, TranslationGlossary,
+        analyze_and_translate,
+    };
+
+    fn translate(text: &str) -> TranslatedDocument {
+        analyze_and_translate(
+            text,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese without a model")
+    }
+
+    #[test]
+    fn bare_day_period_describes_the_affirmative_activity() {
+        assert_eq!(
+            translate("山田は三日間、予約の記録を確認しました。").target_text,
+            "山田確認預約紀錄，歷時三天。"
+        );
+        assert_eq!(
+            translate("山田は三日間、予約の記録を確認しませんでした。").target_text,
+            "山田三天沒有確認預約的記錄。"
+        );
+    }
+
+    #[test]
+    fn sequential_periods_stay_with_their_own_actions() {
+        let translated =
+            translate("山田は資料を三日間整理してから、四日間予約の記録を確認しました。");
+        let first = "山田先整理資料三天。";
+        let second = "接著確認預約紀錄，歷時四天。";
+        assert_eq!(translated.target_text, format!("{first}{second}"));
+        let [preparation, checking] = translated.clause_alignments.as_slice() else {
+            panic!("expected an alignment for each action");
+        };
+        assert_eq!(preparation.target_span.end_char, first.chars().count());
+        assert_eq!(
+            checking.target_span.start_char,
+            preparation.target_span.end_char
+        );
+        assert_eq!(
+            translate("山田は資料を三日間整理してから、係員は四日間予約の記録を確認しました。")
+                .target_text,
+            "山田花三天整理資料後，工作人員確認預約的記錄，這一階段歷時四天。"
+        );
+    }
+
+    #[test]
+    fn sequential_periods_preserve_a_shared_context_and_existing_order() {
+        assert_eq!(
+            translate(
+                "月曜日までに、山田は資料を二日間整理してから、五日間予約の記録を確認しました。"
+            )
+            .target_text,
+            "最晚在星期一，山田花兩天整理資料後，確認預約的記錄，這一階段歷時五天。"
+        );
+        assert_eq!(
+            translate(
+                "必要な場合は山田は資料を二日間整理してから、五日間予約の記録を確認しました。"
+            )
+            .target_text,
+            "必要的場合山田花兩天整理資料後，確認預約的記錄，這一階段歷時五天。"
+        );
+        assert_eq!(
+            translate("山田はまず資料を二日間整理してから、五日間予約の記録を確認しました。")
+                .target_text,
+            "山田首先整理資料兩天。接著確認預約紀錄，歷時五天。"
+        );
+    }
+}
+
+#[cfg(test)]
 mod kana_noun_rule_tests {
     use super::*;
     use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
@@ -18280,6 +20778,39 @@ mod clock_rule_tests {
             deprel: String::new(),
             is_locked: locked,
         }
+    }
+
+    #[test]
+    fn attached_voice_negation_requires_contiguous_unlocked_same_head_tokens() {
+        let mut verb = atom("来", 0, false);
+        verb.doc_tok_idx = Some(7);
+        verb.upos = Some(Upos::Verb);
+        let mut voice = atom("られ", 1, false);
+        voice.lemma = Some("られる".to_owned());
+        let mut polite = atom("ませ", 3, false);
+        polite.lemma = Some("ます".to_owned());
+        let negative = atom("ん", 5, false);
+        let mut tokens = [verb, voice, polite, negative];
+        for token in &mut tokens[1..] {
+            token.upos = Some(Upos::Aux);
+            token.deprel = "aux".to_owned();
+            token.head = Some(7);
+        }
+        assert!(super::has_attached_voice_negation(&tokens, 7));
+        assert!(!super::has_attached_voice_negation(&tokens, 8));
+        for i in 1..tokens.len() {
+            let mut other_head = tokens.clone();
+            other_head[i].head = Some(99);
+            assert!(!super::has_attached_voice_negation(&other_head, 7));
+        }
+        for i in 0..tokens.len() {
+            let mut locked = tokens.clone();
+            locked[i].is_locked = true;
+            assert!(!super::has_attached_voice_negation(&locked, 7));
+        }
+        let mut gap = tokens.clone();
+        gap[2].span.start_char += 1;
+        assert!(!super::has_attached_voice_negation(&gap, 7));
     }
 
     #[test]
@@ -21306,6 +23837,14 @@ mod clock_rule_tests {
 }
 
 #[cfg(test)]
+fn singing_test_gloss() -> &'static str {
+    match faberline_nlp::lexicon::ja::lookup_ja_gloss("歌う", Some(Upos::Verb)) {
+        Some(gloss @ ("哼唱" | "唱")) => gloss,
+        gloss => panic!("unexpected Japanese singing gloss: {gloss:?}"),
+    }
+}
+
+#[cfg(test)]
 mod motion_endpoint_tests {
     use super::{
         Atom, Bunsetsu, BunsetsuRole, CLOCK_ATOM, OPAQUE_PERIOD_CLOCK, is_plain_clock_ni,
@@ -22296,6 +24835,7 @@ mod motion_endpoint_tests {
 
     #[test]
     fn proposals_distinguish_indefinite_arguments_from_open_questions() {
+        let singing = super::singing_test_gloss();
         for (source, expected) in [
             ("誰かと一緒に歌いましょう。", "和某個人一起哼唱吧。"),
             ("誰かと一緒に歩きましょうか。", "和某個人一起走，好嗎？"),
@@ -22308,7 +24848,11 @@ mod motion_endpoint_tests {
             ("どこで会いましょうか。", "在哪裡見面好呢？"),
             ("誰かが手伝いましょう。", "某個人協助吧。"),
         ] {
-            assert_eq!(translate(source), expected, "{source}");
+            assert_eq!(
+                translate(source),
+                expected.replace("哼唱", singing),
+                "{source}"
+            );
         }
     }
 
@@ -22384,6 +24928,10 @@ mod motion_endpoint_tests {
 
     #[test]
     fn joint_activities_preserve_the_offer_and_its_arguments() {
+        let singing = match super::singing_test_gloss() {
+            "哼唱" => "唱歌",
+            gloss => gloss,
+        };
         for (source, expected) in [
             ("一緒に走りませんか。", "要不要一起跑步？"),
             ("一緒にお茶を飲みませんか。", "要不要一起喝茶？"),
@@ -22430,7 +24978,11 @@ mod motion_endpoint_tests {
             ("二人で歌いませんか。", "要不要兩人一起唱歌？"),
             ("三人で歌いませんか。", "要不要三人一起唱歌？"),
         ] {
-            assert_eq!(translate(source), expected, "{source}");
+            assert_eq!(
+                translate(source),
+                expected.replace("唱歌", singing),
+                "{source}"
+            );
         }
     }
 
@@ -22478,7 +25030,8 @@ mod motion_endpoint_tests {
 
     #[test]
     fn reported_subjects_and_other_speech_acts_keep_their_scope() {
-        assert_eq!(translate("この犬は泳ぎませんか。"), "這狗不游泳嗎？");
+        let singing = super::singing_test_gloss();
+        assert_eq!(translate("この犬は泳ぎませんか。"), "這隻狗不游泳嗎？");
         assert_eq!(
             translate("このバスは空港へ行きませんか。"),
             "這輛公車不去機場嗎？"
@@ -22516,7 +25069,7 @@ mod motion_endpoint_tests {
         );
         assert_eq!(
             translate("先生は誰かと一緒に歌いませんか。"),
-            "老師不和某個人一起哼唱嗎？"
+            format!("老師不和某個人一起{singing}嗎？")
         );
         assert_eq!(translate("一緒に誰かが来ませんか。"), "某個人不一起來嗎？");
         assert!(!translate("一緒に何か起きませんか。").contains("點什麼"));
@@ -22528,7 +25081,7 @@ mod motion_endpoint_tests {
         assert_eq!(translate("一緒に飲めませんか。"), "不能一起喝嗎？");
         assert_eq!(
             translate("先生は一緒に歌いませんか。"),
-            "老師不一起哼唱嗎？"
+            format!("老師不一起{singing}嗎？")
         );
         for source in [
             "この犬は一緒に走りませんか。",
@@ -22868,7 +25421,7 @@ mod motion_endpoint_tests {
             assert!(output.contains("沒有去機場"), "{source}: {output}");
         }
         let positive = translate("図書館へ行きました。");
-        assert!(positive.contains("往圖書館"), "{positive}");
+        assert_eq!(positive, "去了圖書館。");
         let question = translate("図書館に行きませんか。");
         assert!(question.contains('嗎'), "{question}");
         let endpoint = translate("図書館まで行かなかった。");
@@ -22895,10 +25448,7 @@ mod motion_endpoint_tests {
             );
         }
         let positive = translate("午前九時に学校へ行きました。");
-        assert!(
-            positive.contains("上午九點") && positive.contains("往學校"),
-            "{positive}"
-        );
+        assert_eq!(positive, "在上午九點去了學校。");
         let endpoint = translate("午前九時に学校まで行きませんでした。");
         assert!(
             endpoint.contains("上午九點") && endpoint.contains("學校") && endpoint.contains("沒有"),
@@ -23424,8 +25974,90 @@ fn clock_case_governor(clock: &Atom, marker: &Atom, doc: &Document) -> Option<us
     }
 }
 
+fn bare_household_goal_head(b: &Bunsetsu) -> Option<usize> {
+    let [home, direction] = b.atoms.as_slice() else {
+        return None;
+    };
+    let home_idx = home.doc_tok_idx?;
+    if b.case_particle.as_deref() != Some("に")
+        || home.is_locked
+        || direction.is_locked
+        || home.surface != "家"
+        || home.upos != Some(Upos::Noun)
+        || home.deprel != "obl"
+        || direction.surface != "に"
+        || direction.upos != Some(Upos::Adp)
+        || direction.deprel != "case"
+        || direction.head != Some(home_idx)
+        || home.span.end_char != direction.span.start_char
+    {
+        return None;
+    }
+    home.head
+}
+
 fn physical_goal_head(b: &Bunsetsu) -> Option<usize> {
     let (particle, content) = b.atoms.split_last()?;
+    physical_goal_head_for_case(b, particle, content)
+}
+
+fn focused_physical_goal_head(b: &Bunsetsu, doc: &Document, chars: &[char]) -> Option<usize> {
+    let [content @ .., case, focus] = b.atoms.as_slice() else {
+        return None;
+    };
+    let noun = content.last()?;
+    if noun.is_locked && (content.len() != 1 || noun.lemma.as_deref() != Some(LOCKED_PLACE_ATOM)) {
+        return None;
+    }
+    if !matches!(case.surface.as_str(), "に" | "へ")
+        || focus.surface != "は"
+        || focus.upos != Some(Upos::Adp)
+        || focus.deprel != "case"
+        || focus.head != noun.doc_tok_idx
+        || focus.is_locked
+        || case.span.end_char != focus.span.start_char
+        || !dasu_case_link(noun, case)
+        || !matches!(noun.deprel.as_str(), "nsubj" | "obl")
+    {
+        return None;
+    }
+
+    // The parser can mark the focused place as a subject. Keep the original
+    // case links so only the place attached to the negated verb qualifies.
+    for atom in [noun, case, focus] {
+        let id = atom.doc_tok_idx?;
+        let token = doc.tokens.get(id)?;
+        let link = doc.syntax.get(id)?;
+        if token.span != atom.span
+            || (!atom.is_locked && token.upos != atom.upos)
+            || link.token != id
+            || link.span != atom.span
+            || link.sentence != token.sentence
+            || link.head != atom.head
+            || link.deprel != atom.deprel
+        {
+            return None;
+        }
+    }
+    if !noun.is_locked {
+        return physical_goal_head_for_case(b, case, content);
+    }
+
+    // The whole lock preserves rendering, but the original noun must still
+    // pass the same physical-place check as an unlocked argument.
+    let token = doc.tokens.get(noun.doc_tok_idx?)?;
+    let source = chars.get(noun.span.start_char..noun.span.end_char)?;
+    let original = Atom {
+        surface: source.iter().collect(),
+        lemma: token.lemma.clone(),
+        upos: token.upos,
+        is_locked: false,
+        ..noun.clone()
+    };
+    physical_goal_head_for_case(b, case, std::slice::from_ref(&original))
+}
+
+fn physical_goal_head_for_case(b: &Bunsetsu, particle: &Atom, content: &[Atom]) -> Option<usize> {
     if !matches!(b.case_particle.as_deref(), Some("に" | "へ" | "まで"))
         || Some(particle.surface.as_str()) != b.case_particle.as_deref()
         || particle.upos != Some(Upos::Adp)
@@ -23840,7 +26472,7 @@ fn route_marker(group: &Bunsetsu, source: &[Atom], motion: usize) -> Option<&'st
     {
         return None;
     }
-    if let Some(marker) = spatial_route_marker(place) {
+    if let Some(marker) = spatial_route_marker(&place.surface) {
         return Some(marker);
     }
     // 中 can also describe time. Verify the place in 公園の中 before moving
@@ -23866,15 +26498,15 @@ fn route_marker(group: &Bunsetsu, source: &[Atom], motion: usize) -> Option<&'st
                 && no.upos == Some(Upos::Adp)
                 && owner.span.end_char == no.span.start_char
                 && no.span.end_char == place.span.start_char
-                && (spatial_route_marker(owner).is_some()
+                && (spatial_route_marker(&owner.surface).is_some()
                     || is_existing_spatial_head(owner)
                     || matches!(owner.surface.as_str(), "庭" | "教室" | "建物" | "店"))
         })
         .then_some("在")
 }
 
-fn spatial_route_marker(place: &Atom) -> Option<&'static str> {
-    match place.surface.as_str() {
+fn spatial_route_marker(surface: &str) -> Option<&'static str> {
+    match surface {
         "道" | "道路" | "歩道" | "山道" | "坂道" | "車道" | "遊歩道" | "街道" | "小道" | "通路"
         | "廊下" | "路地" | "橋" | "海岸" | "河岸" | "川岸" | "国道" | "県道" | "林道" | "農道" => {
             Some("沿著")
@@ -23894,7 +26526,7 @@ fn governs_traversed_space(source: &[Atom], head: usize) -> bool {
             && place.deprel == "obj"
             && place.head == Some(head)
             && place.doc_tok_idx.is_some()
-            && (spatial_route_marker(place).is_some() || is_existing_spatial_head(place))
+            && (spatial_route_marker(&place.surface).is_some() || is_existing_spatial_head(place))
             && !wo.is_locked
             && wo.upos == Some(Upos::Adp)
             && wo.surface == "を"
@@ -24293,13 +26925,26 @@ fn place_companion(source: &[Atom], predicate: usize, known_place: Option<usize>
     person.filter(|_| has_place)
 }
 
-fn demonstrative_classifier(word: &str, noun: &Atom) -> &'static str {
+fn demonstrative_classifier(
+    word: &str,
+    noun: &Atom,
+    target: Option<TargetVariant>,
+) -> &'static str {
     match word {
         "書" | "小說" | "雜誌" | "字典" => "本",
+        "狗" if target == Some(TargetVariant::ZhHant)
+            && !noun.is_locked
+            && noun.surface == "犬" =>
+        {
+            "隻"
+        }
         "車" | "公車" | "電車" | "汽車" | "卡車" | "腳踏車" | "自行車" => "輛",
         "資料" | "文件" | "報告" | "報紙" => "份",
         "商店" | "餐廳" | "公司" => "家",
         "寺" | "寺廟" | "橋" => "座",
+        "電池" if common_noun_sense::render(&noun.surface, noun.lemma.as_deref()) == Some(word) => {
+            "顆"
+        }
         "箱" | "人" | "答案" | "條件" | "蛋糕" | "城鎮" | "藥" => "個",
         _ if is_demonstrative_person_noun(noun) => "個",
         // Keep a deictic without adding an unsupported unit (e.g. 這水).
@@ -24307,11 +26952,31 @@ fn demonstrative_classifier(word: &str, noun: &Atom) -> &'static str {
     }
 }
 
-fn render_bunsetsu_np(b: &Bunsetsu, _target: TargetVariant) -> String {
+fn standalone_noun(word: &str) -> &str {
+    match word {
+        "箱" => "箱子",
+        _ => word,
+    }
+}
+
+fn render_bunsetsu_np(b: &Bunsetsu, target: TargetVariant) -> String {
     let mut out = String::new();
     let mut i = 0usize;
     while i < b.atoms.len() {
         let a = &b.atoms[i];
+        if a.lemma.as_deref() == Some(recipient_scope::EXCLUSION_OUTSIDE) {
+            out.push('外');
+            i += 1;
+            continue;
+        }
+        if target == TargetVariant::ZhHant
+            && let Some((phrase, consumed)) =
+                common_noun_sense::contextual_nominal_prefix(&b.atoms[i..])
+        {
+            out.push_str(phrase);
+            i += consumed;
+            continue;
+        }
         if !a.is_locked
             && a.surface == "子"
             && a.upos == Some(Upos::Noun)
@@ -24358,8 +27023,8 @@ fn render_bunsetsu_np(b: &Bunsetsu, _target: TargetVariant) -> String {
                 continue;
             }
             let word = translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
-            out.push_str(demonstrative_classifier(&word, noun));
-            out.push_str(if word == "箱" { "箱子" } else { &word });
+            out.push_str(demonstrative_classifier(&word, noun, Some(target)));
+            out.push_str(standalone_noun(&word));
             i += 2;
             continue;
         }
@@ -24513,16 +27178,17 @@ fn localize_honorific(name: &str, suffix: &str) -> String {
     }
 }
 
-fn predicate_is_imperative(b: &Bunsetsu) -> bool {
+fn predicate_is_imperative(b: &Bunsetsu, subordinate_naide: bool) -> bool {
     b.atoms
         .iter()
         .any(|a| !a.is_locked && matches!(a.surface.as_str(), "ください" | "なさい" | "な"))
-        || b.atoms.windows(2).any(|w| {
-            !w[0].is_locked && w[0].surface == "ない" && !w[1].is_locked && w[1].surface == "で"
-        })
-        || b.atoms
-            .iter()
-            .any(|a| !a.is_locked && a.surface == "ないで")
+        || (!subordinate_naide
+            && (b.atoms.windows(2).any(|w| {
+                !w[0].is_locked && w[0].surface == "ない" && !w[1].is_locked && w[1].surface == "で"
+            }) || b
+                .atoms
+                .iter()
+                .any(|a| !a.is_locked && a.surface == "ないで")))
 }
 
 /// Synthesize predicate complex from predicate bunsetsu(s).
@@ -24532,6 +27198,7 @@ fn synthesize_predicate_complex(
     past_until: bool,
     target: TargetVariant,
     transfer: Option<GivingReceivingPredicate>,
+    subordinate_naide_past: Option<bool>,
 ) -> (Vec<String>, String, Vec<String>, bool) {
     if predicates.is_empty() {
         return (Vec::new(), String::new(), Vec::new(), false);
@@ -24719,7 +27386,9 @@ fn synthesize_predicate_complex(
     if has_rashii {
         pre.push("聽說".to_owned());
     }
-    if has_naide_kudasai {
+    if let Some(past) = subordinate_naide_past {
+        pre.push(if past { "沒有" } else { "不" }.to_owned());
+    } else if has_naide_kudasai {
         pre.push("請不要".to_owned());
     } else if has_naide {
         pre.push("不要".to_owned());
@@ -25170,6 +27839,15 @@ fn lookup_curated_phrase(s: &str) -> Option<&'static str> {
 }
 
 fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upos>) -> String {
+    if let Some(reading) = floor_reference::render(surface, lemma) {
+        return reading.to_owned();
+    }
+    if let Some(reading) = common_noun_sense::render(surface, lemma) {
+        return reading.to_owned();
+    }
+    if surface == "注文" && lemma == Some(order_noun::CONFIRMED_ORDER) {
+        return order_noun::CONFIRMED_ORDER.to_owned();
+    }
     if surface == "受付"
         && let Some(reading @ (reception::COUNTER | reception::SERVICE)) = lemma
     {
@@ -25552,13 +28230,22 @@ fn lookup_curated_ja_word(s: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod payment_instrument_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::Upos;
     use faberline_nlp::doc::model::Backend;
+    use faberline_nlp::lexicon::ja::lookup_ja_gloss;
 
     #[test]
     fn payment_method_follows_the_payment_predicate() {
         let mut options = TranslateOptions::new(TargetVariant::ZhHant);
         options.source_hint = Some(TargetVariant::Ja);
         let glossary = TranslationGlossary::new();
+        let counter = match lookup_ja_gloss("窓口", Some(Upos::Noun)) {
+            None => "窓口",
+            Some("窗口") => "窗口",
+            Some(gloss) => panic!("unexpected service counter gloss: {gloss}"),
+        };
+        let electronic_money_counter = format!("在電子マネー的{counter}付錢。");
+        let cash_counter = format!("在現金的{counter}結帳。");
 
         for (source, expected) in [
             ("カードで支払います。", "用卡片結帳。"),
@@ -25568,9 +28255,12 @@ mod payment_instrument_tests {
             ("私は小銭で払いました。", "我用小錢付錢了。"),
             ("受付で電子マネーで支払います。", "在櫃檯用電子マネー結帳。"),
             ("私は小 銭で払いました。", "我在小錢付錢了。"),
-            ("電子マネーの窓口で払います。", "在電子マネー的窓口付錢。"),
+            (
+                "電子マネーの窓口で払います。",
+                electronic_money_counter.as_str(),
+            ),
             ("電子マネーで困っています。", "在電子マネー正在傷腦筋。"),
-            ("現金の窓口で支払います。", "在現金的窓口結帳。"),
+            ("現金の窓口で支払います。", cash_counter.as_str()),
             ("二人で支払います。", "在二人結帳。"),
             (
                 "生徒は教室で教師に宿題を出しました。",
@@ -25624,6 +28314,69 @@ mod existence_rule_tests {
             deprel: String::new(),
             is_locked: false,
         }
+    }
+
+    #[test]
+    fn motion_ability_requires_a_bare_attached_verb_and_noninstrumental_noun() {
+        let text = "この犬の泳ぐ力を調べています。泳げますか。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let doc = faberline_nlp::doc::analyze_document(
+            text,
+            &crate::doc_options_for_translate(&options, &glossary),
+        );
+        let chars: Vec<_> = text.chars().collect();
+        let tokens: Vec<_> = doc
+            .tokens
+            .iter()
+            .filter(|token| token.sentence == 0)
+            .collect();
+        let source = build_sentence_atoms(0, &chars, &doc, &tokens, &SpanLockTable::default());
+        let example = source
+            .windows(3)
+            .find(|parts| parts[0].surface == "泳ぐ" && parts[1].surface == "力")
+            .unwrap();
+        let modifier = classify_bunsetsu(vec![example[0].clone()], &doc, 0);
+        let noun = classify_bunsetsu(example[1..].to_vec(), &doc, 0);
+        for (lemma, expected) in [
+            ("泳ぐ", "游泳能力"),
+            ("歩く", "步行能力"),
+            ("走る", "跑步能力"),
+        ] {
+            let mut motion = modifier.clone();
+            motion.atoms[0].surface = lemma.to_owned();
+            motion.atoms[0].lemma = Some(lemma.to_owned());
+            let mut phrase = noun.clone();
+            assert!(fold_motion_ability(&motion, &mut phrase, None, &source));
+            assert_eq!(phrase.atoms[0].surface, expected);
+            assert_eq!(phrase.atoms[0].span.start_char, example[0].span.start_char);
+            assert_eq!(phrase.atoms[0].span.end_char, example[1].span.end_char);
+        }
+        let mut physical = modifier.clone();
+        physical.atoms[0].surface = "押す".to_owned();
+        physical.atoms[0].lemma = Some("押す".to_owned());
+        assert!(!fold_motion_ability(
+            &physical,
+            &mut noun.clone(),
+            None,
+            &source
+        ));
+        let mut instrumental = noun.clone();
+        instrumental.atoms[1].surface = "で".to_owned();
+        assert!(!fold_motion_ability(
+            &modifier,
+            &mut instrumental,
+            None,
+            &source
+        ));
+        let mut detached = modifier.clone();
+        detached.atoms[0].head = None;
+        assert!(!fold_motion_ability(
+            &detached,
+            &mut noun.clone(),
+            None,
+            &source
+        ));
     }
 
     #[test]
@@ -26806,6 +29559,88 @@ mod existence_rule_tests {
         assert_eq!(slice(source, hit.source_span), "その本");
         assert_eq!(slice(&doc.target_text, hit.target_span), "藏書甲");
         assert_eq!(doc.target_text.matches("藏書甲").count(), 1);
+    }
+
+    #[test]
+    fn document_classifier_preserves_glossary_spans_and_supplied_attachment() {
+        use crate::{doc_options_for_translate, translate_document};
+        use faberline_nlp::doc::analyze_document;
+
+        let source = "この資料は参加者だけに配ります。参加者以外の人は資料をいただけませんか。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let analysis = analyze_document(
+            source,
+            &doc_options_for_translate(&options, &TranslationGlossary::new()),
+        );
+        let mut detached = analysis.clone();
+        let det = detached
+            .syntax
+            .iter_mut()
+            .find(|arc| arc.span.start_char == 0 && arc.deprel == "det")
+            .unwrap();
+        det.head = None;
+        let slice = |text: &str, span: Span| {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect::<String>()
+        };
+        for kind in [GlossaryKind::Object, GlossaryKind::DomainTerm] {
+            for (surface, prefix, count) in [
+                ("資料", "這份講義", 2),
+                ("この資料", "講義", 1),
+                ("資料を", "這份資料", 1),
+            ] {
+                let entry = GlossaryEntry {
+                    canonical: surface.to_owned(),
+                    surfaces: vec![surface.to_owned()],
+                    targets: BTreeMap::from([(TargetVariant::ZhHant, "講義".to_owned())]),
+                    ..GlossaryEntry::default()
+                };
+                let mut glossary = TranslationGlossary::new();
+                match kind {
+                    GlossaryKind::Object => glossary.objects.push(entry),
+                    GlossaryKind::DomainTerm => glossary.domain_terms.push(entry),
+                    _ => unreachable!(),
+                }
+                let verify = |output: &crate::TranslatedDocument| {
+                    assert_eq!(output.glossary_hits.len(), count);
+                    for hit in &output.glossary_hits {
+                        assert_eq!(hit.kind, kind);
+                        assert_eq!(hit.canonical, surface);
+                        assert_eq!(slice(source, hit.source_span), surface);
+                        assert_eq!(slice(&output.target_text, hit.target_span), "講義");
+                    }
+                };
+                let output = translate(source, &glossary);
+                assert!(
+                    output.target_text.starts_with(prefix),
+                    "{}",
+                    output.target_text
+                );
+                verify(&output);
+                if surface == "資料" {
+                    let render = |doc: &Document| {
+                        translate_document(
+                            source,
+                            doc,
+                            #[cfg(feature = "narrative")]
+                            None,
+                            &options,
+                            &glossary,
+                            None,
+                        )
+                        .unwrap()
+                    };
+                    let supplied = render(&analysis);
+                    assert_eq!(supplied.target_text, output.target_text);
+                    verify(&supplied);
+                    let uncovered = render(&detached);
+                    assert!(!uncovered.target_text.starts_with("這份講義"));
+                    verify(&uncovered);
+                }
+            }
+        }
     }
 
     #[test]

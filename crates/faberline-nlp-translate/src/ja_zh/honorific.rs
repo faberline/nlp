@@ -36,6 +36,8 @@ pub(crate) struct HonorificContext {
     starts_inside_quote: bool,
     // A conflicting or qualified definition leaves the reading unresolved.
     bindings: HashMap<String, Option<String>>,
+    names: HashMap<String, Option<String>>,
+    previous_end: Option<usize>,
     pub(crate) unknown: Vec<TranslateUnknown>,
 }
 
@@ -154,22 +156,71 @@ fn nominal_word(words: &[Atom]) -> Option<Nominal> {
     Some(Nominal { text, person })
 }
 
-fn definition_word(tail: &[Atom]) -> Option<(usize, bool)> {
+enum DefinitionKind {
+    Nickname,
+    Name,
+    Explanation,
+}
+
+fn definition_word(tail: &[Atom], names_enabled: bool) -> Option<(usize, DefinitionKind)> {
     const NICKNAMES: &[&str] = &["あだ名", "渾名", "綽名", "ニックネーム"];
     let mut form = String::new();
     for (i, word) in tail.iter().enumerate() {
         form.push_str(&word.surface);
         if NICKNAMES.contains(&form.as_str()) {
-            return Some((i + 1, true));
+            return Some((i + 1, DefinitionKind::Nickname));
+        }
+        if names_enabled && form == "名前" {
+            return Some((i + 1, DefinitionKind::Name));
         }
         if form == "こと" {
-            return Some((i + 1, false));
+            return Some((i + 1, DefinitionKind::Explanation));
         }
-        if !NICKNAMES.iter().any(|term| term.starts_with(&form)) && !"こと".starts_with(&form) {
+        if !NICKNAMES.iter().any(|term| term.starts_with(&form))
+            && !"こと".starts_with(&form)
+            && !(names_enabled && "名前".starts_with(&form))
+        {
             break;
         }
     }
     None
+}
+
+fn name_owner(words: &[Atom]) -> Option<String> {
+    let [pointer, owner @ ..] = words else {
+        return None;
+    };
+    if pointer.upos != Some(Upos::Det) {
+        return nominal(words).map(|noun| noun.text);
+    }
+    let pointer = match pointer.surface.as_str() {
+        "この" => "這",
+        "その" | "あの" => "那",
+        _ => return None,
+    };
+    if let Some(noun) = nominal(owner) {
+        let classifier = match noun.text.strip_prefix('小').unwrap_or(&noun.text) {
+            _ if noun.person => "位",
+            "動物" | "狗" | "犬" | "貓" | "鳥" | "馬" | "狐狸" | "兔子" => "隻",
+            _ => "個",
+        };
+        return Some(format!("{pointer}{classifier}{}", noun.text));
+    }
+    // A fragmented lexical noun can still have an explicit, quoted name.
+    // Keep the full owner in the definition when its gloss is unavailable.
+    (owner
+        .first()
+        .is_some_and(|atom| matches!(atom.upos, Some(Upos::Noun | Upos::Propn)))
+        && owner.iter().all(|atom| {
+            matches!(
+                atom.upos,
+                Some(Upos::Noun | Upos::Propn | Upos::Part | Upos::Adp)
+            ) && !matches!(
+                atom.surface.as_str(),
+                "を" | "は" | "が" | "に" | "へ" | "で" | "と"
+            )
+        }))
+    .then(|| format!("{pointer}個{}", joined(owner)))
 }
 
 fn explained_noun(words: &[Atom]) -> Option<(String, String)> {
@@ -341,12 +392,26 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
-    pub(super) fn enter_sentence(&mut self, paragraph: usize, atoms: &[Atom]) {
+    pub(super) fn enter_sentence(
+        &mut self,
+        paragraph: usize,
+        span: Span,
+        chars: &[char],
+        atoms: &[Atom],
+    ) {
         if self.paragraph != Some(paragraph) {
+            let wrapped_line = self.closing_quotes.is_empty()
+                && self.previous_end.is_some_and(|end| {
+                    matches!(chars.get(end..span.start_char), Some(['\n'] | ['\r', '\n']))
+                });
+            if !wrapped_line {
+                self.names.clear();
+            }
             self.bindings.clear();
             self.closing_quotes.clear();
             self.paragraph = Some(paragraph);
         }
+        self.previous_end = Some(span.end_char);
         // A definition spoken by another character does not bind the narrator's
         // later words. Mark source quote ranges without inspecting any lock.
         self.quoted_ranges.clear();
@@ -385,11 +450,15 @@ impl HonorificContext {
         }
     }
 
-    fn record_definition(&mut self, label: Option<&str>, referent: Option<&str>) {
+    fn record_definition(
+        bindings: &mut HashMap<String, Option<String>>,
+        label: Option<&str>,
+        referent: Option<&str>,
+    ) {
         // A protected label has a sentence-local placeholder. Never store it
         // as the source identity of a later mention.
         let Some(label) = label else { return };
-        match self.bindings.entry(label.to_owned()) {
+        match bindings.entry(label.to_owned()) {
             Entry::Vacant(entry) => {
                 entry.insert(referent.map(str::to_owned));
             }
@@ -406,6 +475,7 @@ impl HonorificContext {
         &mut self,
         atoms: &[Atom],
         locks: &SpanLockTable,
+        names_enabled: bool,
     ) -> Option<Definition> {
         if self.starts_inside_quote {
             return None;
@@ -459,6 +529,9 @@ impl HonorificContext {
             if let Some(binding) = self.bindings.get_mut(&label) {
                 *binding = None;
             }
+            if let Some(binding) = self.names.get_mut(&label) {
+                *binding = None;
+            }
             return None;
         }
         let (end, words) = rest.split_last()?;
@@ -473,7 +546,27 @@ impl HonorificContext {
         let tail = &words[no + 1..];
         // Morphology can split あだ名 into several tokens. Match an entire
         // definition noun and leave its outer finite ending separate.
-        let (noun_end, nickname) = definition_word(tail)?;
+        let (noun_end, kind) = definition_word(tail, names_enabled)?;
+        let binds_name = matches!(kind, DefinitionKind::Name);
+        if binds_name
+            && !self.quoted_ranges.contains(&Span {
+                start_char: open.span.start_char,
+                end_char: atoms[close].span.end_char,
+            })
+        {
+            return None;
+        }
+        if !binds_name
+            && let Some(label) = source_label
+            && let Some(binding) = self.names.get_mut(label)
+        {
+            *binding = None;
+        }
+        let bindings = if binds_name {
+            &mut self.names
+        } else {
+            &mut self.bindings
+        };
         let outer = &tail[noun_end..];
         let negative = match outer {
             [copula]
@@ -490,24 +583,31 @@ impl HonorificContext {
                 true
             }
             _ => {
-                self.record_definition(source_label, None);
+                Self::record_definition(bindings, source_label, None);
                 return None;
             }
         };
         let complement = &words[..no];
-        let meaning = if nickname {
-            nominal(complement)
+        let meaning = match kind {
+            DefinitionKind::Nickname => nominal(complement)
                 .filter(|owner| owner.person)
-                .map(|owner| (label.clone(), format!("是{}的綽號", owner.text)))
-        } else {
-            explained_noun(complement)
-                .map(|(noun, description)| (noun, format!("指的是{description}")))
+                .map(|owner| (label.clone(), format!("是{}的綽號", owner.text))),
+            DefinitionKind::Name => {
+                name_owner(complement).map(|owner| (label.clone(), format!("是{owner}的名字")))
+            }
+            DefinitionKind::Explanation => explained_noun(complement)
+                .map(|(noun, description)| (noun, format!("指的是{description}"))),
         };
         let Some((referent, predicate)) = meaning else {
-            self.record_definition(source_label, None);
+            Self::record_definition(bindings, source_label, None);
             return None;
         };
-        self.record_definition(source_label, (!negative).then_some(referent.as_str()));
+        let identity = if binds_name { &predicate } else { &referent };
+        Self::record_definition(
+            bindings,
+            source_label,
+            (!negative).then_some(identity.as_str()),
+        );
         let subject = if negative || locked_actor {
             label
         } else {
@@ -526,14 +626,61 @@ impl HonorificContext {
         })
     }
 
+    fn resolve_initial_name(&self, atoms: &mut Vec<Atom>) {
+        if self.starts_inside_quote || self.names.is_empty() {
+            return;
+        }
+        let mut chars = String::new();
+        let mut end = atoms.first().map_or(0, |atom| atom.span.start_char);
+        for (at, atom) in atoms.iter().enumerate() {
+            if atom.is_locked || atom.span.start_char != end {
+                return;
+            }
+            if atom.upos == Some(Upos::Adp)
+                && atom.deprel == "case"
+                && matches!(atom.surface.as_str(), "は" | "が")
+                && self.names.get(&chars).is_some_and(Option::is_some)
+                && let Some(head) = atoms[..at].iter().find(|name| {
+                    name.doc_tok_idx.is_some()
+                        && atom.head == name.doc_tok_idx
+                        && name.deprel == "nsubj"
+                })
+            {
+                let mut name = head.clone();
+                name.surface = chars;
+                name.span = Span {
+                    start_char: atoms[0].span.start_char,
+                    end_char: end,
+                };
+                name.upos = Some(Upos::Propn);
+                name.is_locked = true;
+                name.lemma = Some(DEFINED_ALIAS.to_owned());
+                atoms.splice(..at, [name]);
+                return;
+            }
+            if !atom.surface.chars().all(is_kana) {
+                return;
+            }
+            chars.push_str(&atom.surface);
+            if !self.names.keys().any(|name| name.starts_with(&chars)) {
+                return;
+            }
+            end = atom.span.end_char;
+        }
+    }
+
     pub(super) fn resolve(
         &mut self,
-        atoms: Vec<Atom>,
+        mut atoms: Vec<Atom>,
         chars: &[char],
         doc: &Document,
         sentence: usize,
         locks: &SpanLockTable,
+        names_enabled: bool,
     ) -> Vec<Atom> {
+        if names_enabled {
+            self.resolve_initial_name(&mut atoms);
+        }
         if !atoms.iter().any(|a| !a.is_locked && a.surface == "さん") {
             return atoms;
         }
@@ -852,4 +999,59 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     } else {
         PersonReading::Ambiguous
     })
+}
+
+#[cfg(test)]
+mod name_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn an_explicit_name_can_bind_a_bare_kana_subject_across_one_line() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, bound) in [
+            (
+                "「こはる」は、この犬の名前です。\nこはるは、ここにいます。",
+                true,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\r\nこはるは、ここにいます。",
+                true,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\n\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「こはる」は、この犬の名前ではありません。\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「『こはる』は、この犬の名前です。」\nこはるは、ここにいます。",
+                false,
+            ),
+            (
+                "「こはる」は、この犬の名前です。\n「こはる」は、この猫の名前です。\nこはるは、ここにいます。",
+                false,
+            ),
+        ] {
+            let translation = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let last = &translation.sentences.last().unwrap().target_text;
+            assert_eq!(last == "こはる在這裡。", bound, "{source}: {last}");
+            if bound {
+                assert_eq!(
+                    translation.sentences[0].target_text,
+                    "「こはる」是這隻狗的名字。"
+                );
+            }
+        }
+    }
 }

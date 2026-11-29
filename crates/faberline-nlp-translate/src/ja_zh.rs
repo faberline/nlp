@@ -749,10 +749,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut emitted_clause_comma: Option<(usize, Span, usize, usize)> = None;
     let mut emitted_preparation: Option<(usize, usize, String)> = None;
     let mut emitted_omission_action = None;
+    let mut pending_handover_road = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
         let previous_clause_comma = emitted_clause_comma.take();
         let previous_preparation = emitted_preparation.take();
+        let handover_road = pending_handover_road.take();
         let preceding_omission_action = emitted_omission_action.take();
         if direct_quote_prefix_segments > 0 {
             direct_quote_prefix_segments -= 1;
@@ -1299,6 +1301,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                 let meeting_evidence = std::rc::Rc::new(std::cell::Cell::new(None));
                 let measured_activity = std::cell::Cell::new(None);
                 let joined_omission = std::cell::Cell::new(None);
+                let next_handover_road = std::cell::Cell::new(None);
                 let previous_preparation = previous_preparation.filter(|_| {
                     !inside_quote
                         && previous_clause_comma.is_some_and(
@@ -1320,6 +1323,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     source_chars: chars,
                     source_locks: Some(lock_table),
                     following: &segments[seg_idx + 1..],
+                    next_handover_road: Some(&next_handover_road),
                     glossary_carry: &glossary_carry,
                     glossary_goals: &glossary_goals,
                     affirmative_meal: match (trailing_punct.as_deref(), segments.get(seg_idx + 1)) {
@@ -1477,6 +1481,8 @@ pub(crate) fn translate_ja_sentence<'source>(
                     ("然而".to_owned(), false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
+                } else if !inside_quote && handover_road == Some(*span) {
+                    ("過了馬路".to_owned(), false)
                 } else {
                     translate_clause_atoms(
                         trimmed_atoms,
@@ -1488,6 +1494,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                         target,
                     )
                 };
+                pending_handover_road = next_handover_road.get();
                 if is_mirative_interj {
                     mirative_opening = true;
                 }
@@ -6410,6 +6417,7 @@ struct ClauseDiscourseCtx<'a> {
     source_chars: &'a [char],
     source_locks: Option<&'a SpanLockTable>,
     following: &'a [Segment],
+    next_handover_road: Option<&'a std::cell::Cell<Option<Span>>>,
     glossary_carry: &'a [carrying::GlossaryCarry],
     glossary_goals: &'a [focused_goal_glossary::FocusedGoal],
     affirmative_meal: Option<polarity_contrast::AffirmativeMeal>,
@@ -7574,7 +7582,7 @@ fn translate_clause_atoms(
 
     if target == TargetVariant::ZhHant
         && !ctx.inside_quote
-        && let Some(text) = handover::before_travel(
+        && let Some((text, road)) = handover::before_travel(
             atoms,
             ctx.preceding_activity,
             ctx.following,
@@ -7582,6 +7590,9 @@ fn translate_clause_atoms(
             ctx.source_chars,
         )
     {
+        if let Some(next) = ctx.next_handover_road {
+            next.set(road);
+        }
         return (text, false);
     }
 

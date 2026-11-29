@@ -479,24 +479,28 @@ fn travel_past(past: &[Atom], motion_id: usize, doc: &Document) -> bool {
         })
 }
 
-// A bare 渡し before a comma can be tagged as a noun modifying the next
-// place. Recover the continuative only from a complete left argument frame
-// and an independently anchored finite movement on the right.
+// Verify the handover and the following movement separately. A bare 渡し
+// can be tagged as a noun, and a linked ず negates only the handover.
 pub(super) fn before_travel(
     atoms: &[Atom],
     preceding: &[Atom],
     following: &[Segment],
     doc: &Document,
     source: &[char],
-) -> Option<String> {
+) -> Option<(String, Option<Span>)> {
     let [speaker, topic, tail @ ..] = atoms else {
         return None;
     };
-    let (arguments, hand, continuation) = match tail {
-        [arguments @ .., hand, link] if hand.surface == "渡し" && link.surface == "て" => {
-            (arguments, hand, std::slice::from_ref(link))
+    let (arguments, hand, connective) = match tail {
+        [arguments @ .., hand, link]
+            if matches!(
+                (hand.surface.as_str(), link.surface.as_str()),
+                ("渡し", "て") | ("渡さ", "ず")
+            ) =>
+        {
+            (arguments, hand, Some(link))
         }
-        [arguments @ .., hand] if hand.surface == "渡し" => (arguments, hand, &[][..]),
+        [arguments @ .., hand] if hand.surface == "渡し" => (arguments, hand, None),
         _ => return None,
     };
     let (object, wo, recipient) = match arguments {
@@ -513,7 +517,7 @@ pub(super) fn before_travel(
         Segment::Clause {
             atoms: travel,
             trailing_punct,
-            ..
+            span: travel_span,
         },
     ] = following
     else {
@@ -557,28 +561,34 @@ pub(super) fn before_travel(
     }
     let hand_id = hand.doc_tok_idx?;
     let hand_source = written_head(hand, doc)?;
-    if hand.is_locked || hand.surface != "渡し" || hand.span != hand_source.span {
+    if hand.is_locked || hand.span != hand_source.span {
         return None;
     }
-    let (owner, end) = match continuation {
-        [] if hand_source.upos == Some(Upos::Noun)
+    let (owner, end, negated) = match connective {
+        None if hand_source.upos == Some(Upos::Noun)
             && hand.deprel == "nmod"
             && hand.head == place.doc_tok_idx
             && purpose_stem_lemma(hand).as_deref() == Some("渡す") =>
         {
-            (motion_id, hand.span.end_char)
+            (motion_id, hand.span.end_char, false)
         }
-        [te] if hand_source.upos == Some(Upos::Verb)
-            && hand_source.lemma.as_deref() == Some("渡す")
-            && hand.deprel == "advcl"
-            && hand.head == Some(motion_id)
-            && !te.is_locked
-            && te.surface == "て"
-            && te.deprel == "mark"
-            && te.head == Some(hand_id)
-            && written_head(te, doc).is_some() =>
+        Some(link)
+            if hand_source.upos == Some(Upos::Verb)
+                && hand_source.lemma.as_deref() == Some("渡す")
+                && hand.deprel == "advcl"
+                && hand.head == Some(motion_id)
+                && !link.is_locked
+                && link.head == Some(hand_id) =>
         {
-            (hand_id, te.span.end_char)
+            let original = written_head(link, doc)?;
+            let negated = match (link.surface.as_str(), link.deprel.as_str()) {
+                ("て", "mark") => false,
+                ("ず", "aux") if original.upos == Some(Upos::Aux) && original.span == link.span => {
+                    true
+                }
+                _ => return None,
+            };
+            (hand_id, link.span.end_char, negated)
         }
         _ => return None,
     };
@@ -635,6 +645,11 @@ pub(super) fn before_travel(
     if mover.is_empty() || item.is_empty() {
         return None;
     }
+    let prefix = if negated { "沒有把" } else { "把" };
+    let road = (motion_source.lemma.as_deref() == Some("渡る")
+        && !place.is_locked
+        && matches!(place.surface.as_str(), "道" | "道路"))
+    .then_some(*travel_span);
     if let Some((receiver, dative)) = recipient {
         let recipient = nominal(receiver, dative, BunsetsuRole::IObj);
         if receiver.head != Some(owner)
@@ -647,9 +662,10 @@ pub(super) fn before_travel(
             return None;
         }
         let recipient = render_person(&recipient, receiver);
-        return (!recipient.is_empty()).then(|| format!("{mover}把{item}交給{recipient}"));
+        return (!recipient.is_empty())
+            .then(|| (format!("{mover}{prefix}{item}交給{recipient}"), road));
     }
-    Some(format!("{mover}把{item}交出去"))
+    Some((format!("{mover}{prefix}{item}交出去"), road))
 }
 
 /// Resolve the object and any stated recipient before consuming groups. This
@@ -942,11 +958,23 @@ mod tests {
                 ),
                 (
                     "先生は生徒に資料を渡さず、教室へ行きました。",
-                    "老師給生徒不遞給資料，往教室去了。",
+                    "老師沒有把資料交給學生，往教室去了。",
                 ),
                 (
                     "先生は生徒に資料を渡さず、橋を渡りました。",
-                    "老師給生徒不遞給資料，渡過了橋。",
+                    "老師沒有把資料交給學生，渡過了橋。",
+                ),
+                (
+                    "私は妹に本を渡さず、橋を渡りました。",
+                    "我沒有把書交給妹妹，渡過了橋。",
+                ),
+                (
+                    "彼は傘を渡さず、道を渡りました。",
+                    "他沒有把傘交出去，過了馬路。",
+                ),
+                (
+                    "父は母に鍵を渡し、道を渡りました。",
+                    "父親把鑰匙交給母親，過了馬路。",
                 ),
                 (
                     "先生は生徒に資料を渡し、資料を渡りました。",
@@ -1029,6 +1057,7 @@ mod tests {
         glossary.objects.push(entry("資料", "指定資料"));
         glossary.places.push(entry("教室", "指定教室"));
         glossary.places.push(entry("橋", "指定橋"));
+        glossary.places.push(entry("道", "指定路段"));
         let slice = |text: &str, start, end| {
             text.chars()
                 .skip(start)
@@ -1038,30 +1067,41 @@ mod tests {
         for hint in [None, Some(TargetVariant::Ja)] {
             let mut options = TranslateOptions::new(TargetVariant::ZhHant);
             options.source_hint = hint;
-            for (source, movement, route, glossed_route) in [
+            for (source, handover, movement, route, glossed_route) in [
                 (
                     "先生は生徒に資料を渡し、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は資料を生徒に渡し、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は生徒に資料を渡して、教室へ行きました。",
+                    "教師甲把指定資料交給學生乙",
                     "往指定教室去了",
                     "教室",
                     "指定教室",
                 ),
                 (
                     "先生は生徒に資料を渡し、橋を渡りました。",
+                    "教師甲把指定資料交給學生乙",
                     "渡過了指定橋",
                     "橋",
                     "指定橋",
+                ),
+                (
+                    "先生は生徒に資料を渡さず、道を渡りました。",
+                    "教師甲沒有把指定資料交給學生乙",
+                    "渡過了指定路段",
+                    "道",
+                    "指定路段",
                 ),
             ] {
                 let output =
@@ -1069,7 +1109,7 @@ mod tests {
                         .unwrap();
                 assert_eq!(
                     output.target_text,
-                    format!("教師甲把指定資料交給學生乙，{movement}。"),
+                    format!("{handover}，{movement}。"),
                     "{source}"
                 );
                 let mut hits: Vec<_> = output

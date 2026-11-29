@@ -1,0 +1,347 @@
+{
+  "schema": "faberline.nlp.ja_zh.inherited_noun_context_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "visibility": "development-visible",
+  "review_status": "pending_independent_adoption",
+  "source": "https://github.com/faberline/nlp/issues/335",
+  "source_main": "ef3dbc30e623f68ac2f45d8fbd837fcc42ee9f92",
+  "source_tree": "557ac32b07e6dee9f73a8e071f345352d5310990",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "source_url": "https://github.com/faberline/nlp/issues/335"
+  },
+  "usage_references": [
+    "https://www.cgr.mlit.go.jp/ootagawa/chiebukuro/search/bousai/No_114.html",
+    "https://webview.isho.jp/journal/detail/pdf/10.11477/mf.1551201668",
+    "https://www.mhlw.go.jp/bunya/iryouhoken/iryouhoken12/dl/setumei_13.pdf"
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": "ja"
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "floor-bed-flood-house",
+      "jp": "大雨で、家は床上まで水につかりました。",
+      "zh_hant": "大雨讓水淹到家裡地板以上。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "水位達到屋內地板以上。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-flood-compound",
+      "jp": "川の水がふえて、床上浸水になりました。",
+      "zh_hant": "河水上漲，造成淹水到地板以上。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「床上浸水」指水進到屋內且達到地板高度。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-flood-height",
+      "jp": "川の水が床上30センチまで来ました。",
+      "zh_hant": "河水淹到地板以上30公分。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留30公分和以地板為基準的高度。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-flood-floor-contrast",
+      "jp": "この家は床上まで水が来ましたが、となりの家は床下まででした。",
+      "zh_hant": "水淹到這棟房子的地板以上，但還沒淹到隔壁房子的地板。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留兩棟房子各自的水位，分清楚地板以上和以下。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-flood-bed-control",
+      "jp": "水は床上まで来ましたが、ベッドはぬれませんでした。",
+      "zh_hant": "水淹到地板以上，但床沒有濕。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "水位以地板為基準，床是另一個物件，而且沒有濕。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-clinical-rest",
+      "jp": "医師は患者に床上安静を指示しました。",
+      "zh_hant": "醫師指示病人臥床休息。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "醫師要求病人留在床上休息。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-clinical-bed-rail",
+      "jp": "患者は床上で休み、ベッド柵をつかみました。",
+      "zh_hant": "病人在床上休息，並抓住床欄。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "病人在床上休息，保留抓住床欄的動作。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-clinical-sheets",
+      "jp": "看護師は、床上の患者にシーツをかけました。",
+      "zh_hant": "護理師替床上的病人蓋上床單。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "病人在床上，護理師替病人蓋床單。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-flood-negative",
+      "jp": "雨で道に水がたまりましたが、家は床上浸水になりませんでした。",
+      "zh_hant": "雨水積在路上，但沒有淹到家裡地板以上。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "房子的淹水情況是否定，不能因同一句提到路面積水就變成肯定。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-separate-context-control",
+      "jp": "患者はベッドの上で休みました。川の水は床上まで来ませんでした。",
+      "zh_hant": "病人在床上休息。河水沒有淹到地板以上。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留第一句的病床和第二句的地板；維持第二句的否定。"
+      ],
+      "semantic_unknowns": [],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "floor-bed-ambiguous",
+      "jp": "床上。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留原詞和句點，不把孤立的文字判為地板或病床。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的線索判定讀音或指涉。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "床上。"
+    },
+    {
+      "id": "unverified-noun-01",
+      "jp": "初アルゴリズム。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留完整原詞和句點，不輸出未確認的固定台灣繁體譯詞。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的上下文判定完整詞義。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "初アルゴリズム。"
+    },
+    {
+      "id": "unverified-noun-02",
+      "jp": "初システム。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留完整原詞和句點，不輸出未確認的固定台灣繁體譯詞。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的上下文判定完整詞義。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "初システム。"
+    },
+    {
+      "id": "unverified-noun-03",
+      "jp": "半ユーザー。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留完整原詞和句點，不輸出未確認的固定台灣繁體譯詞。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的上下文判定完整詞義。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "半ユーザー。"
+    },
+    {
+      "id": "unverified-noun-04",
+      "jp": "未機能。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留完整原詞和句點，不輸出未確認的固定台灣繁體譯詞。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的上下文判定完整詞義。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "未機能。"
+    },
+    {
+      "id": "unverified-noun-05",
+      "jp": "長訓練。",
+      "zh_hant": null,
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留完整原詞和句點，不輸出未確認的固定台灣繁體譯詞。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有足夠的上下文判定完整詞義。"
+      ],
+      "level_approx": "N5",
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "literal_probe_from_public_issue",
+        "license": "MIT",
+        "source_url": "https://github.com/faberline/nlp/issues/335"
+      },
+      "expected_retained_source": "長訓練。"
+    }
+  ]
+}

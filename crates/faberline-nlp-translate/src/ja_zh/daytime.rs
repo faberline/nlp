@@ -1,4 +1,7 @@
-use super::{Atom, Upos, is_daypart_surface, selects_time_value, source_time_head};
+use super::{
+    Atom, Document, GlossaryKind, LockedSpan, SpanLockTable, Upos, is_daypart_surface,
+    predicate_glossary, selects_time_value, source_time_head,
+};
 
 const GLOSSARY_DAYTIME: &str = "__ja_glossary_daytime";
 const GLOSSARY_TIME_PHRASE: &str = "__ja_glossary_daytime_phrase";
@@ -15,6 +18,44 @@ pub(super) fn glossary_role(chars: &[char]) -> Option<&'static str> {
 
 pub(super) fn is_modifier(atom: &Atom) -> bool {
     atom.is_locked && matches!(atom.lemma.as_deref(), Some(DAYTIME | COURSE_TIME))
+}
+
+pub(super) fn full_glossary_lock<'a>(
+    chars: &[char],
+    locks: &'a SpanLockTable,
+) -> Option<&'a LockedSpan> {
+    let [lock] = locks.locks.as_slice() else {
+        return None;
+    };
+    (predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+        && chars.get(lock.source_span.start_char..lock.source_span.end_char)
+            == Some(&['日', '中', 'に']))
+    .then_some(lock)
+}
+
+pub(super) fn lock_full_daytime(
+    atoms: &mut [Atom],
+    doc: &Document,
+    lock: &LockedSpan,
+) -> Option<()> {
+    let index = atoms.iter().position(|atom| {
+        atom.surface == "日中" && atom.span.start_char == lock.source_span.start_char
+    })?;
+    // Confirm the native reading first. The same spelling can denote Japan and China.
+    let mut native = atoms.to_vec();
+    bind(&mut native, atoms, doc);
+    if !native
+        .iter()
+        .any(|atom| atom.span == lock.source_span && atom.lemma.as_deref() == Some(DAYTIME))
+    {
+        return None;
+    }
+    // Mask only the noun for rendering so the ordinary binder still sees に and its owner.
+    let day = &mut atoms[index];
+    day.surface.clone_from(&lock.placeholder);
+    day.lemma = Some(GLOSSARY_DAYTIME.to_owned());
+    day.is_locked = true;
+    Some(())
 }
 
 // A glossary entry covering 日中に can be analyzed as a verb. Recover

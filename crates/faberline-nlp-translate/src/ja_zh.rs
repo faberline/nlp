@@ -13527,22 +13527,27 @@ fn translate_clause_bunsetsus(
                                 .and_then(|a| bounded_wearing_or_open_state(a, source));
                         }
                     }
+                    let has_date_or_daypart = b.atoms.iter().any(|a| {
+                        calendar::is_date(a)
+                            || class_period::is_period(a)
+                            || temporal_glossary::is_verified_noon(a)
+                    });
                     obliques.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
                         is_instrument_de: is_inst,
                         is_spatial_made: is_spatial_made_bunsetsu(&b),
                         temporal_made_time: until,
-                        is_event_time: b.atoms.iter().any(|a| {
-                            is_clock_atom(a) || calendar::is_date(a) || class_period::is_period(a)
-                        }),
+                        is_event_time: has_date_or_daypart || b.atoms.iter().any(is_clock_atom),
                         is_building_floor: b.atoms.iter().any(is_building_floor),
                         deadline_endpoint: if b.atoms.iter().any(|a| open_event_time(a).is_some()) {
                             DeadlineEndpoint::Question { calendar: true }
                         } else if b.atoms.iter().any(|a| deadline_time_question(a).is_some()) {
                             DeadlineEndpoint::Question { calendar: false }
                         } else if b.atoms.iter().any(|a| {
-                            is_clock_atom(a) || !a.is_locked && is_daypart_surface(&a.surface)
+                            is_clock_atom(a)
+                                || temporal_glossary::is_verified_noon(a)
+                                || !a.is_locked && is_daypart_surface(&a.surface)
                         }) {
                             DeadlineEndpoint::ClockOrDaypart
                         } else {
@@ -13551,10 +13556,7 @@ fn translate_clause_bunsetsus(
                         deadline_has_detached_negation: b.role
                             == BunsetsuRole::DeadlineWithDetachedNegation,
                         is_event_time_ni: is_plain_clock_ni(&b)
-                            || (b.case_particle.as_deref() == Some("に")
-                                && b.atoms
-                                    .iter()
-                                    .any(|a| calendar::is_date(a) || class_period::is_period(a))),
+                            || (b.case_particle.as_deref() == Some("に") && has_date_or_daypart),
                         transfer_dative: b.case_particle.as_deref() == Some("に")
                             && !is_time_or_place_bunsetsu(&b.atoms),
                         physical_goal_head: physical_goal_head(&b),
@@ -19127,6 +19129,7 @@ fn has_temporal_deadline(atoms: &[Atom], doc: &Document) -> bool {
     });
     is_clock_atom(time)
         || temporal_glossary::is_verified_weekday(time)
+        || temporal_glossary::is_verified_noon(time)
         || calendar::is_date(time)
         || deadline_time_question(time).is_some()
         || (!time.is_locked
@@ -19764,10 +19767,12 @@ fn is_payment_medium(method: &Atom, modifier: Option<&Atom>) -> bool {
 }
 
 fn is_time_or_place_bunsetsu(atoms: &[Atom]) -> bool {
-    atoms
-        .iter()
-        .any(|a| is_clock_atom(a) || calendar::is_date(a) || class_period::is_period(a))
-        || is_place_location_bunsetsu(atoms)
+    atoms.iter().any(|a| {
+        is_clock_atom(a)
+            || calendar::is_date(a)
+            || class_period::is_period(a)
+            || temporal_glossary::is_verified_noon(a)
+    }) || is_place_location_bunsetsu(atoms)
         || atoms.iter().any(|a| {
             matches!(
                 a.surface.as_str(),

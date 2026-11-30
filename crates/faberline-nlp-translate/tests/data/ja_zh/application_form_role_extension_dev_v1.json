@@ -1,0 +1,517 @@
+{
+  "schema": "faberline.nlp.ja_zh.application_form_role_extension_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/277#issuecomment-7270706762",
+  "source": "https://github.com/faberline/nlp/issues/277",
+  "source_main": "37dd8f2373fbf78f963d12deb50469d2b258f781",
+  "source_tree": "2b67fadf0795807a92c001c99d873a1657bda047",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "diagnostic_inspiration": "https://github.com/faberline/nlp/pull/302#pullrequestreview-5986256393",
+    "note": "Housing sentences and contrasts in this proposal are newly authored. The linked public diagnostic is inspiration only.",
+    "preserved_input_source": "https://github.com/faberline/nlp/blob/2b121bc79b126d4311d02cf1e662fd64a01570bc/crates/faberline-nlp-translate/tests/data/ja_zh/application_form_role_dev_v1.json"
+  },
+  "external_control_refs": [
+    {
+      "id": "AFR-03",
+      "source": "https://github.com/faberline/nlp/pull/666",
+      "status": "independently_adopted"
+    },
+    {
+      "id": "AFR-04",
+      "source": "https://github.com/faberline/nlp/pull/666",
+      "status": "independently_adopted"
+    }
+  ],
+  "control_groups": {
+    "filing_submission": [
+      "AFR-01"
+    ],
+    "physical_extraction": [
+      "AFR-02"
+    ],
+    "mixed_actions": [
+      "AFR-05",
+      "AFR-06"
+    ],
+    "housing_diagnostics": [
+      "HSG-01",
+      "HSG-02"
+    ],
+    "housing_role_controls": [
+      "HSG-01-CONTROL",
+      "HSG-02-CONTROL"
+    ]
+  },
+  "paired_cases": {
+    "bare_form_submission_vs_extraction": [
+      "AFR-01",
+      "AFR-02"
+    ],
+    "housing_accompaniment_vs_recipient": [
+      "HSG-01",
+      "HSG-01-CONTROL"
+    ],
+    "housing_clerk_recipient_vs_actor": [
+      "HSG-02",
+      "HSG-02-CONTROL"
+    ]
+  },
+  "adoption_blockers": [],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "AFR-01",
+      "level_approx": "N5",
+      "jp": "田中さんは受付に申込書を出しました。",
+      "zh_hant": "田中把申請表交到服務台了。",
+      "allowed_variants": [
+        "田中已經把申請表交到服務台了。"
+      ],
+      "semantic_checks": [
+        "保留田中是交表的人。",
+        "把未具體說明類型的申込書譯為中性的「申請表」。",
+        "表明表格交到服務台，表達交付而不是從容器拿出。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明誰在服務台收件。",
+        "原文沒有說明是哪一類申請表，也沒有說明表格是否已填寫。"
+      ],
+      "control": {
+        "kind": "filing_submission",
+        "contrast_ids": [
+          "AFR-02"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "AFR-02",
+      "level_approx": "N5",
+      "jp": "田中さんは受付の箱から申込書を出しました。",
+      "zh_hant": "田中從服務台的箱子裡拿出申請表了。",
+      "allowed_variants": [
+        "田中已經從服務台的箱子裡拿出申請表。"
+      ],
+      "semantic_checks": [
+        "保留田中是拿出表格的人。",
+        "保留箱子位於服務台，申請表原先在箱子裡。",
+        "把未具體說明類型的申込書譯為中性的「申請表」。",
+        "表達從箱中取出，不推論為交件。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明箱子的管理者或拿出表格的用途。",
+        "原文沒有說明申請表的類型或是否已填寫。"
+      ],
+      "control": {
+        "kind": "physical_extraction",
+        "contrast_ids": [
+          "AFR-01"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "AFR-05",
+      "level_approx": "N5",
+      "jp": "田中さんは箱から申込書を出しました。それから、受付に申込書を出しました。",
+      "zh_hant": "田中先從箱子裡拿出申請表，接著把申請表交到服務台。",
+      "allowed_variants": [
+        "田中從箱中拿出申請表，之後再把申請表交到服務台。"
+      ],
+      "semantic_checks": [
+        "保留田中連續執行兩個動作，並保留原文的句子呈現順序，不額外判定兩個動作的實際先後。",
+        "兩個子句都明確提到申請表；不宣稱一定是同一張實體表格。",
+        "清楚區分從箱中拿出與交到服務台。",
+        "不加入原文未指定的性別代詞。",
+        "把未具體說明類型的申込書譯為中性的「申請表」。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明箱子的位置、管理者或服務台的收件人。",
+        "原文沒有明確說明兩次提到的申請表是否為同一張實體表格。",
+        "原文沒有說明申請表的類型或是否已填寫。"
+      ],
+      "control": {
+        "kind": "mixed_actions",
+        "contrast_ids": []
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "AFR-06",
+      "level_approx": "N5",
+      "jp": "山田さんは受付に講座の申込書を出しました。鈴木さんは机の箱から申込書を出しました。",
+      "zh_hant": "山田把課程報名表交到服務台。鈴木從桌上的箱子裡拿出申請表。",
+      "allowed_variants": [
+        "山田將課程報名表交到服務台；鈴木則從桌上的箱子拿出申請表。"
+      ],
+      "semantic_checks": [
+        "保留山田交表、鈴木從箱中取表的不同參與者及原文呈現順序，不額外判定動作先後。",
+        "課程一詞只修飾明示的課程報名表。",
+        "把裸申込書譯為中性的「申請表」。",
+        "不宣稱兩次提到的表格必然不同。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明兩次提到的表格是否為同一張實體表格。",
+        "原文沒有說明服務台的收件人、箱子的管理者或表格是否已填寫。"
+      ],
+      "control": {
+        "kind": "mixed_actions",
+        "contrast_ids": []
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "HSG-01",
+      "level_approx": "N5",
+      "jp": "日中に、私は大家と一緒に近くの郵便局へ入居申込書を送りました。",
+      "zh_hant": "白天，我和房東一起把入住申請表寄到附近的郵局。",
+      "allowed_variants": [
+        "白天，我與房東同行，把入住申請表寄往附近的郵局。"
+      ],
+      "semantic_checks": [
+        "保留白天是寄送動作的時間。",
+        "保留房東是與我同行的共同參與者，不把房東譯成收件人。",
+        "保留附近的郵局是明示的寄送目的地。",
+        "保留入住申請表是寄送物件，並譯出「送りました」所表達的郵寄動作。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明附近是相對於哪個地點。",
+        "原文沒有說明郵局之外的最終收件人、郵資或送達時間。"
+      ],
+      "control": {
+        "kind": "housing_accompaniment_destination",
+        "contrast_ids": [
+          "HSG-01-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "HSG-01-CONTROL",
+      "level_approx": "N5",
+      "jp": "私は日中に、大家に入居申込書を送りました。",
+      "zh_hant": "白天，我把入住申請表寄給房東。",
+      "allowed_variants": [
+        "我白天寄送入住申請表給房東。"
+      ],
+      "semantic_checks": [
+        "此對照把房東標為「に」所指的收件人。",
+        "與 HSG-01 的同行者及郵局目的地關係清楚區分。",
+        "保留白天的寄送時間、入住申請表物件及「送りました」的郵寄動作。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明是否另有其他收件人或寄送方式。"
+      ],
+      "control": {
+        "kind": "first_party_near_contrast",
+        "contrast_ids": [
+          "HSG-01"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "HSG-02",
+      "level_approx": "N5",
+      "jp": "私は日中に、建物の受付に来た職員に入居申込書を出しました。",
+      "zh_hant": "白天，我把入住申請表交給來到建築物的櫃檯的職員。",
+      "allowed_variants": [
+        "我白天把入住申請表交給來到建築物的櫃檯的職員。"
+      ],
+      "semantic_checks": [
+        "保留「我」是交表的人。",
+        "保留白天是交表動作的時間。",
+        "保留來到建築物的櫃檯的是職員。",
+        "保留該職員是接收入住申請表的人，不把職員譯為交表者。",
+        "保留「出しました」在此處表達交件。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明職員姓名、性別或職稱。",
+        "原文沒有說明職員到建築物的櫃檯的原因或具體時間。",
+        "原文沒有說明申請表是否已填寫。"
+      ],
+      "control": {
+        "kind": "housing_recipient_attachment",
+        "contrast_ids": [
+          "HSG-02-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "HSG-02-CONTROL",
+      "level_approx": "N5",
+      "jp": "日中に、建物の受付に来た職員が入居申込書を出しました。",
+      "zh_hant": "白天，來到建築物的櫃檯的職員提交了入住申請表。",
+      "allowed_variants": [
+        "來到建築物的櫃檯的職員白天交了入住申請表。"
+      ],
+      "semantic_checks": [
+        "此對照把來到建築物的櫃檯的職員標為交表者。",
+        "與 HSG-02 的「我」交表、職員收件關係清楚區分。",
+        "保留白天的交表時間、入住申請表物件及「出しました」所表達的交件動作。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明職員交表的對象。",
+        "原文沒有說明申請表是否已填寫。"
+      ],
+      "control": {
+        "kind": "first_party_near_contrast",
+        "contrast_ids": [
+          "HSG-02"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    }
+  ]
+}

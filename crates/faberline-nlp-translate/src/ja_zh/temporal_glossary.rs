@@ -4,13 +4,14 @@ use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos, calendar,
     clock_case_governor, dasu_case_link, daytime, deadline_weekday, group_into_bunsetsus,
     has_temporal_deadline, is_event_boundary, is_event_daypart, letter_deadline,
-    normalized_sentence_atoms, past_progressive_at_endpoint, predicate_glossary,
-    render_clock_surface, selects_time_value,
+    normalized_sentence_atoms, past_progressive_for_time, predicate_glossary, render_clock_surface,
+    selects_time_value,
 };
 
 const VERIFIED_CLOCK: &str = "__ja_verified_glossary_clock";
 const VERIFIED_WEEKDAY: &str = "__ja_verified_glossary_weekday";
 const VERIFIED_NOON: &str = "__ja_verified_glossary_noon";
+const VERIFIED_PROGRESSIVE_NOON: &str = "__ja_verified_progressive_noon";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TimeKind {
@@ -32,7 +33,11 @@ pub(super) fn is_verified(atom: &Atom) -> bool {
 }
 
 pub(super) fn is_verified_noon(atom: &Atom) -> bool {
-    atom.lemma.as_deref() == Some(VERIFIED_NOON)
+    atom.lemma.as_deref() == Some(VERIFIED_NOON) || is_progressive_noon(atom)
+}
+
+pub(super) fn is_progressive_noon(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(VERIFIED_PROGRESSIVE_NOON)
 }
 
 pub(super) fn verified_lock<'a>(
@@ -133,7 +138,7 @@ pub(super) fn render_atoms(
         kind,
         letter,
     } = time_terms(chars, locks)?;
-    let (index, point, governor, finite_noon) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
+    let (index, point, governor, noon_repair) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
         let [time, case] = pair else { return None };
         let recognized = match kind {
             TimeKind::Clock => time.lemma.as_deref() == Some(CLOCK_ATOM),
@@ -169,10 +174,13 @@ pub(super) fn render_atoms(
             atom.doc_tok_idx == Some(governor) && !atom.is_locked && atom.upos == Some(Upos::Verb)
         })?;
         let action = &atoms[action_index];
-        let finite_tidying = kind == TimeKind::Noon
-            && original_end == case.span.end_char
+        let full_noon = kind == TimeKind::Noon && original_end == case.span.end_char;
+        let finite_tidying = full_noon
             && is_finite_tidying(&atoms, action_index, governor);
-        let mut finite_noon = None;
+        let progressive = (full_noon && matches!(case.surface.as_str(), "まで" | "に"))
+            .then(|| progressive_before_departure(&atoms, index, action_index, doc, sentence))
+            .flatten();
+        let mut noon_repair = progressive.map(NoonRepair::BeforeDeparture);
         let covered = match (case.surface.as_str(), atoms.get(index + 2)) {
             ("まで", Some(ni))
                 if ni.surface == "に" && ni.span.start_char == case.span.end_char =>
@@ -185,12 +193,12 @@ pub(super) fn render_atoms(
                             && original_end == time.span.end_char)
             }
             ("まで", _) if finite_tidying => {
-                finite_noon = Some(FiniteNoon::Endpoint);
+                noon_repair = Some(NoonRepair::FiniteEndpoint);
                 true
             }
             ("まで", _) if kind == TimeKind::Noon => {
                 (original_end == time.span.end_char || original_end == case.span.end_char)
-                    && past_progressive_at_endpoint(case, &atoms, doc)
+                    && (progressive.is_some() || past_progressive_for_time(case, &atoms, doc))
             }
             ("まで", _) if letter.is_none() => {
                 original_end == time.span.end_char || original_end == case.span.end_char
@@ -204,7 +212,7 @@ pub(super) fn render_atoms(
             return None;
         }
         let point = case.surface == "に";
-        if point && kind == TimeKind::Noon {
+        if point && kind == TimeKind::Noon && progressive.is_none() {
             let groups = group_into_bunsetsus(&atoms, doc, sentence);
             let daypart = groups.iter().find(|group| {
                 matches!(group.atoms.as_slice(), [day, ni] if day.span == time.span && ni.span == case.span)
@@ -242,7 +250,7 @@ pub(super) fn render_atoms(
                 if !is_event_daypart(daypart, &without_reading_start, &atoms) {
                     return None;
                 }
-                finite_noon = Some(FiniteNoon::AfterReading(reading));
+                noon_repair = Some(NoonRepair::AfterReading(reading));
             }
         }
         let lemma = action.lemma.as_deref().unwrap_or(&action.surface);
@@ -260,7 +268,7 @@ pub(super) fn render_atoms(
         {
             return None;
         }
-        Some((index, point, governor, finite_noon))
+        Some((index, point, governor, noon_repair))
     })?;
     if let Some(letter) = letter {
         letter_deadline::lock_timed_letter(&mut atoms, chars, doc, sentence, letter, governor)?;
@@ -270,6 +278,9 @@ pub(super) fn render_atoms(
         match kind {
             TimeKind::Clock => VERIFIED_CLOCK,
             TimeKind::Weekday => VERIFIED_WEEKDAY,
+            TimeKind::Noon if matches!(noon_repair, Some(NoonRepair::BeforeDeparture(_))) => {
+                VERIFIED_PROGRESSIVE_NOON
+            }
             TimeKind::Noon => VERIFIED_NOON,
         }
         .to_owned(),
@@ -279,23 +290,38 @@ pub(super) fn render_atoms(
     if point && kind == TimeKind::Clock && !lock.replacement.starts_with('在') {
         time.surface.insert(0, '在');
     }
-    match finite_noon {
-        Some(FiniteNoon::Endpoint) => localize_work_staff(&mut atoms, governor),
-        Some(FiniteNoon::AfterReading(reading)) => {
+    match noon_repair {
+        Some(NoonRepair::FiniteEndpoint) => {
+            localize_staff(&mut atoms, governor, "作業員", "工作人員");
+        }
+        Some(NoonRepair::AfterReading(reading)) => {
             atoms[reading.clock].surface.push_str("開始");
             let paper = &mut atoms[reading.paper];
             paper.surface = "文件".to_owned();
             paper.is_locked = true;
-            localize_work_staff(&mut atoms, reading.owner);
+            localize_staff(&mut atoms, reading.owner, "作業員", "工作人員");
+        }
+        Some(NoonRepair::BeforeDeparture(after)) => {
+            let end = atoms[after + 1].span.end_char;
+            let later = &mut atoms[after];
+            later.span.end_char = end;
+            later.surface = "之後".to_owned();
+            later.lemma = None;
+            later.upos = Some(Upos::Adv);
+            later.deprel = "advmod".to_owned();
+            later.is_locked = true;
+            atoms.remove(after + 1);
+            localize_staff(&mut atoms, governor, "担当者", "負責人");
         }
         None => {}
     }
     Some(atoms)
 }
 
-enum FiniteNoon {
-    Endpoint,
+enum NoonRepair {
+    FiniteEndpoint,
     AfterReading(ClockedReading),
+    BeforeDeparture(usize),
 }
 
 struct ClockedReading {
@@ -336,7 +362,7 @@ fn reading_before_noon(prefix: &[Atom], later: usize, doc: &Document) -> Option<
     })
 }
 
-fn localize_work_staff(atoms: &mut Vec<Atom>, owner: usize) {
+fn localize_staff(atoms: &mut Vec<Atom>, owner: usize, source: &str, target: &str) {
     let Some((first, head)) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
         let [noun, topic] = pair else { return None };
         if noun.is_locked
@@ -347,17 +373,18 @@ fn localize_work_staff(atoms: &mut Vec<Atom>, owner: usize) {
         {
             return None;
         }
-        let first = match noun.surface.as_str() {
-            "作業員" => index,
-            "員" => index.checked_sub(1).filter(|&previous| {
+        let first = if noun.surface == source {
+            index
+        } else {
+            let prefix = source.strip_suffix(&noun.surface)?;
+            index.checked_sub(1).filter(|&previous| {
                 let stem = &atoms[previous];
                 !stem.is_locked
-                    && stem.surface == "作業"
+                    && stem.surface == prefix
                     && stem.deprel == "compound"
                     && stem.head == noun.doc_tok_idx
                     && stem.span.end_char == noun.span.start_char
-            })?,
-            _ => return None,
+            })?
         };
         Some((first, index))
     }) else {
@@ -365,7 +392,7 @@ fn localize_work_staff(atoms: &mut Vec<Atom>, owner: usize) {
     };
     let mut worker = atoms[head].clone();
     worker.span.start_char = atoms[first].span.start_char;
-    worker.surface = "工作人員".to_owned();
+    worker.surface = target.to_owned();
     worker.lemma = None;
     worker.is_locked = true;
     atoms.splice(first..=head, [worker]);
@@ -379,23 +406,121 @@ fn is_finite_tidying(atoms: &[Atom], action: usize, governor: usize) -> bool {
     };
     verb.lemma.as_deref() == Some("片付ける")
         && verb.deprel == "root"
-        && polite.lemma.as_deref() == Some("ます")
+        && polite_past(governor, polite, past)
+        && period.surface == "。"
+        && has_explicit_object(&atoms[..action], governor)
+}
+
+fn polite_past(owner: usize, polite: &Atom, past: &Atom) -> bool {
+    polite.lemma.as_deref() == Some("ます")
         && past.surface == "た"
         && [polite, past].iter().all(|atom| {
             !atom.is_locked
                 && atom.upos == Some(Upos::Aux)
                 && atom.deprel == "aux"
-                && atom.head == Some(governor)
+                && atom.head == Some(owner)
         })
-        && period.surface == "。"
-        && atoms[..action].windows(2).any(|pair| {
-            let [object, wo] = pair else { return false };
-            !object.is_locked
-                && object.deprel == "obj"
-                && object.head == Some(governor)
-                && wo.surface == "を"
-                && dasu_case_link(object, wo)
+}
+
+fn has_explicit_object(atoms: &[Atom], owner: usize) -> bool {
+    atoms.windows(2).any(|pair| {
+        let [object, wo] = pair else { return false };
+        !object.is_locked
+            && object.deprel == "obj"
+            && object.head == Some(owner)
+            && wo.surface == "を"
+            && dasu_case_link(object, wo)
+    })
+}
+
+// The analyzer can attach the contrast's finite いる as an argument of the
+// later verb. Prove both local actions and the pause before repairing the time.
+fn progressive_before_departure(
+    atoms: &[Atom],
+    time: usize,
+    action: usize,
+    doc: &Document,
+    sentence: usize,
+) -> Option<usize> {
+    let [
+        tidy,
+        te,
+        iru,
+        polite,
+        past,
+        contrast,
+        pause,
+        after,
+        ni,
+        leave,
+        leave_polite,
+        leave_past,
+        period,
+    ] = &atoms[action..]
+    else {
+        return None;
+    };
+    let tidy_id = tidy.doc_tok_idx?;
+    let iru_id = iru.doc_tok_idx?;
+    let leave_id = leave.doc_tok_idx?;
+    if time + 1 >= action
+        || atoms.get(time + 2).is_some_and(|next| {
+            atoms[time + 1].surface == "まで"
+                && next.surface == "に"
+                && atoms[time + 1].span.end_char == next.span.start_char
         })
+        || tidy.lemma.as_deref() != Some("片付ける")
+        || tidy.deprel != "advcl"
+        || tidy.head != Some(iru_id)
+        || !has_explicit_object(&atoms[time + 2..action], tidy_id)
+        || te.surface != "て"
+        || te.upos != Some(Upos::Sconj)
+        || te.deprel != "mark"
+        || te.head != Some(tidy_id)
+        || iru.lemma.as_deref() != Some("いる")
+        || iru.upos != Some(Upos::Verb)
+        || iru.deprel != "nsubj"
+        || iru.head != Some(leave_id)
+        || !polite_past(iru_id, polite, past)
+        || contrast.surface != "が"
+        || contrast.upos != Some(Upos::Adp)
+        || contrast.deprel != "case"
+        || contrast.head != Some(iru_id)
+        || pause.surface != "、"
+        || pause.deprel != "punct"
+        || pause.head != Some(iru_id)
+        || !matches!(after.surface.as_str(), "その後" | "そのあと")
+        || after.upos != Some(Upos::Noun)
+        || after.deprel != "obl"
+        || after.head != Some(leave_id)
+        || ni.surface != "に"
+        || !dasu_case_link(after, ni)
+        || !matches!(leave.lemma.as_deref(), Some("出かける" | "出掛ける"))
+        || leave.upos != Some(Upos::Verb)
+        || leave.deprel != "root"
+        || !polite_past(leave_id, leave_polite, leave_past)
+        || period.surface != "。"
+        || period.deprel != "punct"
+        || period.head != Some(leave_id)
+        || atoms[time..].iter().any(|a| a.is_locked)
+        || atoms[time..]
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return None;
+    }
+    let mut clauses = doc
+        .segmentation
+        .clauses
+        .iter()
+        .filter(|clause| clause.sentence == sentence);
+    let (first, second) = (clauses.next()?, clauses.next()?);
+    (clauses.next().is_none()
+        && first.span.start_char <= atoms[time].span.start_char
+        && first.span.end_char == contrast.span.end_char
+        && second.span.start_char == after.span.start_char
+        && second.span.end_char == period.span.end_char)
+        .then_some(action + 7)
 }
 
 #[cfg(test)]
@@ -513,6 +638,32 @@ mod tests {
         for replacement in ["中午", "到中午"] {
             check_time_term(endpoint, "昼まで", replacement, "工作人員收拾桌面到中午。");
         }
+    }
+
+    #[test]
+    fn progressive_noon_terms_stay_with_tidying_before_the_later_departure() {
+        let endpoint = "担当者は昼まで机の上を片付けていましたが、その後に出かけました。";
+        for replacement in ["中午", "到中午"] {
+            check_time_term(
+                endpoint,
+                "昼まで",
+                replacement,
+                "負責人一直收拾桌面到中午，但是之後出門了。",
+            );
+        }
+        let point = "担当者は昼に机の上を片付けていましたが、その後に出かけました。";
+        check_time_term(
+            point,
+            "昼に",
+            "中午",
+            "負責人中午正在收拾桌面，但是之後出門了。",
+        );
+        check_time_term(
+            point,
+            "昼に",
+            "在中午",
+            "負責人在中午正在收拾桌面，但是之後出門了。",
+        );
     }
 
     #[test]

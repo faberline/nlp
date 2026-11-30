@@ -13516,7 +13516,7 @@ fn translate_clause_bunsetsus(
                         && !case.is_locked
                         && case.surface == "まで"
                         && time.span.end_char == case.span.start_char
-                        && past_progressive_at_endpoint(case, source, doc)
+                        && past_progressive_for_time(case, source, doc)
                     {
                         if let Some(question) = deadline_time_question(time) {
                             until = Some(question.to_owned());
@@ -15187,7 +15187,9 @@ fn translate_clause_bunsetsus(
             }
         } else if o.is_event_time_ni
             && let Some(time) = o.text.strip_prefix('在')
-            && time_replacement(time).starts_with('在')
+            && (time_replacement(time).starts_with('在')
+                || verified_time.is_some_and(|lock| lock.placeholder == time)
+                    && source.iter().any(temporal_glossary::is_progressive_noon))
         {
             parts.push(time.to_owned());
         } else if route.is_some()
@@ -26413,7 +26415,7 @@ fn merge_temporal_made_anchor(b: &mut Bunsetsu, modifier: &[Atom]) -> bool {
 
 // In V-て/で いる, the time belongs to V. The final past auxiliary
 // belongs to いる. A separate past predicate cannot license this reading.
-fn past_progressive_at_endpoint(case: &Atom, source: &[Atom], doc: &Document) -> bool {
+fn past_progressive_for_time(case: &Atom, source: &[Atom], doc: &Document) -> bool {
     let Some(owner) = time_case_governor(case, doc) else {
         return false;
     };
@@ -26483,13 +26485,16 @@ fn bounded_past_concessive(
         .any(|pair| {
             let time = &pair[0];
             let case = &pair[1];
+            let verified_point =
+                case.surface == "に" && temporal_glossary::is_progressive_noon(time);
+            let endpoint = case.surface == "まで"
+                && (render_temporal_made_atom(time).is_some()
+                    || deadline_time_question(time).is_some());
             !case.is_locked
-                && case.surface == "まで"
                 && case.upos == Some(Upos::Adp)
                 && time.span.end_char == case.span.start_char
-                && (render_temporal_made_atom(time).is_some()
-                    || deadline_time_question(time).is_some())
-                && past_progressive_at_endpoint(case, &clause, doc)
+                && (verified_point || endpoint)
+                && past_progressive_for_time(case, &clause, doc)
         })
         .then_some(clause)
 }

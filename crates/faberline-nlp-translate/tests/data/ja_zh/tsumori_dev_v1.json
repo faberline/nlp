@@ -1,0 +1,272 @@
+{
+  "title": "Supplemental Japanese to Taiwan Traditional Chinese つもり development draft",
+  "schema": "faberline.nlp.ja_zh.tsumori_dev.v1",
+  "version": "1.0.0",
+  "status": "candidate; independent review and adoption pending",
+  "purpose": "Provide eight original, paired examples for intention time, completed-act belief, negative-intention scope, and explicit versus omitted participant handling.",
+  "level_note": "N3 approximate is a rough planning label only. It is not an official JLPT level or certification.",
+  "provenance": {
+    "sentence_provenance": "Original Japanese sentences composed with AI assistance for this development draft; no external grammar example text was copied.",
+    "reference_provenance": "Provisional Taiwan Traditional Chinese references and variants composed with AI assistance, then AI cross-checked against the cited grammar distinctions; not human-reviewed or gold.",
+    "data_license": "first_party_mit",
+    "review_status": "No human review, gold status, difficulty certification, or adoption is claimed.",
+    "grammar_source_use": "Official Japan Foundation grammar materials informed form distinctions only. Their example sentences were not copied or adapted."
+  },
+  "items": [
+    {
+      "id": "TS-01",
+      "level_approx": "N3 approximate",
+      "jp": "私は来月の説明会で案内役をするつもりです。",
+      "zh_hant": "我打算在下個月的說明會擔任引導人員。",
+      "allowed_variants": [
+        "我計畫在下個月的說明會負責引導。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "意圖是下個月在說明會擔任引導人員",
+        "這是目前的意圖或計畫，不是已完成的工作"
+      ],
+      "unknowns": [
+        "未說明計畫是否已正式確定",
+        "未說明計畫最後是否實現",
+        "未說明說明會日期或地點"
+      ],
+      "pair": "TS-02",
+      "pair_control_reason": "與 TS-02 使用同一說話者、行動和未來活動，只改變「つもり」的句尾時態，對照目前意圖與過去持有的意圖。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P1"
+    },
+    {
+      "id": "TS-02",
+      "level_approx": "N3 approximate",
+      "jp": "私は来月の説明会で案内役をするつもりでした。",
+      "zh_hant": "那時我打算在下個月的說明會擔任引導人員。",
+      "allowed_variants": [
+        "當時我計畫在下個月的說明會負責引導。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "這是說話者過去持有的意圖，內容是在下個月的說明會擔任引導人員",
+        "說明會仍是相對於原句發話時間的下個月活動；過去句尾標記的是意圖時間，不把活動移到過去",
+        "過去句尾不自行表示計畫取消"
+      ],
+      "unknowns": [
+        "未說明計畫後來是否改變或取消",
+        "未說明引導工作是否已正式確認",
+        "未說明計畫最後是否實現"
+      ],
+      "pair": "TS-01",
+      "pair_control_reason": "與 TS-01 使用同一說話者、行動和未來活動，只改變「つもり」的句尾時態；不把過去意圖直接解讀成取消。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P1"
+    },
+    {
+      "id": "TS-03",
+      "level_approx": "N3 approximate",
+      "jp": "私は会議の記録をまとめるつもりです。",
+      "zh_hant": "我打算整理會議紀錄。",
+      "allowed_variants": [
+        "我計畫彙整會議紀錄。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "說話者目前有意整理會議紀錄",
+        "字典形動詞加「つもり」表意圖，不表示整理已完成"
+      ],
+      "unknowns": [
+        "未說明會議紀錄是否已開始整理",
+        "未說明何時整理或是否最後完成"
+      ],
+      "pair": "TS-04",
+      "pair_control_reason": "與 TS-04 使用同一說話者和整理會議紀錄的動作，對照未來意圖與對已完成動作的主觀信念。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P2"
+    },
+    {
+      "id": "TS-04",
+      "level_approx": "N3 approximate",
+      "jp": "私は会議の記録をまとめたつもりです。",
+      "zh_hant": "我覺得自己有整理過會議紀錄。",
+      "allowed_variants": [
+        "我認為自己有整理會議紀錄。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "說話者主觀上相信自己有整理會議紀錄",
+        "此句表達說話者對過去行動的主觀信念，不保證客觀上確實做過",
+        "不要求整份紀錄或整項整理工作已全部完成"
+      ],
+      "unknowns": [
+        "說話者是否實際做過整理未知",
+        "實際整理的範圍或程度未知",
+        "未說明整理的時間",
+        "未說明說話者是否已收到他人對整理結果的確認"
+      ],
+      "pair": "TS-03",
+      "pair_control_reason": "與 TS-03 使用同一說話者和整理會議紀錄的動作；對照目前的整理意圖與說話者對過去曾做整理的主觀信念，不表示整項工作已完成、客觀確認或認知錯誤。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P2"
+    },
+    {
+      "id": "TS-05",
+      "level_approx": "N3 approximate",
+      "jp": "私は来週の読書会には参加しないつもりです。",
+      "zh_hant": "我打算不參加下週的讀書會。",
+      "allowed_variants": [
+        "我計畫不參加下週的讀書會。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "意圖內容是否定參加下週讀書會",
+        "否定在動詞上，表示打算不參加"
+      ],
+      "unknowns": [
+        "未說明不參加的原因",
+        "未說明最後是否照此意圖行動",
+        "未說明是否已通知其他參加者"
+      ],
+      "pair": "TS-06",
+      "pair_control_reason": "與 TS-06 使用同一說話者、活動和時間，對照「打算不參加」與「沒有參加的打算」；不把任一形式擴大為永遠不參加的承諾。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P3"
+    },
+    {
+      "id": "TS-06",
+      "level_approx": "N3 approximate",
+      "jp": "私は来週の読書会に参加するつもりはありません。",
+      "zh_hant": "我沒有打算參加下週的讀書會。",
+      "allowed_variants": [
+        "我並無參加下週讀書會的打算。"
+      ],
+      "semantic_checks": [
+        "主語是說話者本人，因為日文有明示「私」",
+        "說話者否認自己有參加下週讀書會的意圖",
+        "否定作用於「參加的打算」，不表示保證永遠不參加"
+      ],
+      "unknowns": [
+        "未說明不參加的原因",
+        "未說明最後是否照此意圖行動",
+        "未說明是否已通知其他參加者"
+      ],
+      "pair": "TS-05",
+      "pair_control_reason": "與 TS-05 使用同一說話者、活動和時間；「つもりはありません」否定有此意圖，語氣可比「參加しないつもり」更明確，但不增加永遠不參加的承諾。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P3"
+    },
+    {
+      "id": "TS-07",
+      "level_approx": "N3 approximate",
+      "jp": "私は明日、本を読むつもりです。",
+      "zh_hant": "我打算明天看書。",
+      "allowed_variants": [
+        "我計畫明天看書。"
+      ],
+      "semantic_checks": [
+        "有明示計畫者是說話者本人",
+        "意圖是在明天讀書",
+        "句子沒有主張這次預定的明日閱讀已經發生；說話者先前是否讀過書或已開始閱讀仍未知"
+      ],
+      "unknowns": [
+        "未說明書的名稱或內容",
+        "未說明最後是否照此意圖行動",
+        "說話者性別未明"
+      ],
+      "pair": "TS-08",
+      "pair_control_reason": "與 TS-08 使用相同的行動和時間；本句明示說話者為計畫者，對照省略主語的句子。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P4"
+    },
+    {
+      "id": "TS-08",
+      "level_approx": "N3 approximate",
+      "jp": "明日、本を読むつもりです。",
+      "zh_hant": "打算明天看書。",
+      "allowed_variants": [
+        "計畫明天看書。"
+      ],
+      "semantic_checks": [
+        "計畫者在日文中省略，不能只憑這句確定是說話者或其他人",
+        "意圖是在明天讀書",
+        "句子沒有主張這次預定的明日閱讀已經發生；計畫者先前是否讀過書或已開始閱讀仍未知"
+      ],
+      "unknowns": [
+        "計畫者身分與性別未明",
+        "未說明書的名稱或內容",
+        "未說明最後是否照此意圖行動"
+      ],
+      "pair": "TS-07",
+      "pair_control_reason": "與 TS-07 使用相同的行動和時間；本句省略計畫者，中文也保留省略，不自行補成說話者或其他人。",
+      "provenance": {
+        "origin": "original AI-assisted writing",
+        "license": "first_party_mit",
+        "status": "provisional; AI cross-checked; no human review, gold status, or adoption claimed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair_group": "TS-P4"
+    }
+  ],
+  "review_and_adoption": {
+    "process": "External draft for a later targeted data review. It has not been adopted and must not be used as an acceptance set until the separate data-adoption process is complete.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "scope_limit": "Eight original sentences form a focused phenomenon draft, not evidence of complete Japanese-to-Taiwan-Traditional-Chinese quality or certified N3 coverage."
+  },
+  "author_role": {
+    "data_author": "Luna (gpt-6-luna), original Japanese and provisional Chinese writing",
+    "cross_review": "Terra (gpt-6.1-terra), grammar, scope and reference review of the original draft",
+    "integration": "Codex integrated the draft and refined the references and variants for TS-01, TS-02, TS-07 and TS-08 before adoption."
+  },
+  "grammar_references": [
+    {
+      "url": "https://www.jpf.go.jp/j/project/japanese/teach/tsushin/grammar/201212.html",
+      "use": "Intention and subjective belief distinctions; no source example text copied."
+    },
+    {
+      "url": "https://www.jpf.go.jp/j/project/japanese/teach/tsushin/grammar/201303.html",
+      "use": "Past intention and negative scope distinctions; no source example text copied."
+    }
+  ]
+}

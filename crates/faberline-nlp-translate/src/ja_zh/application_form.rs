@@ -482,6 +482,42 @@ pub(super) fn has_form_role(atoms: &[Atom], id: usize, chars: &[char]) -> bool {
         })
 }
 
+pub(super) fn files_course_form_at_counter(
+    atoms: &[Atom],
+    subject: &Atom,
+    chars: &[char],
+    doc: &Document,
+) -> bool {
+    let Some(id) = subject.head else { return false };
+    if subject.deprel != "nsubj"
+        || !atoms.iter().any(|action| {
+            action.doc_tok_idx == Some(id)
+                && action.deprel == "root"
+                && action.lemma.as_deref() == Some("出す")
+                && filing_reading(action, atoms) == Some(SUBMIT)
+        })
+    {
+        return false;
+    }
+    let Some(office) = filing_recipient(atoms, id, chars) else {
+        return false;
+    };
+    matches!(atoms[office].surface.as_str(), "受付" | "窓口")
+        && atoms[office].deprel == "obl"
+        && atoms[office + 1].surface == "に"
+        && !physical_argument(atoms, id, chars, doc, true)
+        && atoms.windows(2).enumerate().any(|(index, pair)| {
+            let [form, wo] = pair else { return false };
+            form.head == Some(id)
+                && form.deprel == "obj"
+                && wo.surface == "を"
+                && dasu_case_link(form, wo)
+                && form_start(atoms, index, chars)
+                    .and_then(|start| purpose(atoms, start, form, chars))
+                    .is_some_and(|(_, label)| label == "課程報名表")
+        })
+}
+
 // Coordinate place names only with an overt second にも and a common action.
 // Preserve an external name's original placeholder within the resulting phrase.
 pub(super) fn paired_recipients(

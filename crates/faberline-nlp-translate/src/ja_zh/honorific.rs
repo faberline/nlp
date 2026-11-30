@@ -2,9 +2,9 @@ use std::collections::{HashMap, hash_map::Entry};
 
 use super::{
     Atom, ClauseAlignment, Document, GlossaryKind, LockOrigin, Span, SpanLockTable, TargetVariant,
-    Upos, convert_zh_text_to_target, is_case_or_sfp_to_strip, is_demonstrative_person_noun,
-    is_kana, localize_close_quote, localize_open_quote, lookup_curated_ja_word,
-    lookup_curated_phrase, translate_single_ja_term,
+    Upos, application_form, convert_zh_text_to_target, is_case_or_sfp_to_strip,
+    is_demonstrative_person_noun, is_kana, localize_close_quote, localize_open_quote,
+    lookup_curated_ja_word, lookup_curated_phrase, ordinary_quote, translate_single_ja_term,
 };
 use crate::{TranslateUnknown, TranslateUnknownKind};
 use faberline_nlp::doc::{EntityKind, SemanticClass};
@@ -793,6 +793,27 @@ impl HonorificContext {
                 && !previous.is_locked
                 && let Some(reading) = person_reading(&atoms[..suffix_idx], suffix, doc)
             {
+                // The filing predicate can establish a participant even when
+                // the dictionary also allows the surname as a common noun.
+                let reading = if matches!(reading, PersonReading::Ambiguous)
+                    && names_enabled
+                    && suffix_idx == 1
+                    && previous.span.start_char
+                        == doc.segmentation.sentences[sentence].span.start_char
+                    && previous.deprel == "compound"
+                    && previous.head == suffix.doc_tok_idx
+                    && suffix.upos == Some(Upos::Propn)
+                    && attached_case
+                    && matches!(case.surface.as_str(), "は" | "が")
+                    && locks.is_empty()
+                    && !atoms.iter().any(|atom| atom.is_locked)
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+                    && application_form::files_course_form_at_counter(&atoms, suffix, chars, doc)
+                {
+                    PersonReading::Proven
+                } else {
+                    reading
+                };
                 if copular_owner && matches!(reading, PersonReading::Proven) {
                     continue;
                 }
@@ -1005,6 +1026,39 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
 mod name_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn a_linked_course_filer_uses_the_surname_without_an_inferred_title() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let filing = analyze_and_translate(
+            "山田さんは受付に講座の申込書を出しました。鈴木さんは机の箱から申込書を出しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            filing.target_text,
+            "山田向櫃檯交了課程報名表。鈴木從書桌上的箱子裡拿出了申請表。"
+        );
+        assert!(filing.unknown.is_empty());
+
+        let ambiguous = analyze_and_translate(
+            "さくらさんは先週、店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(ambiguous.target_text.starts_with("さくらさん"));
+        assert_eq!(
+            ambiguous.unknown[0].kind,
+            crate::TranslateUnknownKind::LowConfidence
+        );
+    }
 
     #[test]
     fn an_explicit_name_can_bind_a_bare_kana_subject_across_one_line() {

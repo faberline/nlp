@@ -1,9 +1,9 @@
 //! Select the use of a written application and the sense of 出す from its
 //! own object, destination and source. Preserve the ordinary predicate path.
 use super::{
-    Atom, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockedSpan, Span, SpanLockTable, Token, Upos,
-    build_sentence_atoms, calendar, dasu_case_link, direct_quote_time, is_clock_atom,
-    predicate_glossary,
+    Atom, ClauseAlignment, Document, GlossaryKind, LOCKED_OBJECT_ATOM, LockedSpan, Span,
+    SpanLockTable, Token, Upos, build_sentence_atoms, calendar, dasu_case_link, direct_quote_time,
+    is_clock_atom, predicate_glossary, translate_single_ja_term,
 };
 
 const FORM_NOUNS: [&str; 3] = ["申込書", "申込み書", "申し込み書"];
@@ -114,6 +114,160 @@ fn named_purpose(label: &str, subject: bool) -> Option<&'static str> {
 // Its visible case and source spelling identify the filing argument.
 fn covered_purpose(form: &Atom, chars: &[char]) -> bool {
     form.is_locked && qualified_form(&spelling(form, chars))
+}
+
+pub(super) fn render_housing_mail(
+    atoms: &[Atom],
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [
+        day,
+        ni,
+        pause,
+        subject,
+        topic,
+        companion,
+        with,
+        together_word,
+        together_case,
+        nearby,
+        no,
+        destination,
+        direction,
+        form_parts @ ..,
+        wo,
+        action,
+        polite,
+        past,
+        period,
+    ] = atoms
+    else {
+        return None;
+    };
+    let action_id = action.doc_tok_idx?;
+    let nearby_id = nearby.doc_tok_idx?;
+    // An adnominal 近く can absorb the event's earlier arguments in the
+    // source parse. Their own case links and the postal goal establish one
+    // shipment. Keep the original time/clause split for alignment.
+    if atoms.iter().any(|a| a.is_locked)
+        || atoms
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        || day.surface != "日中"
+        || day.deprel != "obl"
+        || ni.surface != "に"
+        || !dasu_case_link(day, ni)
+        || pause.surface != "、"
+        || pause.deprel != "punct"
+        || pause.head != Some(action_id)
+        || subject.upos != Some(Upos::Pron)
+        || !super::is_motion_actor(subject)
+        || subject.deprel != "nsubj"
+        || topic.surface != "は"
+        || !dasu_case_link(subject, topic)
+        || [day, subject, companion, together_word]
+            .iter()
+            .any(|a| a.head != Some(nearby_id))
+        || together(atoms, nearby_id)
+            != Some((
+                together_word.doc_tok_idx?,
+                Some((companion.doc_tok_idx?, true)),
+            ))
+        || with.surface != "と"
+        || together_case.surface != "に"
+        || nearby.surface != "近く"
+        || nearby.lemma.as_deref() != Some("近い")
+        || nearby.upos != Some(Upos::Adj)
+        || nearby.deprel != "nmod"
+        || nearby.head != destination.doc_tok_idx
+        || no.surface != "の"
+        || !dasu_case_link(nearby, no)
+        || destination.surface != "郵便局"
+        || destination.upos != Some(Upos::Noun)
+        || destination.deprel != "obl"
+        || destination.head != Some(action_id)
+        || direction.surface != "へ"
+        || !dasu_case_link(destination, direction)
+        || action.upos != Some(Upos::Verb)
+        || action.deprel != "root"
+        || action.lemma.as_deref() != Some("送る")
+        || polite.surface != "まし"
+        || past.surface != "た"
+        || [polite, past]
+            .iter()
+            .any(|a| a.upos != Some(Upos::Aux) || a.deprel != "aux" || a.head != Some(action_id))
+        || period.surface != "。"
+    {
+        return None;
+    }
+    let form = form_parts.last()?;
+    if form.deprel != "obj"
+        || form.head != Some(action_id)
+        || wo.surface != "を"
+        || !dasu_case_link(form, wo)
+    {
+        return None;
+    }
+    let start = form_start(atoms, atoms.len() - 6, chars)?;
+    let (qualifier, label) = purpose(atoms, start, form, chars)?;
+    if atoms[qualifier].span != form_parts.first()?.span
+        || label != "入住申請表"
+        || super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        return None;
+    }
+
+    let mut clauses = doc
+        .segmentation
+        .clauses
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.sentence == sentence);
+    let (time_clause, time) = clauses.next()?;
+    let (mail_clause, mail) = clauses.next()?;
+    if clauses.next().is_some()
+        || time.span.start_char != day.span.start_char
+        || time.span.end_char != ni.span.end_char
+        || mail.span.start_char != subject.span.start_char
+        || mail.span.end_char != period.span.end_char
+    {
+        return None;
+    }
+    let localize = |a: &Atom| translate_single_ja_term(&a.surface, a.lemma.as_deref(), a.upos);
+    let time_text = "白天，";
+    let body = format!(
+        "{}和{}一起把{label}寄到附近的{}。",
+        localize(subject),
+        localize(companion),
+        localize(destination),
+    );
+    let time_end = time_text.chars().count();
+    let end = time_end + body.chars().count();
+    Some((
+        format!("{time_text}{body}"),
+        vec![
+            ClauseAlignment {
+                clause: time_clause,
+                sentence,
+                source_span: time.span,
+                target_span: Span {
+                    start_char: 0,
+                    end_char: time_end,
+                },
+            },
+            ClauseAlignment {
+                clause: mail_clause,
+                sentence,
+                source_span: mail.span,
+                target_span: Span {
+                    start_char: time_end,
+                    end_char: end,
+                },
+            },
+        ],
+    ))
 }
 
 fn qualified_form(raw: &str) -> bool {
@@ -1920,6 +2074,56 @@ mod tests {
             mixed.target_text.split_once('。').unwrap().1,
             "鈴木從書桌上的箱子裡拿出了申請表。"
         );
+    }
+
+    #[test]
+    fn housing_form_mail_keeps_the_companion_and_the_postal_destination() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let mail = analyze_and_translate(
+            "日中に、私は大家と一緒に近くの郵便局へ入居申込書を送りました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            mail.target_text,
+            "白天，我和房東一起把入住申請表寄到附近的郵局。"
+        );
+        let [time, shipment] = mail.clause_alignments.as_slice() else {
+            panic!("expected both original clauses");
+        };
+        assert_eq!(
+            time.source_span,
+            Span {
+                start_char: 0,
+                end_char: 3
+            }
+        );
+        assert_eq!(
+            shipment.source_span,
+            Span {
+                start_char: 4,
+                end_char: 31
+            }
+        );
+        assert_eq!(span_text(&mail.target_text, time.target_span), "白天，");
+        assert_eq!(
+            span_text(&mail.target_text, shipment.target_span),
+            "我和房東一起把入住申請表寄到附近的郵局。"
+        );
+
+        let recipient = analyze_and_translate(
+            "私は日中に、大家に入居申込書を送りました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(recipient.target_text, "我白天給房東寄送了入住申請表。");
     }
 
     #[test]

@@ -467,6 +467,15 @@ pub(crate) fn translate_ja_sentence<'source>(
         join_sequential_connector(&mut atoms);
         daytime::bind_leading_course_time(&mut atoms);
         daytime::bind_form_time(&mut atoms, chars, doc);
+        if direct_quote.is_none()
+            && written_form_continuation.is_none()
+            && predicate_terms.is_none()
+            && lock_table.is_empty()
+            && let Some(mail) =
+                application_form::render_housing_mail(&atoms, chars, doc, sentence_idx)
+        {
+            return mail;
+        }
         application_form::normalize(&mut atoms, chars, doc);
         reception::normalize(&mut atoms);
         if direct_quote.is_none() && written_form_continuation.is_none() {

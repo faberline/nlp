@@ -657,6 +657,163 @@ fn animal_noun(raw: &str) -> bool {
     matches!(raw, "犬" | "猫" | "鳥" | "馬")
 }
 
+#[derive(Clone, Copy)]
+enum PartColourExistence {
+    Yard,
+    Nearby,
+}
+
+impl PartColourExistence {
+    fn entity(self, atom: &Atom) -> Option<&'static str> {
+        if atom.upos != Some(Upos::Noun) {
+            return None;
+        }
+        match (self, atom.surface.as_str()) {
+            (Self::Yard, "猫") => Some("貓"),
+            (Self::Yard, "犬") => Some("狗"),
+            (Self::Nearby, "家") => Some("房子"),
+            _ => None,
+        }
+    }
+}
+
+/// Render a located entity whose colour describes one of its parts.
+/// Keep the first conjunct's whole-entity colour on that conjunct.
+pub(super) fn render_part_colour_existence(
+    atoms: &[Atom],
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+) -> Option<String> {
+    let (body, verb, polite, past, period, setting) = match atoms {
+        [body @ .., verb, polite, past, period] if verb.lemma.as_deref() == Some("ある") => (
+            body,
+            verb,
+            polite,
+            Some(past),
+            period,
+            PartColourExistence::Nearby,
+        ),
+        [body @ .., verb, polite, period] if verb.lemma.as_deref() == Some("いる") => {
+            (body, verb, polite, None, period, PartColourExistence::Yard)
+        }
+        _ => return None,
+    };
+    let owner = verb.doc_tok_idx?;
+    let [subjects @ .., ga, place, ni] = body else {
+        return None;
+    };
+    let whole = subjects.last()?;
+    let aux = |a: &Atom| a.upos == Some(Upos::Aux) && a.deprel == "aux" && a.head == Some(owner);
+    if verb.upos != Some(Upos::Verb)
+        || verb.deprel != "root"
+        || period.surface != "。"
+        || period.deprel != "punct"
+        || period.head != Some(owner)
+        || ga.surface != "が"
+        || whole.deprel != "nsubj"
+        || !dasu_case_link(whole, ga)
+        || place.head != Some(owner)
+        || ni.surface != "に"
+        || !dasu_case_link(place, ni)
+        || !aux(polite)
+        || atoms.iter().any(|a| a.is_locked)
+        || atoms
+            .windows(2)
+            .any(|p| p[0].span.end_char != p[1].span.start_char)
+    {
+        return None;
+    }
+    let location = match setting {
+        PartColourExistence::Yard
+            if polite.surface == "ます"
+                && place.surface == "庭"
+                && place.upos == Some(Upos::Noun)
+                && place.deprel == "obl"
+                && whole.head == Some(owner) =>
+        {
+            "庭裡有"
+        }
+        PartColourExistence::Nearby
+            if polite.surface == "まし"
+                && past.is_some_and(|a| a.surface == "た" && aux(a))
+                && place.surface == "近く"
+                && place.lemma.as_deref() == Some("近い")
+                && place.upos == Some(Upos::Adj)
+                && place.deprel == "advcl"
+                && (whole.head == place.doc_tok_idx || whole.head == Some(owner)) =>
+        {
+            "附近曾有"
+        }
+        _ => return None,
+    };
+
+    let (first, coloured_part) = match subjects {
+        [colour, noun, to, second @ ..] if to.surface == "と" => {
+            // The native analysis can attach the first noun to the next
+            // adjective. It still has its own colour and its own と.
+            if !dasu_case_link(noun, to)
+                || !(noun.deprel == "obl" && noun.head == second.first()?.doc_tok_idx
+                    || noun.deprel == "conj" && noun.head == whole.doc_tok_idx)
+            {
+                return None;
+            }
+            let hue = owned_colour(colour, noun)?;
+            let entity = setting.entity(noun)?;
+            (Some(format!("{hue}色的{entity}")), second)
+        }
+        _ => (None, subjects),
+    };
+    let [colour, part_words @ .., no, whole] = coloured_part else {
+        return None;
+    };
+    let (part, compound_prefix) = part_words.split_last()?;
+    let part_id = part.doc_tok_idx?;
+    if part.upos != Some(Upos::Noun)
+        || part.deprel != "nmod"
+        || part.head != whole.doc_tok_idx
+        || no.surface != "の"
+        || !dasu_case_link(part, no)
+        || compound_prefix.iter().any(|a| {
+            a.upos != Some(Upos::Noun) || a.deprel != "compound" || a.head != Some(part_id)
+        })
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        return None;
+    }
+    let spelling = compound(part_words, compound_prefix.len());
+    let part_name = match (setting, spelling.as_str()) {
+        (PartColourExistence::Yard, "目" | "眼") | (PartColourExistence::Nearby, "屋根") => {
+            part_label(&whole.surface, &spelling)?
+        }
+        _ => return None,
+    };
+    let colour = owned_colour(colour, part)?;
+    let entity = setting.entity(whole)?;
+    if let Some(first) = first {
+        Some(format!(
+            "{location}{first}，也有{part_name}{}{entity}。",
+            plain_colour(colour, false)
+        ))
+    } else if matches!(setting, PartColourExistence::Yard) {
+        Some(format!("{location}{colour}{part_name}的{entity}。"))
+    } else {
+        Some(format!(
+            "{location}{part_name}{}{entity}。",
+            plain_colour(colour, false)
+        ))
+    }
+}
+
+fn owned_colour(colour: &Atom, noun: &Atom) -> Option<&'static str> {
+    let noun_id = noun.doc_tok_idx?;
+    if colour.upos != Some(Upos::Adj) || colour.deprel != "amod" || colour.head != Some(noun_id) {
+        return None;
+    }
+    let dictionary_form = colour.lemma.as_deref().unwrap_or(&colour.surface);
+    hue(dictionary_form).filter(|_| colour.surface == dictionary_form)
+}
+
 // が links a subject to the adjective. In attributives the same subject can
 // take の, which the parser attaches as a noun modifier of the following noun.
 // Only take that reading for a compatible part/whole pair.
@@ -691,29 +848,7 @@ fn attributive_part(
         .get(prefix[start].span.start_char..part.span.end_char)?
         .iter()
         .collect();
-    let label = match whole {
-        "車" | "バス" | "トラック" | "電車" => match raw.as_str() {
-            "屋根" => "車頂",
-            "窓" => "車窗",
-            "ドア" => "車門",
-            _ => return None,
-        },
-        "家" | "建物" => match raw.as_str() {
-            "屋根" => "屋頂",
-            "窓" => "窗戶",
-            "ドア" => "門",
-            _ => return None,
-        },
-        animal if animal_noun(animal) => match raw.as_str() {
-            "目" | "眼" => "眼睛",
-            "耳" => "耳朵",
-            "鼻" => "鼻子",
-            "羽" | "羽根" if animal == "鳥" => "羽毛",
-            "毛" if animal != "鳥" => "毛",
-            _ => return None,
-        },
-        _ => return None,
-    };
+    let label = part_label(whole, &raw)?;
     Some((
         start,
         if part.is_locked {
@@ -722,6 +857,32 @@ fn attributive_part(
             label.to_owned()
         },
     ))
+}
+
+fn part_label(whole: &str, part: &str) -> Option<&'static str> {
+    Some(match whole {
+        "車" | "バス" | "トラック" | "電車" => match part {
+            "屋根" => "車頂",
+            "窓" => "車窗",
+            "ドア" => "車門",
+            _ => return None,
+        },
+        "家" | "建物" => match part {
+            "屋根" => "屋頂",
+            "窓" => "窗戶",
+            "ドア" => "門",
+            _ => return None,
+        },
+        animal if animal_noun(animal) => match part {
+            "目" | "眼" => "眼睛",
+            "耳" => "耳朵",
+            "鼻" => "鼻子",
+            "羽" | "羽根" if animal == "鳥" => "羽毛",
+            "毛" if animal != "鳥" => "毛",
+            _ => return None,
+        },
+        _ => return None,
+    })
 }
 
 // Bind an inflected adjective and its own auxiliaries to the exact noun that
@@ -1765,6 +1926,29 @@ mod tests {
         // が alone cannot establish that an observer is part of the car.
         let observed = translate("母が白かった車を見ました。");
         assert!(observed.starts_with("母親看了"), "{observed}");
+    }
+
+    #[test]
+    fn located_coloured_parts_stay_separate_from_whole_entity_colours() {
+        for (source, expected) in [
+            ("青い目の猫が庭にいます。", "庭裡有藍眼睛的貓。"),
+            (
+                "白い猫と黒い目の犬が庭にいます。",
+                "庭裡有白色的貓，也有眼睛是黑色的狗。",
+            ),
+            (
+                "白い屋根の家が近くにありました。",
+                "附近曾有屋頂是白色的房子。",
+            ),
+            (
+                "白い家と黒い屋根の家が近くにありました。",
+                "附近曾有白色的房子，也有屋頂是黑色的房子。",
+            ),
+            ("庭に猫がいます。", "庭有貓。"),
+            ("庭に猫がいません。", "庭沒有貓。"),
+        ] {
+            assert_eq!(translate(source), expected, "{source}");
+        }
     }
 
     #[test]

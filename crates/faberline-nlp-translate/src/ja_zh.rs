@@ -631,6 +631,19 @@ pub(crate) fn translate_ja_sentence<'source>(
                         unhinted_source,
                     )
                 })
+                .or_else(|| {
+                    lock_table
+                        .is_empty()
+                        .then(|| {
+                            finite_adjective::render_part_colour_existence(
+                                &atoms,
+                                chars,
+                                doc,
+                                sentence_idx,
+                            )
+                        })
+                        .flatten()
+                })
                 .or_else(|| verb_sense::conversation::plain(&atoms))
                 .or_else(|| ohanashi::render_opening(&atoms, doc, sentence_idx, chars, lock_table))
         }

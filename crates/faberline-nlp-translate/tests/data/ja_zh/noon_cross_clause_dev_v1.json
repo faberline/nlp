@@ -1,0 +1,337 @@
+{
+  "schema": "faberline.nlp.ja_zh.noon_cross_clause_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/93#issuecomment-7277719978",
+  "source": "https://github.com/faberline/nlp/issues/93#issuecomment-7260639103",
+  "source_main": "59374c1beb24615e1e54af5d2a8007dd3a41887a",
+  "source_tree": "f8d472192a783b9e62167c40648339a133646887",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "diagnostic_source": "https://github.com/faberline/nlp/issues/93#issuecomment-7260639103"
+  },
+  "control_groups": {
+    "time_point": [
+      "NCT-N5-01",
+      "NCT-N5-01-CONTROL"
+    ],
+    "ongoing_endpoint": [
+      "NCT-N5-02",
+      "NCT-N5-02-CONTROL"
+    ]
+  },
+  "paired_cases": {
+    "time_point_vs_endpoint": [
+      "NCT-N5-01",
+      "NCT-N5-01-CONTROL"
+    ],
+    "cross_clause_endpoint_vs_point": [
+      "NCT-N5-02",
+      "NCT-N5-02-CONTROL"
+    ]
+  },
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "NCT-N5-01",
+      "level_approx": "N5",
+      "jp": "作業員は八時から書類を読み、昼に机の上を片付けました。",
+      "zh_hant": "工作人員從八點開始閱讀文件，中午整理桌面。",
+      "allowed_variants": [
+        "工作人員八點開始讀文件，中午整理桌面。"
+      ],
+      "semantic_checks": [
+        "保留工作人員從八點開始閱讀文件。",
+        "「昼に」修飾整理桌面的動作，不修飾前句的閱讀動作。",
+        "保留中午是整理桌面的時間點，不譯成整理到中午。",
+        "保留兩個子句及其動作順序。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明文件內容、閱讀目的或整理桌面的原因。"
+      ],
+      "control": {
+        "kind": "cross_clause_time_point",
+        "contrast_ids": [
+          "NCT-N5-01-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "昼に",
+              "surfaces": [
+                "昼に"
+              ],
+              "targets": {
+                "zh-Hant": "中午"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "昼に",
+          "target": "中午",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "NCT-N5-01-CONTROL",
+      "level_approx": "N5",
+      "jp": "作業員は昼まで机の上を片付けました。",
+      "zh_hant": "工作人員整理桌面到中午。",
+      "allowed_variants": [
+        "工作人員把桌面整理到中午。"
+      ],
+      "semantic_checks": [
+        "保留「昼まで」表示整理動作持續到中午。",
+        "本對照是持續終點，不是「昼に」所表示的時間點。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有指定精確分鐘或整理完成的具體狀態。"
+      ],
+      "control": {
+        "kind": "cross_clause_time_point_control",
+        "contrast_ids": [
+          "NCT-N5-01"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "昼まで",
+              "surfaces": [
+                "昼まで"
+              ],
+              "targets": {
+                "zh-Hant": "中午"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "昼まで",
+          "target": "中午",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "NCT-N5-02",
+      "level_approx": "N5",
+      "jp": "担当者は昼まで机の上を片付けていましたが、その後に出かけました。",
+      "zh_hant": "負責人持續整理桌面到中午，不過之後出門了。",
+      "allowed_variants": [
+        "負責人一直整理桌面直到中午，不過之後就出門了。"
+      ],
+      "semantic_checks": [
+        "保留「片付けていました」所表達的持續整理狀態。",
+        "「昼まで」標示前一子句整理工作的持續終點，不修飾轉折後的出門動作。",
+        "保留「が、その後に出かけました」引出的另一個後續事件。",
+        "不把中午解讀成轉折後出門的時間點。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明出門的目的或地點。"
+      ],
+      "control": {
+        "kind": "cross_clause_duration_endpoint",
+        "contrast_ids": [
+          "NCT-N5-02-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "昼まで",
+              "surfaces": [
+                "昼まで"
+              ],
+              "targets": {
+                "zh-Hant": "中午"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "昼まで",
+          "target": "中午",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "NCT-N5-02-CONTROL",
+      "level_approx": "N5",
+      "jp": "担当者は昼に机の上を片付けていましたが、その後に出かけました。",
+      "zh_hant": "負責人中午持續整理桌面，不過之後出門了。",
+      "allowed_variants": [
+        "負責人中午一直在整理桌面，不過之後就出門了。"
+      ],
+      "semantic_checks": [
+        "保留「昼に」表示整理桌面的時間點，不表示持續到中午。",
+        "中午屬於轉折前的整理動作，不修飾「その後に」的出門事件。",
+        "保留「片付けていました」所表達的持續整理狀態。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明出門的目的或地點。"
+      ],
+      "control": {
+        "kind": "cross_clause_duration_endpoint_control",
+        "contrast_ids": [
+          "NCT-N5-02"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "昼に",
+              "surfaces": [
+                "昼に"
+              ],
+              "targets": {
+                "zh-Hant": "中午"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "昼に",
+          "target": "中午",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

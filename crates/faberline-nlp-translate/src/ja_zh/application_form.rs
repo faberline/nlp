@@ -212,57 +212,224 @@ pub(super) fn render_housing_mail(
     }
     let start = form_start(atoms, atoms.len() - 6, chars)?;
     let (qualifier, label) = purpose(atoms, start, form, chars)?;
+    if atoms[qualifier].span != form_parts.first()?.span || label != "入住申請表" {
+        return None;
+    }
+
+    let time_text = "白天，";
+    let body = format!(
+        "{}和{}一起把{label}寄到附近的{}。",
+        localize_noun(subject),
+        localize_noun(companion),
+        localize_noun(destination),
+    );
+    render_paused_form(
+        chars,
+        doc,
+        sentence,
+        [[day, ni], [subject, period]],
+        [time_text, &body],
+    )
+}
+
+pub(super) fn render_housing_filing(
+    atoms: &[Atom],
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let split = match atoms {
+        [day, _, ..] if day.surface == "日中" => 2,
+        [_, _, day, _, ..] if day.surface == "日中" => 4,
+        _ => return None,
+    };
+    let (prefix, body) = atoms.split_at(split);
+    let [
+        pause,
+        building,
+        no,
+        counter,
+        at,
+        arrival,
+        arrived,
+        staff,
+        role,
+        form_parts @ ..,
+        wo,
+        action,
+        polite,
+        past,
+        period,
+    ] = body
+    else {
+        return None;
+    };
+
+    let arrival_id = arrival.doc_tok_idx?;
+    let staff_id = staff.doc_tok_idx?;
+    let action_id = action.doc_tok_idx?;
+    // The pause belongs to the filing predicate even when the parser attaches
+    // its preceding time and topic to the later adnominal arrival.
+    let (day, ni, filer) = match prefix {
+        [filer, topic, day, ni]
+            if role.surface == "に"
+                && staff.deprel == "obl"
+                && filer.upos == Some(Upos::Pron)
+                && super::is_motion_actor(filer)
+                && filer.deprel == "nsubj"
+                && filer.head == Some(arrival_id)
+                && topic.surface == "は"
+                && dasu_case_link(filer, topic) =>
+        {
+            (day, ni, Some(filer))
+        }
+        [day, ni] if role.surface == "が" && staff.deprel == "nsubj" => (day, ni, None),
+        _ => return None,
+    };
+    if day.upos != Some(Upos::Noun)
+        || day.deprel != "obl"
+        || day.head != Some(arrival_id)
+        || ni.surface != "に"
+        || !dasu_case_link(day, ni)
+        || pause.surface != "、"
+        || pause.deprel != "punct"
+        || pause.head != Some(action_id)
+        || building.upos != Some(Upos::Noun)
+        || building.deprel != "nmod"
+        || building.head != counter.doc_tok_idx
+        || no.surface != "の"
+        || !dasu_case_link(building, no)
+        || counter.upos != Some(Upos::Noun)
+        || counter.deprel != "obl"
+        || counter.head != Some(arrival_id)
+        || at.surface != "に"
+        || !dasu_case_link(counter, at)
+        || arrival.upos != Some(Upos::Verb)
+        || arrival.lemma.as_deref() != Some("来る")
+        || arrival.deprel != "acl"
+        || arrival.head != Some(staff_id)
+        || !attached_past(arrived, arrival_id)
+        || staff.head != Some(action_id)
+        || !filing_person(staff)
+        || !dasu_case_link(staff, role)
+        || action.upos != Some(Upos::Verb)
+        || action.lemma.as_deref() != Some("出す")
+        || action.deprel != "root"
+        || polite.surface != "まし"
+        || polite.upos != Some(Upos::Aux)
+        || polite.deprel != "aux"
+        || polite.head != Some(action_id)
+        || !attached_past(past, action_id)
+        || period.surface != "。"
+        || atoms.iter().any(|a| a.is_locked)
+        || atoms
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return None;
+    }
+    let form = form_parts.last()?;
+    if form.deprel != "obj"
+        || form.head != Some(action_id)
+        || wo.surface != "を"
+        || !dasu_case_link(form, wo)
+    {
+        return None;
+    }
+    let start = form_start(atoms, atoms.len() - 6, chars)?;
+    let (qualifier, label) = purpose(atoms, start, form, chars)?;
     if atoms[qualifier].span != form_parts.first()?.span
-        || label != "入住申請表"
-        || super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+        || !matches!(label, "入住申請表" | "住宅申請表")
     {
         return None;
     }
 
+    let place = match building.surface.as_str() {
+        "建物" | "建築物" => "建築物".to_owned(),
+        "ビル" => localize_noun(building),
+        _ if super::return_endpoint::is_place(building) => localize_noun(building),
+        _ => return None,
+    };
+    let counter_text = match counter.surface.as_str() {
+        "受付" => super::reception::COUNTER,
+        "窓口" => "窗口",
+        _ => return None,
+    };
+    let description = format!("來到{place}的{counter_text}的{}", localize_noun(staff));
+    let (opening, filing) = if let Some(person) = filer {
+        (
+            format!("白天，{}", localize_noun(person)),
+            format!("把{label}交給{description}。"),
+        )
+    } else {
+        ("白天，".to_owned(), format!("{description}提交了{label}。"))
+    };
+    render_paused_form(
+        chars,
+        doc,
+        sentence,
+        [[filer.unwrap_or(day), ni], [building, period]],
+        [&opening, &filing],
+    )
+}
+
+fn localize_noun(a: &Atom) -> String {
+    translate_single_ja_term(&a.surface, a.lemma.as_deref(), a.upos)
+}
+
+fn attached_past(atom: &Atom, owner: usize) -> bool {
+    atom.surface == "た"
+        && atom.upos == Some(Upos::Aux)
+        && atom.deprel == "aux"
+        && atom.head == Some(owner)
+}
+
+fn render_paused_form(
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+    [[first, first_end], [second, second_end]]: [[&Atom; 2]; 2],
+    [opening, body]: [&str; 2],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    if super::ordinary_quote::sentence_touches_quote(chars, doc, sentence) {
+        return None;
+    }
     let mut clauses = doc
         .segmentation
         .clauses
         .iter()
         .enumerate()
         .filter(|(_, c)| c.sentence == sentence);
-    let (time_clause, time) = clauses.next()?;
-    let (mail_clause, mail) = clauses.next()?;
+    let (first_clause, before_pause) = clauses.next()?;
+    let (second_clause, after_pause) = clauses.next()?;
     if clauses.next().is_some()
-        || time.span.start_char != day.span.start_char
-        || time.span.end_char != ni.span.end_char
-        || mail.span.start_char != subject.span.start_char
-        || mail.span.end_char != period.span.end_char
+        || before_pause.span.start_char != first.span.start_char
+        || before_pause.span.end_char != first_end.span.end_char
+        || after_pause.span.start_char != second.span.start_char
+        || after_pause.span.end_char != second_end.span.end_char
     {
         return None;
     }
-    let localize = |a: &Atom| translate_single_ja_term(&a.surface, a.lemma.as_deref(), a.upos);
-    let time_text = "白天，";
-    let body = format!(
-        "{}和{}一起把{label}寄到附近的{}。",
-        localize(subject),
-        localize(companion),
-        localize(destination),
-    );
-    let time_end = time_text.chars().count();
-    let end = time_end + body.chars().count();
+    let split = opening.chars().count();
+    let end = split + body.chars().count();
     Some((
-        format!("{time_text}{body}"),
+        format!("{opening}{body}"),
         vec![
             ClauseAlignment {
-                clause: time_clause,
+                clause: first_clause,
                 sentence,
-                source_span: time.span,
+                source_span: before_pause.span,
                 target_span: Span {
                     start_char: 0,
-                    end_char: time_end,
+                    end_char: split,
                 },
             },
             ClauseAlignment {
-                clause: mail_clause,
+                clause: second_clause,
                 sentence,
-                source_span: mail.span,
+                source_span: after_pause.span,
                 target_span: Span {
-                    start_char: time_end,
+                    start_char: split,
                     end_char: end,
                 },
             },
@@ -2124,6 +2291,54 @@ mod tests {
         )
         .unwrap();
         assert_eq!(recipient.target_text, "我白天給房東寄送了入住申請表。");
+    }
+
+    #[test]
+    fn housing_form_filing_keeps_arrival_inside_the_staff_description() {
+        let glossary = TranslationGlossary::new();
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            for (source, opening, filing) in [
+                (
+                    "私は日中に、建物の受付に来た職員に入居申込書を出しました。",
+                    "白天，我",
+                    "把入住申請表交給來到建築物的櫃檯的職員。",
+                ),
+                (
+                    "日中に、建物の受付に来た職員が入居申込書を出しました。",
+                    "白天，",
+                    "來到建築物的櫃檯的職員提交了入住申請表。",
+                ),
+            ] {
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text, format!("{opening}{filing}"));
+                let [before, after] = result.clause_alignments.as_slice() else {
+                    panic!("expected two original clauses for {source}");
+                };
+                let (first, second) = source.split_once('、').unwrap();
+                assert_eq!(span_text(source, before.source_span), first);
+                assert_eq!(span_text(source, after.source_span), second);
+                assert_eq!(span_text(&result.target_text, before.target_span), opening);
+                assert_eq!(span_text(&result.target_text, after.target_span), filing);
+            }
+        }
+    }
+
+    #[test]
+    fn housing_form_filing_preserves_caller_glossary_spans() {
+        let source = "私は日中に、建物の受付に来た職員に入居申込書を出しました。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = form_glossary(GlossaryKind::DomainTerm, "入居申込書");
+        let locked =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        let [hit] = locked.glossary_hits.as_slice() else {
+            panic!("expected the caller's form term");
+        };
+        assert_eq!(span_text(source, hit.source_span), "入居申込書");
+        assert_eq!(span_text(&locked.target_text, hit.target_span), "指定表單");
     }
 
     #[test]

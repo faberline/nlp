@@ -599,6 +599,15 @@ pub(crate) fn translate_ja_sentence<'source>(
             placement.written_action_tail.map(str::to_owned)
         } else {
             crate::quote_source::explicit_request::render(chars, sent_span, lock_table)
+                .or_else(|| {
+                    homework_glossary::render_ordinary_quote(
+                        sentence_idx,
+                        chars,
+                        sent_span,
+                        lock_table,
+                        unhinted_source,
+                    )
+                })
                 .or_else(|| verb_sense::render_duration_inquiry(&atoms, doc, chars, lock_table))
                 .or_else(|| {
                     lesson_start::render_locked(

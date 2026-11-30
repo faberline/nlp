@@ -788,33 +788,59 @@ fn office_name(a: &mut Atom) {
     a.is_locked = true;
 }
 
-fn localize_counter_box_source(atoms: &mut [Atom], verb: usize) {
-    let Some(start) = atoms.windows(4).position(|group| {
-        let [counter, no, container, from] = group else {
-            return false;
+fn localize_box_source(atoms: &mut [Atom], verb: usize, unqualified_form: bool) {
+    let Some((index, owner)) = atoms.windows(2).enumerate().find_map(|(index, group)| {
+        let [container, from] = group else {
+            return None;
         };
-        counter.surface == "受付"
-            && counter.upos == Some(Upos::Noun)
-            && counter.head == container.doc_tok_idx
-            && counter.deprel == "nmod"
+        if container.is_locked
+            || container.surface != "箱"
+            || container.upos != Some(Upos::Noun)
+            || container.head != Some(verb)
+            || container.deprel != "obl"
+            || from.surface != "から"
+            || !dasu_case_link(container, from)
+        {
+            return None;
+        }
+        if let [.., owner, no] = &atoms[..index]
             && no.surface == "の"
-            && dasu_case_link(counter, no)
             && no.span.end_char == container.span.start_char
-            && container.surface == "箱"
-            && container.upos == Some(Upos::Noun)
-            && container.head == Some(verb)
-            && container.deprel == "obl"
-            && from.surface == "から"
-            && dasu_case_link(container, from)
-            && group.iter().all(|atom| !atom.is_locked)
-            && !atoms
-                .iter()
-                .any(|modifier| modifier.head == counter.doc_tok_idx && modifier.deprel != "case")
+        {
+            return (!owner.is_locked
+                && (owner.surface == "受付" || unqualified_form && owner.surface == "机")
+                && owner.upos == Some(Upos::Noun)
+                && owner.head == container.doc_tok_idx
+                && owner.deprel == "nmod"
+                && dasu_case_link(owner, no)
+                && !atoms.iter().any(|modifier| {
+                    modifier.head == owner.doc_tok_idx && modifier.deprel != "case"
+                }))
+            .then_some((index, Some(index - 2)));
+        }
+        // Require a bare box when there is no verified genitive. Preserve a
+        // caller's protected prefix or another modifier on the box.
+        (unqualified_form
+            && !atoms[..index].last().is_some_and(|previous| {
+                previous.is_locked && previous.span.end_char == container.span.start_char
+            })
+            && !atoms.iter().any(|modifier| {
+                modifier.head == container.doc_tok_idx && modifier.deprel != "case"
+            }))
+        .then_some((index, None))
     }) else {
         return;
     };
-    office_name(&mut atoms[start]);
-    let container = &mut atoms[start + 2];
+    if let Some(owner) = owner {
+        let owner = &mut atoms[owner];
+        if owner.surface == "机" {
+            owner.surface = "書桌上".to_owned();
+            owner.is_locked = true;
+        } else {
+            office_name(owner);
+        }
+    }
+    let container = &mut atoms[index];
     container.surface = "箱子裡".to_owned();
     container.is_locked = true;
 }
@@ -1618,10 +1644,22 @@ pub(super) fn normalize(atoms: &mut Vec<Atom>, chars: &[char], doc: &Document) {
                         mark_recipient(atoms, i, OFFICE);
                     }
                 } else {
-                    if context.is_some_and(|(_, label)| label == "課程報名表")
-                        && atoms[v].lemma.as_deref() == Some("出す")
+                    let unqualified = context.is_none()
+                        && atoms[start..=end].iter().all(|part| !part.is_locked)
+                        && !atoms[..start]
+                            .iter()
+                            .chain(&atoms[end + 1..])
+                            .any(|modifier| {
+                                modifier.head == atoms[end].doc_tok_idx
+                                    && matches!(
+                                        modifier.deprel.as_str(),
+                                        "compound" | "nmod" | "amod" | "det" | "nummod" | "acl"
+                                    )
+                            });
+                    if atoms[v].lemma.as_deref() == Some("出す")
+                        && (unqualified || context.is_some_and(|(_, label)| label == "課程報名表"))
                     {
-                        localize_counter_box_source(atoms, verb);
+                        localize_box_source(atoms, verb, unqualified);
                     }
                     if let Some((manner, _)) = together(atoms, verb)
                         && let Some(word) = atoms.iter_mut().find(|a| a.doc_tok_idx == Some(manner))
@@ -1810,6 +1848,42 @@ mod tests {
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
             assert_eq!(result.target_text, expected);
         }
+    }
+
+    #[test]
+    fn unqualified_application_forms_keep_the_box_on_the_extraction_action() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "田中さんは受付の箱から申込書を出しました。",
+                "田中從櫃檯的箱子裡拿出了申請表。",
+            ),
+            (
+                "田中さんは箱から申込書を出しました。それから、受付に申込書を出しました。",
+                "田中從箱子裡拿出了申請表。然後，向櫃檯交了申請表。",
+            ),
+            (
+                "田中さんは受付に申込書を出しました。",
+                "田中向櫃檯交了申請表。",
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+        let mixed = analyze_and_translate(
+            "山田さんは受付に講座の申込書を出しました。鈴木さんは机の箱から申込書を出しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            mixed.target_text.split_once('。').unwrap().1,
+            "鈴木從書桌上的箱子裡拿出了申請表。"
+        );
     }
 
     #[test]

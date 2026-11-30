@@ -1,0 +1,278 @@
+{
+  "schema": "faberline.nlp.ja_zh.adnominal_colour_roles_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/93#issuecomment-7277824608",
+  "source": "https://github.com/faberline/nlp/issues/93#issuecomment-7261269209",
+  "source_main": "59374c1beb24615e1e54af5d2a8007dd3a41887a",
+  "source_tree": "f8d472192a783b9e62167c40648339a133646887",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "diagnostic_source": "https://github.com/faberline/nlp/issues/93#issuecomment-7261269209",
+    "note": "New first-party examples and references preserve only the adopted attribution scope. They do not cover comparison or degree."
+  },
+  "control_groups": {
+    "color_on_eye_part": [
+      "CLR-N5-01",
+      "CLR-N5-01-CONTROL"
+    ],
+    "color_on_roof_part": [
+      "CLR-N5-02",
+      "CLR-N5-02-CONTROL"
+    ]
+  },
+  "paired_cases": {
+    "cat_color_role": [
+      "CLR-N5-01",
+      "CLR-N5-01-CONTROL"
+    ],
+    "house_color_role": [
+      "CLR-N5-02",
+      "CLR-N5-02-CONTROL"
+    ]
+  },
+  "out_of_scope": [
+    "comparative constructions",
+    "degree modifiers"
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "CLR-N5-01",
+      "level_approx": "N5",
+      "jp": "青い目の猫が庭にいます。",
+      "zh_hant": "庭裡有藍眼睛的貓。",
+      "allowed_variants": [
+        "庭院裡有藍眼睛的貓。"
+      ],
+      "semantic_checks": [
+        "保留貓在庭院裡存在。",
+        "藍色修飾貓的眼睛，不修飾貓本身。",
+        "不補出貓的數量或所有者。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明貓的數量、所有者或藍眼的原因。"
+      ],
+      "control": {
+        "kind": "blue_eyes_belong_to_cat",
+        "contrast_ids": [
+          "CLR-N5-01-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "CLR-N5-01-CONTROL",
+      "level_approx": "N5",
+      "jp": "白い猫と黒い目の犬が庭にいます。",
+      "zh_hant": "庭裡有白色的貓，也有眼睛是黑色的狗。",
+      "allowed_variants": [
+        "庭裡有白貓和黑眼睛的狗。"
+      ],
+      "semantic_checks": [
+        "保留庭院裡有貓和狗這兩個不同的實體。",
+        "白色修飾貓本身；黑色修飾狗的眼睛。",
+        "不把任一顏色轉移到另一個實體或部位。",
+        "不補出實體數量或所有者。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明貓狗數量、所有者或顏色原因。"
+      ],
+      "control": {
+        "kind": "distinct_entity_color_attachment",
+        "contrast_ids": [
+          "CLR-N5-01"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "CLR-N5-02",
+      "level_approx": "N5",
+      "jp": "白い屋根の家が近くにありました。",
+      "zh_hant": "附近曾有屋頂是白色的房子。",
+      "allowed_variants": [
+        "附近以前有屋頂為白色的房子。"
+      ],
+      "semantic_checks": [
+        "保留過去曾有房子的存在。",
+        "白色修飾屋頂，不修飾房子本身。",
+        "保留附近是房子所在位置。",
+        "不補出房屋數量或所有者。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明附近相對於哪個地點。",
+        "原文沒有說明房屋數量、所有者或屋頂材料。"
+      ],
+      "control": {
+        "kind": "white_roof_belongs_to_house",
+        "contrast_ids": [
+          "CLR-N5-02-CONTROL"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    },
+    {
+      "id": "CLR-N5-02-CONTROL",
+      "level_approx": "N5",
+      "jp": "白い家と黒い屋根の家が近くにありました。",
+      "zh_hant": "附近曾有白色的房子，也有屋頂是黑色的房子。",
+      "allowed_variants": [
+        "附近以前有白色房子，也有屋頂為黑色的房子。"
+      ],
+      "semantic_checks": [
+        "保留過去曾有兩種描述的房屋。",
+        "白色修飾第一種房子的外觀；黑色修飾另一種房子的屋頂。",
+        "清楚保留兩個不同房屋描述及各自的顏色歸屬。",
+        "不推斷具體數量或所有者。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明房屋數量、所有者或屋頂材料。",
+        "原文沒有說明附近相對於哪個地點。"
+      ],
+      "control": {
+        "kind": "distinct_house_color_attachment",
+        "contrast_ids": [
+          "CLR-N5-02"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      }
+    }
+  ]
+}

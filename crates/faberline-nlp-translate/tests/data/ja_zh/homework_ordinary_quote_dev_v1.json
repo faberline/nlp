@@ -1,0 +1,315 @@
+{
+  "schema": "faberline.nlp.ja_zh.homework_ordinary_quote_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/93#issuecomment-7277824608",
+  "source": "https://github.com/faberline/nlp/issues/93#issuecomment-7260898616",
+  "source_main": "59374c1beb24615e1e54af5d2a8007dd3a41887a",
+  "source_tree": "f8d472192a783b9e62167c40648339a133646887",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Luna",
+    "diagnostic_source": "https://github.com/faberline/nlp/issues/93#issuecomment-7260898616"
+  },
+  "control_groups": {
+    "learner_submits_quoted_homework": [
+      "HQU-N5-01",
+      "HQU-N5-02"
+    ],
+    "teacher_assignment_quote_control": [
+      "HQU-N5-03"
+    ]
+  },
+  "paired_cases": {
+    "object_vs_domain_term": [
+      "HQU-N5-01",
+      "HQU-N5-02"
+    ],
+    "ordinary_quote_vs_teacher_assignment_quote": [
+      "HQU-N5-01",
+      "HQU-N5-03"
+    ]
+  },
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "HQU-N5-01",
+      "level_approx": "N5",
+      "jp": "「生徒は先生に宿題を出します。」",
+      "zh_hant": "「學生把課後作業交給老師。」",
+      "allowed_variants": [
+        "「學生將課後作業交給老師。」"
+      ],
+      "semantic_checks": [
+        "保留學生是交作業的人，老師是接收作業的人。",
+        "保留「宿題を出す」在本句表示交作業給老師，不翻成老師布置作業。",
+        "保留整句普通引文的起訖引號與句末標點。",
+        "詞條命中範圍是完整的「宿題を」，包含助詞「を」；譯文指定詞「課後作業」只出現一次。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明學生交作業的日期或期限。",
+        "原文沒有說明老師是否批改作業。"
+      ],
+      "control": {
+        "kind": "object_glossary_quote",
+        "contrast_ids": [
+          "HQU-N5-02",
+          "HQU-N5-03"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [
+            {
+              "canonical": "宿題を",
+              "surfaces": [
+                "宿題を"
+              ],
+              "targets": {
+                "zh-Hant": "課後作業"
+              }
+            }
+          ],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "quote_contract": {
+        "source_quote": "「生徒は先生に宿題を出します。」",
+        "target_quote": "「學生把課後作業交給老師。」",
+        "localize_quotes": true
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "宿題を",
+          "target": "課後作業",
+          "count": 1,
+          "inside_quote": true
+        }
+      ],
+      "expected_glossary_behavior": {
+        "matched_source": "宿題を",
+        "includes_particle": "を",
+        "replacement": "課後作業",
+        "expected_count": 1,
+        "must_match_inside_quote": true
+      }
+    },
+    {
+      "id": "HQU-N5-02",
+      "level_approx": "N5",
+      "jp": "「生徒は先生に宿題を出します。」",
+      "zh_hant": "「學生把課後作業交給老師。」",
+      "allowed_variants": [
+        "「學生將課後作業交給老師。」"
+      ],
+      "semantic_checks": [
+        "保留學生是交作業的人，老師是接收作業的人。",
+        "保留「宿題を出す」在本句表示交作業給老師，不翻成老師布置作業。",
+        "保留整句普通引文的起訖引號與句末標點。",
+        "詞條命中範圍是完整的「宿題を」，包含助詞「を」；譯文指定詞「課後作業」只出現一次。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明學生交作業的日期或期限。",
+        "原文沒有說明老師是否批改作業。"
+      ],
+      "control": {
+        "kind": "domain_term_glossary_quote",
+        "contrast_ids": [
+          "HQU-N5-01",
+          "HQU-N5-03"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "宿題を",
+              "surfaces": [
+                "宿題を"
+              ],
+              "targets": {
+                "zh-Hant": "課後作業"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "quote_contract": {
+        "source_quote": "「生徒は先生に宿題を出します。」",
+        "target_quote": "「學生把課後作業交給老師。」",
+        "localize_quotes": true
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "宿題を",
+          "target": "課後作業",
+          "count": 1,
+          "inside_quote": true
+        }
+      ],
+      "expected_glossary_behavior": {
+        "matched_source": "宿題を",
+        "includes_particle": "を",
+        "replacement": "課後作業",
+        "expected_count": 1,
+        "must_match_inside_quote": true
+      }
+    },
+    {
+      "id": "HQU-N5-03",
+      "level_approx": "N5",
+      "jp": "先生は生徒に「私は生徒に宿題を出します」と伝えました。",
+      "zh_hant": "老師告訴學生：「我會布置課後作業給學生。」",
+      "allowed_variants": [
+        "老師對學生說：「我會布置課後作業給學生。」"
+      ],
+      "semantic_checks": [
+        "保留老師是引文中的第一人稱說話者，並明示老師將布置作業。",
+        "保留老師告訴學生，且引文中的學生是布置作業的對象。",
+        "本對照的角色方向與學生交作業給老師相反。",
+        "保留直接引文範圍及引號。",
+        "Object 詞條在引文內命中完整「宿題を」，包含「を」，並把「課後作業」替換一次。"
+      ],
+      "semantic_unknowns": [
+        "原文沒有說明作業內容或期限。",
+        "原文沒有說明老師是否已經實際布置作業。"
+      ],
+      "control": {
+        "kind": "teacher_assignment_direct_quote_control",
+        "contrast_ids": [
+          "HQU-N5-01",
+          "HQU-N5-02"
+        ]
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [
+            {
+              "canonical": "宿題を",
+              "surfaces": [
+                "宿題を"
+              ],
+              "targets": {
+                "zh-Hant": "課後作業"
+              }
+            }
+          ],
+          "domain_terms": []
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Luna"
+      },
+      "quote_contract": {
+        "source_quote": "「私は生徒に宿題を出します」",
+        "target_quote": "「我會布置課後作業給學生。」",
+        "localize_quotes": true
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "宿題を",
+          "target": "課後作業",
+          "count": 1,
+          "inside_quote": true
+        }
+      ],
+      "expected_glossary_behavior": {
+        "matched_source": "宿題を",
+        "includes_particle": "を",
+        "replacement": "課後作業",
+        "expected_count": 1,
+        "must_match_inside_quote": true
+      }
+    }
+  ]
+}

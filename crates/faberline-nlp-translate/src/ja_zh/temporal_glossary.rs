@@ -2,9 +2,10 @@
 
 use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos, calendar,
-    clock_case_governor, daytime, deadline_weekday, group_into_bunsetsus, has_temporal_deadline,
-    is_event_boundary, is_event_daypart, letter_deadline, normalized_sentence_atoms,
-    past_progressive_at_endpoint, predicate_glossary, render_clock_surface, selects_time_value,
+    clock_case_governor, dasu_case_link, daytime, deadline_weekday, group_into_bunsetsus,
+    has_temporal_deadline, is_event_boundary, is_event_daypart, letter_deadline,
+    normalized_sentence_atoms, past_progressive_at_endpoint, predicate_glossary,
+    render_clock_surface, selects_time_value,
 };
 
 const VERIFIED_CLOCK: &str = "__ja_verified_glossary_clock";
@@ -132,7 +133,7 @@ pub(super) fn render_atoms(
         kind,
         letter,
     } = time_terms(chars, locks)?;
-    let (index, point, governor) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
+    let (index, point, governor, finite_noon) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
         let [time, case] = pair else { return None };
         let recognized = match kind {
             TimeKind::Clock => time.lemma.as_deref() == Some(CLOCK_ATOM),
@@ -163,6 +164,15 @@ pub(super) fn render_atoms(
             return None;
         }
         let original_end = lock.source_span.end_char;
+        let governor = clock_case_governor(time, case, doc)?;
+        let action_index = atoms.iter().position(|atom| {
+            atom.doc_tok_idx == Some(governor) && !atom.is_locked && atom.upos == Some(Upos::Verb)
+        })?;
+        let action = &atoms[action_index];
+        let finite_tidying = kind == TimeKind::Noon
+            && original_end == case.span.end_char
+            && is_finite_tidying(&atoms, action_index, governor);
+        let mut finite_noon = None;
         let covered = match (case.surface.as_str(), atoms.get(index + 2)) {
             ("まで", Some(ni))
                 if ni.surface == "に" && ni.span.start_char == case.span.end_char =>
@@ -173,6 +183,10 @@ pub(super) fn render_atoms(
                         || original_end == ni.span.end_char
                         || (kind != TimeKind::Clock || letter.is_some())
                             && original_end == time.span.end_char)
+            }
+            ("まで", _) if finite_tidying => {
+                finite_noon = Some(FiniteNoon::Endpoint);
+                true
             }
             ("まで", _) if kind == TimeKind::Noon => {
                 (original_end == time.span.end_char || original_end == case.span.end_char)
@@ -189,18 +203,46 @@ pub(super) fn render_atoms(
         if !covered {
             return None;
         }
-        let governor = clock_case_governor(time, case, doc)?;
-        let action = atoms.iter().find(|atom| {
-            atom.doc_tok_idx == Some(governor) && !atom.is_locked && atom.upos == Some(Upos::Verb)
-        })?;
         let point = case.surface == "に";
         if point && kind == TimeKind::Noon {
             let groups = group_into_bunsetsus(&atoms, doc, sentence);
-            if !groups.iter().any(|group| {
+            let daypart = groups.iter().find(|group| {
                 matches!(group.atoms.as_slice(), [day, ni] if day.span == time.span && ni.span == case.span)
-                    && is_event_daypart(group, &groups, &atoms)
-            }) {
-                return None;
+            })?;
+            if !is_event_daypart(daypart, &groups, &atoms) {
+                if !finite_tidying {
+                    return None;
+                }
+                let reading = reading_before_noon(&atoms[..index], governor, doc)?;
+                let local = doc.segmentation.clauses.iter().find(|clause| {
+                    clause.sentence == sentence
+                        && clause.span.start_char <= time.span.start_char
+                        && case.span.end_char <= action.span.start_char
+                        && action.span.end_char <= clause.span.end_char
+                })?;
+                let clock = atoms[reading.clock].span;
+                if !doc.segmentation.clauses.iter().any(|clause| {
+                    clause.sentence == sentence
+                        && clause.span.start_char <= clock.start_char
+                        && atoms[index - 2].span.end_char <= clause.span.end_char
+                        && clause.span.end_char <= local.span.start_char
+                }) {
+                    return None;
+                }
+                // Exclude only the start that belongs to the proved reading.
+                // Other starts still take part in the point-versus-range check.
+                let without_reading_start = groups
+                    .iter()
+                    .filter(|group| {
+                        !(group.case_particle.as_deref() == Some("から")
+                            && group.atoms.iter().any(|atom| atom.span == clock))
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>();
+                if !is_event_daypart(daypart, &without_reading_start, &atoms) {
+                    return None;
+                }
+                finite_noon = Some(FiniteNoon::AfterReading(reading));
             }
         }
         let lemma = action.lemma.as_deref().unwrap_or(&action.surface);
@@ -218,7 +260,7 @@ pub(super) fn render_atoms(
         {
             return None;
         }
-        Some((index, point, governor))
+        Some((index, point, governor, finite_noon))
     })?;
     if let Some(letter) = letter {
         letter_deadline::lock_timed_letter(&mut atoms, chars, doc, sentence, letter, governor)?;
@@ -237,7 +279,123 @@ pub(super) fn render_atoms(
     if point && kind == TimeKind::Clock && !lock.replacement.starts_with('在') {
         time.surface.insert(0, '在');
     }
+    match finite_noon {
+        Some(FiniteNoon::Endpoint) => localize_work_staff(&mut atoms, governor),
+        Some(FiniteNoon::AfterReading(reading)) => {
+            atoms[reading.clock].surface.push_str("開始");
+            let paper = &mut atoms[reading.paper];
+            paper.surface = "文件".to_owned();
+            paper.is_locked = true;
+            localize_work_staff(&mut atoms, reading.owner);
+        }
+        None => {}
+    }
     Some(atoms)
+}
+
+enum FiniteNoon {
+    Endpoint,
+    AfterReading(ClockedReading),
+}
+
+struct ClockedReading {
+    owner: usize,
+    clock: usize,
+    paper: usize,
+}
+
+// A clock in the reading clause must not turn the following clause's
+// noon point into a range. Prove the reading, its object and its own start.
+fn reading_before_noon(prefix: &[Atom], later: usize, doc: &Document) -> Option<ClockedReading> {
+    let [.., clock, kara, paper, wo, reading, pause] = prefix else {
+        return None;
+    };
+    let owner = reading.doc_tok_idx?;
+    (clock.lemma.as_deref() == Some(CLOCK_ATOM)
+        && kara.surface == "から"
+        && !kara.is_locked
+        && clock_case_governor(clock, kara, doc) == Some(owner)
+        && wo.surface == "を"
+        && !paper.is_locked
+        && paper.surface == "書類"
+        && paper.deprel == "obj"
+        && paper.head == Some(owner)
+        && dasu_case_link(paper, wo)
+        && !reading.is_locked
+        && reading.upos == Some(Upos::Verb)
+        && reading.lemma.as_deref() == Some("読む")
+        && reading.deprel == "advcl"
+        && reading.head == Some(later)
+        && pause.surface == "、"
+        && pause.deprel == "punct"
+        && pause.head == Some(owner))
+    .then_some(ClockedReading {
+        owner,
+        clock: prefix.len() - 6,
+        paper: prefix.len() - 4,
+    })
+}
+
+fn localize_work_staff(atoms: &mut Vec<Atom>, owner: usize) {
+    let Some((first, head)) = atoms.windows(2).enumerate().find_map(|(index, pair)| {
+        let [noun, topic] = pair else { return None };
+        if noun.is_locked
+            || noun.deprel != "nsubj"
+            || noun.head != Some(owner)
+            || topic.surface != "は"
+            || !dasu_case_link(noun, topic)
+        {
+            return None;
+        }
+        let first = match noun.surface.as_str() {
+            "作業員" => index,
+            "員" => index.checked_sub(1).filter(|&previous| {
+                let stem = &atoms[previous];
+                !stem.is_locked
+                    && stem.surface == "作業"
+                    && stem.deprel == "compound"
+                    && stem.head == noun.doc_tok_idx
+                    && stem.span.end_char == noun.span.start_char
+            })?,
+            _ => return None,
+        };
+        Some((first, index))
+    }) else {
+        return;
+    };
+    let mut worker = atoms[head].clone();
+    worker.span.start_char = atoms[first].span.start_char;
+    worker.surface = "工作人員".to_owned();
+    worker.lemma = None;
+    worker.is_locked = true;
+    atoms.splice(first..=head, [worker]);
+}
+
+// A bare まで can bound an ordinary past activity even without ている.
+// Require a finite tidying predicate and its own explicit object.
+fn is_finite_tidying(atoms: &[Atom], action: usize, governor: usize) -> bool {
+    let [verb, polite, past, period] = &atoms[action..] else {
+        return false;
+    };
+    verb.lemma.as_deref() == Some("片付ける")
+        && verb.deprel == "root"
+        && polite.lemma.as_deref() == Some("ます")
+        && past.surface == "た"
+        && [polite, past].iter().all(|atom| {
+            !atom.is_locked
+                && atom.upos == Some(Upos::Aux)
+                && atom.deprel == "aux"
+                && atom.head == Some(governor)
+        })
+        && period.surface == "。"
+        && atoms[..action].windows(2).any(|pair| {
+            let [object, wo] = pair else { return false };
+            !object.is_locked
+                && object.deprel == "obj"
+                && object.head == Some(governor)
+                && wo.surface == "を"
+                && dasu_case_link(object, wo)
+        })
 }
 
 #[cfg(test)]
@@ -340,6 +498,20 @@ mod tests {
             for term in terms {
                 check_time_term(source, term, label, expected);
             }
+        }
+    }
+
+    #[test]
+    fn finite_noon_terms_distinguish_a_later_point_from_a_tidying_endpoint() {
+        check_time_term(
+            "作業員は八時から書類を読み、昼に机の上を片付けました。",
+            "昼に",
+            "中午",
+            "工作人員從八點開始讀文件，在中午收拾了桌面。",
+        );
+        let endpoint = "作業員は昼まで机の上を片付けました。";
+        for replacement in ["中午", "到中午"] {
+            check_time_term(endpoint, "昼まで", replacement, "工作人員收拾桌面到中午。");
         }
     }
 

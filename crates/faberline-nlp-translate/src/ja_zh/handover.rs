@@ -676,6 +676,7 @@ pub(super) fn resolve(
     doc: &Document,
     target: TargetVariant,
     allow_omitted: bool,
+    source_locks: Option<&SpanLockTable>,
 ) -> Option<Handover> {
     if target != TargetVariant::ZhHant || source.len() != doc.text_chars {
         return None;
@@ -826,6 +827,21 @@ pub(super) fn resolve(
                     && edge.span.end_char <= prefix[0].span.start_char
                     && source.get(edge.span.end_char..prefix[0].span.start_char)
                         == Some(&['、'][..])
+                    && !source_locks.is_some_and(|locks| {
+                        let Some(sentence) = doc.segmentation.sentences.get(token.sentence) else {
+                            return true;
+                        };
+                        locks.locks.iter().any(|lock| {
+                            matches!(
+                                lock.origin,
+                                LockOrigin::Glossary {
+                                    kind: GlossaryKind::Actor,
+                                    ..
+                                }
+                            ) && lock.source_span.start_char >= sentence.span.start_char
+                                && lock.source_span.end_char <= edge.span.end_char
+                        })
+                    })
                     && doc
                         .tokens
                         .get(edge.token)
@@ -881,6 +897,63 @@ mod tests {
     use faberline_nlp::doc::model::Backend;
 
     const HS_12: &str = "授業を担当する先生は、授業後に佐藤さんへ資料を渡しました。";
+
+    #[test]
+    fn earlier_actor_lock_keeps_both_clauses_on_the_existing_path() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(GlossaryEntry {
+            canonical: "健".to_owned(),
+            surfaces: vec!["健".to_owned()],
+            targets: [(TargetVariant::ZhHant, "同學乙".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            for (source, expected) in [
+                (
+                    "放課後、私は健に会い、由美に本を渡した。",
+                    "放學後，我給同學乙見面，給由美遞給了書。",
+                ),
+                (
+                    "放課後、私は健に電話し、由美に本を渡した。",
+                    "放學後，我給同學乙打電話，給由美遞給了書。",
+                ),
+            ] {
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text, expected, "{source}");
+                assert_eq!(result.glossary_hits.len(), 1);
+                let hit = &result.glossary_hits[0];
+                assert_eq!(
+                    (hit.source_span.start_char, hit.source_span.end_char),
+                    (6, 7)
+                );
+                assert_eq!(
+                    (hit.target_span.start_char, hit.target_span.end_char),
+                    (6, 9)
+                );
+                assert_eq!(
+                    source
+                        .chars()
+                        .skip(hit.source_span.start_char)
+                        .take(hit.source_span.end_char - hit.source_span.start_char)
+                        .collect::<String>(),
+                    "健"
+                );
+                assert_eq!(
+                    result
+                        .target_text
+                        .chars()
+                        .skip(hit.target_span.start_char)
+                        .take(hit.target_span.end_char - hit.target_span.start_char)
+                        .collect::<String>(),
+                    "同學乙"
+                );
+            }
+        }
+    }
 
     #[test]
     fn coordinated_handover_keeps_each_recipient_with_its_own_action() {

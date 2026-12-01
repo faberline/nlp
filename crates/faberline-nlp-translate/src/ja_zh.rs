@@ -13508,7 +13508,14 @@ fn translate_clause_bunsetsus(
         .flat_map(|g| &g.atoms)
         .filter(|a| daytime::is_modifier(a))
         .find_map(|day| daytime::meeting_verb(source, day));
-    let handover = handover::resolve(&bunsetsus, ctx.source_chars, doc, target, !ctx.inside_quote);
+    let handover = handover::resolve(
+        &bunsetsus,
+        ctx.source_chars,
+        doc,
+        target,
+        !ctx.inside_quote,
+        ctx.source_locks,
+    );
     let completed_go = if target == TargetVariant::ZhHant && !ctx.inside_quote {
         finished_go::resolve(
             &bunsetsus,

@@ -1456,7 +1456,7 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert_eq!(out.target_text, "參加者是三在。跟三ん給店長打電話了。");
+        assert_eq!(out.target_text, "參加者有三人。三個人都打電話給店長。");
     }
 
     #[test]

@@ -24,6 +24,7 @@ mod finite_adjective;
 pub(crate) mod first_step;
 mod floor_reference;
 mod focused_goal_glossary;
+pub(crate) mod group_phone;
 mod handover;
 mod homework_desire;
 pub(crate) mod homework_glossary;

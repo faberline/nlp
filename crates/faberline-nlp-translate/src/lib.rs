@@ -268,6 +268,41 @@ fn translate_document_inner(
     } else {
         HashMap::new()
     };
+    let mut group_phone = HashMap::new();
+    if options.target == TargetVariant::ZhHant && seq2seq.is_none() {
+        for first in 0..sent_count.saturating_sub(1) {
+            if !ja_zh::group_phone::may_pair(&chars, doc, first) {
+                continue;
+            }
+            let mut tables = Vec::new();
+            for index in [first, first + 1] {
+                let span = doc.segmentation.sentences[index].span;
+                let raw: String = chars[span.start_char..span.end_char].iter().collect();
+                tables.push(build_sentence_locks(
+                    index,
+                    &chars,
+                    doc,
+                    &sentence_opaques(&inline_opaques, span),
+                    &raw,
+                    options,
+                    &compiled_glossary,
+                    written_quotes.get(index).map_or(&[], Vec::as_slice),
+                ));
+            }
+            if let Some([left, right]) = ja_zh::group_phone::render_pair(
+                &chars,
+                doc,
+                first,
+                &tokens_by_sent[first],
+                &tokens_by_sent[first + 1],
+                &tables[0],
+                &tables[1],
+            ) {
+                group_phone.insert(first, left);
+                group_phone.insert(first + 1, right);
+            }
+        }
+    }
 
     let mut target_text = String::with_capacity(text.len() + 32);
     let mut target_char_pos = 0usize;
@@ -381,7 +416,7 @@ fn translate_document_inner(
                 } else {
                     None
                 };
-                let outcome = translate_single_sentence(
+                let mut outcome = translate_single_sentence(
                     si,
                     &chars,
                     doc,
@@ -400,6 +435,19 @@ fn translate_document_inner(
                     &mut dates,
                     &mut honorifics,
                 );
+
+                if let Some((text, clause, source_span)) = group_phone.get(&si) {
+                    outcome.target_text.clone_from(text);
+                    outcome.clause_alignments = vec![ClauseAlignment {
+                        sentence: si,
+                        clause: *clause,
+                        source_span: *source_span,
+                        target_span: Span {
+                            start_char: 0,
+                            end_char: text.chars().count(),
+                        },
+                    }];
+                }
 
                 let start = target_char_pos;
                 let s_chars = outcome.target_text.chars().count();

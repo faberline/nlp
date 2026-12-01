@@ -591,6 +591,11 @@ pub(crate) fn translate_ja_sentence<'source>(
     let names_enabled = target == TargetVariant::ZhHant
         && direct_quote.is_none()
         && written_form_continuation.is_none();
+    if let Some(result) =
+        honorifics.self_intro_call(&atoms, doc, sentence_idx, lock_table, chars, names_enabled)
+    {
+        return result;
+    }
     if names_enabled
         && let Some(result) =
             honorifics.self_introduction(&atoms, doc, sentence_idx, lock_table, chars)

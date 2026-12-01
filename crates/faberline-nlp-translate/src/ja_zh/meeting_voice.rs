@@ -11,6 +11,7 @@ use faberline_nlp::doc::{EntityKind, Upos};
 pub(super) struct MeetingEvidence {
     pub(super) predicate: usize,
     pub(super) counterpart_start: usize,
+    pub(super) preserve_pause: bool,
 }
 
 /// Return the one `に` counterpart group only when all links point to the same
@@ -21,6 +22,15 @@ pub(super) fn counterpart(
     doc: &Document,
     chars: &[char],
 ) -> Option<usize> {
+    counterpart_evidence(groups, source, doc, chars).map(|(index, _)| index)
+}
+
+pub(super) fn counterpart_evidence(
+    groups: &[Bunsetsu],
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+) -> Option<(usize, bool)> {
     resolve(groups, source, doc, chars, false)
 }
 
@@ -31,7 +41,7 @@ pub(super) fn affirmative_counterpart(
     doc: &Document,
     chars: &[char],
 ) -> Option<usize> {
-    resolve(groups, source, doc, chars, true)
+    resolve(groups, source, doc, chars, true).map(|(index, _)| index)
 }
 
 fn resolve(
@@ -40,7 +50,7 @@ fn resolve(
     doc: &Document,
     chars: &[char],
     affirmative: bool,
-) -> Option<usize> {
+) -> Option<(usize, bool)> {
     if source
         .iter()
         .any(|a| matches!(a.surface.as_str(), "「" | "」" | "『" | "』"))
@@ -247,23 +257,27 @@ fn resolve(
         {
             return None;
         }
-        let mut matching = groups.iter().enumerate().filter(|(_, group)| {
-            !matches!(group.role, BunsetsuRole::Subj | BunsetsuRole::Predicate)
-                && group.case_particle.as_deref() == Some(case.surface.as_str())
-                && group.atoms.iter().any(|a| a.doc_tok_idx == Some(id))
-                && group
-                    .atoms
-                    .iter()
-                    .any(|a| a.doc_tok_idx == case.doc_tok_idx && a.span == case.span)
-                && !group
-                    .atoms
-                    .iter()
-                    .any(|a| matches!(a.deprel.as_str(), "nsubj" | "obj" | "root" | "advcl"))
-                && !is_time_or_place_bunsetsu(&group.atoms)
-                && person_evidence(noun, group, source, doc, chars)
+        let mut matching = groups.iter().enumerate().filter_map(|(index, group)| {
+            let structurally_valid =
+                !matches!(group.role, BunsetsuRole::Subj | BunsetsuRole::Predicate)
+                    && group.case_particle.as_deref() == Some(case.surface.as_str())
+                    && group.atoms.iter().any(|a| a.doc_tok_idx == Some(id))
+                    && group
+                        .atoms
+                        .iter()
+                        .any(|a| a.doc_tok_idx == case.doc_tok_idx && a.span == case.span)
+                    && !group
+                        .atoms
+                        .iter()
+                        .any(|a| matches!(a.deprel.as_str(), "nsubj" | "obj" | "root" | "advcl"))
+                    && !is_time_or_place_bunsetsu(&group.atoms);
+            if !structurally_valid {
+                return None;
+            }
+            person_evidence(noun, group, source, doc, chars, affirmative).map(|new| (index, new))
         });
-        let (index, _) = matching.next()?;
-        matching.next().is_none().then_some(index)
+        let found = matching.next()?;
+        matching.next().is_none().then_some(found)
     });
     let index = partners.next()?;
     partners.next().is_none().then_some(index)
@@ -631,7 +645,8 @@ fn person_evidence(
     source: &[Atom],
     doc: &Document,
     chars: &[char],
-) -> bool {
+    affirmative: bool,
+) -> Option<bool> {
     let named_span = doc
         .entities
         .iter()
@@ -646,28 +661,30 @@ fn person_evidence(
             noun.lemma.as_deref(),
             Some(LOCKED_PLACE_ATOM | LOCKED_OBJECT_ATOM)
         ) {
-            return false;
+            return None;
         }
         if person_token || honorific::is_bound_person(noun) {
-            return true;
+            return Some(false);
         }
         // A DomainTerm lock may merge a recognized name into one token and
         // lose its Person class. Require an exact, independently recognized
         // name plus a nonempty stem and a source honorific.
-        let Some(name) = chars.get(noun.span.start_char..noun.span.end_char) else {
-            return false;
-        };
+        let name = chars.get(noun.span.start_char..noun.span.end_char)?;
         let name: String = name.iter().collect();
-        return named_span
+        if named_span
             && !doc.options.names.iter().any(|provided| provided == &name)
             && ["さん", "様", "さま", "先生", "先輩", "ちゃん", "くん"]
                 .iter()
                 .any(|suffix| {
                     name.strip_suffix(suffix)
                         .is_some_and(|stem| !stem.is_empty())
-                });
+                })
+        {
+            return Some(false);
+        }
+        return (!affirmative && source_compound_person(noun, doc, chars)).then_some(true);
     }
-    named_span && is_honorific_suffix(&noun.surface)
+    (named_span && is_honorific_suffix(&noun.surface)
         || person_token
         || group
             .atoms
@@ -679,13 +696,179 @@ fn person_evidence(
                     && part.deprel == "compound"
                     && part.head == noun.doc_tok_idx
                     && part.span.end_char == noun.span.start_char
-            })
+            }))
+    .then_some(false)
+}
+
+pub(super) fn source_compound_person(noun: &Atom, doc: &Document, chars: &[char]) -> bool {
+    if let Some(head_id) = noun.doc_tok_idx
+        && let Some(head) = doc.tokens.get(head_id)
+    {
+        let head_text = chars.get(head.span.start_char..head.span.end_char);
+        let unique_head = doc
+            .syntax
+            .iter()
+            .filter(|edge| edge.token == head_id)
+            .count()
+            == 1;
+        let person_head = head_text.is_some_and(|text| {
+            matches!(
+                text.iter().collect::<String>().as_str(),
+                "様" | "さま" | "者"
+            )
+        });
+        let mut compounds = doc.syntax.iter().filter(|edge| {
+            edge.deprel == "compound"
+                && edge.head == Some(head_id)
+                && doc.tokens.get(edge.token).is_some_and(|part| {
+                    part.sentence == head.sentence
+                        && matches!(part.upos, Some(Upos::Noun | Upos::Propn))
+                        && part.span.start_char == noun.span.start_char
+                        && part.span.end_char == head.span.start_char
+                        && part.span.start_char < part.span.end_char
+                        && edge.span == part.span
+                        && edge.sentence == part.sentence
+                        && doc
+                            .syntax
+                            .iter()
+                            .filter(|other| other.token == edge.token)
+                            .count()
+                            == 1
+                })
+        });
+        if unique_head
+            && person_head
+            && matches!(head.upos, Some(Upos::Noun | Upos::Propn))
+            && head.span.end_char == noun.span.end_char
+            && compounds.next().is_some()
+            && compounds.next().is_none()
+        {
+            return true;
+        }
+    }
+    locked_compound_person(noun, doc, chars)
+}
+
+// Recheck a caller-merged source phrase without caller hints. The original
+// sentence's predicate and case links have already been checked by resolve.
+fn locked_compound_person(noun: &Atom, doc: &Document, chars: &[char]) -> bool {
+    let Some(token) = noun.doc_tok_idx.and_then(|id| doc.tokens.get(id)) else {
+        return false;
+    };
+    if token.span != noun.span || !doc.options.enrich_morphology || !doc.options.cpu_syntax {
+        return false;
+    }
+    let Some(phrase) = chars.get(noun.span.start_char..noun.span.end_char) else {
+        return false;
+    };
+    let phrase: String = phrase.iter().collect();
+    if !doc
+        .options
+        .names
+        .iter()
+        .chain(&doc.options.lexicon)
+        .any(|hint| hint == &phrase)
+    {
+        return false;
+    }
+    let mut options = doc.options.clone();
+    options.names.clear();
+    options.lexicon.clear();
+    let parsed = faberline_nlp::doc::analyze_document(&format!("{phrase}に"), &options);
+    if parsed.tokens.len() != 3 || parsed.syntax.len() != 3 {
+        return false;
+    }
+    let [part, head, case] = &parsed.tokens[..] else {
+        return false;
+    };
+    let Some(head_text) = phrase
+        .chars()
+        .collect::<Vec<_>>()
+        .get(head.span.start_char..head.span.end_char)
+        .map(|s| s.iter().collect::<String>())
+    else {
+        return false;
+    };
+    part.span.start_char == 0
+        && part.span.end_char == head.span.start_char
+        && head.span.end_char == noun.span.end_char - noun.span.start_char
+        && case.span.start_char == head.span.end_char
+        && case.span.end_char == case.span.start_char + 1
+        && part.upos == Some(Upos::Noun)
+        && head.upos == Some(Upos::Noun)
+        && case.upos == Some(Upos::Adp)
+        && matches!(head_text.as_str(), "様" | "さま" | "者")
+        && parsed
+            .syntax
+            .iter()
+            .filter(|e| e.token == 0 && e.deprel == "compound" && e.head == Some(1))
+            .count()
+            == 1
+        && parsed.syntax.iter().filter(|e| e.token == 1).count() == 1
+        && parsed
+            .syntax
+            .iter()
+            .filter(|e| e.token == 2 && e.deprel == "case" && e.head == Some(1))
+            .count()
+            == 1
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use faberline_nlp::Span;
+
+    #[test]
+    fn merged_lock_requires_recovered_source_person_compound() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/meeting-voice-documents.json"
+        ))
+        .unwrap();
+        let case = fixture["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == "M04")
+            .unwrap();
+        let original: Document =
+            serde_json::from_value(case["documents"][1]["doc"].clone()).unwrap();
+        for (word, expected) in [("保護者", true), ("学校", false)] {
+            for actor in [false, true] {
+                let text = format!("{word}に");
+                let mut options = original.options.clone();
+                if actor {
+                    options.names.push(word.to_owned());
+                } else {
+                    options.lexicon.push(word.to_owned());
+                }
+                let doc = faberline_nlp::doc::analyze_document(&text, &options);
+                let token = &doc.tokens[0];
+                let atom = Atom {
+                    span: token.span,
+                    surface: "[[PH]]".to_owned(),
+                    lemma: None,
+                    upos: token.upos,
+                    doc_tok_idx: Some(0),
+                    head: None,
+                    deprel: String::new(),
+                    is_locked: true,
+                };
+                assert_eq!(
+                    locked_compound_person(&atom, &doc, &text.chars().collect::<Vec<_>>()),
+                    expected,
+                    "{word}, actor={actor}"
+                );
+                let mut missing_hint = doc.clone();
+                missing_hint.options.names.clear();
+                missing_hint.options.lexicon.clear();
+                assert!(!locked_compound_person(
+                    &atom,
+                    &missing_hint,
+                    &text.chars().collect::<Vec<_>>()
+                ));
+            }
+        }
+    }
 
     fn meeting() -> (Vec<Atom>, Vec<Bunsetsu>, Document) {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
@@ -795,6 +978,7 @@ mod tests {
         let evidence = MeetingEvidence {
             predicate: 7,
             counterpart_start: 6,
+            preserve_pause: false,
         };
         assert_eq!(
             super::super::meeting_removable_pause(

@@ -6816,6 +6816,11 @@ fn meeting_removable_pause(
     chars: &[char],
     evidence: meeting_voice::MeetingEvidence,
 ) -> Option<Span> {
+    // Preserve the prior pause for a domain-term counterpart. Actor locks
+    // already used the meeting path and keep its existing punctuation.
+    if evidence.preserve_pause {
+        return None;
+    }
     let [subject, topic, day] = previous else {
         return None;
     };
@@ -13529,12 +13534,13 @@ fn translate_clause_bunsetsus(
         None
     };
     let legacy_meeting = if target == TargetVariant::ZhHant && !ctx.inside_quote {
-        meeting_voice::counterpart(&bunsetsus, source, doc, ctx.source_chars)
+        meeting_voice::counterpart_evidence(&bunsetsus, source, doc, ctx.source_chars)
     } else {
         None
     };
     let meeting_group = if target == TargetVariant::ZhHant && !ctx.inside_quote {
         legacy_meeting
+            .map(|(index, _)| index)
             .or_else(|| {
                 meeting_voice::affirmative_counterpart(&bunsetsus, source, doc, ctx.source_chars)
             })
@@ -13563,6 +13569,7 @@ fn translate_clause_bunsetsus(
                     signal.set(Some(meeting_voice::MeetingEvidence {
                         predicate,
                         counterpart_start: first.span.start_char,
+                        preserve_pause: legacy_meeting.is_some_and(|(_, new)| new),
                     }));
                 }
                 (!name.is_empty()).then_some((range, name))

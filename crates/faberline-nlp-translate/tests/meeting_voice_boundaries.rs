@@ -718,10 +718,12 @@ fn m04_glossary_locks_keep_comma_and_unicode_alignment() {
     let fixture = Fixture::load();
     let case = fixture.case("M04");
     let doc = &case.document(Stage::Candidate).doc;
-    for (label, date_locked, counterpart_locked) in [
-        ("date lock", true, false),
-        ("counterpart lock", false, true),
-        ("both locks", true, true),
+    for (label, date_locked, counterpart_locked, actor) in [
+        ("date lock", true, false, false),
+        ("counterpart lock", false, true, false),
+        ("both locks", true, true, false),
+        ("actor lock", false, true, true),
+        ("actor and date locks", true, true, true),
     ] {
         let mut entries = Vec::new();
         if date_locked {
@@ -730,14 +732,20 @@ fn m04_glossary_locks_keep_comma_and_unicode_alignment() {
                 "targets": {"zh-Hant": "隔天"}
             }));
         }
-        if counterpart_locked {
-            entries.push(serde_json::json!({
-                "canonical": "保護者", "surfaces": ["保護者"],
-                "targets": {"zh-Hant": "家長代表"}
-            }));
+        let counterpart = serde_json::json!({
+            "canonical": "保護者", "surfaces": ["保護者"],
+            "targets": {"zh-Hant": "家長代表"}
+        });
+        if counterpart_locked && !actor {
+            entries.push(counterpart.clone());
         }
+        let actors = if counterpart_locked && actor {
+            vec![counterpart]
+        } else {
+            vec![]
+        };
         let glossary: TranslationGlossary = serde_json::from_value(serde_json::json!({
-            "schema": "nlp.translate.glossary.v1", "domain_terms": entries
+            "schema": "nlp.translate.glossary.v1", "domain_terms": entries, "actors": actors
         }))
         .expect("M04 glossary fixture");
         let translated = translate_document(
@@ -750,8 +758,20 @@ fn m04_glossary_locks_keep_comma_and_unicode_alignment() {
             None,
         )
         .unwrap_or_else(|error| panic!("{label}: {error}"));
-        assert!(
+        assert_eq!(
+            translated.target_text,
+            match (date_locked, counterpart_locked, actor) {
+                (true, true, _) => "校長隔天，不和家長代表見面。",
+                (true, false, _) => "校長隔天，不和家長見面。",
+                (false, true, true) => "校長明天不和家長代表見面。",
+                (false, true, false) => "校長明天，不和家長代表見面。",
+                _ => unreachable!(),
+            },
+            "{label}"
+        );
+        assert_eq!(
             translated.target_text.contains('，'),
+            !actor || date_locked,
             "{label}: source comma lost: {}",
             translated.target_text
         );
@@ -773,7 +793,12 @@ fn m04_glossary_locks_keep_comma_and_unicode_alignment() {
                 .iter()
                 .find(|hit| hit.canonical == canonical)
                 .unwrap_or_else(|| panic!("{label}: missing {canonical}"));
-            assert_eq!(hit.kind, GlossaryKind::DomainTerm, "{label}: {canonical}");
+            let expected_kind = if actor && canonical == "保護者" {
+                GlossaryKind::Actor
+            } else {
+                GlossaryKind::DomainTerm
+            };
+            assert_eq!(hit.kind, expected_kind, "{label}: {canonical}");
             assert_eq!(hit.sentence, Some(0), "{label}: {canonical}");
             assert_eq!(
                 hit.source_span,

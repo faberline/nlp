@@ -1,0 +1,255 @@
+{
+  "title": "Basic Japanese action experience development draft",
+  "schema": "faberline.nlp.ja_zh.basic_experience_dev.v1",
+  "version": "1.0.0",
+  "status": "candidate; independent review and adoption pending",
+  "purpose": "Eight original paired examples contrast action experience with a single past event, including overt and unspecified subjects.",
+  "level_note": "N4 approximate is a rough planning label only. It is not an official JLPT level or certification.",
+  "provenance": {
+    "sentence_provenance": "Original Japanese sentences composed for this development draft; no external example text was copied or adapted.",
+    "reference_provenance": "Provisional Taiwan Traditional Chinese references and variants composed for this draft; not human-reviewed or gold.",
+    "data_license": "first_party_mit",
+    "review_status": "No human review, gold status, difficulty certification, or adoption is claimed.",
+    "grammar_source_use": "The Japan Foundation material informed the grammar distinction only. Its example sentences were not copied, adapted, or lightly rewritten."
+  },
+  "items": [
+    {
+      "id": "BE-01",
+      "level_approx": "N4 approximate",
+      "jp": "佐藤さんは木の本棚を作ったことがあります。",
+      "zh_hant": "佐藤做過木製書架。",
+      "allowed_variants": [
+        "佐藤曾經做過木製書架。"
+      ],
+      "semantic_checks": [
+        "明示的主語是佐藤；不標示其性別或職稱。",
+        "佐藤至少有過一次製作木製書架的經驗。",
+        "句子不表示正在製作，也不表示某一次製作已完成到何種程度。"
+      ],
+      "unknowns": [
+        "製作次數、時間、地點和成品狀態未說明。",
+        "書架的用途及是否有其他製作者未說明。"
+      ],
+      "pair": "BE-04",
+      "pair_group": "BE-P1",
+      "pair_control_reason": "本筆的 pair BE-04 使用相同的佐藤、製作木製書架動作和受詞；兩筆對照肯定經驗與普通過去事件，不指定一生中的製作次數。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-02",
+      "level_approx": "N4 approximate",
+      "jp": "佐藤さんは木の本棚を作ったことがありません。",
+      "zh_hant": "佐藤沒有做過木製書架。",
+      "allowed_variants": [
+        "佐藤從來沒有做過木製書架。"
+      ],
+      "semantic_checks": [
+        "明示的主語是佐藤；不標示其性別或職稱。",
+        "佐藤沒有過製作木製書架的經驗。",
+        "這是否定經驗，不表示不能製作，也不只否定某一次製作。"
+      ],
+      "unknowns": [
+        "未來是否會製作未說明。",
+        "佐藤是否做過其他種類的書架未說明。"
+      ],
+      "pair": "BE-03",
+      "pair_group": "BE-P1",
+      "pair_control_reason": "本筆的 pair BE-03 使用相同的佐藤、製作木製書架動作和受詞；本句陳述沒有此項經驗，BE-03 則詢問是否有此項經驗。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-03",
+      "level_approx": "N4 approximate",
+      "jp": "佐藤さんは木の本棚を作ったことがありますか。",
+      "zh_hant": "佐藤有做過木製書架嗎？",
+      "allowed_variants": [
+        "佐藤曾經做過木製書架嗎？"
+      ],
+      "semantic_checks": [
+        "明示的主語是佐藤；不標示其性別或職稱。",
+        "這是在詢問佐藤是否有過製作木製書架的經驗。",
+        "問句不斷言有或沒有這項經驗。"
+      ],
+      "unknowns": [
+        "聽話者的回答與佐藤是否有這項經驗未知。",
+        "製作時間、地點與次數未知。"
+      ],
+      "pair": "BE-02",
+      "pair_group": "BE-P1",
+      "pair_control_reason": "本筆的 pair BE-02 使用相同的佐藤、製作木製書架動作和受詞；本句詢問是否有此項經驗，BE-02 則陳述沒有此項經驗。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-04",
+      "level_approx": "N4 approximate",
+      "jp": "佐藤さんは木の本棚を作りました。",
+      "zh_hant": "佐藤做了木製書架。",
+      "allowed_variants": [
+        "佐藤製作了木製書架。"
+      ],
+      "semantic_checks": [
+        "明示的主語是佐藤；不標示其性別或職稱。",
+        "句子陳述一次過去的製作事件。",
+        "句中沒有時間副詞；句子沒有說明這是佐藤一生中的第幾次製作。"
+      ],
+      "unknowns": [
+        "事件時間、地點與次數未知。",
+        "書架目前是否仍在使用未知。"
+      ],
+      "pair": "BE-01",
+      "pair_group": "BE-P1",
+      "pair_control_reason": "本筆的 pair BE-01 使用相同的佐藤、製作木製書架動作和受詞；此句以普通過去式陳述事件，對照肯定經驗形式，不指定一生中的製作次數。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-05",
+      "level_approx": "N4 approximate",
+      "jp": "窓口で申請書を読んだことがあります。",
+      "zh_hant": "在服務櫃檯看過申請表。",
+      "allowed_variants": [
+        "曾在服務櫃檯看過申請表。"
+      ],
+      "semantic_checks": [
+        "主語省略，不能從句子確定是說話者或其他人。",
+        "未指明的主體至少有過一次在服務櫃檯看申請表的經驗。",
+        "地點是服務櫃檯；句子不表示正在閱讀。"
+      ],
+      "unknowns": [
+        "主體身分與性別未知。",
+        "看申請表的時間、次數和內容未知。",
+        "是否讀完未知。"
+      ],
+      "pair": "BE-08",
+      "pair_group": "BE-P2",
+      "pair_control_reason": "本筆的 pair BE-08 保持主語省略及在服務櫃檯看申請表的動作與受詞；本句肯定經驗，BE-08 則陳述帶昨天時間的一次普通過去事件，不指定一生中的閱讀次數。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-06",
+      "level_approx": "N4 approximate",
+      "jp": "窓口で申請書を読んだことがありません。",
+      "zh_hant": "沒有在服務櫃檯看過申請表。",
+      "allowed_variants": [
+        "從來沒有在服務櫃檯看過申請表。"
+      ],
+      "semantic_checks": [
+        "主語省略，不能從句子確定是說話者或其他人。",
+        "未指明的主體沒有在服務櫃檯看申請表的經驗。",
+        "這是否定經驗，不表示不能讀，也不表示某次閱讀尚未完成。"
+      ],
+      "unknowns": [
+        "主體身分與性別未知。",
+        "未來是否會看未知。",
+        "是否在其他地點看過申請表未知。"
+      ],
+      "pair": "BE-07",
+      "pair_group": "BE-P2",
+      "pair_control_reason": "本筆的 pair BE-07 保持主語省略及在服務櫃檯看申請表的動作與受詞；本句陳述沒有此項經驗，BE-07 則詢問是否有此項經驗。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-07",
+      "level_approx": "N4 approximate",
+      "jp": "窓口で申請書を読んだことがありますか。",
+      "zh_hant": "在服務櫃檯看過申請表嗎？",
+      "allowed_variants": [
+        "曾在服務櫃檯看過申請表嗎？"
+      ],
+      "semantic_checks": [
+        "主語省略，問題沒有指明回答者或其他特定人物。",
+        "這是在詢問是否有過在服務櫃檯看申請表的經驗。",
+        "問句不斷言有或沒有這項經驗。"
+      ],
+      "unknowns": [
+        "被詢問者的身分與回答未知。",
+        "閱讀時間、次數和完成狀態未知。"
+      ],
+      "pair": "BE-06",
+      "pair_group": "BE-P2",
+      "pair_control_reason": "本筆的 pair BE-06 保持主語省略及在服務櫃檯看申請表的動作與受詞；本句詢問是否有此項經驗，BE-06 則陳述沒有此項經驗。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "BE-08",
+      "level_approx": "N4 approximate",
+      "jp": "昨日、窓口で申請書を読みました。",
+      "zh_hant": "昨天在服務櫃檯看了申請表。",
+      "allowed_variants": [
+        "昨天在服務櫃檯查看了申請表。"
+      ],
+      "semantic_checks": [
+        "主語省略，不能從句子確定是說話者或其他人。",
+        "句子陳述昨天在服務櫃檯發生的一次看申請表事件。",
+        "『昨天』是句中明示的時間，也是預期意思的一部分；它不表示這是此人一生中第一次或唯一一次看申請表。"
+      ],
+      "unknowns": [
+        "主體身分與性別未知。",
+        "申請表內容、閱讀次數和是否完全讀完未知。"
+      ],
+      "pair": "BE-05",
+      "pair_group": "BE-P2",
+      "pair_control_reason": "本筆的 pair BE-05 保持主語省略及在服務櫃檯看申請表的動作與受詞；本句陳述帶昨天時間的一次普通過去事件，對照肯定經驗，不指定一生中的閱讀次數。",
+      "provenance": {
+        "origin": "original first-party writing",
+        "license": "first_party_mit",
+        "status": "provisional; independent review and adoption pending"
+      },
+      "visibility": "development-visible",
+      "heldout": false
+    }
+  ],
+  "review_and_adoption": {
+    "process": "Independent data review and adoption are pending. Do not use these rows as an acceptance set before adoption.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "scope_limit": "Eight original sentences cover a focused form contrast; they do not establish overall translation quality or certified N4 coverage."
+  },
+  "grammar_references": [
+    {
+      "url": "https://www.kyozai.jpf.go.jp/kyozai/material/BTS00145/ja/render.do",
+      "use": "Grammar distinction between experience and Vました only; source examples were not copied or adapted."
+    }
+  ]
+}

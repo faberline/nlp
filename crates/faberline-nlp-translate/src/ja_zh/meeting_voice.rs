@@ -216,6 +216,23 @@ fn resolve(
         let noun = source.iter().find(|a| a.doc_tok_idx == Some(id))?;
         let original = doc.tokens.get(id)?;
         let original_case = doc.tokens.get(case.doc_tok_idx?)?;
+        // Relative predicates inside a counterpart phrase need the existing
+        // phrase renderer. Do not treat that phrase as a simple person NP.
+        if affirmative
+            && doc.syntax.iter().any(|edge| {
+                edge.deprel == "acl"
+                    && (edge.head == Some(id)
+                        || edge.head.is_some_and(|part| {
+                            doc.syntax.iter().any(|nominal| {
+                                nominal.token == part
+                                    && nominal.head == Some(id)
+                                    && matches!(nominal.deprel.as_str(), "compound" | "conj")
+                            })
+                        }))
+            })
+        {
+            return None;
+        }
         if noun.head != Some(head)
             || !matches!(noun.deprel.as_str(), "obl" | "iobj")
             || noun.span.end_char != case.span.start_char

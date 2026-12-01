@@ -822,3 +822,54 @@ fn sources_outside_the_meeting_change_keep_their_baseline_text() {
     }
     assert_eq!(checked, 26);
 }
+
+#[test]
+fn ordinary_meeting_uses_source_linked_partner_only() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    for (source, expected) in [
+        ("私は妹に会った。", "我和妹妹見面了。"),
+        ("私は妹に手紙を渡した。", "我把信交給妹妹。"),
+        ("私は妹に会わない。", "我給妹妹不見面。"),
+        ("私は妹に会いますか。", "我給妹妹見面嗎？"),
+    ] {
+        let result = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("synthetic sentence translates");
+        assert_eq!(result.target_text, expected, "{source}");
+    }
+}
+
+#[test]
+fn ordinary_meeting_requires_the_original_counterpart_dependency() {
+    let source = "私は妹に会った。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let mut doc = analyze_document(source, &doc_options_for_translate(&options, &glossary));
+    let sister = doc
+        .tokens
+        .iter()
+        .position(|token| slice_chars(source, token.span) == "妹")
+        .unwrap();
+    let edge = doc
+        .syntax
+        .iter_mut()
+        .find(|edge| edge.token == sister)
+        .unwrap();
+    assert_eq!(edge.deprel, "obl");
+    edge.head = None;
+    let translated = translate_document(
+        source,
+        &doc,
+        #[cfg(feature = "narrative")]
+        None,
+        &options,
+        &glossary,
+        None,
+    )
+    .unwrap();
+    assert!(
+        !translated.target_text.contains("和妹妹"),
+        "{}",
+        translated.target_text
+    );
+}

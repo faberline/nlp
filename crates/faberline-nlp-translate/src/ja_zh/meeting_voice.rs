@@ -21,53 +21,126 @@ pub(super) fn counterpart(
     doc: &Document,
     chars: &[char],
 ) -> Option<usize> {
+    resolve(groups, source, doc, chars, false)
+}
+
+/// Recognize an ordinary affirmative meeting only from the original syntax.
+pub(super) fn affirmative_counterpart(
+    groups: &[Bunsetsu],
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+) -> Option<usize> {
+    resolve(groups, source, doc, chars, true)
+}
+
+fn resolve(
+    groups: &[Bunsetsu],
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+    affirmative: bool,
+) -> Option<usize> {
     if source
         .iter()
         .any(|a| matches!(a.surface.as_str(), "「" | "」" | "『" | "』"))
     {
         return None;
     }
-    let mut chains = source.windows(4).filter(|tokens| {
-        let [verb, voice, polite, negative] = *tokens else {
-            return false;
-        };
-        !tokens.iter().any(|a| a.is_locked)
-            && verb.upos == Some(Upos::Verb)
-            && verb.lemma.as_deref() == Some("会う")
-            && verb.deprel == "root"
-            && verb.doc_tok_idx.is_some()
-            && matches!(
-                (voice.surface.as_str(), voice.lemma.as_deref()),
-                ("れ", Some("れる")) | ("られ", Some("られる"))
-            )
-            && polite.surface == "ませ"
-            && polite.lemma.as_deref() == Some("ます")
-            && negative.surface == "ん"
-            && [voice, polite, negative].iter().all(|a| {
-                a.upos == Some(Upos::Aux) && a.deprel == "aux" && a.head == verb.doc_tok_idx
-            })
-            && tokens
-                .windows(2)
-                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
-    });
-    let chain = chains.next()?;
-    if chains.next().is_some() {
-        return None;
-    }
-    let verb = &chain[0];
-    let head = verb.doc_tok_idx?;
-    // A second verb or subject can indicate a separate event or affected
-    // participant. Leave such cases to the existing translation path.
-    if source.iter().filter(|a| a.upos == Some(Upos::Verb)).count() != 1
-        || doc
-            .syntax
+    let verb = if affirmative {
+        let mut verbs = source.iter().filter(|verb| {
+            !verb.is_locked
+                && verb.upos == Some(Upos::Verb)
+                && verb.lemma.as_deref() == Some("会う")
+                && matches!(verb.deprel.as_str(), "root" | "advcl")
+                && verb.doc_tok_idx.is_some()
+        });
+        let verb = verbs.next()?;
+        if verbs.next().is_some() {
+            return None;
+        }
+        let head = verb.doc_tok_idx?;
+        // Reject negation, voice, ability, and questions. A connected auxiliary
+        // is safe only when it expresses polite style or past tense.
+        if source.iter().any(|a| {
+            a.head == Some(head)
+                && (a.is_locked
+                    || (a.upos == Some(Upos::Aux)
+                        && !matches!(a.surface.as_str(), "た" | "だ" | "ます" | "まし"))
+                    || matches!(
+                        a.surface.as_str(),
+                        "ない" | "なく" | "ません" | "ん" | "か" | "な"
+                    ))
+        }) {
+            return None;
+        }
+        // Do not trust missing dependency links for visible auxiliaries or
+        // question markers next to this predicate.
+        let mut after = source
             .iter()
-            .filter(|edge| edge.deprel == "nsubj" && edge.head == Some(head))
-            .count()
-            != 1
-    {
-        return None;
-    }
+            .skip_while(|a| a.doc_tok_idx != Some(head))
+            .skip(1)
+            .take_while(|a| {
+                a.upos != Some(Upos::Verb)
+                    && !matches!(a.surface.as_str(), "、" | "。" | "，" | "．")
+            });
+        if after.any(|a| {
+            matches!(
+                a.surface.as_str(),
+                "ない" | "なく" | "ません" | "ん" | "か" | "な"
+            ) || (a.upos == Some(Upos::Aux)
+                && (a.head != Some(head)
+                    || !matches!(a.surface.as_str(), "た" | "だ" | "ます" | "まし")))
+        }) {
+            return None;
+        }
+        verb
+    } else {
+        let mut chains = source.windows(4).filter(|tokens| {
+            let [verb, voice, polite, negative] = *tokens else {
+                return false;
+            };
+            !tokens.iter().any(|a| a.is_locked)
+                && verb.upos == Some(Upos::Verb)
+                && verb.lemma.as_deref() == Some("会う")
+                && verb.deprel == "root"
+                && verb.doc_tok_idx.is_some()
+                && matches!(
+                    (voice.surface.as_str(), voice.lemma.as_deref()),
+                    ("れ", Some("れる")) | ("られ", Some("られる"))
+                )
+                && polite.surface == "ませ"
+                && polite.lemma.as_deref() == Some("ます")
+                && negative.surface == "ん"
+                && [voice, polite, negative].iter().all(|a| {
+                    a.upos == Some(Upos::Aux) && a.deprel == "aux" && a.head == verb.doc_tok_idx
+                })
+                && tokens
+                    .windows(2)
+                    .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+        });
+        let chain = chains.next()?;
+        if chains.next().is_some() {
+            return None;
+        }
+        let verb = &chain[0];
+        let head = verb.doc_tok_idx?;
+        // A second verb or subject can indicate a separate event or affected
+        // participant. Leave such cases to the existing translation path.
+        if source.iter().filter(|a| a.upos == Some(Upos::Verb)).count() != 1
+            || doc
+                .syntax
+                .iter()
+                .filter(|edge| edge.deprel == "nsubj" && edge.head == Some(head))
+                .count()
+                != 1
+        {
+            return None;
+        }
+
+        verb
+    };
+    let head = verb.doc_tok_idx?;
 
     // Normalization can expose a source-linked marker not retained as one
     // original token. It must not introduce a second role or explicit agent.
@@ -143,6 +216,23 @@ pub(super) fn counterpart(
         let noun = source.iter().find(|a| a.doc_tok_idx == Some(id))?;
         let original = doc.tokens.get(id)?;
         let original_case = doc.tokens.get(case.doc_tok_idx?)?;
+        // Relative predicates inside a counterpart phrase need the existing
+        // phrase renderer. Do not treat that phrase as a simple person NP.
+        if affirmative
+            && doc.syntax.iter().any(|edge| {
+                edge.deprel == "acl"
+                    && (edge.head == Some(id)
+                        || edge.head.is_some_and(|part| {
+                            doc.syntax.iter().any(|nominal| {
+                                nominal.token == part
+                                    && nominal.head == Some(id)
+                                    && matches!(nominal.deprel.as_str(), "compound" | "conj")
+                            })
+                        }))
+            })
+        {
+            return None;
+        }
         if noun.head != Some(head)
             || !matches!(noun.deprel.as_str(), "obl" | "iobj")
             || noun.span.end_char != case.span.start_char

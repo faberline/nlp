@@ -282,6 +282,150 @@ fn seat_permission(atoms: &[Atom]) -> Option<String> {
     })
 }
 
+// Render only a complete, source-linked origin-walk followed by a meeting.
+fn walk_then_meet(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    if !doc.options.cpu_syntax || !doc.options.enrich_morphology {
+        return None;
+    }
+    let [
+        origin,
+        from,
+        walk,
+        te,
+        comma,
+        person,
+        ni,
+        meet,
+        polite,
+        past,
+        end,
+    ] = atoms
+    else {
+        return None;
+    };
+    let span = doc.segmentation.sentences.get(sentence)?.span;
+    if atoms.iter().any(|atom| {
+        atom.is_locked
+            || atom
+                .doc_tok_idx
+                .and_then(|id| doc.tokens.get(id))
+                .is_none_or(|token| token.span != atom.span || token.sentence != sentence)
+    }) {
+        return None;
+    }
+    if locks.locks.iter().any(|l| {
+        l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
+    }) {
+        return None;
+    }
+    let linked = |a: &Atom, rel: &str, b: &Atom| {
+        b.doc_tok_idx.is_some() && a.head == b.doc_tok_idx && a.deprel == rel
+    };
+    if origin.upos != Some(Upos::Noun)
+        || from.surface != "から"
+        || !linked(origin, "obl", walk)
+        || !linked(from, "case", origin)
+        || walk.lemma.as_deref() != Some("歩く")
+        || !linked(walk, "advcl", meet)
+        || te.surface != "て"
+        || !linked(te, "mark", walk)
+        || comma.surface != "、"
+        || !linked(comma, "punct", walk)
+        || person.upos != Some(Upos::Noun)
+        || !linked(person, "obl", meet)
+        || ni.surface != "に"
+        || !linked(ni, "case", person)
+        || meet.lemma.as_deref() != Some("会う")
+        || meet.deprel != "root"
+        || meet.head.is_some()
+        || polite.surface != "まし"
+        || !linked(polite, "aux", meet)
+        || past.surface != "た"
+        || !linked(past, "aux", meet)
+        || end.surface != "。"
+        || !linked(end, "punct", meet)
+    {
+        return None;
+    }
+    if !is_place_location_bunsetsu(std::slice::from_ref(origin)) || !is_person_like_atom(person) {
+        return None;
+    }
+    let origin_text = translate_single_ja_term(&origin.surface, None, origin.upos);
+    let person_text = translate_single_ja_term(&person.surface, None, person.upos);
+    if [origin_text.as_str(), person_text.as_str()]
+        .iter()
+        .any(|t| t.is_empty() || t.chars().any(is_kana))
+    {
+        return None;
+    }
+    // Check the original text so a quote spanning paragraph boundaries remains protected.
+    let mut quote_stack = Vec::new();
+    for c in chars.get(..span.start_char)? {
+        match c {
+            '「' => quote_stack.push('」'),
+            '『' => quote_stack.push('』'),
+            '」' | '』' if quote_stack.last() == Some(c) => {
+                quote_stack.pop();
+            }
+            '」' | '』' => return None,
+            _ => {}
+        }
+    }
+    if !quote_stack.is_empty() {
+        return None;
+    }
+    let clauses: Vec<_> = doc
+        .segmentation
+        .clauses
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.sentence == sentence)
+        .collect();
+    let [(i, first), (j, second)] = clauses.as_slice() else {
+        return None;
+    };
+    if first.span.start_char != span.start_char
+        || first.span.end_char != comma.span.start_char
+        || second.span.start_char != comma.span.end_char
+        || second.span.end_char != span.end_char
+    {
+        return None;
+    }
+    let prefix = format!("從{origin_text}步行一段路後，");
+    let text = format!("{prefix}遇見了{person_text}。");
+    let split = prefix.chars().count();
+    let total = text.chars().count();
+    Some((
+        text,
+        vec![
+            ClauseAlignment {
+                clause: *i,
+                sentence,
+                source_span: first.span,
+                target_span: Span {
+                    start_char: 0,
+                    end_char: split,
+                },
+            },
+            ClauseAlignment {
+                clause: *j,
+                sentence,
+                source_span: second.span,
+                target_span: Span {
+                    start_char: split,
+                    end_char: total,
+                },
+            },
+        ],
+    ))
+}
+
 /// Translate a single Japanese (or Ja-dominant Mixed) sentence into `target` (`zh-Hant` / `zh-Hans`),
 /// returning the masked target string (with `[[PHk]]` placeholders intact for `SpanLockTable::restore`)
 /// and `ClauseAlignment` entries relative to sentence start (0-based within the sentence).
@@ -483,6 +627,15 @@ pub(crate) fn translate_ja_sentence<'source>(
             role_change::render(chars, sentence_idx, doc, sent_tokens, lock_table)
     {
         return translation;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(result) = walk_then_meet(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
     }
 
     let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table, names_enabled);
@@ -26971,6 +27124,57 @@ mod motion_endpoint_tests {
         assert_eq!(translate("私は六時に手紙を書きます。"), "我在六點寫信。");
         assert_eq!(translate("先生まで歩いた。"), "連老師都走了。");
         assert_eq!(translate("駅まで歩いた。"), "走到車站了。");
+    }
+
+    #[test]
+    fn linked_origin_walk_then_meeting_preserves_clauses() {
+        let result = crate::analyze_and_translate(
+            "駅から歩いて、友達に会いました。",
+            &crate::TranslateOptions::new(TargetVariant::ZhHant),
+            &crate::TranslationGlossary::new(),
+            None,
+            faberline_nlp::doc::model::Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "從車站步行一段路後，遇見了朋友。");
+        assert_eq!(result.clause_alignments.len(), 2);
+        assert_eq!(
+            result.clause_alignments[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 6
+            }
+        );
+        assert_eq!(
+            result.clause_alignments[1].source_span,
+            Span {
+                start_char: 7,
+                end_char: 16
+            }
+        );
+        assert_eq!(result.clause_alignments[0].target_span.start_char, 0);
+        assert_eq!(
+            result.clause_alignments[1].target_span.end_char,
+            result.target_text.chars().count()
+        );
+        assert_eq!(
+            result.clause_alignments[0].target_span.end_char,
+            result.clause_alignments[1].target_span.start_char
+        );
+        assert_eq!(
+            translate("駅まで歩いて、友達に会いました。"),
+            "走到車站，和朋友見面了。"
+        );
+    }
+
+    #[test]
+    fn linked_walk_meeting_inside_multiline_quote_keeps_original_rendering() {
+        assert_eq!(
+            translate(
+                "「私は家から駅まで歩きます。\n駅から歩いて、友達に会いました。\n私は駅から家まで歩きます。」"
+            ),
+            "「我從家走到車站。\n從車站走，和朋友見面了。\n我從車站走到家。」"
+        );
     }
 
     #[test]

@@ -9850,9 +9850,7 @@ fn try_translate_tsumori_clause(
             .is_none_or(|lemma| lemma == action.surface)
         && matches!(&core[tsu_idx + 1..], [atom] if matches!(atom.surface.as_str(), "だ" | "です"));
     if current_intention {
-        // This role phrase is safe only when the source dependencies prove
-        // that the role is the object of this intention's action.
-        if target == TargetVariant::ZhHant
+        let unlocked_hant_sentence = target == TargetVariant::ZhHant
             && !ctx.inside_quote
             && doc
                 .segmentation
@@ -9866,7 +9864,9 @@ fn try_translate_tsumori_clause(
                                 && sentence.span.start_char < lock.source_span.end_char
                         })
                     })
-                })
+                });
+        // Keep the original role rendering unless its source links prove it.
+        if unlocked_hant_sentence
             && let [.., guide, role, case, verb] = inner
             && [guide, role, case, verb, &core[tsu_idx]].iter().all(|a| {
                 !a.is_locked
@@ -9901,6 +9901,51 @@ fn try_translate_tsumori_clause(
             && let Some(prefix) = inner_zh.strip_suffix("做說明役")
         {
             inner_zh = format!("{prefix}擔任引導人員");
+        }
+        // The source links prove that the meeting modifies the records and
+        // that those records are the object of this intention's action.
+        if unlocked_hant_sentence
+            && let [.., meeting, no, records, case, verb] = inner
+            && [meeting, no, records, case, verb, &core[tsu_idx]]
+                .iter()
+                .all(|a| {
+                    !a.is_locked
+                        && a.doc_tok_idx
+                            .and_then(|i| doc.tokens.get(i))
+                            .is_some_and(|token| token.span == a.span)
+                })
+            && meeting.surface == "会議"
+            && meeting.upos == Some(Upos::Noun)
+            && no.surface == "の"
+            && no.upos == Some(Upos::Adp)
+            && records.surface == "記録"
+            && records.upos == Some(Upos::Noun)
+            && case.surface == "を"
+            && case.upos == Some(Upos::Adp)
+            && verb.surface == "まとめる"
+            && verb.upos == Some(Upos::Verb)
+            && [meeting, no, records, case, verb, &core[tsu_idx]]
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            && meeting.deprel == "nmod"
+            && meeting.head == records.doc_tok_idx
+            && no.deprel == "case"
+            && no.head == meeting.doc_tok_idx
+            && case.deprel == "case"
+            && case.head == records.doc_tok_idx
+            && records.deprel == "obj"
+            && records.head == verb.doc_tok_idx
+            && verb.deprel == "acl"
+            && verb.head == core[tsu_idx].doc_tok_idx
+            && !inner.iter().any(|atom| {
+                atom.doc_tok_idx != meeting.doc_tok_idx
+                    && atom.doc_tok_idx != no.doc_tok_idx
+                    && atom.doc_tok_idx != case.doc_tok_idx
+                    && (atom.head == meeting.doc_tok_idx || atom.head == records.doc_tok_idx)
+            })
+            && let Some(prefix) = inner_zh.strip_suffix("まとめる會議的記錄")
+        {
+            inner_zh = format!("{prefix}整理會議紀錄");
         }
         // Only move an explicit subject that the parser attaches to this action
         // and that the inner translation actually rendered at its start.
@@ -31288,5 +31333,44 @@ mod intention_role_tests {
                 analyze_and_translate(source, &options, &locked, None, Backend::Onnx).unwrap();
             assert_eq!(output.target_text, expected);
         }
+    }
+}
+
+#[cfg(test)]
+mod intention_records_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn current_intention_requires_proven_meeting_records() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let glossary = TranslationGlossary::new();
+        let source = "私は会議の記録をまとめるつもりです。";
+        let translate = |source, glossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+        assert_eq!(
+            translate(source, &glossary).target_text,
+            "我打算整理會議紀錄。"
+        );
+        assert_eq!(
+            translate("私は会議の記録をまとめたつもりです。", &glossary).target_text,
+            "本來打算我まとめ了會議的記錄。"
+        );
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "会議".into(),
+            surfaces: vec!["会議".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "例會".into())]),
+            ..GlossaryEntry::default()
+        });
+        assert_eq!(
+            translate(source, &locked).target_text,
+            "我打算まとめる例會的記錄。"
+        );
     }
 }

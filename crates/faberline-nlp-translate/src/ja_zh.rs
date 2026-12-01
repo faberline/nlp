@@ -236,6 +236,51 @@ pub(crate) struct DirectQuotePlacement {
     pub(crate) written_action_tail: Option<&'static str>,
 }
 
+// Restrict this to a complete, source-linked location and one seat predicate.
+fn seat_permission(atoms: &[Atom]) -> Option<String> {
+    let [place, ni, seat, te, particle, root, tail @ ..] = atoms else {
+        return None;
+    };
+    if atoms.iter().any(|a| a.is_locked || a.doc_tok_idx.is_none())
+        || atoms
+            .windows(2)
+            .any(|w| w[0].span.end_char != w[1].span.start_char)
+        || !matches!(place.surface.as_str(), "ここ" | "そこ" | "あそこ")
+        || place.deprel != "obl"
+        || place.head != seat.doc_tok_idx
+        || ni.surface != "に"
+        || ni.deprel != "case"
+        || ni.head != place.doc_tok_idx
+        || seat.lemma.as_deref() != Some("座る")
+        || seat.head != root.doc_tok_idx
+        || te.surface != "て"
+        || te.deprel != "mark"
+        || te.head != seat.doc_tok_idx
+        || particle.deprel != "case"
+        || particle.head != seat.doc_tok_idx
+        || root.deprel != "root"
+        || tail.iter().any(|a| a.head != root.doc_tok_idx)
+    {
+        return None;
+    }
+    let surfaces: Vec<&str> = tail.iter().map(|a| a.surface.as_str()).collect();
+    let question =
+        particle.surface == "も" && root.surface == "いい" && surfaces == ["です", "か", "。"];
+    let prohibition = particle.surface == "は"
+        && root.surface == "いけ"
+        && root.lemma.as_deref() == Some("いける")
+        && surfaces == ["ませ", "ん", "。"];
+    if !question && !prohibition {
+        return None;
+    }
+    let place_zh = translate_single_ja_term(&place.surface, place.lemma.as_deref(), place.upos);
+    Some(if question {
+        format!("可以坐在{place_zh}嗎？")
+    } else {
+        format!("不可以坐在{place_zh}。")
+    })
+}
+
 /// Translate a single Japanese (or Ja-dominant Mixed) sentence into `target` (`zh-Hant` / `zh-Hans`),
 /// returning the masked target string (with `[[PHk]]` placeholders intact for `SpanLockTable::restore`)
 /// and `ClauseAlignment` entries relative to sentence start (0-based within the sentence).
@@ -522,6 +567,31 @@ pub(crate) fn translate_ja_sentence<'source>(
         .filter(|(_, c)| c.sentence == sentence_idx)
         .map(|(i, c)| (i, c.span))
         .collect();
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && lock_table.is_empty()
+        && doc.options.cpu_syntax
+        && doc.options.enrich_morphology
+        && let [(clause, source_span)] = doc_clauses.as_slice()
+        && let Some(text) = seat_permission(&atoms)
+    {
+        let target_span = Span {
+            start_char: 0,
+            end_char: text.chars().count(),
+        };
+        return (
+            text,
+            vec![ClauseAlignment {
+                clause: *clause,
+                sentence: sentence_idx,
+                source_span: *source_span,
+                target_span,
+            }],
+        );
+    }
 
     if target == TargetVariant::ZhHant
         && direct_quote.is_none()
@@ -21045,6 +21115,47 @@ mod kana_noun_rule_tests {
         )
         .unwrap()
         .target_text
+    }
+
+    #[test]
+    fn seat_permission_requires_location_and_predicate_links() {
+        let mut source = vec![
+            atom("そこ", 0, Upos::Pron, 0, 2, "obl"),
+            atom("に", 2, Upos::Adp, 1, 0, "case"),
+            atom("座っ", 3, Upos::Verb, 2, 5, "nsubj"),
+            atom("て", 5, Upos::Sconj, 3, 2, "mark"),
+            atom("も", 6, Upos::Adp, 4, 2, "case"),
+            atom("いい", 7, Upos::Adj, 5, 5, "root"),
+            atom("です", 9, Upos::Aux, 6, 5, "cop"),
+            atom("か", 11, Upos::Part, 7, 5, "discourse"),
+            atom("。", 12, Upos::Punct, 8, 5, "punct"),
+        ];
+        source[2].lemma = Some("座る".into());
+        source[5].head = None;
+        assert_eq!(
+            seat_permission(&source).as_deref(),
+            Some("可以坐在那裡嗎？")
+        );
+        let mut prohibition = source.clone();
+        prohibition[4].surface = "は".into();
+        prohibition[5].surface = "いけ".into();
+        prohibition[5].lemma = Some("いける".into());
+        prohibition[6].surface = "ませ".into();
+        prohibition[7].surface = "ん".into();
+        assert_eq!(
+            seat_permission(&prohibition).as_deref(),
+            Some("不可以坐在那裡。")
+        );
+        prohibition[5].surface = "行け".into();
+        assert!(seat_permission(&prohibition).is_none());
+        source[0].head = Some(5);
+        assert!(seat_permission(&source).is_none());
+        source[0].head = Some(2);
+        source[0].surface = "朝".into();
+        assert!(seat_permission(&source).is_none());
+        source[0].surface = "そこ".into();
+        source[2].lemma = Some("行く".into());
+        assert!(seat_permission(&source).is_none());
     }
 
     #[test]

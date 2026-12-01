@@ -2,6 +2,172 @@
 
 use super::*;
 
+// A quoted written reading is source text, not a number to be translated.
+pub(super) fn written_number_reading(
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let span = doc.segmentation.sentences.get(sentence)?.span;
+    let source: String = chars.get(span.start_char..span.end_char)?.iter().collect();
+    let after = source.strip_prefix("数字の")?;
+    let (number, after) = after.split_once("の読みを")?;
+    if number.chars().count() != 1 || !is_japanese_numeral(number) {
+        return None;
+    }
+    let quote = after.strip_prefix("ひらがなで書くと")?;
+    let (open, close) = match quote.chars().next()? {
+        '「' => ('「', '」'),
+        '『' => ('『', '』'),
+        _ => return None,
+    };
+    let inner = quote
+        .strip_prefix(open)?
+        .strip_suffix("です。")?
+        .strip_suffix(close)?;
+    if inner.is_empty()
+        || !inner
+            .chars()
+            .all(|c| matches!(c, '\u{3041}'..='\u{309f}' | 'ー'))
+    {
+        return None;
+    }
+    if prefix_touches_quote(chars, doc, 0, span.start_char) {
+        return None;
+    }
+    // The raw source joins 数字の + NUM + の読み; this boundary supplies the
+    // relationship the morphology incorrectly attaches to a script fragment.
+    let n = span.start_char + "数字の".chars().count();
+    let reading = n + number.chars().count() + "の".chars().count();
+    let script = reading + "読みを".chars().count();
+    let write = script + "ひらがなで".chars().count();
+    let inner_span = Span {
+        start_char: write + "書くと「".chars().count(),
+        end_char: write + "書くと「".chars().count() + inner.chars().count(),
+    };
+    let token = |start: usize, end: usize| {
+        let (index, tok) = doc.tokens.iter().enumerate().find(|(_, t)| {
+            t.sentence == sentence
+                && t.span
+                    == Span {
+                        start_char: start,
+                        end_char: end,
+                    }
+        })?;
+        let syn = doc
+            .syntax
+            .iter()
+            .find(|s| s.token == index && s.sentence == sentence && s.span == tok.span)?;
+        Some((index, tok, syn))
+    };
+    let (_, digit, _) = token(n, n + number.chars().count())?;
+    let (word_i, word, word_syn) = token(reading, reading + 2)?;
+    let (_, marker, marker_syn) = token(reading + 2, reading + 3)?;
+    let (script_i, _, _) = token(script + 1, script + 2)?;
+    let (_, by, by_syn) = token(script + 4, script + 5)?;
+    let (verb_i, verb, verb_syn) = token(write, write + 2)?;
+    let (_, to, to_syn) = token(write + 2, write + 3)?;
+    if digit.upos != Some(Upos::Num)
+        || word.lemma.as_deref() != Some("読む")
+        || word_syn.deprel != "obj"
+        || word_syn.head != Some(verb_i)
+        || marker.upos != Some(Upos::Adp)
+        || marker_syn.deprel != "case"
+        || marker_syn.head != Some(word_i)
+        || by.upos != Some(Upos::Adp)
+        || by_syn.deprel != "case"
+        || by_syn.head != Some(script_i)
+        || verb.upos != Some(Upos::Verb)
+        || verb_syn.deprel != "root"
+        || verb_syn.head.is_some()
+        || to.upos != Some(Upos::Adp)
+        || to_syn.head != Some(verb_i)
+    {
+        return None;
+    }
+    let mut literal = inner.to_owned();
+    for lock in &locks.locks {
+        if lock.source_span.start_char >= span.end_char
+            || lock.source_span.end_char <= span.start_char
+        {
+            continue;
+        }
+        if lock.origin != LockOrigin::QuotedSource || lock.source_span != inner_span {
+            return None;
+        }
+        literal.clone_from(&lock.placeholder);
+    }
+    let clauses: Vec<_> = doc
+        .segmentation
+        .clauses
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.sentence == sentence)
+        .collect();
+    if clauses.len() != 1 || clauses[0].1.span != span {
+        return None;
+    }
+    let number_zh = translate_single_ja_term(number, None, Some(Upos::Num));
+    if number_zh.is_empty() || number_zh.chars().any(is_kana) {
+        return None;
+    }
+    let text = format!("數字{number_zh}的讀音用平假名寫是{open}{literal}{close}。");
+    let align = ClauseAlignment {
+        sentence,
+        clause: clauses[0].0,
+        source_span: span,
+        target_span: Span {
+            start_char: 0,
+            end_char: text.chars().count(),
+        },
+    };
+    Some((text, vec![align]))
+}
+
+#[cfg(test)]
+mod written_number_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn preserves_quoted_written_reading() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let out = analyze_and_translate(
+            "数字の三の読みをひらがなで書くと「さん」です。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
+        assert!(out.unknown.is_empty());
+        assert_eq!(out.clause_alignments.len(), 1);
+        let mut literal_quotes = options.clone();
+        literal_quotes.localize_quotes = false;
+        let out = analyze_and_translate(
+            "数字の三の読みをひらがなで書くと「さん」です。",
+            &literal_quotes,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
+        let out = analyze_and_translate(
+            "参加者は三人です。三人とも電話に出ました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "參加者有三人。三個人都接了電話。");
+    }
+}
+
 // A sentence can be inside a quotation even when its delimiters are in other sentences.
 // Opaque spans do not open or close quotations.
 pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_idx: usize) -> bool {
@@ -9,9 +175,6 @@ pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_id
         return true;
     };
     let Some(paragraph) = doc.segmentation.paragraphs.get(sentence.paragraph) else {
-        return true;
-    };
-    let Some(before) = chars.get(paragraph.span.start_char..sentence.span.start_char) else {
         return true;
     };
     let Some(current) = chars.get(sentence.span.start_char..sentence.span.end_char) else {
@@ -23,9 +186,21 @@ pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_id
     {
         return true;
     }
+    prefix_touches_quote(
+        chars,
+        doc,
+        paragraph.span.start_char,
+        sentence.span.start_char,
+    )
+}
+
+fn prefix_touches_quote(chars: &[char], doc: &Document, start: usize, end: usize) -> bool {
+    let Some(before) = chars.get(start..end) else {
+        return true;
+    };
     let mut closers = Vec::new();
     for (offset, ch) in before.iter().enumerate() {
-        let index = paragraph.span.start_char + offset;
+        let index = start + offset;
         if doc
             .segmentation
             .opaque

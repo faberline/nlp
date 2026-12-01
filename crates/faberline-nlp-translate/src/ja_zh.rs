@@ -589,6 +589,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         chars,
         &atoms,
     );
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && let Some(result) =
+            ordinary_quote::written_number_reading(chars, doc, sentence_idx, lock_table)
+    {
+        return result;
+    }
     let names_enabled = target == TargetVariant::ZhHant
         && direct_quote.is_none()
         && written_form_continuation.is_none();

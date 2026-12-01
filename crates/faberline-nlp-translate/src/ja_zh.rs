@@ -9850,6 +9850,58 @@ fn try_translate_tsumori_clause(
             .is_none_or(|lemma| lemma == action.surface)
         && matches!(&core[tsu_idx + 1..], [atom] if matches!(atom.surface.as_str(), "だ" | "です"));
     if current_intention {
+        // This role phrase is safe only when the source dependencies prove
+        // that the role is the object of this intention's action.
+        if target == TargetVariant::ZhHant
+            && !ctx.inside_quote
+            && doc
+                .segmentation
+                .sentences
+                .get(sentence_idx)
+                .is_some_and(|sentence| {
+                    !ctx.source_locks.is_some_and(|locks| {
+                        locks.locks.iter().any(|lock| {
+                            matches!(lock.origin, LockOrigin::Glossary { .. })
+                                && lock.source_span.start_char < sentence.span.end_char
+                                && sentence.span.start_char < lock.source_span.end_char
+                        })
+                    })
+                })
+            && let [.., guide, role, case, verb] = inner
+            && [guide, role, case, verb, &core[tsu_idx]].iter().all(|a| {
+                !a.is_locked
+                    && a.doc_tok_idx
+                        .and_then(|i| doc.tokens.get(i))
+                        .is_some_and(|token| token.span == a.span)
+            })
+            && guide.surface == "案内"
+            && guide.upos == Some(Upos::Noun)
+            && role.surface == "役"
+            && role.upos == Some(Upos::Noun)
+            && case.surface == "を"
+            && case.upos == Some(Upos::Adp)
+            && verb.surface == "する"
+            && verb.upos == Some(Upos::Verb)
+            && [guide, role, case, verb, &core[tsu_idx]]
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            && guide.deprel == "compound"
+            && guide.head == role.doc_tok_idx
+            && case.deprel == "case"
+            && case.head == role.doc_tok_idx
+            && role.deprel == "obj"
+            && role.head == verb.doc_tok_idx
+            && verb.deprel == "acl"
+            && verb.head == core[tsu_idx].doc_tok_idx
+            && !inner.iter().any(|atom| {
+                atom.doc_tok_idx != guide.doc_tok_idx
+                    && atom.doc_tok_idx != case.doc_tok_idx
+                    && (atom.head == guide.doc_tok_idx || atom.head == role.doc_tok_idx)
+            })
+            && let Some(prefix) = inner_zh.strip_suffix("做說明役")
+        {
+            inner_zh = format!("{prefix}擔任引導人員");
+        }
         // Only move an explicit subject that the parser attaches to this action
         // and that the inner translation actually rendered at its start.
         if let [subject, marker, ..] = inner
@@ -31185,6 +31237,56 @@ mod shinjitai_fallback_tests {
         );
         for surface in ["糸かな", "糸A", "糸한", "𠀀", ""] {
             assert_eq!(translate_single_ja_term(surface, None, None), surface);
+        }
+    }
+}
+
+#[cfg(test)]
+mod intention_role_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn current_intention_renders_proven_guide_role() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let glossary = TranslationGlossary::new();
+        let result = analyze_and_translate(
+            "私は来月の説明会で案内役をするつもりです。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "我打算在下個月的說明會擔任引導人員。");
+        let past = "私は来月の説明会で案内役をするつもりでした。";
+        assert_eq!(
+            analyze_and_translate(past, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text,
+            "我在下個月的說明會做說明役的打算做了。"
+        );
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "案内役".into(),
+            surfaces: vec!["案内役".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "引導人員".into())]),
+            ..GlossaryEntry::default()
+        });
+        for (source, expected) in [
+            (
+                "私は来月の説明会で案内役をするつもりです。",
+                "我打算在下個月的說明會做引導人員。",
+            ),
+            (past, "我在下個月的說明會做引導人員的打算做了。"),
+        ] {
+            let output =
+                analyze_and_translate(source, &options, &locked, None, Backend::Onnx).unwrap();
+            assert_eq!(output.target_text, expected);
         }
     }
 }

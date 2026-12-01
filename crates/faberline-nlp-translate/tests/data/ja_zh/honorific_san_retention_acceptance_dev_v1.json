@@ -1,0 +1,109 @@
+{
+  "title": "Supplemental HS-03/04 honorific retention acceptance requirements",
+  "schema": "faberline.nlp.ja_zh.honorific_san_retention_acceptance_dev.v1",
+  "version": "1.0.0",
+  "status": "development-visible supplemental acceptance requirements",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/699#issuecomment-7314912504",
+  "author_proposal_sha256": "d3bc58fd5c74fe39cdd905ff4cd5e35ca24827af484243f18e50e949c4bcbb85",
+  "required_for": [
+    "#105 N4 level acceptance only"
+  ],
+  "scope": "Overrides the practical acceptance requirement for exactly HS-03 and HS-04 by requiring retention of the full original さくらさん and the existing low-confidence record. It does not replace or edit the historical source bank, its hash, scores, ratchets, or references.",
+  "source_main": "32cb212f984ee1cd8c6792b7cfd8a230a5f716d6",
+  "source_tree": "47de66054a864023a2f498b1d21d86d22ceb5351",
+  "source_bank": {
+    "path": "crates/faberline-nlp-translate/tests/data/ja_zh/honorific_san_dev_v1.json",
+    "sha256": "280da5014f9069994bce1f23e8cdc10c3cad3200450278c9b4e3618231134229",
+    "url": "https://github.com/faberline/nlp/blob/32cb212f984ee1cd8c6792b7cfd8a230a5f716d6/crates/faberline-nlp-translate/tests/data/ja_zh/honorific_san_dev_v1.json"
+  },
+  "source_main_verification": "https://github.com/faberline/nlp/pull/724#issuecomment-7313394607",
+  "provenance": {
+    "author": "Luna",
+    "origin": "first_party_original",
+    "license": "MIT",
+    "sentence_provenance": "The Japanese source sentences are copied exactly from the identified first-party adopted DEV bank; no new sentence text is introduced.",
+    "acceptance_provenance": "The acceptance requirements and semantic checks are original first-party text authored for this supplemental record.",
+    "visibility": "development-visible; not held out"
+  },
+  "purpose": "For #105 only, preserve the accepted natural phone translations while retaining the exact kana spelling and suffix さくらさん and the deterministic low-confidence status already produced for its source span.",
+  "records": [
+    {
+      "id": "HS-03",
+      "source_item_id": "HS-03",
+      "jp": "さくらさんは先週、店長に電話しました。",
+      "required_zh_hant": "さくらさん上週打電話給店長。",
+      "visibility": "development-visible",
+      "heldout": false,
+      "unknown_requirement": {
+        "count": 1,
+        "kind": "low_confidence",
+        "source_span_chars": {
+          "start": 0,
+          "end": 5,
+          "start_inclusive": true,
+          "end_exclusive": true
+        },
+        "span_text": "さくらさん",
+        "require_no_other_unknowns": true
+      },
+      "semantic_requirements": [
+        "保留完整原字「さくらさん」，包括後綴さん；不得改寫為漢字姓名、羅馬字、翻譯出的身份或性別稱謂。",
+        "先週譯為上週，並保留過去完成的打電話事件。",
+        "店長に是通話對象，譯為打電話給店長；不得添加誰接聽或回答電話。",
+        "回應未知資訊時只保留目前引擎對此原文範圍的低信心記錄，不推定真實姓名、身份或性別。"
+      ],
+      "pair": "HS-04",
+      "pair_reason": "與 HS-04 保持同一原字稱呼、電話對象和動作，對照先週／過去與来週／非過去。兩題都須保留各自相同範圍的既有低信心記錄。"
+    },
+    {
+      "id": "HS-04",
+      "source_item_id": "HS-04",
+      "jp": "さくらさんは来週、店長に電話します。",
+      "required_zh_hant": "さくらさん下週會打電話給店長。",
+      "visibility": "development-visible",
+      "heldout": false,
+      "unknown_requirement": {
+        "count": 1,
+        "kind": "low_confidence",
+        "source_span_chars": {
+          "start": 0,
+          "end": 5,
+          "start_inclusive": true,
+          "end_exclusive": true
+        },
+        "span_text": "さくらさん",
+        "require_no_other_unknowns": true
+      },
+      "semantic_requirements": [
+        "保留完整原字「さくらさん」，包括後綴さん；不得改寫為漢字姓名、羅馬字、翻譯出的身份或性別稱謂。",
+        "来週譯為下週，並保留非過去式在此時間語境中的未來電話事件。",
+        "店長に是通話對象，譯為打電話給店長；不得添加誰接聽或回答電話。",
+        "回應未知資訊時只保留目前引擎對此原文範圍的低信心記錄，不推定真實姓名、身份或性別。"
+      ],
+      "pair": "HS-03",
+      "pair_reason": "與 HS-03 保持同一原字稱呼、電話對象和動作，對照来週／非過去與先週／過去。兩題都須保留各自相同範圍的既有低信心記錄。"
+    }
+  ],
+  "control_references": [
+    {
+      "source": "The remaining original HS rows in the identified bank",
+      "requirement": "Do not change their references or use this supplemental acceptance record to relax their controls."
+    },
+    {
+      "source": "#140 adopted name and protection-boundary controls",
+      "requirement": "Preserve source spelling and protected-content boundaries; do not infer an identity from opaque content."
+    },
+    {
+      "source": "#648 adopted HKC-N5-02 context control",
+      "requirement": "Use explicit source context for referent decisions; retain the adopted animal/alias distinction."
+    }
+  ],
+  "adoption": {
+    "status": "independently_adopted",
+    "process": "Independent semantic review is recorded above. Use the exact main file for N4 acceptance.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "scope_limit": "Exactly HS-03 and HS-04 acceptance requirements for #105. This does not prove the real-world identity, spelling, or gender of さくら and does not modify any historical metric or reference."
+  }
+}

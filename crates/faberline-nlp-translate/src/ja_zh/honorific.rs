@@ -393,6 +393,65 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
+    pub(super) fn ambiguous_relative_call(
+        &self,
+        source: &[Atom],
+        resolved: &[Atom],
+        doc: &Document,
+        sentence: usize,
+        locks: &SpanLockTable,
+        chars: &[char],
+    ) -> Option<(String, Vec<ClauseAlignment>)> {
+        if sentence != 0 {
+            return None;
+        }
+        let suffix = source.iter().find(|a| a.surface == "さん")?;
+        let first = source.first()?;
+        let subject_span = Span {
+            start_char: first.span.start_char,
+            end_char: suffix.span.end_char,
+        };
+        let subject = resolved.first()?;
+        let literal: String = chars
+            .get(subject_span.start_char..subject_span.end_char)?
+            .iter()
+            .collect();
+        if !subject.is_locked
+            || subject.span != subject_span
+            || subject.surface != literal
+            || !self.unknown.contains(&unresolved(subject_span, sentence))
+        {
+            return None;
+        }
+        let result = self.render_relative_call(source, doc, sentence, locks, chars, None)?;
+        let mut closers = Vec::new();
+        for (index, ch) in chars.get(..subject_span.start_char)?.iter().enumerate() {
+            if doc
+                .segmentation
+                .opaque
+                .iter()
+                .any(|o| o.span.start_char <= index && index < o.span.end_char)
+            {
+                continue;
+            }
+            match ch {
+                '「' => closers.push('」'),
+                '『' => closers.push('』'),
+                '“' => closers.push('”'),
+                '"' if closers.last() == Some(&'"') => {
+                    closers.pop();
+                }
+                '"' => closers.push('"'),
+                '」' | '』' | '”' if closers.pop() != Some(*ch) => return None,
+                _ => {}
+            }
+        }
+        if !closers.is_empty() {
+            return None;
+        }
+        Some(result)
+    }
+
     pub(super) fn self_intro_call(
         &mut self,
         atoms: &[Atom],
@@ -404,12 +463,27 @@ impl HonorificContext {
     ) -> Option<(String, Vec<ClauseAlignment>)> {
         let (next, paragraph, prior_end, name) = self.self_intro_proof.take()?;
         let current = doc.segmentation.sentences.get(sentence)?;
-        let span = current.span;
         if !enabled
             || next != sentence
             || paragraph != current.paragraph
-            || prior_end != span.start_char
-            || self.starts_inside_quote
+            || prior_end != current.span.start_char
+        {
+            return None;
+        }
+        self.render_relative_call(atoms, doc, sentence, locks, chars, Some(&name))
+    }
+
+    fn render_relative_call(
+        &self,
+        atoms: &[Atom],
+        doc: &Document,
+        sentence: usize,
+        locks: &SpanLockTable,
+        chars: &[char],
+        name: Option<&str>,
+    ) -> Option<(String, Vec<ClauseAlignment>)> {
+        let span = doc.segmentation.sentences.get(sentence)?.span;
+        if self.starts_inside_quote
             || atoms.iter().any(|a| a.is_locked)
             || locks.locks.iter().any(|l| {
                 l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
@@ -420,7 +494,7 @@ impl HonorificContext {
         let suffix_at = atoms.iter().position(|a| a.surface == "さん")?;
         let (stem, tail) = atoms.split_at(suffix_at);
         if stem.is_empty()
-            || joined(stem) != name
+            || name.is_some_and(|n| joined(stem) != n)
             || stem.iter().any(|a| !a.surface.chars().all(is_kana))
         {
             return None;
@@ -517,11 +591,19 @@ impl HonorificContext {
             .get(stem.first()?.span.start_char..stem.last()?.span.end_char)?
             .iter()
             .collect();
-        if literal != name {
+        if name.is_some_and(|n| literal != n) {
             return None;
         }
+        let subject = if name.is_some() {
+            literal
+        } else {
+            chars
+                .get(stem.first()?.span.start_char..suffix.span.end_char)?
+                .iter()
+                .collect()
+        };
         let target = lexical_np(&recipient.surface)?;
-        let first = format!("{literal}{}", if future { "下週" } else { "上週" });
+        let first = format!("{subject}{}", if future { "下週" } else { "上週" });
         let second = format!("{}打電話給{target}。", if future { "會" } else { "" });
         let split = first.chars().count();
         let end = split + second.chars().count();
@@ -1331,6 +1413,51 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
 mod name_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn ambiguous_initial_call_keeps_source_and_uncertainty() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected) in [
+            (
+                "さくらさんは先週、店長に電話しました。",
+                "さくらさん上週打電話給店長。",
+            ),
+            (
+                "さくらさんは来週、店長に電話します。",
+                "さくらさん下週會打電話給店長。",
+            ),
+        ] {
+            let out = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(out.target_text, expected);
+            assert_eq!(
+                out.unknown,
+                vec![super::unresolved(
+                    super::Span {
+                        start_char: 0,
+                        end_char: 5
+                    },
+                    0
+                )]
+            );
+        }
+        let source = "参加者はさんにんです。さんにんとも店長に電話しました。";
+        let out = analyze_and_translate(
+            source,
+            &options,
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "參加者是三在。跟三ん給店長打電話了。");
+    }
 
     #[test]
     fn explicit_self_introduction_keeps_the_kana_and_binds_the_adjacent_call() {

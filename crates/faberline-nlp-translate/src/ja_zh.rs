@@ -13758,8 +13758,17 @@ fn translate_clause_bunsetsus(
             trip_destination = Some(render_bunsetsu_np(&b, target));
             continue;
         }
-        if timed_result.is_some_and(|f| f.object == idx) {
-            affected_object = Some(render_bunsetsu_np(&b, target));
+        if let Some(frame) = timed_result.filter(|f| f.object == idx) {
+            let clock_hand = target == TargetVariant::ZhHant
+                && !ctx.inside_quote
+                && matches!(frame.time, SettingTime::From(_))
+                && frame.action == "撥回"
+                && clock_hand_range_object(&b, source, doc, ctx.source_locks);
+            affected_object = Some(if clock_hand {
+                "時鐘的指針".to_owned()
+            } else {
+                render_bunsetsu_np(&b, target)
+            });
             continue;
         }
         if let Some(frame) = timed_result.filter(|f| f.value == idx) {
@@ -20564,6 +20573,68 @@ struct TimedResult {
     site_name: Option<&'static str>,
 }
 
+// The ordinary clock reading is safe only for the complete, unmodified
+// source phrase and when this sentence has no caller glossary lock.
+fn clock_hand_range_object(
+    group: &Bunsetsu,
+    source: &[Atom],
+    doc: &Document,
+    locks: Option<&SpanLockTable>,
+) -> bool {
+    let Some([clock, no, hand, wo]) = source.windows(4).find(|parts| {
+        group
+            .atoms
+            .iter()
+            .any(|a| a.doc_tok_idx.is_some() && a.doc_tok_idx == parts[2].doc_tok_idx)
+            && parts[0].surface == "時計"
+            && parts[1].surface == "の"
+            && parts[2].surface == "針"
+            && parts[3].surface == "を"
+    }) else {
+        return false;
+    };
+    if clock.is_locked
+        || no.is_locked
+        || hand.is_locked
+        || wo.is_locked
+        || clock.deprel != "nmod"
+        || clock.head != hand.doc_tok_idx
+        || hand.deprel != "obj"
+        || no.deprel != "case"
+        || no.head != clock.doc_tok_idx
+        || wo.deprel != "case"
+        || wo.head != hand.doc_tok_idx
+        || clock.doc_tok_idx.is_none()
+        || hand.doc_tok_idx.is_none()
+        || clock.span.end_char != no.span.start_char
+        || no.span.end_char != hand.span.start_char
+        || hand.span.end_char != wo.span.start_char
+        || source
+            .iter()
+            .any(|a| a.head == clock.doc_tok_idx && a.doc_tok_idx != no.doc_tok_idx)
+        || source.iter().any(|a| {
+            a.head == hand.doc_tok_idx
+                && a.doc_tok_idx != clock.doc_tok_idx
+                && a.doc_tok_idx != wo.doc_tok_idx
+        })
+    {
+        return false;
+    }
+    let Some(token) = clock.doc_tok_idx.and_then(|i| doc.tokens.get(i)) else {
+        return false;
+    };
+    let Some(sentence) = doc.segmentation.sentences.get(token.sentence) else {
+        return false;
+    };
+    !locks.is_some_and(|locks| {
+        locks.locks.iter().any(|lock| {
+            matches!(lock.origin, LockOrigin::Glossary { .. })
+                && lock.source_span.start_char < sentence.span.end_char
+                && sentence.span.start_char < lock.source_span.end_char
+        })
+    })
+}
+
 // The transitive members of the time-value predicates can set a new value.
 // A comparison, an intransitive change, or a plain temporal adjunct cannot.
 fn time_adjustment_action(stem: &str) -> Option<&'static str> {
@@ -25600,6 +25671,19 @@ mod motion_endpoint_tests {
         ] {
             assert_eq!(translate(source), expected, "{source}");
         }
+    }
+
+    #[test]
+    fn clock_hand_range_uses_clock_sense_only_for_unmodified_clock() {
+        assert_eq!(
+            translate("時計の針を一時から正午に戻しました。"),
+            "把時鐘的指針從一點撥回正午了。"
+        );
+        assert_eq!(
+            translate("腕時計の針を一時から正午に戻しました。"),
+            "把手臂手錶的針從一點撥回正午了。"
+        );
+        assert_eq!(translate("針を箱に戻しました。"), "給箱放回了針。");
     }
 
     #[test]

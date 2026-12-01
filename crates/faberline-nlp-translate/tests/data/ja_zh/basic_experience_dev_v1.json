@@ -1,15 +1,15 @@
 {
-  "title": "Basic Japanese action experience development draft",
+  "title": "Basic Japanese action experience development bank",
   "schema": "faberline.nlp.ja_zh.basic_experience_dev.v1",
   "version": "1.0.0",
-  "status": "candidate; independent review and adoption pending",
+  "status": "independently adopted as public development data",
   "purpose": "Eight original paired examples contrast action experience with a single past event, including overt and unspecified subjects.",
   "level_note": "N4 approximate is a rough planning label only. It is not an official JLPT level or certification.",
   "provenance": {
     "sentence_provenance": "Original Japanese sentences composed for this development draft; no external example text was copied or adapted.",
-    "reference_provenance": "Provisional Taiwan Traditional Chinese references and variants composed for this draft; not human-reviewed or gold.",
+    "reference_provenance": "Taiwan Traditional Chinese references and variants received independent Codex PM review and adoption; they are not human-reviewed or gold.",
     "data_license": "first_party_mit",
-    "review_status": "No human review, gold status, difficulty certification, or adoption is claimed.",
+    "review_status": "Independent Codex PM data review and adoption are recorded at https://github.com/faberline/nlp/pull/704#issuecomment-7300351674 for original candidate head d37cd0eabf064dbff828c5930fa3627a7dda0138. This does not claim human review, gold status, or difficulty certification.",
     "grammar_source_use": "The Japan Foundation material informed the grammar distinction only. Its example sentences were not copied, adapted, or lightly rewritten."
   },
   "items": [
@@ -36,7 +36,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -64,7 +64,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -92,7 +92,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -120,7 +120,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -149,7 +149,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -178,7 +178,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -206,7 +206,7 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
@@ -234,17 +234,19 @@
       "provenance": {
         "origin": "original first-party writing",
         "license": "first_party_mit",
-        "status": "provisional; independent review and adoption pending"
+        "status": "independently adopted as public development data; not human-reviewed or gold"
       },
       "visibility": "development-visible",
       "heldout": false
     }
   ],
   "review_and_adoption": {
-    "process": "Independent data review and adoption are pending. Do not use these rows as an acceptance set before adoption.",
+    "process": "Independent data review and adoption are recorded at https://github.com/faberline/nlp/pull/704#issuecomment-7300351674 for original candidate head d37cd0eabf064dbff828c5930fa3627a7dda0138. Measure these rows only from a verified main revision that contains them.",
     "author_does_not_accept_own_work": true,
     "human_review_claim": false,
-    "scope_limit": "Eight original sentences cover a focused form contrast; they do not establish overall translation quality or certified N4 coverage."
+    "scope_limit": "Eight original sentences cover a focused form contrast; they do not establish overall translation quality or certified N4 coverage.",
+    "adoption_evidence": "https://github.com/faberline/nlp/pull/704#issuecomment-7300351674",
+    "runner_status": "This JSON bank is not registered with the evaluation runner. Measure these rows only from a verified main revision that contains them."
   },
   "grammar_references": [
     {

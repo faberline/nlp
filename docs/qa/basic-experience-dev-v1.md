@@ -1,8 +1,12 @@
 # Basic experience development cases
 
-This candidate contains eight original Japanese sentences and provisional
-Taiwan Traditional Chinese references. It is first-party MIT data. Independent
-review and adoption are pending. N4 is a rough label for planning.
+This bank contains eight original Japanese sentences and Taiwan Traditional
+Chinese references. It is first-party MIT data. Independent PM review and
+adoption are recorded at
+[PR #704 comment 7300351674](https://github.com/faberline/nlp/pull/704#issuecomment-7300351674)
+for candidate head `d37cd0eabf064dbff828c5930fa3627a7dda0138`. N4 is a rough
+label for planning. Measure these rows only from a verified main revision
+that contains them.
 
 The data covers two action families. BE-01 through BE-04 name Satō and keep
 the participant, action, and object fixed. BE-05 through BE-08 leave the
@@ -36,6 +40,7 @@ informed the experience-versus-Vました grammar distinction only. Its example
 wording and contexts were not copied, adapted, or lightly rewritten. All
 Japanese sentences and Chinese references in this bank are original.
 
-All rows are development-visible with `heldout: false`. Adoption metadata is
-pending. The existing evaluation runner does not load this JSON bank. Do not
-measure these rows until the independent data-adoption review is complete.
+All rows are development-visible with `heldout: false`. Independent adoption
+is recorded at the PR #704 comment above. The existing evaluation runner does
+not load this JSON bank. Measure these rows only from a verified main revision
+that contains them.

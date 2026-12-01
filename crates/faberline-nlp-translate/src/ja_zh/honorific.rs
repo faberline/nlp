@@ -1503,7 +1503,7 @@ mod name_tests {
         let source = "参加者は三人です。三人とも電話に出ました。";
         let output =
             analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
-        assert_eq!(output.target_text, "參加者是三人。跟三人給電話出去了。");
+        assert_eq!(output.target_text, "參加者有三人。三個人都接了電話。");
         let quoted = "「この人は『こはる』と名乗りました」と話しました。";
         let output =
             analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();

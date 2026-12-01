@@ -25,7 +25,8 @@ pub(crate) fn may_pair(chars: &[char], doc: &Document, first: usize) -> bool {
         return false;
     }
     let right: String = right.iter().collect();
-    right.contains("とも") && right.contains("に電話しました。")
+    right.contains("とも")
+        && (right.contains("に電話しました。") || right.contains("電話に出ました。"))
 }
 
 pub(crate) fn render_pair(
@@ -116,18 +117,31 @@ pub(crate) fn render_pair(
     } else {
         (3, 5, 0, 2, 4)
     };
-    if left.len() != if kana { 8 } else { 7 } || right.len() != if kana { 12 } else { 11 } {
+    let receiving = !kana && right.len() == 10;
+    if left.len() != if kana { 8 } else { 7 }
+        || right.len()
+            != if kana {
+                12
+            } else if receiving {
+                10
+            } else {
+                11
+            }
+    {
         return None;
     }
     let lhead = &left[if kana { 3 } else { 4 }];
     let rhead = &right[if kana { 0 } else { 1 }];
-    let recipient = &right[recipient_index];
-    let ni = &right[recipient_index + 1];
-    let phone = &right[recipient_index + 2];
-    let verb = &right[recipient_index + 3];
-    let polite = &right[recipient_index + 4];
-    let past = &right[recipient_index + 5];
-    let end = &right[recipient_index + 6];
+    let phone_index = if receiving {
+        recipient_index
+    } else {
+        recipient_index + 2
+    };
+    let phone = &right[phone_index];
+    let verb = &right[phone_index + if receiving { 2 } else { 1 }];
+    let polite = &right[phone_index + if receiving { 3 } else { 2 }];
+    let past = &right[phone_index + if receiving { 4 } else { 3 }];
+    let end = &right[phone_index + if receiving { 5 } else { 4 }];
     let numeral = if kana {
         if joined(&left[la..lb]) != "さんにん" || joined(&right[ra..rb]) != "さんにん" {
             return None;
@@ -174,17 +188,13 @@ pub(crate) fn render_pair(
             .iter()
             .any(|x| x.deprel != "case" || x.head != rhead.doc_tok_idx)
         || rhead.deprel != "nsubj"
-        || rhead.head != phone.doc_tok_idx
-        || recipient.upos != Some(Upos::Noun)
-        || recipient.deprel != "obl"
-        || recipient.head != phone.doc_tok_idx
-        || ni.surface != "に"
-        || ni.deprel != "case"
-        || ni.head != recipient.doc_tok_idx
+        || rhead.head
+            != if receiving {
+                verb.doc_tok_idx
+            } else {
+                phone.doc_tok_idx
+            }
         || phone.surface != "電話"
-        || phone.deprel != "advcl"
-        || phone.head != verb.doc_tok_idx
-        || verb.lemma.as_deref() != Some("する")
         || verb.deprel != "root"
         || polite.surface != "まし"
         || past.surface != "た"
@@ -197,20 +207,50 @@ pub(crate) fn render_pair(
     {
         return None;
     }
-    let target = translate_single_ja_term(
-        &recipient.surface,
-        recipient.lemma.as_deref(),
-        recipient.upos,
-    );
-    if target.is_empty() || target.chars().any(is_kana) {
-        return None;
-    }
+    let action = if receiving {
+        let ni = &right[phone_index + 1];
+        if phone.upos != Some(Upos::Noun)
+            || phone.deprel != "obl"
+            || phone.head != verb.doc_tok_idx
+            || ni.surface != "に"
+            || ni.deprel != "case"
+            || ni.head != phone.doc_tok_idx
+            || verb.lemma.as_deref() != Some("出る")
+        {
+            return None;
+        }
+        "都接了電話。".to_owned()
+    } else {
+        let recipient = &right[recipient_index];
+        let ni = &right[recipient_index + 1];
+        if recipient.upos != Some(Upos::Noun)
+            || recipient.deprel != "obl"
+            || recipient.head != phone.doc_tok_idx
+            || ni.surface != "に"
+            || ni.deprel != "case"
+            || ni.head != recipient.doc_tok_idx
+            || phone.deprel != "advcl"
+            || phone.head != verb.doc_tok_idx
+            || verb.lemma.as_deref() != Some("する")
+        {
+            return None;
+        }
+        let target = translate_single_ja_term(
+            &recipient.surface,
+            recipient.lemma.as_deref(),
+            recipient.upos,
+        );
+        if target.is_empty() || target.chars().any(is_kana) {
+            return None;
+        }
+        format!("都打電話給{target}。")
+    };
     let mut first_text = "參加者有".to_owned();
     counted_object::push_quantity(&mut first_text, numeral, "人");
     first_text.push('。');
     let mut second_text = String::new();
     counted_object::push_quantity(&mut second_text, numeral, "個人");
-    second_text.push_str(&format!("都打電話給{target}。"));
+    second_text.push_str(&action);
     Some([
         (first_text, clauses[0][0].0, clauses[0][0].1.span),
         (second_text, clauses[1][0].0, clauses[1][0].1.span),
@@ -223,7 +263,7 @@ mod tests {
     use faberline_nlp::doc::model::Backend;
 
     #[test]
-    fn linked_three_people_call_keeps_receiving_phone_separate() {
+    fn linked_three_people_distinguish_outgoing_and_answering_calls() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let glossary = TranslationGlossary::new();
         for source in [
@@ -237,6 +277,6 @@ mod tests {
         }
         let source = "参加者は三人です。三人とも電話に出ました。";
         let out = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
-        assert_eq!(out.target_text, "參加者是三人。跟三人給電話出去了。");
+        assert_eq!(out.target_text, "參加者有三人。三個人都接了電話。");
     }
 }

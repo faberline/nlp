@@ -1558,6 +1558,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                         )
                 });
                 let ctx = ClauseDiscourseCtx {
+                    experience: None,
                     adjective: finite_adjective::Context::at(&segments, seg_idx, doc),
                     contrasts_recurrence: seg_idx.checked_sub(1).is_some_and(|i|
                         matches!(&segments[i], Segment::Clause { atoms, .. } if calendar::contrasts_recurrence(atoms))),
@@ -6683,8 +6684,18 @@ enum MeasuredActivity {
     Continuation,
 }
 
+#[derive(Clone)]
+struct Experience {
+    action: usize,
+    negative: bool,
+    destination: Option<usize>,
+    count: Option<String>,
+    applied: std::rc::Rc<std::cell::Cell<bool>>,
+}
+
 #[derive(Clone, Default)]
 struct ClauseDiscourseCtx<'a> {
+    experience: Option<Experience>,
     adjective: finite_adjective::Context,
     contrasts_recurrence: bool,
     source_chars: &'a [char],
@@ -7833,6 +7844,167 @@ fn translate_elapsed_embedded_question(
     (!question.is_empty()).then(|| format!("有問{question}嗎"))
 }
 
+// Project only an independently attached past event into the normal predicate renderer.
+fn render_past_experience(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    ctx: &ClauseDiscourseCtx,
+    target: TargetVariant,
+) -> Option<String> {
+    if ctx.inside_quote || ctx.predicate_term.is_some() || ctx.experience.is_some() {
+        return None;
+    }
+    let core = core_non_punct(atoms);
+    let k = core.iter().position(|a| a.surface == "こと")?;
+    if k < 2 || k + 2 >= core.len() {
+        return None;
+    }
+    let (verb, past, nominal, case, root) = (
+        &core[k - 2],
+        &core[k - 1],
+        &core[k],
+        &core[k + 1],
+        &core[k + 2],
+    );
+    let linked = |child: &Atom, parent: &Atom, rel: &str| {
+        child.deprel == rel && child.head == parent.doc_tok_idx && parent.doc_tok_idx.is_some()
+    };
+    if core[k - 2..].iter().any(|a| a.is_locked)
+        || verb.upos != Some(Upos::Verb)
+        || past.upos != Some(Upos::Aux)
+        || !matches!(past.surface.as_str(), "た" | "だ")
+        || !linked(past, verb, "aux")
+        || !linked(verb, nominal, "acl")
+        || !linked(nominal, root, "nsubj")
+        || case.surface != "が"
+        || !linked(case, nominal, "case")
+        || root.deprel != "root"
+        || !(root.lemma.as_deref() == Some("ある") || root.surface == "ある")
+    {
+        return None;
+    }
+    if let Some(locks) = ctx.source_locks {
+        let span = Span {
+            start_char: core.first()?.span.start_char,
+            end_char: core.last()?.span.end_char,
+        };
+        if locks.locks.iter().any(|l| {
+            l.source_span.start_char < span.end_char
+                && span.start_char < l.source_span.end_char
+                && !matches!(l.origin, crate::lock::LockOrigin::Entity)
+        }) {
+            return None;
+        }
+    }
+    let (negative, question) = match &core[k + 3..] {
+        [] => (false, false),
+        [a] if a.surface == "ます" && linked(a, root, "aux") => (false, false),
+        [a, q]
+            if a.surface == "ます"
+                && linked(a, root, "aux")
+                && q.surface == "か"
+                && linked(q, root, "discourse") =>
+        {
+            (false, true)
+        }
+        [a, b]
+            if a.surface == "ませ"
+                && b.surface == "ん"
+                && linked(a, root, "aux")
+                && linked(b, root, "aux") =>
+        {
+            (true, false)
+        }
+        _ => return None,
+    };
+    if core[..k - 2]
+        .iter()
+        .any(|a| a.upos == Some(Upos::Verb) && !a.is_locked)
+    {
+        return None;
+    }
+    let action_id = verb.doc_tok_idx?;
+    let mut action = core[..k - 1].to_vec();
+    let mut destination = None;
+    let mut count = None;
+    if verb.lemma.as_deref() == Some("行く") {
+        let goals: Vec<_> = action
+            .windows(2)
+            .filter(|w| {
+                w[1].surface == "に" && linked(&w[1], &w[0], "case") && linked(&w[0], verb, "obl")
+            })
+            .collect();
+        if goals.len() > 1 {
+            return None;
+        }
+        if let [goal] = goals.as_slice() {
+            let head = &goal[0];
+            let road_compound = head.surface == "道"
+                && translate_single_ja_term(&head.surface, head.lemma.as_deref(), head.upos)
+                    == "道路"
+                && action.iter().any(|part| {
+                    part.upos == Some(Upos::Noun)
+                        && linked(part, head, "compound")
+                        && part.span.end_char == head.span.start_char
+                });
+            if !return_endpoint::is_place(head) && !road_compound {
+                return None;
+            }
+            destination = goal[1].doc_tok_idx;
+        }
+        let counts: Vec<_> = action
+            .windows(2)
+            .enumerate()
+            .filter(|(_, w)| {
+                w[0].upos == Some(Upos::Num)
+                    && w[1].surface == "回"
+                    && linked(&w[0], &w[1], "nummod")
+                    && linked(&w[1], verb, "obl")
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if counts.len() == 1 {
+            let i = counts[0];
+            let number = normalize_decimal_digits(&action[i].surface);
+            if !number
+                .chars()
+                .all(|c| c.is_ascii_digit() || "〇零一二三四五六七八九十百千".contains(c))
+            {
+                return None;
+            }
+            let number = if number == "二" {
+                "兩".to_owned()
+            } else {
+                number
+            };
+            count = Some(format!("{number}次"));
+            action.drain(i..i + 2);
+        }
+    }
+    let predicate = action.last_mut()?;
+    predicate.deprel = "root".into();
+    predicate.head = None;
+    let mut projected = ctx.clone();
+    let applied = std::rc::Rc::new(std::cell::Cell::new(false));
+    projected.experience = Some(Experience {
+        action: action_id,
+        negative,
+        destination,
+        count,
+        applied: applied.clone(),
+    });
+    let (mut body, _) =
+        translate_clause_atoms(&action, doc, sentence, None, false, &projected, target);
+    if !applied.get() {
+        return None;
+    }
+    if question {
+        body.push('嗎');
+    }
+    Some(body)
+}
+
 /// Core clause translator:
 /// 1. Matches multi-token idioms/collocations if the clause is a known idiom or contains one.
 /// 2. Normalizes passive `さ+れ`, adj-`そう`, `そんなに`, and adverbial `-く` forms.
@@ -7851,6 +8023,12 @@ fn translate_clause_atoms(
 ) -> (String, bool) {
     if atoms.is_empty() {
         return (String::new(), false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && let Some(text) = render_past_experience(atoms, doc, sentence_idx, ctx, target)
+    {
+        return (text, false);
     }
 
     if target == TargetVariant::ZhHant
@@ -13245,7 +13423,17 @@ fn translate_clause_bunsetsus(
             })
     });
     let meeting_partner = meeting_group.as_ref().map(|(_, name)| name.clone());
+    let mut experience_destination = None;
     for (idx, b) in bunsetsus.drain(..).enumerate() {
+        if ctx
+            .experience
+            .as_ref()
+            .and_then(|e| e.destination)
+            .is_some_and(|id| b.atoms.iter().any(|a| a.doc_tok_idx == Some(id)))
+        {
+            experience_destination = Some(render_bunsetsu_np(&b, target));
+            continue;
+        }
         if meeting_group
             .as_ref()
             .is_some_and(|(range, _)| range.contains(&idx))
@@ -15656,6 +15844,25 @@ fn translate_clause_bunsetsus(
         parts.push(verb_core.clone());
         parts.push(objs.remove(0));
     }
+    let experience = ctx.experience.as_ref().filter(|e| {
+        !verb_core.is_empty()
+            && (e.destination.is_none()
+                || experience_destination
+                    .as_ref()
+                    .is_some_and(|place| !place.is_empty()))
+            && predicates.len() == 1
+            && predicates[0]
+                .atoms
+                .iter()
+                .any(|a| a.doc_tok_idx == Some(e.action) && a.deprel == "root")
+    });
+    if let Some(e) = experience {
+        if e.negative {
+            parts.push("沒".to_owned());
+        }
+        verb_core.push('過');
+        e.applied.set(true);
+    }
     if let Some(term) = ctx.predicate_term {
         if verb_core == "往外看" {
             parts.push("往外".to_owned());
@@ -15678,6 +15885,14 @@ fn translate_clause_bunsetsus(
                 *endpoint = place.to_owned();
             }
         }
+    }
+    if experience.is_some()
+        && let Some(destination) = experience_destination
+    {
+        parts.push(destination);
+    }
+    if let Some(count) = experience.and_then(|e| e.count.as_ref()) {
+        parts.push(count.clone());
     }
     parts.extend(made_endpoints);
     parts.extend(result_value);
@@ -28818,6 +29033,35 @@ mod existence_rule_tests {
             Backend::Onnx,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn past_experience_keeps_event_and_rejects_nonpast() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("本を読んだことがあります。", "讀過書。"),
+            ("本を読んだことがありません。", "沒讀過書。"),
+            ("本を読んだことがありますか。", "讀過書嗎？"),
+            ("本を読みました。", "讀了書。"),
+            ("雨が降ることがあります。", "有下雨。"),
+        ] {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn past_experience_does_not_move_time_into_a_destination() {
+        let glossary = TranslationGlossary::new();
+        let time = translate("朝に行ったことがあります。", &glossary).target_text;
+        assert!(!time.contains("去過早上"), "{time}");
+        assert_eq!(
+            translate("北海道に三回行ったことがある。", &glossary).target_text,
+            "去過北大海道路三次。"
+        );
     }
 
     fn atom(surface: &str, lemma: Option<&str>, upos: Upos, start: usize) -> Atom {

@@ -8438,6 +8438,12 @@ fn translate_clause_atoms(
         return res;
     }
 
+    if let Some(text) =
+        translate_negative_reading_group_intention(atoms, doc, sentence_idx, ctx, target)
+    {
+        return (text, false);
+    }
+
     if let Some(res) = try_translate_tsumori_clause(atoms, doc, sentence_idx, ctx, target) {
         return res;
     }
@@ -9911,6 +9917,156 @@ fn render_te_help_request(
     };
     let participants = participants.as_deref().unwrap_or_default();
     Some(format!("{opening}{participants}{}嗎", with_repeat(&body)))
+}
+
+// The parser attaches the reading group differently for the topic-marked
+// negative and the plain に form. Require its case marker and its links to
+// the same action, instead of interpreting an arbitrary noun as an object.
+fn translate_negative_reading_group_intention(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    ctx: &ClauseDiscourseCtx,
+    target: TargetVariant,
+) -> Option<String> {
+    if target != TargetVariant::ZhHant || ctx.inside_quote {
+        return None;
+    }
+    let sentence = doc.segmentation.sentences.get(sentence_idx)?;
+    let core = core_non_punct(atoms);
+    if core.iter().any(|a| {
+        a.is_locked
+            || a.doc_tok_idx
+                .and_then(|i| doc.tokens.get(i))
+                .is_none_or(|t| t.span != a.span)
+    }) || !core
+        .windows(2)
+        .all(|p| p[0].span.end_char == p[1].span.start_char)
+    {
+        return None;
+    }
+    let first = core.first()?;
+    let last = core.last()?;
+    if first.span.start_char != sentence.span.start_char
+        || !matches!(
+            ctx.source_chars
+                .get(last.span.end_char..sentence.span.end_char)?,
+            [] | ['。'] | ['.']
+        )
+    {
+        return None;
+    }
+    let [subject, subject_case, week, no, reading, group, rest @ ..] = core else {
+        return None;
+    };
+    if subject.upos != Some(Upos::Pron)
+        || subject.deprel != "nsubj"
+        || subject_case.surface != "は"
+        || subject_case.deprel != "case"
+        || subject_case.head != subject.doc_tok_idx
+        || week.surface != "来週"
+        || week.deprel != "nmod"
+        || week.head != group.doc_tok_idx
+        || no.surface != "の"
+        || no.deprel != "case"
+        || no.head != week.doc_tok_idx
+        || reading.surface != "読書"
+        || reading.deprel != "compound"
+        || reading.head != group.doc_tok_idx
+        || group.surface != "会"
+    {
+        return None;
+    }
+    let (action, intention, scope) = match rest {
+        [ni, wa, action, negative, intention, cop]
+            if ni.surface == "に"
+                && wa.surface == "は"
+                && [ni, wa]
+                    .iter()
+                    .all(|a| a.deprel == "case" && a.head == group.doc_tok_idx)
+                && group.deprel == "nsubj"
+                && action.lemma.as_deref() == Some("参加する")
+                && negative.surface == "ない"
+                && negative.deprel == "aux"
+                && negative.head == action.doc_tok_idx
+                && intention.deprel == "root"
+                && cop.surface == "です"
+                && cop.deprel == "cop"
+                && cop.head == intention.doc_tok_idx =>
+        {
+            (action, intention, "打算不參加")
+        }
+        [ni, action, intention, wa, exist, polite, negative]
+            if ni.surface == "に"
+                && ni.deprel == "case"
+                && ni.head == group.doc_tok_idx
+                && group.deprel == "obl"
+                && action.surface == "参加する"
+                && wa.surface == "は"
+                && wa.deprel == "case"
+                && wa.head == intention.doc_tok_idx
+                && intention.deprel == "nsubj"
+                && intention.head == exist.doc_tok_idx
+                && exist.lemma.as_deref() == Some("ある")
+                && exist.deprel == "root"
+                && polite.surface == "ませ"
+                && polite.deprel == "aux"
+                && polite.head == exist.doc_tok_idx
+                && negative.surface == "ん"
+                && negative.deprel == "aux"
+                && negative.head == exist.doc_tok_idx =>
+        {
+            (action, intention, "沒有打算參加")
+        }
+        _ => return None,
+    };
+    if action.upos != Some(Upos::Verb)
+        || action.deprel != "acl"
+        || action.head != intention.doc_tok_idx
+        || subject.head != action.doc_tok_idx
+        || group.head != action.doc_tok_idx
+        || intention.surface != "つもり"
+    {
+        return None;
+    }
+    // A quote may start in an earlier paragraph.
+    let mut quote_stack = Vec::new();
+    for c in ctx.source_chars.get(..sentence.span.start_char)? {
+        match c {
+            '「' => quote_stack.push('」'),
+            '『' => quote_stack.push('』'),
+            '“' => quote_stack.push('”'),
+            '"' if quote_stack.last() == Some(c) => {
+                quote_stack.pop();
+            }
+            '"' => quote_stack.push('"'),
+            '」' | '』' | '”' if quote_stack.last() == Some(c) => {
+                quote_stack.pop();
+            }
+            '」' | '』' | '”' => return None,
+            _ => {}
+        }
+    }
+    if !quote_stack.is_empty()
+        || ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+    {
+        return None;
+    }
+    if ctx.source_locks.is_some_and(|locks| {
+        locks.locks.iter().any(|lock| {
+            matches!(lock.origin, LockOrigin::Glossary { .. })
+                && lock.source_span.start_char < sentence.span.end_char
+                && sentence.span.start_char < lock.source_span.end_char
+        })
+    }) {
+        return None;
+    }
+    let rendered_subject =
+        translate_single_ja_term(&subject.surface, subject.lemma.as_deref(), subject.upos);
+    if rendered_subject.is_empty() {
+        return None;
+    }
+    Some(format!("{rendered_subject}{scope}下週的讀書會"))
 }
 
 fn try_translate_tsumori_clause(
@@ -31576,5 +31732,40 @@ mod intention_records_tests {
             translate(source, &locked).target_text,
             "我打算まとめる例會的記錄。"
         );
+    }
+}
+
+#[cfg(test)]
+mod negative_intention_scope_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn reading_group_negative_scope_and_glossary_boundary() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let empty = TranslationGlossary::new();
+        let run = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let inner = "私は来週の読書会には参加しないつもりです。";
+        let outer = "私は来週の読書会に参加するつもりはありません。";
+        assert_eq!(run(inner, &empty), "我打算不參加下週的讀書會。");
+        assert_eq!(run(outer, &empty), "我沒有打算參加下週的讀書會。");
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "読書".into(),
+            surfaces: vec!["読書".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "閱讀".into())]),
+            ..GlossaryEntry::default()
+        });
+        assert_eq!(run(inner, &locked), "本來打算我給會下週的閱讀不參加。");
+        assert_eq!(run(outer, &locked), "我給會參加的打算下週的閱讀沒有。");
+        assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
     }
 }

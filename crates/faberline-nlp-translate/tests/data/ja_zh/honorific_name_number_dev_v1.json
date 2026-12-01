@@ -1,0 +1,196 @@
+{
+  "title": "Supplemental ja-to-zh-Hant name and numerical さん controls",
+  "schema": "faberline.nlp.ja_zh.honorific_name_number_dev.v1",
+  "version": "1.0.0",
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/699#issuecomment-7311892099",
+  "author_proposal_sha256": "75030771c427db4c7bd580ba4b58574b74cf752e0c6a152bdb403924a18a362b",
+  "author_role": "Luna, independent first-party data author; not the N4 engine author",
+  "provenance": {
+    "sentence_provenance": "Original Japanese sentences composed for this proposal. No exam, textbook, game, dictionary, or other external sentence text was copied.",
+    "reference_provenance": "Provisional Taiwan Traditional Chinese renderings and variants written by the author. They are semantic proposals, not model outputs or model gold.",
+    "data_license": "MIT",
+    "external_gloss_source": "None used.",
+    "visibility": "development-visible; not held out",
+    "level_note": "Approximate sentence difficulty only; not JLPT questions or certification.",
+    "author": "Luna",
+    "origin": "first_party_original",
+    "license": "MIT"
+  },
+  "purpose": "Add contextual evidence that separates a clearly introduced kana personal name followed by さん from numerical さん. Preserve unknown identity and gender. Compare both kanji and unquoted hiragana spellings of the same native quantity. The added Sakura phone cases intentionally place the exact HS-03/04 phone sentences after explicit name anchoring; they do not decide the bare HS-03/04 behavior.",
+  "control_references": [
+    {
+      "source": "HS-03/04 in honorific_san_dev_v1.json at b9fe054193a19d24069d1d2c0746d83fcfa73e97",
+      "use": "The exact phone sub-sentences are intentionally embedded after a separate self-naming sentence in HNN-01/02. This tests whether explicit context anchors a name. It does not decide how the bare HS-03/04 rows should translate. Evaluate those rows only against their original adopted references and independent source evidence; this proposal does not change them."
+    },
+    {
+      "source": "#140 adopted controls",
+      "use": "Preserve full source spellings and suffix boundaries. Do not infer identity from protected content alone."
+    },
+    {
+      "source": "#648 adopted HKC-N5-02",
+      "use": "Use explicit context to interpret a quoted string; do not infer human identity from an isolated form."
+    }
+  ],
+  "items": [
+    {
+      "id": "HNN-01",
+      "level_approx": "N4",
+      "jp": "この人は「さくら」と名乗りました。さくらさんは先週、店長に電話しました。",
+      "zh_hant": "這個人自稱「さくら」。さくら上週打電話給店長。",
+      "allowed_variants": [
+        "這位自稱「さくら」的人上週打電話給店長。"
+      ],
+      "semantic_checks": [
+        "前句明確說明此人自稱「さくら」，後句的さくらさん指回同一人。",
+        "保留上週打電話給店長；不添加誰接聽或其他通話內容。",
+        "不推定さくら的漢字、羅馬字拼法、性別、年齡或社會身分。",
+        "只在外接さん有足夠的人名上下文時移除敬稱；不得依假名形狀單獨判定。"
+      ],
+      "pair": "HNN-02",
+      "pair_reason": "與 HNN-02 共用明確自我命名、人物、店長及電話動作，只改過去／未來。與 HNN-05/06 共用電話框架，用來檢查姓名由さくら改為另一個明確自我命名的假名形式時，角色處理是否仍一致。此列特意含與 HS-03 相同的電話子句，但前句另提供姓名錨定。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-02",
+      "level_approx": "N4",
+      "jp": "この人は「さくら」と名乗りました。さくらさんは来週、店長に電話します。",
+      "zh_hant": "這個人自稱「さくら」。さくら下週會打電話給店長。",
+      "allowed_variants": [
+        "這位自稱「さくら」的人下週會打電話給店長。"
+      ],
+      "semantic_checks": [
+        "前句明確說明此人自稱「さくら」，後句的さくらさん指回同一人。",
+        "保留下週打電話給店長；不添加誰接聽或其他通話內容。",
+        "非過去式和下週表示未來事件。",
+        "不推定さくら的漢字、羅馬字拼法、性別、年齡或社會身分。"
+      ],
+      "pair": "HNN-01",
+      "pair_reason": "與 HNN-01 共用明確自我命名、人物、店長及電話動作，只改先週／過去為来週／非過去。此列特意含與 HS-04 相同的電話子句，但前句另提供姓名錨定。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-03",
+      "level_approx": "N4",
+      "jp": "参加者は三人です。三人とも電話に出ました。",
+      "zh_hant": "參加者有三人。三個人都接了電話。",
+      "allowed_variants": [
+        "有三位參加者。三個人都接了電話。"
+      ],
+      "semantic_checks": [
+        "三人表示人數為三；さん是三的讀音部分，不是人名後的敬稱。",
+        "保留所有三位參加者都接電話，不指定接到誰的電話。",
+        "不得把三人改成特定姓名或增加性別。"
+      ],
+      "pair": "HNN-04",
+      "pair_reason": "與 HNN-04 同以數字三及其讀音為中心；本句用人數和實際事件表達數量，HNN-04 明確談讀音的平假名拼寫。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-04",
+      "level_approx": "N4",
+      "jp": "数字の三の読みをひらがなで書くと「さん」です。",
+      "zh_hant": "數字三的讀音用平假名寫是「さん」。",
+      "allowed_variants": [
+        "數字三用平假名標示的讀音是「さん」。"
+      ],
+      "semantic_checks": [
+        "さん明確是數字三的讀音，且以引號標示為被談論的文字；不是對人的稱呼。",
+        "保留平假名拼寫「さん」，不改成漢字三或移除引號中的字。",
+        "不推定這個讀音在其他上下文中的詞性或作用。"
+      ],
+      "pair": "HNN-03",
+      "pair_reason": "與 HNN-03 對照數字三的數量用法和明說其平假名讀音；引號內的さん只在本句明確的數字讀音脈絡下才可判為數值讀法。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-05",
+      "level_approx": "N4",
+      "jp": "この人は「こはる」と名乗りました。こはるさんは先週、店長に電話しました。",
+      "zh_hant": "這個人自稱「こはる」。こはる上週打電話給店長。",
+      "allowed_variants": [
+        "這位自稱「こはる」的人上週打電話給店長。"
+      ],
+      "semantic_checks": [
+        "前句明確說明此人自稱「こはる」，後句的こはるさん指回同一人。",
+        "保留上週打電話給店長；不添加誰接聽或其他通話內容。",
+        "原文以平假名寫姓名，未提供對應漢字、羅馬字拼法、性別或年齡。",
+        "處理方式應與同框架的さくら例一致，不能只對さくら設例外。"
+      ],
+      "pair": "HNN-06",
+      "pair_reason": "與 HNN-06 共用明確自我命名、同一假名姓名及電話角色，只改先週／過去為来週／非過去。和 HNN-01/02 對照姓名拼寫的一般性。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-06",
+      "level_approx": "N4",
+      "jp": "この人は「こはる」と名乗りました。こはるさんは来週、店長に電話します。",
+      "zh_hant": "這個人自稱「こはる」。こはる下週會打電話給店長。",
+      "allowed_variants": [
+        "這位自稱「こはる」的人下週會打電話給店長。"
+      ],
+      "semantic_checks": [
+        "前句明確說明此人自稱「こはる」，後句的こはるさん指回同一人。",
+        "保留下週打電話給店長；不添加誰接聽或其他通話內容。",
+        "非過去式和下週表示未來事件。",
+        "原文以平假名寫姓名，未提供對應漢字、羅馬字拼法、性別或年齡。"
+      ],
+      "pair": "HNN-05",
+      "pair_reason": "與 HNN-05 共用明確自我命名、同一假名姓名及電話角色，只改先週／過去為来週／非過去。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-07",
+      "level_approx": "N4",
+      "jp": "参加者は三人です。三人とも店長に電話しました。",
+      "zh_hant": "參加者有三人。三個人都打電話給店長。",
+      "allowed_variants": [
+        "有三位參加者。三個人都打電話給店長。"
+      ],
+      "semantic_checks": [
+        "三人明確表示三位參加者；さん是數量讀音的一部分，不是姓名敬稱。",
+        "三位參加者都打電話給店長；不指定他們的姓名、性別或誰接聽。",
+        "作為未加引號的自然數量用法控制。"
+      ],
+      "pair": "HNN-08",
+      "pair_reason": "與 HNN-08 逐句同義，只把三人寫成未加引號的平假名さんにん，以檢查真實數量讀音字串不被當成人名敬稱。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HNN-08",
+      "level_approx": "N4",
+      "jp": "参加者はさんにんです。さんにんとも店長に電話しました。",
+      "zh_hant": "參加者有三人。三個人都打電話給店長。",
+      "allowed_variants": [
+        "有三位參加者。三個人都打電話給店長。"
+      ],
+      "semantic_checks": [
+        "さんにん在本句明確是三人的人數讀法；さん沒有引號，且緊接にん量詞。",
+        "保留三位參加者都打電話給店長，不指定姓名、性別或誰接聽。",
+        "不得把さんにん當作人名さくら或其他專名。"
+      ],
+      "pair": "HNN-07",
+      "pair_reason": "與 HNN-07 逐句同義，只以平假名呈現三人讀音。這是自然數量詞的未加引號對照，不是引述讀音。",
+      "visibility": "development-visible",
+      "heldout": false
+    }
+  ],
+  "review_and_adoption": {
+    "process": "Independent source and semantic review is recorded above. Use the exact merged data before measuring rules on these rows.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "status": "independently_adopted",
+    "scope_limit": "Eight adopted development controls only. They do not prove general name recognition, kana-to-kanji identity, gender, broad Japanese-to-Taiwan-Traditional-Chinese quality, or complete handling of さん. HNN-01/02 include the adopted HS-03/04 phone sub-sentences under explicit anchoring context and do not set acceptance for the bare rows."
+  },
+  "source_main": "b9fe054193a19d24069d1d2c0746d83fcfa73e97",
+  "source_tree": "f5c4d22003256c98201eb34a24ea8e07eeeafb85",
+  "source_diagnosis": "https://github.com/faberline/nlp/issues/699#issuecomment-7306604406"
+}

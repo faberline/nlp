@@ -73,3 +73,4 @@
 #
 # Polite noun for segmentation (cost follows the existing 話 entry).
 お話	ja	964	NOUN	NOUN	-	話	src=first_party_mit
+北海道	ja	690	PROPN	PROPN	-	北海道	sem=location;src=first_party_mit

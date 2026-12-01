@@ -29154,7 +29154,7 @@ mod existence_rule_tests {
         assert!(!time.contains("去過早上"), "{time}");
         assert_eq!(
             translate("北海道に三回行ったことがある。", &glossary).target_text,
-            "去過北大海道路三次。"
+            "去過北海道三次。"
         );
     }
 

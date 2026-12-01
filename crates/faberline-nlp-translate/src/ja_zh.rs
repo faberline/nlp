@@ -649,7 +649,22 @@ pub(crate) fn translate_ja_sentence<'source>(
         return result;
     }
 
+    let source_atoms =
+        (names_enabled && sentence_idx == 0 && atoms.iter().any(|a| a.surface == "電話"))
+            .then(|| atoms.clone());
     let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table, names_enabled);
+    if let Some(source_atoms) = source_atoms.as_deref()
+        && let Some(result) = honorifics.ambiguous_relative_call(
+            source_atoms,
+            &atoms,
+            doc,
+            sentence_idx,
+            lock_table,
+            chars,
+        )
+    {
+        return result;
+    }
     if let Some(terms) = predicate_terms {
         terms.expose_polite_joint_stem(&mut atoms);
         predicate_glossary::normalize_linked_comma(&mut atoms);

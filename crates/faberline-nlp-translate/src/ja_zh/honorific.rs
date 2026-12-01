@@ -392,6 +392,149 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
+    pub(super) fn self_introduction(
+        &self,
+        atoms: &[Atom],
+        doc: &Document,
+        sentence: usize,
+        locks: &SpanLockTable,
+        chars: &[char],
+    ) -> Option<(String, Vec<ClauseAlignment>)> {
+        let span = doc.segmentation.sentences.get(sentence)?.span;
+        if self.starts_inside_quote
+            || locks.locks.iter().any(|l| {
+                l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
+            })
+            || atoms.iter().any(|a| a.is_locked)
+        {
+            return None;
+        }
+        let [det, person, topic, open, rest @ ..] = atoms else {
+            return None;
+        };
+        let demonstrative = match det.surface.as_str() {
+            "この" => "這個人",
+            "その" => "那個人",
+            "あの" => "那個人",
+            _ => return None,
+        };
+        if det.upos != Some(Upos::Det)
+            || person.surface != "人"
+            || person.upos != Some(Upos::Noun)
+            || person.deprel != "nsubj"
+            || det.head != person.doc_tok_idx
+            || topic.surface != "は"
+            || topic.deprel != "case"
+            || topic.head != person.doc_tok_idx
+        {
+            return None;
+        }
+        let close_surface = match open.surface.as_str() {
+            "「" => "」",
+            "『" => "』",
+            _ => return None,
+        };
+        let close = rest.iter().position(|a| a.surface == close_surface)?;
+        let (name, tail) = rest.split_at(close);
+        let [closing, marker, verb, polite, past, end] = tail else {
+            return None;
+        };
+        if name.is_empty()
+            || !name
+                .iter()
+                .all(|a| !a.surface.is_empty() && a.surface.chars().all(is_kana))
+            || marker.surface != "と"
+            || marker.head != verb.doc_tok_idx
+            || marker.deprel != "dep"
+            || verb.lemma.as_deref() != Some("名乗る")
+            || verb.upos != Some(Upos::Verb)
+            || verb.deprel != "root"
+            || person.head != verb.doc_tok_idx
+            || polite.surface != "まし"
+            || polite.head != verb.doc_tok_idx
+            || polite.upos != Some(Upos::Aux)
+            || polite.deprel != "aux"
+            || past.surface != "た"
+            || past.head != verb.doc_tok_idx
+            || past.upos != Some(Upos::Aux)
+            || past.deprel != "aux"
+            || end.surface != "。"
+            || end.deprel != "punct"
+            || end.head != verb.doc_tok_idx
+            || det.span.start_char != span.start_char
+            || end.span.end_char != span.end_char
+            || atoms
+                .windows(2)
+                .any(|p| p[0].span.end_char != p[1].span.start_char)
+            || !self.quoted_ranges.contains(&Span {
+                start_char: open.span.start_char,
+                end_char: closing.span.end_char,
+            })
+        {
+            return None;
+        }
+        if atoms.iter().any(|a| {
+            a.doc_tok_idx
+                .and_then(|i| doc.tokens.get(i))
+                .is_none_or(|t| t.sentence != sentence || t.span != a.span)
+        }) {
+            return None;
+        }
+        let clauses: Vec<_> = doc
+            .segmentation
+            .clauses
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.sentence == sentence)
+            .collect();
+        if clauses.len() != 1 || clauses[0].1.span != span {
+            return None;
+        }
+        let mut closers = Vec::new();
+        for (index, ch) in chars.get(..span.start_char)?.iter().enumerate() {
+            if doc
+                .segmentation
+                .opaque
+                .iter()
+                .any(|o| o.span.start_char <= index && index < o.span.end_char)
+            {
+                continue;
+            }
+            match ch {
+                '「' => closers.push('」'),
+                '『' => closers.push('』'),
+                '“' => closers.push('”'),
+                '"' if closers.last() == Some(&'"') => {
+                    closers.pop();
+                }
+                '"' => closers.push('"'),
+                '」' | '』' | '”' if closers.pop() != Some(*ch) => return None,
+                _ => {}
+            }
+        }
+        if !closers.is_empty() {
+            return None;
+        }
+        let literal: String = chars
+            .get(name.first()?.span.start_char..name.last()?.span.end_char)?
+            .iter()
+            .collect();
+        let opening = localize_open_quote(open.surface.chars().next()?, TargetVariant::ZhHant);
+        let closing = localize_close_quote(closing.surface.chars().next()?, TargetVariant::ZhHant);
+        let text = format!("{demonstrative}自稱{opening}{literal}{closing}。");
+        let (idx, clause) = clauses[0];
+        let alignment = ClauseAlignment {
+            sentence,
+            clause: idx,
+            source_span: clause.span,
+            target_span: Span {
+                start_char: 0,
+                end_char: text.chars().count(),
+            },
+        };
+        Some((text, vec![alignment]))
+    }
+
     pub(super) fn enter_sentence(
         &mut self,
         paragraph: usize,
@@ -1026,6 +1169,33 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
 mod name_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn explicit_self_introduction_keeps_the_kana_and_does_not_bind_later_names() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for name in ["さくら", "こはる"] {
+            let source = format!("この人は「{name}」と名乗りました。");
+            let output =
+                analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(output.target_text, format!("這個人自稱「{name}」。"));
+        }
+        let source = "この人は「さくら」と名乗りました。さくらさんは先週、店長に電話しました。";
+        let output =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(
+            output.target_text,
+            "這個人自稱「さくら」。さくらさん上週，給店長打電話了。"
+        );
+        let source = "参加者は三人です。三人とも電話に出ました。";
+        let output =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(output.target_text, "參加者是三人。跟三人給電話出去了。");
+        let quoted = "「この人は『こはる』と名乗りました」と話しました。";
+        let output =
+            analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_ne!(output.target_text, "這個人自稱「こはる」。");
+    }
 
     #[test]
     fn a_linked_course_filer_uses_the_surname_without_an_inferred_title() {

@@ -13114,15 +13114,26 @@ fn translate_clause_bunsetsus(
     } else {
         None
     };
-    let meeting_group = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+    let legacy_meeting = if target == TargetVariant::ZhHant && !ctx.inside_quote {
         meeting_voice::counterpart(&bunsetsus, source, doc, ctx.source_chars)
+    } else {
+        None
+    };
+    let meeting_group = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        legacy_meeting
+            .or_else(|| {
+                meeting_voice::affirmative_counterpart(&bunsetsus, source, doc, ctx.source_chars)
+            })
             .and_then(|index| meeting_voice::expand_name(&bunsetsus, index, doc))
             .and_then(|(range, group)| {
-                let name =
-                    meeting_voice::localized_counterpart(&group, source, doc, ctx.source_chars)
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| render_bunsetsu_np(&group, target));
+                let name = legacy_meeting
+                    .and_then(|_| {
+                        meeting_voice::localized_counterpart(&group, source, doc, ctx.source_chars)
+                    })
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| render_bunsetsu_np(&group, target));
                 if !name.is_empty()
+                    && legacy_meeting.is_some()
                     && let Some(signal) = &ctx.meeting_evidence
                     && let Some(case) = group.atoms.iter().find(|atom| {
                         !atom.is_locked && atom.deprel == "case" && atom.surface == "に"

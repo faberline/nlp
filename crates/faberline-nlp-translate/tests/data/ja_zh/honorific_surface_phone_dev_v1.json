@@ -1,0 +1,107 @@
+{
+  "title": "Supplemental kana name and lexical さん phone controls",
+  "schema": "faberline.nlp.ja_zh.honorific_surface_phone_dev.v1",
+  "version": "1.0.0",
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/issues/699#issuecomment-7313410058",
+  "author_proposal_sha256": "79a1f97bb624cc79e970134bf4b7921b2342263dedec9095b41d936b2450994d",
+  "source_main": "890b24b7d13c82949739ee3069e058cd9a815e3b",
+  "source_tree": "f18ab71bdf11124e32594efcf09f1c38e8b5837d",
+  "source_diagnosis": "https://github.com/faberline/nlp/issues/699#issuecomment-7306604406",
+  "provenance": {
+    "author": "Luna",
+    "origin": "first_party_original",
+    "license": "MIT",
+    "sentence_provenance": "All Japanese sentences in this proposal were independently composed for this draft. No external sentence text was copied.",
+    "reference_provenance": "Provisional Taiwan Traditional Chinese references and variants were independently written. They are semantic proposals, not model outputs or model gold.",
+    "external_gloss_source": "None used.",
+    "visibility": "development-visible; not held out",
+    "level_note": "Approximate N4-like sentence difficulty only; not JLPT questions or certification."
+  },
+  "purpose": "Compare bare kana personal-name-plus-san subjects in ordinary neutral daily phone sentences against an unequivocal all-kana group reading and a lexical role noun. Treat the name reading as the intended ordinary reading for review, not as proof from the phone predicate or a definitive claim about a real person.",
+  "items": [
+    {
+      "id": "HSP-01",
+      "level_approx": "N4",
+      "jp": "はなさんは先週、店長に電話しました。",
+      "zh_hant": "はな上週打電話給店長。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "預期的一般中性日常對話讀法是以平假名「はな」寫的人名加外接さん，作為句首電話主語。這是本提案的待審意圖，不宣稱能證明現實身份。",
+        "保留上週、行動者及店長這個通話對象；不增加誰接聽或其他通話內容。",
+        "原文沒有提供姓名漢字、確定讀音以外的身份、性別或年齡；保留來源拼寫「はな」。",
+        "打電話這個述語本身不能證明「はなさん」是人名。需按整句的一般語用判讀，並與非人名さん控制對照。"
+      ],
+      "pair": "HSP-03",
+      "pair_reason": "與 HSP-03 都以電話事件及店長為對象，對照句首平假名「はなさん」的人名意圖和明示集合的「みなさん全員」。相同電話述語本身不證明人名。",
+      "visibility": "development-visible",
+      "heldout": false,
+      "intended_ordinary_reading": "一般中性日常對話中，句首「はなさんは」預期讀作名叫「はな」的人加さん。此讀法供獨立審查，不等於確認任何現實人物。",
+      "ambiguity_note": "「はな」可在別的語境作普通詞或人名；但在此完整句中，句首「はなさんは」加電話行動的通常日常讀法是人名加さん。仍不宣稱已知姓名漢字或身份。若審查者認為此完整句另有同等自然的非人物讀法，請保留為語意診斷，不作規則驗收。"
+    },
+    {
+      "id": "HSP-02",
+      "level_approx": "N4",
+      "jp": "つばささんは来週、担当者に電話します。",
+      "zh_hant": "つばさ下週會打電話給負責人。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "預期的一般中性日常對話讀法是以平假名「つばさ」寫的人名加外接さん，作為句首電話主語。這是本提案的待審意圖，不宣稱能證明現實身份。",
+        "保留下週打電話給負責人；不增加誰接聽或其他通話內容。",
+        "非過去式配合來週表示未來事件。原文沒有提供姓名漢字、性別或年齡；保留來源拼寫「つばさ」。",
+        "打電話這個述語本身不能證明「つばささん」是人名。需按整句的一般語用判讀，並與非人名さん控制對照。"
+      ],
+      "pair": "HSP-04",
+      "pair_reason": "與 HSP-04 都以電話事件及角色對象為主題句，對照句首平假名「つばささん」的人名意圖和明示的「お客さん」角色名詞。相同電話述語本身不證明人名。",
+      "visibility": "development-visible",
+      "heldout": false,
+      "intended_ordinary_reading": "一般中性日常對話中，句首「つばささんは」預期讀作名叫「つばさ」的人加さん。此讀法供獨立審查，不等於確認任何現實人物。",
+      "ambiguity_note": "「つばさ」在別的語境可作普通詞；但在此完整句中，句首「つばささんは」加電話行動的通常日常讀法是人名加さん。仍不宣稱已知姓名漢字或身份。若審查者認為此完整句另有同等自然的非人物讀法，請保留為語意診斷，不作規則驗收。"
+    },
+    {
+      "id": "HSP-03",
+      "level_approx": "N4",
+      "jp": "ここにいるみなさんは全員、店長に電話しました。",
+      "zh_hant": "在場的各位全都打電話給店長。",
+      "allowed_variants": [
+        "在場的大家都打電話給店長。"
+      ],
+      "semantic_checks": [
+        "「ここにいる」與「全員」在同一句中明確把全平假名「みなさん」限定為在場的複數群體稱呼。",
+        "保留全體成員都打電話給店長，不把「みなさん」改判為單一人名。",
+        "與人名例共用電話動作及店長對象；電話述語不能當作刪除詞彙／群體「さん」的理由。"
+      ],
+      "pair": "HSP-01",
+      "pair_reason": "與 HSP-01 同為店長作為電話對象。此句在同一句用「ここにいる」和「全員」明示集合讀法，對照裸的平假名人名候選。",
+      "ambiguity_note": "此處「みなさん」因「ここにいる」和「全員」在句內明確指群體，不保留單一人名解讀。",
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "HSP-04",
+      "level_approx": "N4",
+      "jp": "このお客さんは店長に電話しました。",
+      "zh_hant": "這位客人打電話給店長。",
+      "allowed_variants": [
+        "這名客人打電話給店長。"
+      ],
+      "semantic_checks": [
+        "このお客さん是由指示詞和普通角色名詞構成的客人，不是姓名加さん。",
+        "保留客人打電話給店長，不增加通話內容或誰接聽。",
+        "中文自然譯文可不保留日文禮貌後綴，但須保留客人角色，不得將整個詞組改判成未明姓名。"
+      ],
+      "pair": "HSP-02",
+      "pair_reason": "與 HSP-02 都以 topic は引出電話主語，並把電話打給一個角色對象；差異是 HSP-02 的句首是待審的人名讀法，時間為下週且對象是負責人，HSP-04 則明示普通角色名詞「お客」，時間為過去且對象是店長。相同的電話述語本身不能證明人名。",
+      "visibility": "development-visible",
+      "heldout": false
+    }
+  ],
+  "review_and_adoption": {
+    "process": "Independent source and semantic review is recorded above. The exact data must be merged before use for rule acceptance.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "status": "independently_adopted",
+    "scope_limit": "Four adopted development controls only. The first two specify the intended ordinary neutral daily-dialogue name reading but do not establish a real-world identity or spelling. The phone predicate alone is not evidence that さん is a name honorific. The controls do not prove general kana name recognition or broad translation quality. If a reviewer finds an equally ordinary non-person reading of either full bare sentence, keep that row as a semantic diagnostic instead of a hard rule gate."
+  }
+}

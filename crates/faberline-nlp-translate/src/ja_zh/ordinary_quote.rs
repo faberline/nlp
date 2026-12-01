@@ -125,49 +125,6 @@ pub(super) fn written_number_reading(
     Some((text, vec![align]))
 }
 
-#[cfg(test)]
-mod written_number_tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
-    use faberline_nlp::doc::model::Backend;
-
-    #[test]
-    fn preserves_quoted_written_reading() {
-        let options = TranslateOptions::new(TargetVariant::ZhHant);
-        let glossary = TranslationGlossary::new();
-        let out = analyze_and_translate(
-            "数字の三の読みをひらがなで書くと「さん」です。",
-            &options,
-            &glossary,
-            None,
-            Backend::Onnx,
-        )
-        .unwrap();
-        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
-        assert!(out.unknown.is_empty());
-        assert_eq!(out.clause_alignments.len(), 1);
-        let mut literal_quotes = options.clone();
-        literal_quotes.localize_quotes = false;
-        let out = analyze_and_translate(
-            "数字の三の読みをひらがなで書くと「さん」です。",
-            &literal_quotes,
-            &glossary,
-            None,
-            Backend::Onnx,
-        )
-        .unwrap();
-        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
-        let out = analyze_and_translate(
-            "参加者は三人です。三人とも電話に出ました。",
-            &options,
-            &glossary,
-            None,
-            Backend::Onnx,
-        )
-        .unwrap();
-        assert_eq!(out.target_text, "參加者有三人。三個人都接了電話。");
-    }
-}
-
 // A sentence can be inside a quotation even when its delimiters are in other sentences.
 // Opaque spans do not open or close quotations.
 pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_idx: usize) -> bool {
@@ -650,4 +607,47 @@ pub(super) fn future_confirmation(atoms: &[Atom]) -> bool {
         && verb.lemma.as_deref() == Some("確認する")
         && !polite.is_locked
         && polite.surface == "ます"
+}
+
+#[cfg(test)]
+mod written_number_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn preserves_quoted_written_reading() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let out = analyze_and_translate(
+            "数字の三の読みをひらがなで書くと「さん」です。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
+        assert!(out.unknown.is_empty());
+        assert_eq!(out.clause_alignments.len(), 1);
+        let mut literal_quotes = options.clone();
+        literal_quotes.localize_quotes = false;
+        let out = analyze_and_translate(
+            "数字の三の読みをひらがなで書くと「さん」です。",
+            &literal_quotes,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "數字三的讀音用平假名寫是「さん」。");
+        let out = analyze_and_translate(
+            "参加者は三人です。三人とも電話に出ました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(out.target_text, "參加者有三人。三個人都接了電話。");
+    }
 }

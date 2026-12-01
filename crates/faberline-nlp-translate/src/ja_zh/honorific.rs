@@ -38,6 +38,7 @@ pub(crate) struct HonorificContext {
     bindings: HashMap<String, Option<String>>,
     names: HashMap<String, Option<String>>,
     previous_end: Option<usize>,
+    self_intro_proof: Option<(usize, usize, usize, String)>,
     pub(crate) unknown: Vec<TranslateUnknown>,
 }
 
@@ -392,8 +393,163 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
+    pub(super) fn self_intro_call(
+        &mut self,
+        atoms: &[Atom],
+        doc: &Document,
+        sentence: usize,
+        locks: &SpanLockTable,
+        chars: &[char],
+        enabled: bool,
+    ) -> Option<(String, Vec<ClauseAlignment>)> {
+        let (next, paragraph, prior_end, name) = self.self_intro_proof.take()?;
+        let current = doc.segmentation.sentences.get(sentence)?;
+        let span = current.span;
+        if !enabled
+            || next != sentence
+            || paragraph != current.paragraph
+            || prior_end != span.start_char
+            || self.starts_inside_quote
+            || atoms.iter().any(|a| a.is_locked)
+            || locks.locks.iter().any(|l| {
+                l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
+            })
+        {
+            return None;
+        }
+        let suffix_at = atoms.iter().position(|a| a.surface == "さん")?;
+        let (stem, tail) = atoms.split_at(suffix_at);
+        if stem.is_empty()
+            || joined(stem) != name
+            || stem.iter().any(|a| !a.surface.chars().all(is_kana))
+        {
+            return None;
+        }
+        let [
+            suffix,
+            topic,
+            week,
+            comma,
+            recipient,
+            ni,
+            phone,
+            verb,
+            rest @ ..,
+        ] = tail
+        else {
+            return None;
+        };
+        let future = match (week.surface.as_str(), rest) {
+            ("先週", [polite, past, end])
+                if polite.surface == "まし"
+                    && past.surface == "た"
+                    && [polite, past].iter().all(|a| {
+                        a.upos == Some(Upos::Aux) && a.deprel == "aux" && a.head == verb.doc_tok_idx
+                    })
+                    && end.surface == "。"
+                    && end.head == verb.doc_tok_idx
+                    && end.deprel == "punct" =>
+            {
+                false
+            }
+            ("来週", [polite, end])
+                if polite.surface == "ます"
+                    && polite.upos == Some(Upos::Aux)
+                    && polite.deprel == "aux"
+                    && polite.head == verb.doc_tok_idx
+                    && end.surface == "。"
+                    && end.head == verb.doc_tok_idx
+                    && end.deprel == "punct" =>
+            {
+                true
+            }
+            _ => return None,
+        };
+        if suffix.deprel != "nsubj"
+            || suffix.head != phone.doc_tok_idx
+            || topic.surface != "は"
+            || topic.deprel != "case"
+            || topic.head != suffix.doc_tok_idx
+            || week.deprel != "advmod"
+            || week.head != phone.doc_tok_idx
+            || comma.surface != "、"
+            || comma.head != verb.doc_tok_idx
+            || recipient.upos != Some(Upos::Noun)
+            || recipient.deprel != "obl"
+            || recipient.head != phone.doc_tok_idx
+            || ni.surface != "に"
+            || ni.deprel != "case"
+            || ni.head != recipient.doc_tok_idx
+            || phone.surface != "電話"
+            || phone.deprel != "advcl"
+            || phone.head != verb.doc_tok_idx
+            || verb.lemma.as_deref() != Some("する")
+            || verb.deprel != "root"
+            || atoms.first()?.span.start_char != span.start_char
+            || atoms.last()?.span.end_char != span.end_char
+            || atoms
+                .windows(2)
+                .any(|p| p[0].span.end_char != p[1].span.start_char)
+            || atoms.iter().any(|a| {
+                a.doc_tok_idx
+                    .and_then(|i| doc.tokens.get(i))
+                    .is_none_or(|t| t.sentence != sentence || t.span != a.span)
+            })
+        {
+            return None;
+        }
+        let clauses: Vec<_> = doc
+            .segmentation
+            .clauses
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.sentence == sentence)
+            .collect();
+        if clauses.len() != 2
+            || clauses[0].1.span.start_char != span.start_char
+            || clauses[0].1.span.end_char != week.span.end_char
+            || clauses[1].1.span.start_char != recipient.span.start_char
+            || clauses[1].1.span.end_char != span.end_char
+        {
+            return None;
+        }
+        let literal: String = chars
+            .get(stem.first()?.span.start_char..stem.last()?.span.end_char)?
+            .iter()
+            .collect();
+        if literal != name {
+            return None;
+        }
+        let target = lexical_np(&recipient.surface)?;
+        let first = format!("{literal}{}", if future { "下週" } else { "上週" });
+        let second = format!("{}打電話給{target}。", if future { "會" } else { "" });
+        let split = first.chars().count();
+        let end = split + second.chars().count();
+        let alignments = clauses
+            .iter()
+            .enumerate()
+            .map(|(i, (index, clause))| ClauseAlignment {
+                sentence,
+                clause: *index,
+                source_span: clause.span,
+                target_span: if i == 0 {
+                    Span {
+                        start_char: 0,
+                        end_char: split,
+                    }
+                } else {
+                    Span {
+                        start_char: split,
+                        end_char: end,
+                    }
+                },
+            })
+            .collect();
+        Some((first + &second, alignments))
+    }
+
     pub(super) fn self_introduction(
-        &self,
+        &mut self,
         atoms: &[Atom],
         doc: &Document,
         sentence: usize,
@@ -519,6 +675,12 @@ impl HonorificContext {
             .get(name.first()?.span.start_char..name.last()?.span.end_char)?
             .iter()
             .collect();
+        self.self_intro_proof = Some((
+            sentence + 1,
+            doc.segmentation.sentences[sentence].paragraph,
+            span.end_char,
+            literal.clone(),
+        ));
         let opening = localize_open_quote(open.surface.chars().next()?, TargetVariant::ZhHant);
         let closing = localize_close_quote(closing.surface.chars().next()?, TargetVariant::ZhHant);
         let text = format!("{demonstrative}自稱{opening}{literal}{closing}。");
@@ -1171,7 +1333,7 @@ mod name_tests {
     use faberline_nlp::doc::model::Backend;
 
     #[test]
-    fn explicit_self_introduction_keeps_the_kana_and_does_not_bind_later_names() {
+    fn explicit_self_introduction_keeps_the_kana_and_binds_the_adjacent_call() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let glossary = TranslationGlossary::new();
         for name in ["さくら", "こはる"] {
@@ -1185,7 +1347,31 @@ mod name_tests {
             analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
         assert_eq!(
             output.target_text,
-            "這個人自稱「さくら」。さくらさん上週，給店長打電話了。"
+            "這個人自稱「さくら」。さくら上週打電話給店長。"
+        );
+        for name in ["さくら", "こはる"] {
+            for (source_time, translated_time) in [
+                ("先週、店長に電話しました", "上週打電話給店長"),
+                ("来週、店長に電話します", "下週會打電話給店長"),
+            ] {
+                let source =
+                    format!("この人は「{name}」と名乗りました。{name}さんは{source_time}。");
+                let result =
+                    analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(
+                    result.target_text,
+                    format!("這個人自稱「{name}」。{name}{translated_time}。")
+                );
+            }
+        }
+        let unrelated = "この人は「こはる」と名乗りました。さくらさんは先週、店長に電話しました。";
+        let output =
+            analyze_and_translate(unrelated, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            output
+                .target_text
+                .ends_with("さくらさん上週，給店長打電話了。")
         );
         let source = "参加者は三人です。三人とも電話に出ました。";
         let output =

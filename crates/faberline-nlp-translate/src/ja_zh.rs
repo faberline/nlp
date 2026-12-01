@@ -8005,6 +8005,72 @@ fn render_past_experience(
     Some(body)
 }
 
+// Resolve a material only when the source syntax links it to the object made.
+fn wooden_bookshelf_object(atoms: &[Atom], ctx: &ClauseDiscourseCtx) -> Option<Vec<Atom>> {
+    if ctx.inside_quote {
+        return None;
+    }
+    let linked = |child: &Atom, parent: &Atom, rel: &str| {
+        parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == rel
+    };
+    for (i, w) in atoms.windows(5).enumerate() {
+        let [wood, no, book, shelf, case] = w else {
+            continue;
+        };
+        if w.iter().any(|a| a.is_locked)
+            || wood.surface != "木"
+            || no.surface != "の"
+            || book.surface != "本"
+            || shelf.surface != "棚"
+            || case.surface != "を"
+            || [wood, book, shelf]
+                .iter()
+                .any(|a| a.upos != Some(Upos::Noun))
+            || no.upos != Some(Upos::Adp)
+            || case.upos != Some(Upos::Adp)
+            || !w
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            || !linked(wood, shelf, "nmod")
+            || !linked(no, wood, "case")
+            || !linked(book, shelf, "compound")
+            || !linked(case, shelf, "case")
+            || atoms.iter().enumerate().any(|(index, atom)| {
+                !(i..i + 5).contains(&index)
+                    && (atom.head == wood.doc_tok_idx
+                        || atom.head == no.doc_tok_idx
+                        || atom.head == book.doc_tok_idx)
+                    && atom.head.is_some()
+            })
+            || !atoms.iter().any(|verb| {
+                !verb.is_locked
+                    && verb.upos == Some(Upos::Verb)
+                    && verb.lemma.as_deref() == Some("作る")
+                    && linked(shelf, verb, "obj")
+            })
+        {
+            continue;
+        }
+        if ctx.source_locks.is_some_and(|locks| {
+            locks.locks.iter().any(|lock| {
+                lock.source_span.start_char < shelf.span.end_char
+                    && wood.span.start_char < lock.source_span.end_char
+            })
+        }) {
+            continue;
+        }
+        let mut replacement = shelf.clone();
+        replacement.span.start_char = wood.span.start_char;
+        replacement.surface = "木製書架".into();
+        replacement.lemma = None;
+        replacement.is_locked = true;
+        let mut result = atoms.to_vec();
+        result.splice(i..i + 4, [replacement]);
+        return Some(result);
+    }
+    None
+}
+
 /// Core clause translator:
 /// 1. Matches multi-token idioms/collocations if the clause is a known idiom or contains one.
 /// 2. Normalizes passive `さ+れ`, adj-`そう`, `そんなに`, and adverbial `-く` forms.
@@ -8030,6 +8096,15 @@ fn translate_clause_atoms(
     {
         return (text, false);
     }
+
+    let normalized = if target == TargetVariant::ZhHant {
+        wooden_bookshelf_object(atoms, ctx).filter(|_| {
+            !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+        })
+    } else {
+        None
+    };
+    let atoms = normalized.as_deref().unwrap_or(atoms);
 
     if target == TargetVariant::ZhHant
         && !ctx.inside_quote
@@ -29033,6 +29108,25 @@ mod existence_rule_tests {
             Backend::Onnx,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn wooden_bookshelf_material_requires_creation_object() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("木の本棚を作ったことがあります。", "做過木製書架。"),
+            ("木の本棚を作りました。", "做了木製書架。"),
+        ] {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
+        for source in ["木の本棚を見ました。", "公園の木を切りました。"] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("木製書架"), "{source}: {output}");
+        }
     }
 
     #[test]

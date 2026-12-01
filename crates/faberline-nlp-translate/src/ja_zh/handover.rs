@@ -832,14 +832,9 @@ pub(super) fn resolve(
                             return true;
                         };
                         locks.locks.iter().any(|lock| {
-                            matches!(
-                                lock.origin,
-                                LockOrigin::Glossary {
-                                    kind: GlossaryKind::Actor,
-                                    ..
-                                }
-                            ) && lock.source_span.start_char >= sentence.span.start_char
-                                && lock.source_span.end_char <= edge.span.end_char
+                            matches!(lock.origin, LockOrigin::Glossary { .. })
+                                && lock.source_span.start_char < sentence.span.end_char
+                                && sentence.span.start_char < lock.source_span.end_char
                         })
                     })
                     && doc
@@ -897,6 +892,39 @@ mod tests {
     use faberline_nlp::doc::model::Backend;
 
     const HS_12: &str = "授業を担当する先生は、授業後に佐藤さんへ資料を渡しました。";
+
+    #[test]
+    fn sentence_glossary_lock_keeps_existing_path_but_unmatched_entry_does_not() {
+        let entry = |source: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: [(TargetVariant::ZhHant, "指定時間".to_owned())].into(),
+            ..GlossaryEntry::default()
+        };
+        let source = "放課後、私は健に会い、由美に本を渡した。";
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            let mut glossary = TranslationGlossary::new();
+            glossary.domain_terms.push(entry("放課後"));
+            let locked =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                locked.target_text.ends_with("給由美遞給了書。"),
+                "{}",
+                locked.target_text
+            );
+            assert_eq!(locked.glossary_hits.len(), 1);
+            glossary.domain_terms = vec![entry("存在しない語")];
+            let unmatched =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(
+                unmatched.target_text,
+                "放學後，我和健見面，把書交給了由美。"
+            );
+            assert!(unmatched.glossary_hits.is_empty());
+        }
+    }
 
     #[test]
     fn earlier_actor_lock_keeps_both_clauses_on_the_existing_path() {

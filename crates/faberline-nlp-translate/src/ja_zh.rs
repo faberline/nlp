@@ -7876,7 +7876,7 @@ fn translate_clause_atoms(
         return res;
     }
 
-    if let Some(res) = try_translate_tsumori_clause(atoms, doc, sentence_idx, target) {
+    if let Some(res) = try_translate_tsumori_clause(atoms, doc, sentence_idx, ctx, target) {
         return res;
     }
 
@@ -9352,6 +9352,7 @@ fn try_translate_tsumori_clause(
     atoms: &[Atom],
     doc: &Document,
     sentence_idx: usize,
+    ctx: &ClauseDiscourseCtx,
     target: TargetVariant,
 ) -> Option<(String, bool)> {
     let core = core_non_punct(atoms);
@@ -9403,6 +9404,60 @@ fn try_translate_tsumori_clause(
     }
     if inner_zh.is_empty() {
         return None;
+    }
+    // A plain nonpast verb followed by a nonpast copula states a current
+    // intention. Past or negative predicates and contrastive tails retain
+    // their existing rendering until their scope is handled separately.
+    let action = inner.last()?;
+    // A preceding verb + 次第 marks a completion-trigger clause. Its
+    // cross-clause timing is outside this basic-intention change.
+    let preceding: Vec<_> = doc
+        .tokens
+        .iter()
+        .filter(|token| {
+            token.sentence == sentence_idx && token.span.end_char <= core[0].span.start_char
+        })
+        .collect();
+    let completion_trigger = if let [.., verb, marker, comma] = preceding.as_slice() {
+        let source = |token: &faberline_nlp::doc::Token| {
+            ctx.source_chars
+                .get(token.span.start_char..token.span.end_char)
+        };
+        verb.upos == Some(Upos::Verb)
+            && source(marker).is_some_and(|s| s == ['次', '第'])
+            && source(comma).is_some_and(|s| s == ['、'])
+    } else {
+        false
+    };
+    let current_intention = !completion_trigger
+        && !action.is_locked
+        && action.upos == Some(Upos::Verb)
+        && action
+            .lemma
+            .as_deref()
+            .is_none_or(|lemma| lemma == action.surface)
+        && matches!(&core[tsu_idx + 1..], [atom] if matches!(atom.surface.as_str(), "だ" | "です"));
+    if current_intention {
+        // Only move an explicit subject that the parser attaches to this action
+        // and that the inner translation actually rendered at its start.
+        if let [subject, marker, ..] = inner
+            && !subject.is_locked
+            && !marker.is_locked
+            && subject.deprel == "nsubj"
+            && subject.head == action.doc_tok_idx
+            && action.doc_tok_idx.is_some()
+            && matches!(marker.surface.as_str(), "は" | "が")
+        {
+            let rendered =
+                translate_single_ja_term(&subject.surface, subject.lemma.as_deref(), subject.upos);
+            if !rendered.is_empty()
+                && let Some(rest) = inner_zh.strip_prefix(&rendered)
+                && !rest.is_empty()
+            {
+                return Some((format!("{rendered}打算{rest}"), false));
+            }
+        }
+        return Some((format!("打算{inner_zh}"), false));
     }
     Some((format!("本來打算{inner_zh}"), false))
 }

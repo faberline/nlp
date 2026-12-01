@@ -4205,3 +4205,29 @@ fn teaching_relative_keeps_the_observer_and_the_named_object_separate() {
     state.head = None;
     assert_ne!(translate_supplied(source, &analysis).target_text, expected);
 }
+
+#[test]
+fn current_intention_does_not_imply_an_earlier_plan() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    for (source, expected) in [
+        ("私は手紙を書くつもりです。", "我打算寫信。"),
+        ("手紙を書くつもりです。", "打算寫信。"),
+        ("私は明日、手紙を書くつもりです。", "我明天，打算寫信。"),
+        ("明日、手紙を書くつもりだ。", "明天，打算寫信。"),
+        ("私は手紙を書いたつもりです。", "本來打算我寫了信。"),
+        ("私は手紙を書かないつもりです。", "本來打算我不寫信。"),
+        (
+            "先生が戻り次第、手紙を書くつもりです。",
+            "老師次第回來，本來打算寫信。",
+        ),
+        (
+            "私は手紙を書くつもりだったのに、雨が降った。",
+            "本來打算我寫信，卻下雨了。",
+        ),
+    ] {
+        let doc = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_valid_ja_zh_doc(source, &doc);
+        assert_eq!(doc.target_text, expected, "{source}");
+    }
+}

@@ -50,6 +50,7 @@ pub(crate) mod predicate_glossary;
 mod reception;
 mod recipient_scope;
 mod return_endpoint;
+mod role_change;
 mod te_help_glossary;
 mod teaching_relative;
 mod temporal_glossary;
@@ -470,6 +471,16 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             unhinted_source,
         )
+    {
+        return translation;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translation) =
+            role_change::render(chars, sentence_idx, doc, sent_tokens, lock_table)
     {
         return translation;
     }

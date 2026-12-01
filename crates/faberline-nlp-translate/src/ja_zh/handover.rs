@@ -715,6 +715,7 @@ pub(super) fn resolve(
     let mut object_group = None;
     let mut recipient_group = None;
     let mut has_other_goal = false;
+    let mut compound_recipient = false;
     for source_case in doc.syntax.iter().filter(|node| node.deprel == "case") {
         let Some(argument) = source_case.head.and_then(|index| doc.syntax.get(index)) else {
             continue;
@@ -790,6 +791,51 @@ pub(super) fn resolve(
             if recipient_group.replace(index).is_some() {
                 return None;
             }
+        } else if head.deprel == "iobj"
+            && marker == 'に'
+            && manner.is_empty()
+            && groups.iter().flat_map(|g| &g.atoms).all(|a| !a.is_locked)
+            && groups
+                .iter()
+                .find(|g| g.role == BunsetsuRole::Predicate)
+                .is_some_and(|g| matches!(g.atoms.as_slice(), [_, tail] if tail.surface == "た"))
+            && !head.is_locked
+            && !is_place_or_time(head, token, doc)
+            && !matches!(
+                token.sem_class,
+                Some(SemanticClass::Organization | SemanticClass::Artifact)
+            )
+            && !prefix.is_empty()
+            && prefix
+                .last()
+                .is_some_and(|a| a.span.end_char == head.span.start_char)
+            && prefix
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            && prefix.iter().all(|a| {
+                !a.is_locked
+                    && a.doc_tok_idx.is_some()
+                    && matches!(a.upos, Some(Upos::Noun | Upos::Propn))
+                    && a.deprel == "compound"
+                    && a.head == head.doc_tok_idx
+            })
+            && doc.syntax.iter().any(|edge| {
+                edge.sentence == token.sentence
+                    && edge.deprel == "advcl"
+                    && edge.head == Some(predicate)
+                    && edge.span.end_char <= prefix[0].span.start_char
+                    && source.get(edge.span.end_char..prefix[0].span.start_char)
+                        == Some(&['、'][..])
+                    && doc
+                        .tokens
+                        .get(edge.token)
+                        .is_some_and(|t| t.upos == Some(Upos::Verb))
+            })
+        {
+            if recipient_group.replace(index).is_some() {
+                return None;
+            }
+            compound_recipient = true;
         } else if !is_place_or_time(head, token, doc) {
             // An unresolved に／へ on this same action can compete for the
             // recipient slot. Its text is not evidence for a person.
@@ -808,7 +854,10 @@ pub(super) fn resolve(
         if recipient.is_empty() {
             return None;
         }
-        format!("{manner}交給{recipient}")
+        format!(
+            "{manner}交給{}{recipient}",
+            if compound_recipient { "了" } else { "" }
+        )
     } else {
         if !allow_omitted || has_other_goal {
             return None;
@@ -832,6 +881,38 @@ mod tests {
     use faberline_nlp::doc::model::Backend;
 
     const HS_12: &str = "授業を担当する先生は、授業後に佐藤さんへ資料を渡しました。";
+
+    #[test]
+    fn coordinated_handover_keeps_each_recipient_with_its_own_action() {
+        let glossary = TranslationGlossary::new();
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            for (source, expected) in [
+                (
+                    "放課後、私は健に会い、由美に本を渡した。",
+                    "放學後，我和健見面，把書交給了由美。",
+                ),
+                (
+                    "放課後、私は健に電話し、由美に本を渡した。",
+                    "放學後，我給健打電話，把書交給了由美。",
+                ),
+                (
+                    "放課後、私は駅前で姉に本を渡した。",
+                    "放學後，我在車站前把書交給姊姊。",
+                ),
+            ] {
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(result.target_text, expected, "{source}");
+            }
+            let negative = "放課後、私は健に会い、由美に本を渡さなかった。";
+            let result =
+                analyze_and_translate(negative, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(!result.target_text.contains("交給了"), "{negative}");
+        }
+    }
 
     #[test]
     fn a_handover_keeps_its_owner_recipient_and_polarity() {

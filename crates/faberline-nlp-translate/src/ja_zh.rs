@@ -5442,6 +5442,76 @@ fn return_trip_at(atoms: &[Atom], link: usize, doc: &Document) -> Option<ReturnT
     })
 }
 
+// Localize a bare schoolyard only when its own running event proves the sense.
+fn localize_running_schoolyard(atoms: &mut Vec<Atom>, source: &[Atom], trip: Option<ReturnTrip>) {
+    if source
+        .iter()
+        .any(|a| a.is_locked || matches!(a.surface.as_str(), "「" | "」" | "『" | "』"))
+    {
+        return;
+    }
+    for (i, parts) in source.windows(3).enumerate() {
+        let (school, yard, case) = (&parts[0], &parts[1], &parts[2]);
+        if school.surface != "校"
+            || yard.surface != "庭"
+            || school.upos != Some(Upos::Noun)
+            || yard.upos != Some(Upos::Noun)
+            || school.deprel != "compound"
+            || school.head != yard.doc_tok_idx
+            || yard.doc_tok_idx.is_none()
+            || yard.deprel != "obl"
+            || case.upos != Some(Upos::Adp)
+            || case.deprel != "case"
+            || case.head != yard.doc_tok_idx
+            || school.span.end_char != yard.span.start_char
+            || yard.span.end_char != case.span.start_char
+            || source.iter().enumerate().any(|(j, a)| {
+                j != i && j != i + 2 && a.head == yard.doc_tok_idx && a.head.is_some()
+            })
+        {
+            continue;
+        }
+        let proven = if case.surface == "で" {
+            source.iter().any(|verb| {
+                verb.doc_tok_idx == yard.head
+                    && verb.upos == Some(Upos::Verb)
+                    && verb.lemma.as_deref() == Some("走る")
+                    && verb.deprel == "root"
+            })
+        } else if case.surface == "へ" {
+            trip.is_some_and(|t| {
+                t.action == "跑"
+                    && yard.head == Some(t.returning)
+                    && source.iter().any(|a| {
+                        a.doc_tok_idx == Some(t.manner) && a.lemma.as_deref() == Some("走る")
+                    })
+            })
+        } else {
+            false
+        };
+        if !proven {
+            continue;
+        }
+        let Some(first) = atoms
+            .iter()
+            .position(|a| a.doc_tok_idx == school.doc_tok_idx)
+        else {
+            continue;
+        };
+        let Some(second) = atoms.iter().position(|a| a.doc_tok_idx == yard.doc_tok_idx) else {
+            continue;
+        };
+        if first + 1 != second || atoms[first].is_locked || atoms[second].is_locked {
+            continue;
+        }
+        atoms[second].surface = "操場".into();
+        atoms[second].lemma = None;
+        atoms[second].span.start_char = school.span.start_char;
+        atoms.remove(first);
+        break;
+    }
+}
+
 #[derive(Clone, Copy)]
 struct NaideAdverbial {
     action: usize,
@@ -8366,6 +8436,9 @@ fn translate_clause_atoms(
     }
     let mut norm_atoms = normalize_building_floors(normalize_ja_atoms(&merged_atoms), doc);
     if target == TargetVariant::ZhHant {
+        if !ctx.inside_quote {
+            localize_running_schoolyard(&mut norm_atoms, original_body, trip.map(|(_, t)| t));
+        }
         payment_potential::localize_money_verb(&mut norm_atoms, body, target);
         daytime::bind(&mut norm_atoms, body, doc);
         order_noun::bind(&mut norm_atoms, body, ctx.source_chars);
@@ -29108,6 +29181,39 @@ mod existence_rule_tests {
             Backend::Onnx,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn running_schoolyard_requires_its_own_unmodified_event() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "妹は昼過ぎに走って校庭へ戻りました。",
+            "妹は昼過ぎまで校庭で走りました。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.contains("操場"), "{source}: {output}");
+        }
+        for source in [
+            "技師は校庭を設計しました。",
+            "妹は校庭で話して公園で走りました。",
+            "妹は先生が作った校庭で走りました。",
+            "妹は`校庭`で走りました。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("操場"), "{source}: {output}");
+        }
+        let mut locked = TranslationGlossary::new();
+        locked.places.push(GlossaryEntry {
+            canonical: "校庭".into(),
+            surfaces: vec!["校庭".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "校園庭院".into())]),
+            ..GlossaryEntry::default()
+        });
+        let output = translate("妹は校庭で走りました。", &locked).target_text;
+        assert!(
+            output.contains("校園庭院") && !output.contains("操場"),
+            "{output}"
+        );
     }
 
     #[test]

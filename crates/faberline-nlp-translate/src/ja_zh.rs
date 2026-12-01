@@ -13949,6 +13949,52 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
+    // An unfinished reading requires the source adverb and every part of the
+    // polite negative progressive to belong to the same action.
+    let unfinished_reading = source.windows(6).any(|w| {
+        let [mada, action, te, iru, polite, negative] = w else {
+            return false;
+        };
+        w.iter().all(|a| !a.is_locked && a.doc_tok_idx.is_some())
+            && w.windows(2)
+                .all(|p| p[0].span.end_char == p[1].span.start_char)
+            && mada.surface == "まだ"
+            && mada.upos == Some(Upos::Adv)
+            && mada.deprel == "advmod"
+            && mada.head == action.doc_tok_idx
+            && action.upos == Some(Upos::Verb)
+            && action.lemma.as_deref() == Some("読む")
+            && action.deprel == "advcl"
+            && action.head == iru.doc_tok_idx
+            && te.surface == "で"
+            && te.upos == Some(Upos::Sconj)
+            && te.deprel == "mark"
+            && te.head == action.doc_tok_idx
+            && iru.lemma.as_deref() == Some("いる")
+            && iru.upos == Some(Upos::Verb)
+            && polite.surface == "ませ"
+            && polite.upos == Some(Upos::Aux)
+            && polite.deprel == "aux"
+            && polite.head == iru.doc_tok_idx
+            && negative.surface == "ん"
+            && negative.upos == Some(Upos::Aux)
+            && negative.deprel == "aux"
+            && negative.head == iru.doc_tok_idx
+            && predicates.len() == 1
+            && predicates[0]
+                .atoms
+                .iter()
+                .any(|a| a.doc_tok_idx == action.doc_tok_idx)
+    });
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && unfinished_reading
+        && verb_core == "讀"
+        && let Some(negative) = pre_verb_mods.iter_mut().find(|m| *m == "不")
+    {
+        *negative = "沒".to_owned();
+        verb_core = "看".to_owned();
+    }
     let joined_departure = ctx
         .departure_omission
         .filter(|frame| frame.matches_action(&predicates))
@@ -30520,6 +30566,40 @@ mod existence_rule_tests {
                 "{text}"
             );
             assert_eq!(clauses[1].contains('不'), !first_negative, "{text}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod unfinished_reading_tests {
+    use super::*;
+    use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn linked_mada_and_negative_progressive_preserve_reading_and_controls() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "アレックスさんはその資料をまだ読んでいません。",
+                "アレックス還沒看那份資料。",
+            ),
+            ("アレックスさんが資料を読みました。", "アレックス讀了資料。"),
+            (
+                "注文したケーキはまだ届いていません。",
+                "點餐的蛋糕還沒有送達。",
+            ),
+            ("注文したケーキはもう届きました。", "點餐的蛋糕已經送達了。"),
+        ] {
+            let result = analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
         }
     }
 }

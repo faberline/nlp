@@ -1,0 +1,170 @@
+{
+  "title": "Ordinary meeting partner development cases",
+  "schema": "faberline.nlp.ja_zh.meeting_partner_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "source": "https://github.com/faberline/nlp/issues/102",
+  "visibility": "development-visible",
+  "source_main": "249694229e38c7d1e4163c8df709d7a41e332884",
+  "source_tree": "054f345bc91b13210a49423ff5dfd02697ff3fc0",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "sentence_provenance": "All Japanese sentences were newly written for this public development bank with AI assistance. No corpus, dictionary, book, subtitle, or web sentence was copied.",
+    "reference_provenance": "Taiwan Traditional Chinese references were drafted with AI assistance before any engine measurement and are provisional pending independent review.",
+    "external_gloss_source": "None used."
+  },
+  "data_license": "first_party_mit",
+  "purpose": "Separate an ordinary affirmative meeting partner marked by に from a handover recipient, a movement destination, and a different person attached to another verb.",
+  "level_note": "Approximate N4 difficulty only. This is not an exam or JLPT certification.",
+  "source_refs": [
+    "https://github.com/faberline/nlp/issues/102",
+    "https://github.com/faberline/nlp/issues/359",
+    "https://github.com/faberline/nlp/pull/360#issuecomment-7049092289",
+    "https://github.com/faberline/nlp/issues/325#issuecomment-7254766706",
+    "https://github.com/faberline/nlp/issues/245#issuecomment-7015066968"
+  ],
+  "review_and_adoption": {
+    "process": "Independent language review and adoption must be recorded in a separate data-only PR before any rule uses these rows for acceptance. Do not measure an unadopted row.",
+    "author_does_not_accept_own_work": true,
+    "human_review_claim": false,
+    "scope_limit": "Only ordinary affirmative meeting-partner identification is sampled. The rows do not define all uses of に, 会う, or multi-clause sentence translation."
+  },
+  "items": [
+    {
+      "id": "MP-N4-01",
+      "group": "ordinary_meeting_and_local_role_controls",
+      "role_under_test": "meeting_partner",
+      "level_approx": "N4",
+      "jp": "放課後、私は駅前で姉に会った。",
+      "zh_hant": "放學後，我在車站前和姊姊見了面。",
+      "allowed_variants": ["放學後，我在車站前見到了姊姊。"],
+      "semantic_checks": [
+        "The explicit actor is 私は (I).",
+        "姉に is the identifiable human partner of affirmative plain-past 会った; it is not a handover recipient or destination.",
+        "The meeting is in front of the station after school."
+      ],
+      "semantic_unknowns": ["The source does not state why they met or what happened afterward."],
+      "source_roles": {"actor": "私 (explicit)", "meeting_partner": "姉 (に, governed by 会う)", "time": "放課後", "place": "駅前"},
+      "control": {
+        "kind": "nearby_case_role_controls",
+        "contrast_ids": ["MP-N4-02", "MP-N4-03"],
+        "source_cue": "In this row the human に phrase is selected by 会う and denotes the person met.",
+        "stable": ["放課後 context", "explicit 私 actor", "a に-marked phrase"],
+        "changed": ["The predicate and the semantic role selected by に distinguish meeting, transfer, and movement."],
+        "limits": ["The controls change the predicate and, for the transfer case, introduce an object. They test role recognition, not a minimal particle-only contrast."]
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "author": "Luna", "license": "MIT"}
+    },
+    {
+      "id": "MP-N4-02",
+      "group": "ordinary_meeting_and_local_role_controls",
+      "role_under_test": "handover_recipient_control",
+      "level_approx": "N4",
+      "jp": "放課後、私は駅前で姉に本を渡した。",
+      "zh_hant": "放學後，我在車站前把書交給了姊姊。",
+      "allowed_variants": ["放學後，我在車站前將書交給了姊姊。"],
+      "semantic_checks": [
+        "The explicit actor is 私は (I).",
+        "姉に is the recipient of the book in the handover event 渡した; it is not asserted to be a meeting partner.",
+        "本 is the transferred object."
+      ],
+      "semantic_unknowns": ["The source does not state who owns the book or why it was handed over."],
+      "source_roles": {"actor": "私 (explicit)", "recipient": "姉 (に, governed by 渡す)", "object": "本", "time": "放課後", "place": "駅前"},
+      "control": {
+        "kind": "handover_recipient_near_control",
+        "contrast_ids": ["MP-N4-01"],
+        "source_cue": "渡した plus the object 本 makes 姉 the transfer recipient.",
+        "stable": ["放課後 context", "explicit 私 actor", "姉に"],
+        "changed": ["会う is replaced by 渡す with an explicit transferred object."],
+        "limits": ["The object and predicate differ from the meeting row; this is a semantic-role guard, not a minimal pair."]
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "author": "Luna", "license": "MIT"}
+    },
+    {
+      "id": "MP-N4-03",
+      "group": "ordinary_meeting_and_local_role_controls",
+      "role_under_test": "movement_destination_control",
+      "level_approx": "N4",
+      "jp": "放課後、私は駅前から姉の家に行った。",
+      "zh_hant": "放學後，我從車站前去了姊姊家。",
+      "allowed_variants": ["放學後，我從車站前到姊姊家去了。"],
+      "semantic_checks": [
+        "The explicit actor is 私は (I).",
+        "姉の家に is the destination of movement 行った; the sentence does not say that I met my sister.",
+        "駅前から marks the origin, not a meeting location."
+      ],
+      "semantic_unknowns": ["The source does not state whether 姉 was at home."],
+      "source_roles": {"actor": "私 (explicit)", "destination": "姉の家 (に, governed by 行く)", "origin": "駅前 (から)", "time": "放課後"},
+      "control": {
+        "kind": "movement_destination_near_control",
+        "contrast_ids": ["MP-N4-01"],
+        "source_cue": "行った selects 姉の家 as a destination; 姉 is embedded in the destination noun phrase.",
+        "stable": ["放課後 context", "explicit 私 actor", "a に-marked phrase containing 姉"],
+        "changed": ["The predicate is movement, the destination is 姉の家, and the origin is explicit."],
+        "limits": ["This differs in predicate, noun phrase, and presence of から; it guards against treating every sister-related に phrase as a meeting partner."]
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "author": "Luna", "license": "MIT"}
+    },
+    {
+      "id": "MP-N4-04",
+      "group": "multi_clause_person_binding",
+      "role_under_test": "meeting_partner_with_distinct_handover_recipient",
+      "level_approx": "N4",
+      "jp": "放課後、私は健に会い、由美に本を渡した。",
+      "zh_hant": "放學後，我和健見了面，並把書交給了由美。",
+      "allowed_variants": ["放學後，我和健見了面，並將書交給了由美。"],
+      "semantic_checks": [
+        "The explicit actor 私は is shared by both clauses.",
+        "健に is the partner of 会い; 由美に is the recipient of 本を渡した.",
+        "健 and 由美 are distinct people bound to separate predicates."
+      ],
+      "semantic_unknowns": ["The source does not state whether the two events occurred at the same exact place."],
+      "source_roles": {"actor": "私 (explicit, shared)", "meeting_partner": "健 (に, 会う)", "handover_recipient": "由美 (に, 渡す)", "object": "本", "time": "放課後"},
+      "control": {
+        "kind": "multi_clause_person_binding_positive",
+        "contrast_ids": ["MP-N4-05"],
+        "source_cue": "The linked first predicate 会い assigns 健 as meeting partner; the second predicate 渡した assigns 由美 as recipient. The connective い links the clauses, but the source does not specify the gap between events.",
+        "stable": ["放課後", "explicit shared 私 actor", "two distinct に-marked people", "second-clause handover"],
+        "changed": ["The first predicate is affirmative 会う and its person is the meeting partner."],
+        "limits": ["The row checks clause-local role binding; it does not establish event order beyond the Japanese connective sequence."]
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "author": "Luna", "license": "MIT"}
+    },
+    {
+      "id": "MP-N4-05",
+      "group": "multi_clause_person_binding",
+      "role_under_test": "nonmeeting_first_clause_with_distinct_handover_recipient",
+      "level_approx": "N4",
+      "jp": "放課後、私は健に電話し、由美に本を渡した。",
+      "zh_hant": "放學後，我打了電話給健，並把書交給了由美。",
+      "allowed_variants": ["放學後，我打了電話給健，並將書交給了由美。"],
+      "semantic_checks": [
+        "The explicit actor 私は is shared by both clauses.",
+        "健に is the call target of 電話し, not a meeting partner.",
+        "由美に remains the recipient of 本を渡した."
+      ],
+      "semantic_unknowns": ["The source does not state whether the call connected or why the book was handed over."],
+      "source_roles": {"actor": "私 (explicit, shared)", "call_target": "健 (に, 電話する)", "handover_recipient": "由美 (に, 渡す)", "object": "本", "time": "放課後"},
+      "control": {
+        "kind": "multi_clause_person_binding_guard",
+        "contrast_ids": ["MP-N4-04"],
+        "source_cue": "The linked first predicate 電話し assigns 健 as the call target, while the second predicate 渡した assigns 由美 as recipient. The connective し links the clauses, but the source does not specify the gap between events.",
+        "stable": ["放課後", "explicit shared 私 actor", "two distinct に-marked people", "second-clause handover"],
+        "changed": ["The first predicate is 電話する rather than 会う, so the first person is not a meeting partner."],
+        "limits": ["The first verb and its lexical role change; this is a matched clause-binding guard, not a minimal pair."]
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "author": "Luna", "license": "MIT"}
+    }
+  ]
+}

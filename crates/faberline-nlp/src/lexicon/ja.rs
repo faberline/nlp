@@ -1113,6 +1113,66 @@ pub(crate) fn segment_ja_with_context(
         verified_sentence_tail,
     );
 
+    // Recover a dictionary-backed godan passive stem when the lattice instead
+    // selects a noun followed by an unrelated ichidan polite negative verb.
+    // The canonical bare passive and polite-negative patterns both must exist.
+    let mut i = 0;
+    while i + 1 < path.len() {
+        let (start, middle, first) = &path[i];
+        let (next, end, second) = &path[i + 1];
+        let (start, middle, next, end) = (*start, *middle, *next, *end);
+        let suffix = &text[byte_offs[next]..byte_offs[end]];
+        let terminal = matches!(chars.get(end), Some('。' | '？' | '?' | '！' | '!'))
+            || (end == n && verified_sentence_tail);
+        if middle == next
+            && terminal
+            && matches!(first.kind, EdgeKind::Lexicon)
+            && matches!(&second.kind, EdgeKind::Inflected {
+                dict_lemma, stem_chars: 2,
+                split_morphemes: "*/<LEMMA>/VERB+ませ/ます/AUX+ん/ん/AUX", ..
+            } if dict_lemma == "われる")
+            && suffix == "われません"
+            && !overlaps_custom_term(start, end, &text, &byte_offs, &custom_terms)
+        {
+            let stem = &text[byte_offs[start]..byte_offs[middle]];
+            if !lookup_ja(stem).is_some_and(|entry| entry.upos_candidates.contains(&Upos::Noun)) {
+                i += 1;
+                continue;
+            }
+            let lemma = format!("{stem}う");
+            let bare = infl_idx.by_first_char.get(&'わ').is_some_and(|rules| {
+                rules.iter().any(|inf| {
+                    inf.paradigm == "godan_wa"
+                        && inf.rule.conjugated_tail == "われ"
+                        && inf.rule.split_morphemes == "*わ/<LEMMA>/VERB+れ/れる/AUX"
+                })
+            });
+            let polite = infl_idx.by_first_char.get(&'い').is_some_and(|rules| {
+                rules.iter().any(|inf| {
+                    inf.paradigm == "godan_wa"
+                        && inf.rule.conjugated_tail == "いません"
+                        && inf.rule.split_morphemes == "*い/<LEMMA>/VERB+ませ/ます/AUX+ん/ん/AUX"
+                })
+            });
+            if let Some(entry) = lookup_ja(&lemma)
+                .filter(|e| e.infl == Some("godan_wa") && e.upos_candidates.contains(&Upos::Verb))
+                .filter(|_| bare && polite)
+            {
+                let edge = BackEdge {
+                    len_chars: end - start,
+                    kind: EdgeKind::Inflected {
+                        dict_lemma: entry.lemma.unwrap_or(lemma),
+                        sem_class: entry.sem_class,
+                        split_morphemes: "*わ/<LEMMA>/VERB+れ/れる/AUX+ませ/ます/AUX+ん/ん/AUX",
+                        stem_chars: middle - start,
+                    },
+                };
+                path.splice(i..i + 2, [(start, end, edge)]);
+            }
+        }
+        i += 1;
+    }
+
     // Only resolve the selected ambiguous lexical-stem + polite auxiliary
     // path when an existing dictionary-backed finite inflection describes
     // the same two source spans. Do not alter lattice costs.
@@ -2134,6 +2194,55 @@ mod hagaki_topic_segmentation_tests {
         assert_eq!(
             select_hagaki_topic(&["二", "人", "はがき"], "でした。", &[]),
             None
+        );
+    }
+}
+
+#[cfg(test)]
+mod polite_passive_segmentation_tests {
+    use super::*;
+
+    #[test]
+    fn dictionary_backed_godan_passive_polite_negative_keeps_voice_and_spans() {
+        let source: Vec<_> = "会われません。".chars().collect();
+        let segments = segment_ja(&source, 0);
+        let actual: Vec<_> = segments
+            .iter()
+            .map(|s| {
+                (
+                    source[s.span.start_char..s.span.end_char]
+                        .iter()
+                        .collect::<String>(),
+                    s.lemma.as_deref(),
+                    s.decided_upos,
+                )
+            })
+            .collect();
+        assert_eq!(
+            actual,
+            vec![
+                ("会わ".into(), Some("会う"), Some(Upos::Verb)),
+                ("れ".into(), Some("れる"), Some(Upos::Aux)),
+                ("ませ".into(), Some("ます"), Some(Upos::Aux)),
+                ("ん".into(), None, Some(Upos::Aux)),
+                ("。".into(), None, None),
+            ]
+        );
+        let partial: Vec<_> = "会われません".chars().collect();
+        assert!(
+            !segment_ja(&partial, 0)
+                .iter()
+                .any(|s| s.lemma.as_deref() == Some("会う"))
+        );
+        let locked = segment_ja_with_lexicon(&source, 0, &["会われません".into()]);
+        assert!(!locked.iter().any(|s| s.lemma.as_deref() == Some("会う")));
+        let conditional: Vec<_> = "ならわれません。".chars().collect();
+        let segments = segment_ja(&conditional, 0);
+        assert_eq!(segments[0].decided_upos, Some(Upos::Sconj));
+        assert!(
+            !segments
+                .iter()
+                .any(|s| s.lemma.as_deref() == Some("ならう"))
         );
     }
 }

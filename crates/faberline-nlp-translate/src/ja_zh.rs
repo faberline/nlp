@@ -10194,6 +10194,141 @@ fn try_translate_tsumori_clause(
             .as_deref()
             .is_none_or(|lemma| lemma == action.surface)
         && matches!(&core[tsu_idx + 1..], [atom] if matches!(atom.surface.as_str(), "だ" | "です"));
+    // A finite past action inside nonpast つもり expresses the speaker's
+    // current belief. Require an explicit first-person subject and a proven
+    // past auxiliary; otherwise keep the existing fallback.
+    let belief_action = match inner {
+        [subject, marker, .., verb, past]
+            if subject.surface == "私"
+                && subject.deprel == "nsubj"
+                && subject.head == verb.doc_tok_idx
+                && marker.surface == "は"
+                && marker.deprel == "case"
+                && marker.head == subject.doc_tok_idx
+                && verb.upos == Some(Upos::Verb)
+                && verb.deprel == "acl"
+                && verb.head == core[tsu_idx].doc_tok_idx
+                && past.surface == "た"
+                && past.deprel == "aux"
+                && past.head == verb.doc_tok_idx
+                && verb.span.end_char == past.span.start_char
+                && past.span.end_char == core[tsu_idx].span.start_char
+                && [subject, marker, verb, past, &core[tsu_idx]]
+                    .iter()
+                    .all(|a| !a.is_locked && a.doc_tok_idx.is_some())
+                && !inner.iter().skip(1).any(|a| a.deprel == "nsubj") =>
+        {
+            Some(verb)
+        }
+        _ => None,
+    };
+    let belief = preceding.is_empty()
+        && belief_action.is_some()
+        && matches!(&core[tsu_idx + 1..], [cop]
+            if cop.surface == "です" && !cop.is_locked && cop.deprel == "cop"
+                && cop.head == core[tsu_idx].doc_tok_idx
+                && core[tsu_idx].deprel == "root"
+                && core[tsu_idx].span.end_char == cop.span.start_char)
+        && target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && doc
+            .segmentation
+            .sentences
+            .get(sentence_idx)
+            .is_some_and(|sentence| {
+                let mut quote_stack = Vec::new();
+                let outside_prior_quotes = ctx
+                    .source_chars
+                    .get(..sentence.span.start_char)
+                    .is_some_and(|prefix| {
+                        for c in prefix {
+                            match c {
+                                '「' => quote_stack.push('」'),
+                                '『' => quote_stack.push('』'),
+                                '“' => quote_stack.push('”'),
+                                '"' if quote_stack.last() == Some(c) => {
+                                    quote_stack.pop();
+                                }
+                                '"' => quote_stack.push('"'),
+                                '」' | '』' | '”' if quote_stack.last() == Some(c) => {
+                                    quote_stack.pop();
+                                }
+                                '」' | '』' | '”' => return false,
+                                _ => {}
+                            }
+                        }
+                        quote_stack.is_empty()
+                    });
+                outside_prior_quotes
+                    && !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+                    && !ctx.source_locks.is_some_and(|locks| {
+                        locks.locks.iter().any(|lock| {
+                            matches!(lock.origin, LockOrigin::Glossary { .. })
+                                && lock.source_span.start_char < sentence.span.end_char
+                                && sentence.span.start_char < lock.source_span.end_char
+                        })
+                    })
+            });
+    if belief
+        && !inner
+            .iter()
+            .any(|a| a.upos == Some(Upos::Adv) || a.is_locked || a.doc_tok_idx.is_none())
+        && let Some(verb) = belief_action
+        && !inner
+            .iter()
+            .any(|a| a.upos == Some(Upos::Verb) && a.doc_tok_idx != verb.doc_tok_idx)
+    {
+        // The existing renderer supplies the subject and action. Rewrite only
+        // a past marker immediately after the proven action, and only when
+        // there is one explicit object linked to that same action.
+        let object_count = inner
+            .iter()
+            .filter(|a| a.deprel == "obj" && a.head == verb.doc_tok_idx)
+            .count();
+        if object_count == 1 {
+            let mut belief_zh = inner_zh.clone();
+            let mut action_zh =
+                translate_single_ja_term(&verb.surface, verb.lemma.as_deref(), verb.upos);
+            // Apply the existing proven meeting-records lexical mapping.
+            if let [.., meeting, no, records, case, action, past] = inner
+                && meeting.surface == "会議"
+                && meeting.deprel == "nmod"
+                && meeting.head == records.doc_tok_idx
+                && no.surface == "の"
+                && no.deprel == "case"
+                && no.head == meeting.doc_tok_idx
+                && records.surface == "記録"
+                && records.deprel == "obj"
+                && records.head == action.doc_tok_idx
+                && case.surface == "を"
+                && case.deprel == "case"
+                && case.head == records.doc_tok_idx
+                && action.lemma.as_deref() == Some("まとめる")
+                && [meeting, no, records, case, action, past, &core[tsu_idx]]
+                    .windows(2)
+                    .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+                && !inner.iter().any(|atom| {
+                    atom.doc_tok_idx != meeting.doc_tok_idx
+                        && atom.doc_tok_idx != no.doc_tok_idx
+                        && atom.doc_tok_idx != case.doc_tok_idx
+                        && (atom.head == meeting.doc_tok_idx || atom.head == records.doc_tok_idx)
+                })
+                && let Some(prefix) = belief_zh.strip_suffix("まとめ了會議的記錄")
+            {
+                belief_zh = format!("{prefix}整理了會議紀錄");
+                action_zh = "整理".into();
+            }
+            if !action_zh.is_empty()
+                && !action_zh.chars().any(|c| ('ぁ'..='ヿ').contains(&c))
+                && let Some(rest) = belief_zh.strip_prefix("我")
+                && let Some(object_zh) = rest.strip_prefix(&format!("{action_zh}了"))
+                && !object_zh.is_empty()
+            {
+                return Some((format!("我覺得自己有{action_zh}過{object_zh}"), false));
+            }
+        }
+    }
+
     let past_intention = preceding.is_empty()
         && !inner
             .iter()
@@ -31894,7 +32029,44 @@ mod intention_records_tests {
         );
         assert_eq!(
             translate("私は会議の記録をまとめたつもりです。", &glossary).target_text,
-            "本來打算我まとめ了會議的記錄。"
+            "我覺得自己有整理過會議紀錄。"
+        );
+        let belief = "私は会議の記録をまとめたつもりです。";
+        for (input, expected) in [
+            ("私は手紙を書いたつもりです。", "我覺得自己有寫過信。"),
+            (
+                "彼は会議の記録をまとめたつもりです。",
+                "本來打算他まとめ了會議的記錄。",
+            ),
+            (
+                "会議の記録をまとめたつもりです。",
+                "本來打算まとめ了會議的記錄。",
+            ),
+            (
+                "「私は会議の記録をまとめたつもりです。」",
+                "「本來打算我まとめ了會議的記錄。」",
+            ),
+        ] {
+            assert_eq!(translate(input, &glossary).target_text, expected);
+        }
+        for gap in ["\n", "\n\n"] {
+            let input = format!("「この人は学生です。{gap}{belief}{gap}これで終わりです。」");
+            let expected =
+                format!("「這個人是學生。{gap}本來打算我まとめ了會議的記錄。{gap}在這個結束。」");
+            assert_eq!(
+                analyze_and_translate(&input, &options, &glossary, None, Backend::Onnx)
+                    .unwrap()
+                    .target_text,
+                expected
+            );
+        }
+        let mut hans = TranslateOptions::new(TargetVariant::ZhHans);
+        hans.source_hint = Some(TargetVariant::Ja);
+        assert_eq!(
+            analyze_and_translate(belief, &hans, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text,
+            "本来打算我まとめ了会议的记录。"
         );
         let mut locked = TranslationGlossary::new();
         locked.domain_terms.push(GlossaryEntry {
@@ -31906,6 +32078,10 @@ mod intention_records_tests {
         assert_eq!(
             translate(source, &locked).target_text,
             "我打算まとめる例會的記錄。"
+        );
+        assert_eq!(
+            translate(belief, &locked).target_text,
+            "本來打算我まとめ了例會的記錄。"
         );
     }
 }

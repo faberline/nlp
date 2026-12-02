@@ -51,6 +51,7 @@ pub(crate) mod polite_joint;
 pub(crate) mod predicate_glossary;
 mod reception;
 mod recipient_scope;
+mod recovery_aspect;
 mod return_endpoint;
 mod role_change;
 mod te_help_glossary;
@@ -646,6 +647,16 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(translation) =
             meeting_deadline::render(chars, sentence_idx, doc, sent_tokens, lock_table)
+    {
+        return translation;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translation) =
+            recovery_aspect::render(chars, sentence_idx, doc, sent_tokens, lock_table)
     {
         return translation;
     }

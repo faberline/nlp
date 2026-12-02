@@ -10135,7 +10135,8 @@ fn try_translate_tsumori_clause(
                     | "が"
             )
     });
-    if !tail_ok {
+    let split_past = matches!(&core[tsu_idx + 1..], [case, cop, past] if case.surface == "で" && cop.surface == "し" && past.surface == "た");
+    if !tail_ok && !split_past {
         return None;
     }
     let inner = &core[..tsu_idx];
@@ -10193,7 +10194,48 @@ fn try_translate_tsumori_clause(
             .as_deref()
             .is_none_or(|lemma| lemma == action.surface)
         && matches!(&core[tsu_idx + 1..], [atom] if matches!(atom.surface.as_str(), "だ" | "です"));
-    if current_intention {
+    let past_intention = preceding.is_empty()
+        && !inner
+            .iter()
+            .any(|a| a.upos == Some(Upos::Adv) && a.deprel == "advmod")
+        && !inner
+            .iter()
+            .skip(1)
+            .any(|a| a.deprel == "nsubj" && a.head == action.doc_tok_idx)
+        && !action.is_locked
+        && action.upos == Some(Upos::Verb)
+        && action
+            .lemma
+            .as_deref()
+            .is_none_or(|lemma| lemma == action.surface)
+        && matches!(&core[tsu_idx + 1..], [case, cop, past]
+            if case.surface == "で" && case.deprel == "case" && case.head == core[tsu_idx].doc_tok_idx
+                && cop.surface == "し" && cop.lemma.as_deref() == Some("する") && cop.deprel == "root"
+                && core[tsu_idx].deprel == "obl" && core[tsu_idx].head == cop.doc_tok_idx
+                && action.deprel == "acl" && action.head == core[tsu_idx].doc_tok_idx
+                && past.surface == "た" && past.deprel == "aux" && past.head == cop.doc_tok_idx
+                && [action, &core[tsu_idx], case, cop, past].iter().all(|a| !a.is_locked && a.doc_tok_idx.is_some())
+                && [&core[tsu_idx], case, cop, past].windows(2).all(|pair| pair[0].span.end_char == pair[1].span.start_char))
+        && target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && doc
+            .segmentation
+            .sentences
+            .get(sentence_idx)
+            .is_some_and(|sentence| {
+                !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+                    && !ctx.source_locks.is_some_and(|locks| {
+                        locks.locks.iter().any(|lock| {
+                            matches!(lock.origin, LockOrigin::Glossary { .. })
+                                && lock.source_span.start_char < sentence.span.end_char
+                                && sentence.span.start_char < lock.source_span.end_char
+                        })
+                    })
+            });
+    if split_past && !past_intention {
+        return None;
+    }
+    if current_intention || past_intention {
         let unlocked_hant_sentence = target == TargetVariant::ZhHant
             && !ctx.inside_quote
             && doc
@@ -10248,7 +10290,8 @@ fn try_translate_tsumori_clause(
         }
         // The source links prove that the meeting modifies the records and
         // that those records are the object of this intention's action.
-        if unlocked_hant_sentence
+        if current_intention
+            && unlocked_hant_sentence
             && let [.., meeting, no, records, case, verb] = inner
             && [meeting, no, records, case, verb, &core[tsu_idx]]
                 .iter()
@@ -10291,6 +10334,11 @@ fn try_translate_tsumori_clause(
         {
             inner_zh = format!("{prefix}整理會議紀錄");
         }
+        let intent = if past_intention {
+            "當時打算"
+        } else {
+            "打算"
+        };
         // Only move an explicit subject that the parser attaches to this action
         // and that the inner translation actually rendered at its start.
         if let [subject, marker, ..] = inner
@@ -10307,10 +10355,10 @@ fn try_translate_tsumori_clause(
                 && let Some(rest) = inner_zh.strip_prefix(&rendered)
                 && !rest.is_empty()
             {
-                return Some((format!("{rendered}打算{rest}"), false));
+                return Some((format!("{rendered}{intent}{rest}"), false));
             }
         }
-        return Some((format!("打算{inner_zh}"), false));
+        return Some((format!("{intent}{inner_zh}"), false));
     }
     Some((format!("本來打算{inner_zh}"), false))
 }
@@ -31708,7 +31756,48 @@ mod intention_role_tests {
             analyze_and_translate(past, &options, &glossary, None, Backend::Onnx)
                 .unwrap()
                 .target_text,
-            "我在下個月的說明會做說明役的打算做了。"
+            "我當時打算在下個月的說明會擔任引導人員。"
+        );
+        let generic = analyze_and_translate(
+            "彼は来月の会議で報告するつもりでした。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap()
+        .target_text;
+        assert!(generic.contains("當時打算"), "{generic}");
+        assert!(!generic.contains("本來打算"), "{generic}");
+        assert_eq!(generic, "他當時打算在下個月的會議報告。");
+        for (source, expected) in [
+            (
+                "私は昨日、来月の説明会で案内役をするつもりでした。",
+                "我昨天，在下個月的說明會做說明役的打算做了。",
+            ),
+            (
+                "私は昨日来月の説明会で案内役をするつもりでした。",
+                "我在昨天在下個月的說明會做說明役的打算做了。",
+            ),
+            (
+                "「私は来月の説明会で案内役をするつもりでした。」",
+                "「我在下個月的說明會做說明役的打算做了。」",
+            ),
+        ] {
+            assert_eq!(
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                    .unwrap()
+                    .target_text,
+                expected
+            );
+        }
+        let mut hans = TranslateOptions::new(TargetVariant::ZhHans);
+        hans.source_hint = Some(TargetVariant::Ja);
+        assert_eq!(
+            analyze_and_translate(past, &hans, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text,
+            "我在下个月的说明会做说明役的打算做了。"
         );
         let mut locked = TranslationGlossary::new();
         locked.domain_terms.push(GlossaryEntry {

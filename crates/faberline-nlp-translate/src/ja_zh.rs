@@ -32,6 +32,7 @@ mod homework_relative;
 mod household_entry;
 mod lesson_start;
 pub(crate) mod letter_deadline;
+mod meeting_deadline;
 mod meeting_voice;
 pub(crate) mod naide_locks;
 mod nominal_possession;
@@ -635,6 +636,16 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             unhinted_source,
         )
+    {
+        return translation;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(translation) =
+            meeting_deadline::render(chars, sentence_idx, doc, sent_tokens, lock_table)
     {
         return translation;
     }

@@ -10223,7 +10223,31 @@ fn try_translate_tsumori_clause(
             .sentences
             .get(sentence_idx)
             .is_some_and(|sentence| {
-                !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+                let mut quote_stack = Vec::new();
+                let outside_prior_quotes = ctx
+                    .source_chars
+                    .get(..sentence.span.start_char)
+                    .is_some_and(|prefix| {
+                        for c in prefix {
+                            match c {
+                                '「' => quote_stack.push('」'),
+                                '『' => quote_stack.push('』'),
+                                '“' => quote_stack.push('”'),
+                                '"' if quote_stack.last() == Some(c) => {
+                                    quote_stack.pop();
+                                }
+                                '"' => quote_stack.push('"'),
+                                '」' | '』' | '”' if quote_stack.last() == Some(c) => {
+                                    quote_stack.pop();
+                                }
+                                '」' | '』' | '”' => return false,
+                                _ => {}
+                            }
+                        }
+                        quote_stack.is_empty()
+                    });
+                outside_prior_quotes
+                    && !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
                     && !ctx.source_locks.is_some_and(|locks| {
                         locks.locks.iter().any(|lock| {
                             matches!(lock.origin, LockOrigin::Glossary { .. })
@@ -31798,6 +31822,33 @@ mod intention_role_tests {
                 .unwrap()
                 .target_text,
             "我在下个月的说明会做说明役的打算做了。"
+        );
+        for separator in ["\n", "\n\n"] {
+            let source =
+                format!("「この人は学生です。{separator}{past}{separator}これで終わりです。」");
+            let expected = format!(
+                "「這個人是學生。{separator}我在下個月的說明會做說明役的打算做了。{separator}在這個結束。」"
+            );
+            assert_eq!(
+                analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                    .unwrap()
+                    .target_text,
+                expected
+            );
+        }
+        let nested = format!("『「この人は学生です。」\n\n{past}』");
+        assert_eq!(
+            analyze_and_translate(&nested, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text,
+            "『\n\n我在下個月的說明會做說明役的打算做了。』"
+        );
+        let closed = format!("「この人は学生です。」\n\n{past}");
+        assert_eq!(
+            analyze_and_translate(&closed, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text,
+            "「這個人是學生。」\n\n我當時打算在下個月的說明會擔任引導人員。"
         );
         let mut locked = TranslationGlossary::new();
         locked.domain_terms.push(GlossaryEntry {

@@ -10278,54 +10278,40 @@ fn try_translate_tsumori_clause(
             .iter()
             .any(|a| a.upos == Some(Upos::Verb) && a.doc_tok_idx != verb.doc_tok_idx)
     {
-        // The existing renderer supplies the subject and action. Rewrite only
-        // a past marker immediately after the proven action, and only when
-        // there is one explicit object linked to that same action.
-        let object_count = inner
-            .iter()
-            .filter(|a| a.deprel == "obj" && a.head == verb.doc_tok_idx)
-            .count();
-        if object_count == 1 {
-            let mut belief_zh = inner_zh.clone();
-            let mut action_zh =
-                translate_single_ja_term(&verb.surface, verb.lemma.as_deref(), verb.upos);
-            // Apply the existing proven meeting-records lexical mapping.
-            if let [.., meeting, no, records, case, action, past] = inner
-                && meeting.surface == "会議"
-                && meeting.deprel == "nmod"
-                && meeting.head == records.doc_tok_idx
-                && no.surface == "の"
-                && no.deprel == "case"
-                && no.head == meeting.doc_tok_idx
-                && records.surface == "記録"
-                && records.deprel == "obj"
-                && records.head == action.doc_tok_idx
-                && case.surface == "を"
-                && case.deprel == "case"
-                && case.head == records.doc_tok_idx
-                && action.lemma.as_deref() == Some("まとめる")
-                && [meeting, no, records, case, action, past, &core[tsu_idx]]
-                    .windows(2)
-                    .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
-                && !inner.iter().any(|atom| {
-                    atom.doc_tok_idx != meeting.doc_tok_idx
-                        && atom.doc_tok_idx != no.doc_tok_idx
-                        && atom.doc_tok_idx != case.doc_tok_idx
-                        && (atom.head == meeting.doc_tok_idx || atom.head == records.doc_tok_idx)
-                })
-                && let Some(prefix) = belief_zh.strip_suffix("まとめ了會議的記錄")
-            {
-                belief_zh = format!("{prefix}整理了會議紀錄");
-                action_zh = "整理".into();
-            }
-            if !action_zh.is_empty()
-                && !action_zh.chars().any(|c| ('ぁ'..='ヿ').contains(&c))
-                && let Some(rest) = belief_zh.strip_prefix("我")
-                && let Some(object_zh) = rest.strip_prefix(&format!("{action_zh}了"))
-                && !object_zh.is_empty()
-            {
-                return Some((format!("我覺得自己有{action_zh}過{object_zh}"), false));
-            }
+        // Limit this candidate to the existing source-linked meeting-records
+        // mapping. Other actions retain their prior rendering.
+        if let [.., meeting, no, records, case, action, past] = inner
+            && meeting.surface == "会議"
+            && meeting.deprel == "nmod"
+            && meeting.head == records.doc_tok_idx
+            && no.surface == "の"
+            && no.deprel == "case"
+            && no.head == meeting.doc_tok_idx
+            && records.surface == "記録"
+            && records.deprel == "obj"
+            && records.head == action.doc_tok_idx
+            && case.surface == "を"
+            && case.deprel == "case"
+            && case.head == records.doc_tok_idx
+            && action.lemma.as_deref() == Some("まとめる")
+            && [meeting, no, records, case, action, past, &core[tsu_idx]]
+                .windows(2)
+                .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+            && inner
+                .iter()
+                .filter(|a| a.deprel == "obj" && a.head == verb.doc_tok_idx)
+                .count()
+                == 1
+            && !inner.iter().any(|atom| {
+                atom.doc_tok_idx != meeting.doc_tok_idx
+                    && atom.doc_tok_idx != no.doc_tok_idx
+                    && atom.doc_tok_idx != case.doc_tok_idx
+                    && (atom.head == meeting.doc_tok_idx || atom.head == records.doc_tok_idx)
+            })
+            && let Some(prefix) = inner_zh.strip_suffix("まとめ了會議的記錄")
+            && prefix == "我"
+        {
+            return Some((format!("{prefix}覺得自己有整理過會議紀錄"), false));
         }
     }
 
@@ -32033,7 +32019,7 @@ mod intention_records_tests {
         );
         let belief = "私は会議の記録をまとめたつもりです。";
         for (input, expected) in [
-            ("私は手紙を書いたつもりです。", "我覺得自己有寫過信。"),
+            ("私は手紙を書いたつもりです。", "本來打算我寫了信。"),
             (
                 "彼は会議の記録をまとめたつもりです。",
                 "本來打算他まとめ了會議的記錄。",

@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod advance_preparation;
 mod application_form;
 mod calendar;
 mod class_period;
@@ -1043,6 +1044,22 @@ pub(crate) fn translate_ja_sentence<'source>(
         }
     }
 
+    let advance_preparation = if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && report.is_none()
+        && continuation.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+        && !ordinary_quote::prefix_touches_quote(chars, doc, 0, sent_span.start_char)
+        && !lock_table.locks.iter().any(|lock| {
+            lock.source_span.start_char < sent_span.end_char
+                && sent_span.start_char < lock.source_span.end_char
+        }) {
+        advance_preparation::leading_clause(&atoms)
+    } else {
+        None
+    };
     // Split atoms into clauses at `、` / `，` / quoted spans / SCONJ tails.
     let (segments, departure) = if target == TargetVariant::ZhHant
         && direct_quote.is_none()
@@ -1052,6 +1069,22 @@ pub(crate) fn translate_ja_sentence<'source>(
             omitted_departure::segments(&atoms, doc, chars, lock_table)
     {
         (segments, Some(departure))
+    } else if let Some((comma, _)) = advance_preparation.as_ref() {
+        let mut segments = vec![Segment::Clause {
+            atoms: atoms[..*comma].to_vec(),
+            trailing_punct: Some(atoms[*comma].surface.clone()),
+            span: Span {
+                start_char: atoms[0].span.start_char,
+                end_char: atoms[*comma - 1].span.end_char,
+            },
+        }];
+        segments.extend(split_ja_atoms(
+            &atoms[*comma + 1..],
+            doc,
+            sent_span,
+            Some(chars),
+        ));
+        (segments, None)
     } else {
         (
             split_ja_atoms(
@@ -1948,7 +1981,12 @@ pub(crate) fn translate_ja_sentence<'source>(
                 } else {
                     trailing_punct.as_deref()
                 };
-                let (mut rendered, had_subj_only) = if editorial_shikashi {
+                let (mut rendered, had_subj_only) = if let Some((_, text)) = advance_preparation
+                    .as_ref()
+                    .filter(|_| seg_idx == 0 && departure.is_none())
+                {
+                    (text.clone(), false)
+                } else if editorial_shikashi {
                     ("然而".to_owned(), false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)

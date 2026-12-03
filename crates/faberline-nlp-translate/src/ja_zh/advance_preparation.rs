@@ -109,6 +109,73 @@ pub(super) fn leading_clause(atoms: &[Atom]) -> Option<(usize, String)> {
     ))
 }
 
+/// Render the result of a proven preparation condition when a meeting
+/// provides the setting and the finite clause states whether a check is needed.
+pub(super) fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
+    let [
+        meeting,
+        de,
+        wa,
+        object @ ..,
+        wo,
+        action,
+        need,
+        marker,
+        finite,
+    ] = atoms
+    else {
+        return None;
+    };
+    if atoms.iter().any(|atom| atom.is_locked)
+        || !atoms
+            .windows(2)
+            .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+        || meeting.surface != "会議"
+        || !matches!(meeting.deprel.as_str(), "nsubj" | "obl")
+        || meeting.head != action.doc_tok_idx
+        || de.surface != "で"
+        || wa.surface != "は"
+        || !linked(de, "case", meeting)
+        || !linked(wa, "case", meeting)
+        || action.upos != Some(Upos::Verb)
+        || action.lemma.as_deref().unwrap_or(&action.surface) != "確認する"
+        || !matches!(action.deprel.as_str(), "acl" | "advcl")
+        || action.head != need.doc_tok_idx
+        || need.surface != "必要"
+        || need.head != finite.doc_tok_idx
+        || !linked(marker, "case", need)
+        || finite.deprel != "root"
+        || finite.head.is_some()
+    {
+        return None;
+    }
+    let modal = match (marker.surface.as_str(), finite.surface.as_str()) {
+        ("が", "ある") => "有必要",
+        ("は" | "が", "ない") => "不必",
+        _ => return None,
+    };
+    let noun = object.last()?;
+    if noun.upos != Some(Upos::Noun)
+        || !linked(noun, "obj", action)
+        || wo.surface != "を"
+        || !linked(wo, "case", noun)
+        || !object[..object.len() - 1]
+            .iter()
+            .all(|atom| atom.upos == Some(Upos::Noun) && linked(atom, "compound", noun))
+    {
+        return None;
+    }
+    let surface: String = object.iter().map(|atom| atom.surface.as_str()).collect();
+    let target = match surface.as_str() {
+        "細部" => "細節".to_owned(),
+        _ => translate_single_ja_term(&surface, None, noun.upos),
+    };
+    if target.is_empty() || target.chars().any(is_kana) {
+        return None;
+    }
+    Some(format!("開會時就{modal}確認{target}"))
+}
+
 fn linked(child: &Atom, relation: &str, parent: &Atom) -> bool {
     parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
 }
@@ -156,5 +223,20 @@ mod tests {
             translate("資料を先に共有して、職員は結果を知らせました。").target_text,
             "先に分享資料，職員通知了結果。"
         );
+    }
+
+    #[test]
+    fn meeting_necessity_does_not_negate_the_check() {
+        for (tail, expected) in [
+            ("確認する必要がある", "開會時就有必要確認內容。"),
+            ("確認する必要はない", "開會時就不必確認內容。"),
+            ("確認しない", "在會議不確認內容。"),
+        ] {
+            let source = format!("情報を先に共有しておけば、会議では内容を{tail}。");
+            assert_eq!(
+                translate(&source).target_text,
+                format!("如果事先分享資訊，{expected}")
+            );
+        }
     }
 }

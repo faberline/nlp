@@ -1,4 +1,4 @@
-//! Purpose or cause before a completed replacement of lighting.
+//! Purpose or cause before a completed replacement.
 use super::{Atom, Document, Span, Token, Upos, build_sentence_atoms};
 use crate::{ClauseAlignment, lock::SpanLockTable};
 
@@ -6,47 +6,92 @@ fn linked(child: &Atom, relation: &str, parent: &Atom) -> bool {
     parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
 }
 
-fn lighting(noun: &Atom) -> bool {
-    noun.surface == "照明" && noun.upos == Some(Upos::Noun)
-}
-
-fn old_lighting(adjective: &Atom, noun: &Atom) -> bool {
-    adjective.surface == "古い" && lighting(noun) && linked(adjective, "amod", noun)
-}
-
-fn purpose(prefix: &[Atom], comma: &Atom) -> bool {
-    let [power, cost, object, reduce, tame] = prefix else {
-        return false;
+fn nominal(words: &[Atom]) -> Option<String> {
+    let head = words.last()?;
+    if head.upos != Some(Upos::Noun) {
+        return None;
+    }
+    let mut compounds = words;
+    let adjective = match words.first().filter(|word| linked(word, "amod", head)) {
+        Some(word) => {
+            compounds = &words[1..];
+            match word.surface.as_str() {
+                "古い" => "舊",
+                "新しい" => "新",
+                _ => return None,
+            }
+        }
+        None => "",
     };
-    power.surface == "電気"
-        && cost.surface == "代"
-        && linked(power, "compound", cost)
-        && object.surface == "を"
-        && linked(object, "case", cost)
-        && linked(cost, "obj", reduce)
-        && reduce.surface == "減らす"
-        && reduce.upos == Some(Upos::Verb)
-        && tame.surface == "ため"
-        && linked(reduce, "acl", tame)
-        && linked(comma, "punct", reduce)
+    if compounds[..compounds.len() - 1]
+        .iter()
+        .any(|word| !linked(word, "compound", head))
+    {
+        return None;
+    }
+    let source: String = compounds.iter().map(|word| word.surface.as_str()).collect();
+    let noun = match source.as_str() {
+        "電気代" => "電費",
+        "費用" => "費用",
+        "時間" => "時間",
+        "照明" => "燈具",
+        "電球" => "燈泡",
+        "LED" | "LED照明" => "LED 燈",
+        "部品" => "零件",
+        "機器" => "機器",
+        "設備" => "設備",
+        "新品" => "新的",
+        _ => return None,
+    };
+    Some(format!("{adjective}{noun}"))
 }
 
-fn cause(prefix: &[Atom], comma: &Atom) -> bool {
-    let [old, fixture, subject, failure, do_verb, past, tame] = prefix else {
-        return false;
-    };
-    old_lighting(old, fixture)
-        && subject.surface == "が"
-        && linked(subject, "case", fixture)
-        && linked(fixture, "nsubj", failure)
-        && failure.surface == "故障"
-        && linked(failure, "advcl", do_verb)
-        && do_verb.lemma.as_deref() == Some("する")
-        && past.surface == "た"
-        && linked(past, "aux", do_verb)
+// The action immediately preceding ため determines the relation. A
+// controllable action in dictionary form can express a goal. A past
+// failure with its own subject supplies an already established reason.
+fn premise(prefix: &[Atom], comma: &Atom) -> Option<(&'static str, String, &'static str)> {
+    if let [object @ .., case, action, tame] = prefix
         && tame.surface == "ため"
-        && linked(do_verb, "acl", tame)
-        && linked(comma, "punct", do_verb)
+        && action.surface == "減らす"
+        && action.upos == Some(Upos::Verb)
+        && linked(action, "acl", tame)
+        && linked(comma, "punct", action)
+        && let Some(head) = object.last()
+        && case.surface == "を"
+        && linked(case, "case", head)
+        && linked(head, "obj", action)
+    {
+        let affected = nominal(object)?;
+        let verb = match affected.as_str() {
+            "電費" | "費用" => "降低",
+            "時間" => "縮短",
+            _ => "減少",
+        };
+        return Some(("為了", format!("{verb}{affected}"), ""));
+    }
+    let [subject @ .., case, condition, do_verb, past, tame] = prefix else {
+        return None;
+    };
+    let head = subject.last()?;
+    if case.surface != "が"
+        || !linked(case, "case", head)
+        || !linked(head, "nsubj", condition)
+        || !linked(condition, "advcl", do_verb)
+        || do_verb.lemma.as_deref() != Some("する")
+        || past.surface != "た"
+        || !linked(past, "aux", do_verb)
+        || tame.surface != "ため"
+        || !linked(do_verb, "acl", tame)
+        || !linked(comma, "punct", do_verb)
+    {
+        return None;
+    }
+    let event = match condition.surface.as_str() {
+        "故障" => "故障",
+        "破損" => "損壞",
+        _ => return None,
+    };
+    Some(("因為", format!("{}{event}", nominal(subject)?), "所以"))
 }
 
 pub(super) fn render(
@@ -105,36 +150,32 @@ pub(super) fn render(
         return None;
     }
 
-    let (old_object, destination) = match arguments {
-        [old, fixture, object, destination @ ..]
-            if old_lighting(old, fixture)
-                && object.surface == "を"
-                && linked(object, "case", fixture)
-                && linked(fixture, "obj", replace) =>
-        {
-            (true, destination)
-        }
-        destination => (false, destination),
-    };
-    let destination_head = match destination {
-        [led] if led.surface == "LED" => led,
-        [led, fixture]
-            if led.surface == "LED" && lighting(fixture) && linked(led, "compound", fixture) =>
-        {
-            fixture
-        }
-        _ => return None,
-    };
+    let (introducer, premise, consequence) = premise(prefix, comma)?;
+    let (object, destination) =
+        if let Some(marker) = arguments.iter().position(|atom| atom.surface == "を") {
+            let (object, rest) = arguments.split_at(marker);
+            let head = object.last()?;
+            if !linked(&rest[0], "case", head) || !linked(head, "obj", replace) {
+                return None;
+            }
+            (Some(nominal(object)?), &rest[1..])
+        } else {
+            (None, arguments)
+        };
+    let destination_head = destination.last()?;
     if !linked(target_case, "case", destination_head) || !linked(destination_head, "obl", replace) {
         return None;
     }
-    // Keep the implicit replacement object when the failure clause supplies only the reason.
-    let (first_text, result) = if old_object && purpose(prefix, comma) {
-        ("為了降低電費，", "已把舊燈具換成 LED 燈。")
-    } else if !old_object && cause(prefix, comma) {
-        ("因為舊燈具故障，", "所以換成了 LED 燈。")
+    let destination = nominal(destination)?;
+    let first_text = format!("{introducer}{premise}，");
+    let separator = if destination.starts_with(|ch: char| ch.is_ascii_alphanumeric()) {
+        " "
     } else {
-        return None;
+        ""
+    };
+    let result = match object {
+        Some(object) => format!("{consequence}已把{object}換成{separator}{destination}。"),
+        None => format!("{consequence}換成了{separator}{destination}。"),
     };
     if locks.locks.iter().any(|l| {
         l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
@@ -228,8 +269,16 @@ mod tests {
                 "因為舊燈具故障，所以換成了 LED 燈。",
             ),
             (
-                "電気代を減らすため、古い照明をLED照明に替えました。",
-                "為了降低電費，已把舊燈具換成 LED 燈。",
+                "費用を減らすため、古い電球を新品に替えました。",
+                "為了降低費用，已把舊燈泡換成新的。",
+            ),
+            (
+                "機器が故障したため、新品に替えました。",
+                "因為機器故障，所以換成了新的。",
+            ),
+            (
+                "設備が破損したため、部品を新品に替えました。",
+                "因為設備損壞，所以已把零件換成新的。",
             ),
             (
                 "古い照明が故障したため、LED照明に替えませんでした。",

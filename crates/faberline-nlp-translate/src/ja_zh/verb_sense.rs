@@ -362,6 +362,13 @@ fn read_frame<'a>(prefix: &'a [Atom], verb: &Atom) -> Option<Frame<'a>> {
                     record(&mut frame.source, noun)?;
                 }
             }
+            "まで"
+                if governed
+                    && verb.lemma.as_deref() == Some("駆ける")
+                    && running_endpoint(noun) =>
+            {
+                record(&mut frame.goal, (noun, &marker.surface))?;
+            }
             "まで" if governed => {
                 let label = if noun.key() == "最後" {
                     "最後".to_owned()
@@ -398,6 +405,7 @@ enum Sense {
     LetIn,
     Maintain,
     Stake,
+    RunTo,
     Mail,
     Deliver,
     Dispatch,
@@ -437,6 +445,10 @@ fn speaker_location(noun: Nominal<'_>) -> bool {
     matches!(noun.0, [speaker, no, place] if no.surface == "の"
         && matches!(place.surface.as_str(), "ところ" | "所" | "もと" | "元")
         && first_person(Nominal(std::slice::from_ref(speaker))))
+}
+
+fn running_endpoint(noun: Nominal<'_>) -> bool {
+    noun.place() || matches!(noun.key().as_str(), "ゴール" | "終点" | "門" | "入口")
 }
 
 fn choose(lemma: &str, frame: &Frame<'_>) -> Option<Sense> {
@@ -480,6 +492,11 @@ fn choose(lemma: &str, frame: &Frame<'_>) -> Option<Sense> {
             Sense::Wipe
         }
         ("通う", None, Some(goal)) if goal.place() => Sense::Frequent,
+        ("駆ける", None, Some(goal))
+            if frame.goal.is_some_and(|(_, marker)| marker == "まで") && running_endpoint(goal) =>
+        {
+            Sense::RunTo
+        }
         ("めくる", Some("ページ" | "頁" | "紙"), None) => Sense::TurnPage,
         ("めくる", Some("カード" | "トランプ" | "札"), None) => Sense::TurnOver,
         ("めくる", Some("毛布" | "布団" | "シーツ" | "カバー" | "ひざ掛け" | "布"), None) => {
@@ -737,6 +754,18 @@ fn render_frame(
                 _ => return None,
             };
             format!("{progressing}把{stake}押在{}上", goal()?)
+        }
+        Sense::RunTo => {
+            if !matches!(aspect, Aspect::Plain | Aspect::Past) {
+                return None;
+            }
+            let endpoint = frame.goal?.0;
+            let endpoint = match endpoint.0 {
+                [head] if head.surface == "ゴール" => "終點".to_owned(),
+                [head] if head.surface == "門" => "門口".to_owned(),
+                _ => endpoint.text(),
+            };
+            format!("跑到{endpoint}")
         }
         Sense::LetIn => format!("{progressing}讓{}進{past}{}", object()?, goal()?),
         Sense::Maintain => {
@@ -1119,7 +1148,16 @@ fn render_proven(
                 || (atom.deprel == "root" && atom.lemma.as_deref() == Some("擦る"))
                 || matches!(
                     atom.lemma.as_deref(),
-                    Some("突っ込む" | "吹く" | "通う" | "めくる" | "通す" | "寄こす" | "賭ける")
+                    Some(
+                        "突っ込む"
+                            | "吹く"
+                            | "通う"
+                            | "めくる"
+                            | "通す"
+                            | "寄こす"
+                            | "賭ける"
+                            | "駆ける"
+                    )
                 ))
     };
     let mut predicates = finite.iter().enumerate().filter_map(|(index, atom)| {
@@ -1201,7 +1239,7 @@ fn render_proven(
                         || frame.object.is_some_and(|person| person.key() == "乗客")
                         || frame.subject.is_some_and(|person| person.key() == "駅員")
                 });
-            if (railway_passage || lemma == "賭ける")
+            if (railway_passage || matches!(lemma, "賭ける" | "駆ける"))
                 && (super::ordinary_quote::sentence_touches_quote(source, doc, sentence)
                     || super::ordinary_quote::prefix_touches_quote(source, doc, 0, span.start_char))
             {

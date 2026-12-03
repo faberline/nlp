@@ -228,6 +228,23 @@ mod tests {
     use serde_json::Value;
 
     #[test]
+    fn running_distinguishes_a_spatial_endpoint_from_a_time_limit() {
+        let glossary = TranslationGlossary::new();
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, expected) in [
+            ("子どもは門まで駆けた。", "孩子跑到門口。"),
+            ("彼は駅まで駆けました。", "他跑到車站。"),
+            ("選手は夕方まで駆けた。", "選手奔馳到傍晚。"),
+            ("選手はゴールまで駆けなかった。", "選手連ゴール都沒有奔馳。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
     fn wagering_links_the_stake_and_outcome_without_using_the_homophone() {
         let glossary = TranslationGlossary::new();
         let mut options = TranslateOptions::new(TargetVariant::ZhHant);
@@ -266,7 +283,6 @@ mod tests {
             let expected = match id {
                 "KAKERU-DEV-02" => "開始閱讀前，她戴上眼鏡。",
                 "KAKERU-DEV-05" => "團隊把一切都押在決賽的勝利上。",
-                "KAKERU-DEV-06" => "選手連ゴール都奔馳了。",
                 _ => row["zh_hant"].as_str().unwrap(),
             };
             assert_eq!(result.target_text, expected, "{id}");

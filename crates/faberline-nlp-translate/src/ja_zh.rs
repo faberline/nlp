@@ -692,6 +692,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     {
         return result;
     }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = timed_current_intention(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
 
     let source_atoms =
         (names_enabled && sentence_idx == 0 && atoms.iter().any(|a| a.surface == "電話"))
@@ -10174,6 +10180,124 @@ fn translate_negative_reading_group_intention(
         return None;
     }
     Some(format!("{rendered_subject}{scope}下週的讀書會"))
+}
+
+fn timed_current_intention(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [
+        subject,
+        topic,
+        day,
+        comma,
+        object,
+        object_case,
+        verb,
+        intention,
+        copula,
+        end,
+    ] = atoms
+    else {
+        return None;
+    };
+    let date = match day.surface.as_str() {
+        "今日" => "今天",
+        "明日" => "明天",
+        "明後日" => "後天",
+        _ => return None,
+    };
+    let linked = |child: &Atom, relation, parent: &Atom| {
+        parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
+    };
+    let span = doc.segmentation.sentences.get(sentence)?.span;
+    if !matches!(subject.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+        || !matches!(topic.surface.as_str(), "は" | "が")
+        || !linked(topic, "case", subject)
+        || !linked(subject, "nsubj", verb)
+        || !linked(day, "advmod", verb)
+        || comma.surface != "、"
+        || !linked(comma, "punct", intention)
+        || object.upos != Some(Upos::Noun)
+        || !linked(object, "obj", verb)
+        || object_case.surface != "を"
+        || !linked(object_case, "case", object)
+        || verb.upos != Some(Upos::Verb)
+        || verb
+            .lemma
+            .as_deref()
+            .is_some_and(|lemma| lemma != verb.surface)
+        || !linked(verb, "acl", intention)
+        || intention.surface != "つもり"
+        || intention.deprel != "root"
+        || intention.head.is_some()
+        || !matches!(copula.surface.as_str(), "だ" | "です")
+        || !linked(copula, "cop", intention)
+        || end.surface != "。"
+        || !linked(end, "punct", intention)
+        || atoms.iter().any(|atom| atom.is_locked)
+        || locks.locks.iter().any(|lock| {
+            lock.source_span.start_char < span.end_char
+                && span.start_char < lock.source_span.end_char
+        })
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+        || ordinary_quote::prefix_touches_quote(chars, doc, 0, span.start_char)
+    {
+        return None;
+    }
+    let mut clauses = doc
+        .segmentation
+        .clauses
+        .iter()
+        .enumerate()
+        .filter(|(_, clause)| clause.sentence == sentence);
+    let (first_idx, first) = clauses.next()?;
+    let (second_idx, second) = clauses.next()?;
+    if clauses.next().is_some()
+        || first.span.start_char != span.start_char
+        || first.span.end_char != comma.span.start_char
+        || second.span.start_char != comma.span.end_char
+        || second.span.end_char != span.end_char
+    {
+        return None;
+    }
+    let actor = translate_single_ja_term(&subject.surface, subject.lemma.as_deref(), subject.upos);
+    let (action, _) = translate_clause_atoms(
+        &atoms[4..7],
+        doc,
+        sentence,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        TargetVariant::ZhHant,
+    );
+    if actor.is_empty() || action.is_empty() || actor.chars().chain(action.chars()).any(is_kana) {
+        return None;
+    }
+    let prefix = format!("{actor}{date}");
+    let split = prefix.chars().count();
+    let text = format!("{prefix}打算{action}。");
+    let alignments = [
+        (first_idx, first.span, 0, split),
+        (second_idx, second.span, split, text.chars().count()),
+    ]
+    .into_iter()
+    .map(
+        |(clause, source_span, start_char, end_char)| ClauseAlignment {
+            clause,
+            sentence,
+            source_span,
+            target_span: Span {
+                start_char,
+                end_char,
+            },
+        },
+    )
+    .collect();
+    Some((text, alignments))
 }
 
 fn try_translate_tsumori_clause(

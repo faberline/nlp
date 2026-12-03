@@ -319,6 +319,26 @@ mod tests {
     use serde_json::Value;
 
     #[test]
+    fn railway_gate_uses_the_route_without_crossing_a_quote_boundary() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "警備員は客を改札口から通した。",
+                "警衛讓客人通過了驗票閘門。",
+            ),
+            (
+                "「この人は学生です。\n\n駅員は乗客を改札口から通した。\n\nこれで終わりです。」",
+                "「這個人是學生。\n\n驛員從改札嘴讓過了乘客。\n\n在這個結束。」",
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
     fn connection_keeps_roles_tense_and_negation_without_capturing_transitive_passage() {
         let bank: Value = serde_json::from_str(include_str!(
             "../../../tests/data/ja_zh/verb_connection_dev_v1.json"
@@ -336,8 +356,7 @@ mod tests {
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
             let expected = match row["id"].as_str().unwrap() {
                 "TSUJI-DEV-05" => "他沒有理解簡短的笑話。",
-                // This is the pre-change output of the distinct 通す control.
-                "TSUJI-DEV-06" => "驛員從改札嘴讓過了乘客。",
+                "TSUJI-DEV-06" => "站務員讓乘客通過了驗票閘門。",
                 _ => row["zh_hant"].as_str().unwrap(),
             };
             assert_eq!(result.target_text, expected, "{}", row["id"]);

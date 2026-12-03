@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 mod advance_preparation;
 mod application_form;
+mod application_obligation;
 mod calendar;
 mod class_period;
 pub(crate) use calendar::DateContext;
@@ -712,6 +713,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             weather_service_desk::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            application_obligation::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

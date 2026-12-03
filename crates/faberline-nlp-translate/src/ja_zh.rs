@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod adnominal_appearance;
 mod advance_preparation;
 mod application_form;
 mod application_obligation;
@@ -926,6 +927,18 @@ pub(crate) fn translate_ja_sentence<'source>(
             sentence_idx,
             &doc_clauses,
         )
+    {
+        return translated;
+    }
+
+    if target == TargetVariant::ZhHant
+        && direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && atoms.iter().any(|atom| atom.surface == "設置")
+        && atoms.iter().any(|atom| atom.surface == "ばかり")
+        && let Some(translated) =
+            adnominal_appearance::render(chars, doc, sentence_idx, lock_table, target, &atoms)
     {
         return translated;
     }

@@ -119,10 +119,46 @@ pub(super) fn meeting_result(atoms: &[Atom], conditional: bool) -> Option<String
     {
         return None;
     }
+    if let Some(text) = counter_checking_result(atoms, conditional) {
+        return Some(text);
+    }
     if conditional && let Some(text) = meeting_necessity(atoms) {
         return Some(text);
     }
     meeting_spend_time(atoms, conditional)
+}
+
+/// Render the adopted affirmative counter-check result after a proven
+/// preparation condition or concession.
+fn counter_checking_result(atoms: &[Atom], conditional: bool) -> Option<String> {
+    let [counter, de, wa, object @ .., wo, action] = atoms else {
+        return None;
+    };
+    if counter.surface != "窓口"
+        || counter.upos != Some(Upos::Noun)
+        || !(linked(counter, "nsubj", action) || linked(counter, "obl", action))
+        || de.surface != "で"
+        || wa.surface != "は"
+        || !linked(de, "case", counter)
+        || !linked(wa, "case", counter)
+        || action.upos != Some(Upos::Verb)
+        || action.surface != "確認する"
+        || action
+            .lemma
+            .as_deref()
+            .is_some_and(|lemma| lemma != "確認する")
+        || action.deprel != "root"
+        || action.head.is_some()
+    {
+        return None;
+    }
+    let noun = object.last()?;
+    if !linked(noun, "obj", action) || wo.surface != "を" || !linked(wo, "case", noun) {
+        return None;
+    }
+    let target = noun_text(object)?;
+    let result = if conditional { "就會" } else { "仍會" };
+    Some(format!("櫃檯{result}確認{target}"))
 }
 
 fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
@@ -262,7 +298,10 @@ fn linked(child: &Atom, relation: &str, parent: &Atom) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use super::{Atom, Upos, meeting_result};
+    use crate::{
+        Span, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
     use faberline_nlp::doc::model::Backend;
 
     fn translate(source: &str) -> crate::TranslatedDocument {
@@ -274,6 +313,102 @@ mod tests {
             Backend::Onnx,
         )
         .unwrap()
+    }
+
+    fn counter_atom(
+        surface: &str,
+        upos: Upos,
+        index: usize,
+        head: Option<usize>,
+        deprel: &str,
+        start: usize,
+    ) -> Atom {
+        Atom {
+            span: Span {
+                start_char: start,
+                end_char: start + surface.chars().count(),
+            },
+            surface: surface.to_owned(),
+            lemma: None,
+            upos: Some(upos),
+            doc_tok_idx: Some(index),
+            head,
+            deprel: deprel.to_owned(),
+            is_locked: false,
+        }
+    }
+
+    fn counter_clause() -> Vec<Atom> {
+        vec![
+            counter_atom("窓口", Upos::Noun, 0, Some(6), "nsubj", 0),
+            counter_atom("で", Upos::Adp, 1, Some(0), "case", 2),
+            counter_atom("は", Upos::Adp, 2, Some(0), "case", 3),
+            counter_atom("申請", Upos::Noun, 3, Some(4), "compound", 4),
+            counter_atom("内容", Upos::Noun, 4, Some(6), "obj", 6),
+            counter_atom("を", Upos::Adp, 5, Some(4), "case", 8),
+            counter_atom("確認する", Upos::Verb, 6, None, "root", 9),
+        ]
+    }
+
+    #[test]
+    fn counter_checking_requires_one_linked_root_and_complete_object() {
+        let atoms = counter_clause();
+        assert_eq!(
+            meeting_result(&atoms, true).as_deref(),
+            Some("櫃檯就會確認申請內容")
+        );
+        assert_eq!(
+            meeting_result(&atoms, false).as_deref(),
+            Some("櫃檯仍會確認申請內容")
+        );
+
+        let mut detached_counter = atoms.clone();
+        detached_counter[0].head = Some(99);
+        assert_eq!(meeting_result(&detached_counter, true), None);
+
+        let mut detached_object = atoms.clone();
+        detached_object[4].deprel = "nmod".to_owned();
+        assert_eq!(meeting_result(&detached_object, true), None);
+
+        let mut detached_modifier = atoms.clone();
+        detached_modifier[3].head = Some(6);
+        assert_eq!(meeting_result(&detached_modifier, true), None);
+
+        let mut unowned_role = atoms.clone();
+        unowned_role.insert(
+            3,
+            counter_atom("担当者", Upos::Noun, 7, Some(6), "nsubj", 4),
+        );
+        for atom in &mut unowned_role[4..] {
+            atom.span.start_char += 3;
+            atom.span.end_char += 3;
+        }
+        assert_eq!(meeting_result(&unowned_role, true), None);
+
+        let mut detached_case = atoms.clone();
+        detached_case[5].head = Some(6);
+        assert_eq!(meeting_result(&detached_case, true), None);
+
+        let mut non_root = atoms.clone();
+        non_root[6].deprel = "advcl".to_owned();
+        non_root[6].head = Some(8);
+        assert_eq!(meeting_result(&non_root, true), None);
+
+        let mut past = atoms.clone();
+        past[6].surface = "確認した".to_owned();
+        past[6].lemma = Some("確認する".to_owned());
+        past[6].span.end_char = 11;
+        assert_eq!(meeting_result(&past, true), None);
+
+        let mut negative = atoms.clone();
+        negative[6].surface = "確認しない".to_owned();
+        negative[6].lemma = Some("確認する".to_owned());
+        negative[6].span.end_char = 14;
+        assert_eq!(meeting_result(&negative, true), None);
+
+        let mut locked = atoms;
+        locked[4].is_locked = true;
+        assert_eq!(meeting_result(&locked, true), None);
     }
 
     #[test]
@@ -290,6 +425,38 @@ mod tests {
             };
             assert_eq!(first.target_span.end_char, expected.chars().count());
             assert_eq!(second.target_span.start_char, first.target_span.end_char);
+        }
+    }
+
+    #[test]
+    fn affirmative_counter_check_follows_the_proven_preparation_mode() {
+        for (source, expected) in [
+            (
+                "必要な書類を前日までにそろえておけば、窓口では申請内容を確認する。",
+                "如果最晚在前一天備齊必要文件，櫃檯就會確認申請內容。",
+            ),
+            (
+                "必要な書類を前日までにそろえておいても、窓口では申請内容を確認する。",
+                "即使最晚在前一天備齊必要文件，櫃檯仍會確認申請內容。",
+            ),
+            (
+                "資料を先に共有しておけば、会議では細部を確認する必要がある。",
+                "如果事先分享資料，開會時就有必要確認細節。",
+            ),
+            (
+                "資料を先に共有しておけば、会議では細部を確認する必要はない。",
+                "如果事先分享資料，開會時就不必確認細節。",
+            ),
+            (
+                "資料を先に共有しておけば、会議では細部の確認に時間をかけずに済む。",
+                "如果事先分享資料，開會時就不必花時間確認細節。",
+            ),
+            (
+                "資料を先に共有しておいても、会議では細部の確認に時間をかける必要がある。",
+                "即使事先分享資料，開會時仍有必要花時間確認細節。",
+            ),
+        ] {
+            assert_eq!(translate(source).target_text, expected, "{source}");
         }
     }
 

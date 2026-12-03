@@ -47,6 +47,7 @@ pub(crate) mod partitive;
 mod payment_potential;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
+mod personal_loan;
 mod place_goal_glossary;
 pub(crate) mod polarity_contrast;
 pub(crate) mod polite_joint;
@@ -8397,6 +8398,13 @@ fn translate_clause_atoms(
     if target == TargetVariant::ZhHant
         && !ctx.inside_quote
         && let Some(text) = passive_agent::render(atoms, doc, sentence_idx, ctx.source_chars)
+    {
+        return (text, false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some(text) = personal_loan::render(atoms, doc, sentence_idx, ctx.source_chars)
     {
         return (text, false);
     }

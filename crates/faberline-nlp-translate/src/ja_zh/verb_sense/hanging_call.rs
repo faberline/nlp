@@ -228,6 +228,25 @@ mod tests {
     use serde_json::Value;
 
     #[test]
+    fn wagering_links_the_stake_and_outcome_without_using_the_homophone() {
+        let glossary = TranslationGlossary::new();
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        for (source, expected) in [
+            ("彼は勝利にお金を賭けた。", "他把錢押在勝利上。"),
+            (
+                "彼女は試合の結果にすべてを賭けた。",
+                "她把一切都押在比賽的結果上。",
+            ),
+            ("彼は勝利にお金を賭けなかった。", "他給勝利沒有賭金錢。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
     fn hanging_call_uses_proven_roles_and_excludes_homophones() {
         let bank: Value = serde_json::from_str(include_str!(
             "../../../tests/data/ja_zh/verb_hanging_call_dev_v1.json"
@@ -246,7 +265,7 @@ mod tests {
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
             let expected = match id {
                 "KAKERU-DEV-02" => "開始閱讀前，她戴上眼鏡。",
-                "KAKERU-DEV-05" => "團隊給決勝戰的勝利賭了全て。",
+                "KAKERU-DEV-05" => "團隊把一切都押在決賽的勝利上。",
                 "KAKERU-DEV-06" => "選手連ゴール都奔馳了。",
                 _ => row["zh_hant"].as_str().unwrap(),
             };

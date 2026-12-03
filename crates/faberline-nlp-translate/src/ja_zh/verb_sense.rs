@@ -142,6 +142,7 @@ fn nominal_label(word: &str) -> Option<&'static str> {
         "駅員" => "站務員",
         "乗客" => "乘客",
         "改札" | "改札口" => "驗票閘門",
+        "決勝戦" => "決賽",
         "客" | "客人" => "客人",
         "毛布" => "毛毯",
         "針穴" => "針孔",
@@ -396,6 +397,7 @@ enum Sense {
     ThreadThrough,
     LetIn,
     Maintain,
+    Stake,
     Mail,
     Deliver,
     Dispatch,
@@ -522,6 +524,13 @@ fn choose(lemma: &str, frame: &Frame<'_>) -> Option<Sense> {
             if frame.object.is_some_and(|noun| noun.0.len() == 1) =>
         {
             Sense::Maintain
+        }
+        ("賭ける", Some("全て" | "すべて" | "お金" | "金銭"), Some(goal))
+            if frame.object.is_some_and(|noun| noun.0.len() == 1)
+                && frame.goal.is_some_and(|(_, marker)| marker == "に")
+                && matches!(goal.key().as_str(), "勝利" | "結果" | "成功" | "勝ち") =>
+        {
+            Sense::Stake
         }
         ("寄こす", Some(_), Some(goal))
             if frame.object.is_some_and(Nominal::person) && speaker_location(goal) =>
@@ -720,6 +729,15 @@ fn render_frame(
             }
         }
         Sense::ThreadThrough => format!("{progressing}把{}穿過{past}{}", object()?, goal()?),
+        Sense::Stake => {
+            let item = frame.object?.key();
+            let stake = match item.as_str() {
+                "全て" | "すべて" => "一切都",
+                "お金" | "金銭" => "錢",
+                _ => return None,
+            };
+            format!("{progressing}把{stake}押在{}上", goal()?)
+        }
         Sense::LetIn => format!("{progressing}讓{}進{past}{}", object()?, goal()?),
         Sense::Maintain => {
             let topic = frame
@@ -1101,7 +1119,7 @@ fn render_proven(
                 || (atom.deprel == "root" && atom.lemma.as_deref() == Some("擦る"))
                 || matches!(
                     atom.lemma.as_deref(),
-                    Some("突っ込む" | "吹く" | "通う" | "めくる" | "通す" | "寄こす")
+                    Some("突っ込む" | "吹く" | "通う" | "めくる" | "通す" | "寄こす" | "賭ける")
                 ))
     };
     let mut predicates = finite.iter().enumerate().filter_map(|(index, atom)| {
@@ -1183,7 +1201,7 @@ fn render_proven(
                         || frame.object.is_some_and(|person| person.key() == "乗客")
                         || frame.subject.is_some_and(|person| person.key() == "駅員")
                 });
-            if railway_passage
+            if (railway_passage || lemma == "賭ける")
                 && (super::ordinary_quote::sentence_touches_quote(source, doc, sentence)
                     || super::ordinary_quote::prefix_touches_quote(source, doc, 0, span.start_char))
             {

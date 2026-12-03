@@ -64,6 +64,7 @@ mod teaching_relative;
 mod temporal_glossary;
 mod trip_after_meal;
 mod verb_sense;
+mod weather_service_desk;
 pub(crate) mod written_opening;
 
 #[cfg(test)]
@@ -704,6 +705,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_notice::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            weather_service_desk::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

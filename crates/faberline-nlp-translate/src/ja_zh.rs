@@ -8690,6 +8690,26 @@ fn translate_clause_atoms(
         payment_potential::localize_money_verb(&mut norm_atoms, body, target);
         daytime::bind(&mut norm_atoms, body, doc);
         order_noun::bind(&mut norm_atoms, body, ctx.source_chars);
+        if !ctx.inside_quote
+            && body
+                .iter()
+                .any(|atom| atom.lemma.as_deref() == Some("注文する"))
+            && !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+            && doc
+                .segmentation
+                .sentences
+                .get(sentence_idx)
+                .is_some_and(|sentence| {
+                    !ordinary_quote::prefix_touches_quote(
+                        ctx.source_chars,
+                        doc,
+                        0,
+                        sentence.span.start_char,
+                    )
+                })
+        {
+            order_noun::bind_delivered_modifier(&mut norm_atoms, body);
+        }
         if !ctx.inside_quote {
             recipient_scope::mark_exclusions(&mut norm_atoms);
             written_opening::localize_importance(&mut norm_atoms, ctx);
@@ -29560,6 +29580,9 @@ fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upo
     if let Some(reading) = common_noun_sense::render(surface, lemma) {
         return reading.to_owned();
     }
+    if lemma == Some(order_noun::DELIVERED_ORDER_ACTION) {
+        return order_noun::DELIVERED_ORDER_ACTION.to_owned();
+    }
     if surface == "注文" && lemma == Some(order_noun::CONFIRMED_ORDER) {
         return order_noun::CONFIRMED_ORDER.to_owned();
     }
@@ -31874,9 +31897,9 @@ mod unfinished_reading_tests {
             ("アレックスさんが資料を読みました。", "アレックス讀了資料。"),
             (
                 "注文したケーキはまだ届いていません。",
-                "點餐的蛋糕還沒有送達。",
+                "訂購的蛋糕還沒有送達。",
             ),
-            ("注文したケーキはもう届きました。", "點餐的蛋糕已經送達了。"),
+            ("注文したケーキはもう届きました。", "訂購的蛋糕已經送達了。"),
         ] {
             let result = analyze_and_translate(
                 source,

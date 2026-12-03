@@ -28,6 +28,71 @@ pub(super) fn bind(atoms: &mut [Atom], source: &[Atom], chars: &[char]) {
     }
 }
 
+pub(super) const DELIVERED_ORDER_ACTION: &str = "訂購";
+
+/// Select the ordering sense when the modifier and delivery refer to the same item.
+pub(super) fn bind_delivered_modifier(atoms: &mut [Atom], source: &[Atom]) {
+    if source.iter().any(|atom| atom.is_locked) {
+        return;
+    }
+    for window in source.windows(4) {
+        let [order, past, item, topic] = window else {
+            continue;
+        };
+        if order.lemma.as_deref() != Some("注文する")
+            || order.upos != Some(Upos::Verb)
+            || order.deprel != "acl"
+            || item.doc_tok_idx.is_none()
+            || order.head != item.doc_tok_idx
+            || order.doc_tok_idx.is_none()
+            || past.surface != "た"
+            || past.head != order.doc_tok_idx
+            || past.deprel != "aux"
+            || item.upos != Some(Upos::Noun)
+            || item.deprel != "nsubj"
+            || !matches!(topic.surface.as_str(), "は" | "が")
+            || !dasu_case_link(item, topic)
+            || window
+                .windows(2)
+                .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        {
+            continue;
+        }
+        let Some(delivery) = source.iter().find(|atom| {
+            atom.doc_tok_idx.is_some()
+                && atom.doc_tok_idx == item.head
+                && atom.lemma.as_deref() == Some("届く")
+                && atom.upos == Some(Upos::Verb)
+        }) else {
+            continue;
+        };
+        let matrix_delivery = delivery.deprel == "root"
+            || delivery.deprel == "advcl"
+                && source.iter().any(|atom| {
+                    atom.doc_tok_idx.is_some()
+                        && atom.doc_tok_idx == delivery.head
+                        && atom.lemma.as_deref() == Some("いる")
+                        && atom.deprel == "root"
+                })
+                && source.iter().any(|atom| {
+                    atom.surface == "て"
+                        && atom.deprel == "mark"
+                        && atom.head == delivery.doc_tok_idx
+                        && atom.span.start_char == delivery.span.end_char
+                });
+        if matrix_delivery
+            && let Some(rendered) = atoms.iter_mut().find(|atom| {
+                !atom.is_locked
+                    && atom.doc_tok_idx == order.doc_tok_idx
+                    && atom.span == order.span
+                    && atom.lemma.as_deref() == Some("注文する")
+            })
+        {
+            rendered.lemma = Some(DELIVERED_ORDER_ACTION.to_owned());
+        }
+    }
+}
+
 fn has_clerk_confirmation(source: &[Atom], index: usize, chars: &[char]) -> bool {
     let noun = &source[index];
     let Some(governor) = noun.head else {
@@ -115,6 +180,13 @@ mod tests {
             ("店員は注文を確認しませんでした。", "店員沒有確認訂單。"),
             ("店員は注文を確認している。", "店員正在確認訂單。"),
             ("店員は本の注文を確認しました。", "店員確認了書的訂單。"),
+            ("注文した本はもう届きました。", "訂購的書已經送達了。"),
+            ("注文した靴はまだ届いていません。", "訂購的鞋子還沒有送達。"),
+            ("注文したケーキを食べました。", "吃了點餐的蛋糕。"),
+            (
+                "「注文したケーキはもう届きました。」",
+                "「點餐的蛋糕已經送達了。」",
+            ),
             (
                 "店員は注文した料理を確認しました。",
                 "店員確認了點餐的菜餚。",

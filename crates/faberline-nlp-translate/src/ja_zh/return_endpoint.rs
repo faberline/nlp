@@ -14,6 +14,87 @@ pub(super) struct ClockHandReturn {
     pub(super) event_time: Option<usize>,
 }
 
+pub(super) fn broadcast_gloss(surface: &str, lemma: Option<&str>) -> Option<&'static str> {
+    match (surface, lemma) {
+        ("ラジオ", Some("廣播")) => Some("廣播"),
+        ("テレビ", Some("電視")) => Some("電視"),
+        ("番組", Some("節目")) => Some("節目"),
+        ("放送", Some("播出")) => Some("播出"),
+        _ => None,
+    }
+}
+
+/// Disambiguate the medium and airtime when the medium modifies a show
+/// and the show modifies the airtime. This leaves the enclosing event intact.
+pub(super) fn bind_program_airtime(
+    atoms: &mut [Atom],
+    source: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    ctx: &super::ClauseDiscourseCtx,
+) {
+    let sentence = match doc.segmentation.sentences.get(sentence_idx) {
+        Some(sentence) => sentence,
+        None => return,
+    };
+    for window in source.windows(5) {
+        let [media, program, genitive, broadcast, time] = window else {
+            continue;
+        };
+        let medium_zh = match media.surface.as_str() {
+            "ラジオ" => "廣播",
+            "テレビ" => "電視",
+            _ => continue,
+        };
+        if program.surface != "番組"
+            || genitive.surface != "の"
+            || broadcast.surface != "放送"
+            || time.surface != "時間"
+            || !attached_case(program, genitive)
+            || window
+                .iter()
+                .any(|atom| atom.is_locked || atom.doc_tok_idx.is_none())
+            || window
+                .windows(2)
+                .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+            || media.deprel != "compound"
+            || media.head != program.doc_tok_idx
+            || program.deprel != "nmod"
+            || program.head != time.doc_tok_idx
+            || broadcast.deprel != "compound"
+            || broadcast.head != time.doc_tok_idx
+            || ctx.source_locks.is_some_and(|locks| {
+                locks.locks.iter().any(|lock| {
+                    matches!(lock.origin, super::LockOrigin::Glossary { .. })
+                        && lock.source_span.start_char < sentence.span.end_char
+                        && sentence.span.start_char < lock.source_span.end_char
+                })
+            })
+            || super::ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+            || super::ordinary_quote::prefix_touches_quote(
+                ctx.source_chars,
+                doc,
+                0,
+                sentence.span.start_char,
+            )
+        {
+            continue;
+        }
+        let marked = [(media, medium_zh), (program, "節目"), (broadcast, "播出")];
+        for atom in &mut *atoms {
+            if !atom.is_locked
+                && let Some((_, reading)) = marked.iter().find(|(original, _)| {
+                    atom.doc_tok_idx == original.doc_tok_idx
+                        && atom.span == original.span
+                        && atom.surface == original.surface
+                })
+            {
+                atom.lemma = Some((*reading).to_owned());
+            }
+        }
+    }
+}
+
 fn attached_case(noun: &Atom, marker: &Atom) -> bool {
     !noun.is_locked
         && !marker.is_locked
@@ -1232,6 +1313,36 @@ pub(super) fn resolve(
 mod tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn program_airtime_preserves_medium_and_schedule_roles() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "ラジオ番組の放送時間を夜から夕方に戻しました。",
+                "把廣播節目的播出時間從夜晚改回傍晚了。",
+            ),
+            (
+                "テレビ番組の放送時間を朝から夜に戻しました。",
+                "把電視節目的播出時間從早上改回夜晚了。",
+            ),
+            (
+                "テレビ番組の放送時間を変更しました。",
+                "變更了電視節目的播出時間。",
+            ),
+            ("ラジオを棚に戻しました。", "給棚放回了收音機。"),
+            (
+                "「ラジオ番組の放送時間を夜から夕方に戻しました。」",
+                "「把收音機番組的廣播時間從夜晚改回傍晚了。」",
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
 
     #[test]
     fn nonpast_homecoming_keeps_the_actual_destination_and_completion() {

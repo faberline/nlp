@@ -14,6 +14,7 @@ mod class_period;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
+mod confirmation_notice;
 mod copular_time;
 mod counted_object;
 mod course_duration;
@@ -696,6 +697,13 @@ pub(crate) fn translate_ja_sentence<'source>(
     if names_enabled
         && predicate_terms.is_none()
         && let Some(result) = timed_current_intention(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            confirmation_notice::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

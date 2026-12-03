@@ -151,7 +151,12 @@ pub(super) fn sentence_touches_quote(chars: &[char], doc: &Document, sentence_id
     )
 }
 
-fn prefix_touches_quote(chars: &[char], doc: &Document, start: usize, end: usize) -> bool {
+pub(super) fn prefix_touches_quote(
+    chars: &[char],
+    doc: &Document,
+    start: usize,
+    end: usize,
+) -> bool {
     let Some(before) = chars.get(start..end) else {
         return true;
     };

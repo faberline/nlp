@@ -49,6 +49,7 @@ mod ordinary_quote;
 mod outward_look;
 pub(crate) mod partitive;
 mod payment_potential;
+mod phone_focus;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
 mod personal_loan;
@@ -728,6 +729,12 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             neighborhood_evidence::render(sent_tokens, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = phone_focus::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

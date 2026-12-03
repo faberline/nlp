@@ -8690,6 +8690,9 @@ fn translate_clause_atoms(
         payment_potential::localize_money_verb(&mut norm_atoms, body, target);
         daytime::bind(&mut norm_atoms, body, doc);
         order_noun::bind(&mut norm_atoms, body, ctx.source_chars);
+        if !ctx.inside_quote {
+            return_endpoint::bind_program_airtime(&mut norm_atoms, body, doc, sentence_idx, ctx);
+        }
         if !ctx.inside_quote
             && body
                 .iter()
@@ -29565,6 +29568,9 @@ fn lookup_curated_phrase(s: &str) -> Option<&'static str> {
 }
 
 fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upos>) -> String {
+    if let Some(reading) = return_endpoint::broadcast_gloss(surface, lemma) {
+        return reading.to_owned();
+    }
     if let Some(reading) = floor_reference::render(surface, lemma) {
         return reading.to_owned();
     }

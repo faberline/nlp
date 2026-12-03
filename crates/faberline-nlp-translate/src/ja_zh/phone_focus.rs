@@ -17,15 +17,6 @@ pub(super) fn render(
         return None;
     }
     let span = doc.segmentation.sentences.get(sentence)?.span;
-    if locks.locks.iter().any(|lock| lock.source_span.start_char < span.end_char && span.start_char < lock.source_span.end_char)
-        || doc.segmentation.opaque.iter().any(|o| o.span.start_char < span.end_char && span.start_char < o.span.end_char)
-        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
-        // The sentence helper starts at the paragraph boundary. A quote may
-        // also begin in an earlier paragraph, so check its entire prefix.
-        || ordinary_quote::prefix_touches_quote(chars, doc, 0, span.start_char)
-    {
-        return None;
-    }
     if atoms.first()?.span.start_char != span.start_char
         || atoms.last()?.span.end_char != span.end_char
         || atoms
@@ -75,6 +66,16 @@ pub(super) fn render(
     }
     let comma_index = atoms.iter().position(|a| a.surface == "、")?;
     if !is_linked(comma_index, "punct", verb_index) {
+        return None;
+    }
+    // Skip document-wide quote checks for sentences outside this phone construction.
+    if locks.locks.iter().any(|lock| lock.source_span.start_char < span.end_char && span.start_char < lock.source_span.end_char)
+        || doc.segmentation.opaque.iter().any(|o| o.span.start_char < span.end_char && span.start_char < o.span.end_char)
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+        // The sentence helper starts at the paragraph boundary. A quote may
+        // also begin in an earlier paragraph, so check its entire prefix.
+        || ordinary_quote::prefix_touches_quote(chars, doc, 0, span.start_char)
+    {
         return None;
     }
     // Time values are deliberately bounded to known temporal nouns.

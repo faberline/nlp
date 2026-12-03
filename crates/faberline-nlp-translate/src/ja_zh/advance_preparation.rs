@@ -111,7 +111,21 @@ pub(super) fn leading_clause(atoms: &[Atom]) -> Option<(usize, String)> {
 
 /// Render the result of a proven preparation condition when a meeting
 /// provides the setting and the finite clause states whether a check is needed.
-pub(super) fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
+pub(super) fn meeting_result(atoms: &[Atom], conditional: bool) -> Option<String> {
+    if atoms.iter().any(|atom| atom.is_locked)
+        || !atoms
+            .windows(2)
+            .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+    {
+        return None;
+    }
+    if conditional && let Some(text) = meeting_necessity(atoms) {
+        return Some(text);
+    }
+    meeting_spend_time(atoms, conditional)
+}
+
+fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
     let [
         meeting,
         de,
@@ -126,17 +140,7 @@ pub(super) fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
     else {
         return None;
     };
-    if atoms.iter().any(|atom| atom.is_locked)
-        || !atoms
-            .windows(2)
-            .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
-        || meeting.surface != "会議"
-        || !matches!(meeting.deprel.as_str(), "nsubj" | "obl")
-        || meeting.head != action.doc_tok_idx
-        || de.surface != "で"
-        || wa.surface != "は"
-        || !linked(de, "case", meeting)
-        || !linked(wa, "case", meeting)
+    if !meeting_setting(meeting, de, wa, action)
         || action.upos != Some(Upos::Verb)
         || action.lemma.as_deref().unwrap_or(&action.surface) != "確認する"
         || !matches!(action.deprel.as_str(), "acl" | "advcl")
@@ -155,11 +159,90 @@ pub(super) fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
         _ => return None,
     };
     let noun = object.last()?;
-    if noun.upos != Some(Upos::Noun)
-        || !linked(noun, "obj", action)
+    if !linked(noun, "obj", action) || wo.surface != "を" || !linked(wo, "case", noun) {
+        return None;
+    }
+    let target = noun_text(object)?;
+    Some(format!("開會時就{modal}確認{target}"))
+}
+
+fn meeting_spend_time(atoms: &[Atom], conditional: bool) -> Option<String> {
+    let [
+        meeting,
+        de,
+        wa,
+        object @ ..,
+        no,
+        confirm,
+        ni,
+        time,
+        wo,
+        spend,
+        a,
+        b,
+        root,
+    ] = atoms
+    else {
+        return None;
+    };
+    let noun = object.last()?;
+    if !meeting_setting(meeting, de, wa, spend)
+        || no.surface != "の"
+        || !linked(no, "case", noun)
+        || !linked(noun, "nmod", confirm)
+        || confirm.surface != "確認"
+        || !linked(confirm, "obl", spend)
+        || ni.surface != "に"
+        || !linked(ni, "case", confirm)
+        || time.surface != "時間"
+        || !linked(time, "obj", spend)
         || wo.surface != "を"
-        || !linked(wo, "case", noun)
-        || !object[..object.len() - 1]
+        || !linked(wo, "case", time)
+        || spend.upos != Some(Upos::Verb)
+        || spend.lemma.as_deref().unwrap_or(&spend.surface) != "かける"
+        || root.deprel != "root"
+        || root.head.is_some()
+    {
+        return None;
+    }
+    let modal = match (
+        conditional,
+        a.surface.as_str(),
+        b.surface.as_str(),
+        root.surface.as_str(),
+    ) {
+        (true, "ず", "に", "済む")
+            if linked(a, "aux", spend)
+                && linked(b, "case", spend)
+                && linked(spend, "obl", root) =>
+        {
+            "就不必"
+        }
+        (false, "必要", "が", "ある")
+            if linked(spend, "advcl", a) && linked(b, "case", a) && linked(a, "advcl", root) =>
+        {
+            "仍有必要"
+        }
+        _ => return None,
+    };
+    Some(format!("開會時{modal}花時間確認{}", noun_text(object)?))
+}
+
+fn meeting_setting(meeting: &Atom, de: &Atom, wa: &Atom, action: &Atom) -> bool {
+    meeting.surface == "会議"
+        && matches!(meeting.deprel.as_str(), "nsubj" | "obl")
+        && action.doc_tok_idx.is_some()
+        && meeting.head == action.doc_tok_idx
+        && de.surface == "で"
+        && wa.surface == "は"
+        && linked(de, "case", meeting)
+        && linked(wa, "case", meeting)
+}
+
+fn noun_text(object: &[Atom]) -> Option<String> {
+    let (noun, modifiers) = object.split_last()?;
+    if noun.upos != Some(Upos::Noun)
+        || !modifiers
             .iter()
             .all(|atom| atom.upos == Some(Upos::Noun) && linked(atom, "compound", noun))
     {
@@ -170,10 +253,7 @@ pub(super) fn meeting_necessity(atoms: &[Atom]) -> Option<String> {
         "細部" => "細節".to_owned(),
         _ => translate_single_ja_term(&surface, None, noun.upos),
     };
-    if target.is_empty() || target.chars().any(is_kana) {
-        return None;
-    }
-    Some(format!("開會時就{modal}確認{target}"))
+    (!target.is_empty() && !target.chars().any(is_kana)).then_some(target)
 }
 
 fn linked(child: &Atom, relation: &str, parent: &Atom) -> bool {
@@ -237,6 +317,30 @@ mod tests {
                 translate(&source).target_text,
                 format!("如果事先分享資訊，{expected}")
             );
+        }
+    }
+
+    #[test]
+    fn spending_time_is_governed_by_the_result() {
+        for (preparation, result, expected) in [
+            (
+                "おけば",
+                "時間をかけずに済む",
+                "如果事先分享資訊，開會時就不必花時間確認內容。",
+            ),
+            (
+                "おいても",
+                "時間をかける必要がある",
+                "即使事先分享資訊，開會時仍有必要花時間確認內容。",
+            ),
+            (
+                "おけば",
+                "費用をかけずに済む",
+                "如果事先分享資訊，在會議給內容的確認不掛上在了結費用。",
+            ),
+        ] {
+            let source = format!("情報を先に共有して{preparation}、会議では内容の確認に{result}。");
+            assert_eq!(translate(&source).target_text, expected);
         }
     }
 }

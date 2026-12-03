@@ -1990,10 +1990,11 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && segments.len() == 2
                     && departure.is_none()
                     && trailing_punct == Some("。")
-                    && advance_preparation
-                        .as_ref()
-                        .is_some_and(|(comma, _)| atoms[*comma - 1].surface == "ば")
-                    && let Some(text) = advance_preparation::meeting_necessity(trimmed_atoms)
+                    && let Some((comma, _)) = advance_preparation.as_ref()
+                    && let Some(text) = advance_preparation::meeting_result(
+                        trimmed_atoms,
+                        atoms[*comma - 1].surface == "ば",
+                    )
                 {
                     (text, false)
                 } else if editorial_shikashi {

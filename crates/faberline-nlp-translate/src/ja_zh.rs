@@ -39,6 +39,7 @@ mod lighting_replacement;
 mod meeting_deadline;
 mod meeting_voice;
 pub(crate) mod naide_locks;
+mod neighborhood_evidence;
 mod nominal_possession;
 mod nominal_receiving_glossary;
 mod ohanashi;
@@ -720,6 +721,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             application_obligation::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            neighborhood_evidence::render(sent_tokens, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

@@ -1,0 +1,142 @@
+{
+  "schema": "faberline.nlp.ja_zh.advance_preparation_condition_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "2606dc5bb90532ea23ad3aa60b17c9112fb61a8f",
+  "source_tree": "96e36aa1410d0fcd3f719dd80b4bd4ab711f6a52",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 757
+  },
+  "reused_existing_controls": [
+    {
+      "file": "nlevels_dev_v1.json",
+      "sha256": "a24d91502b3d361eec1ff2bf97381d0accbf27d7516ba2188e77b3b4e96695c0",
+      "ids": ["L2-01", "L2-02"]
+    },
+    {
+      "file": "nominal_condition_polarity_dev_v1.json",
+      "sha256": "2d266173966aa87de139d410500478fbff6b3fc96568d692467d3a6285e23612",
+      "ids": ["NCP-01", "NCP-02", "NCP-03", "NCP-04"]
+    }
+  ],
+  "items": [
+    {
+      "id": "APC-01",
+      "jp": "必要な書類を前日までにそろえておけば、窓口では申請内容を確認する。",
+      "zh_hant": "如果最遲在前一天備齊必要文件，櫃檯就會確認申請內容。",
+      "allowed_variants": ["若最遲在前一天備妥必要文件，櫃檯便會確認申請內容。"],
+      "semantic_checks": [
+        "最遲在前一天備齊必要文件是櫃檯確認申請內容的條件。",
+        "櫃檯會確認申請內容。",
+        "保留條件關係，不把確認寫成已完成。"
+      ],
+      "semantic_unknowns": [
+        "必要文件的種類及實際是否備齊未知。",
+        "申請內容及確認者身份未知。",
+        "原文未說明申請是否會獲准。"
+      ],
+      "control": {
+        "pair": "APC-02",
+        "contrast": "條件與讓步",
+        "only_change": "連接形式由「ておけば」改為「ておいても」；主句逐字維持「櫃檯會確認申請內容」。",
+        "condition_type": "conditional",
+        "condition_polarity": "affirmative",
+        "main_polarity": "affirmative",
+        "necessity": "not_expressed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT"}
+    },
+    {
+      "id": "APC-02",
+      "jp": "必要な書類を前日までにそろえておいても、窓口では申請内容を確認する。",
+      "zh_hant": "即使最遲在前一天備齊必要文件，櫃檯仍會確認申請內容。",
+      "allowed_variants": ["就算最遲在前一天已備妥必要文件，櫃檯還是會確認申請內容。"],
+      "semantic_checks": [
+        "最遲在前一天備齊必要文件是讓步背景，勿譯為只有備齊才確認申請內容。",
+        "即使文件已備齊，櫃檯仍會確認申請內容。",
+        "保留讓步關係，不把確認寫成已完成。"
+      ],
+      "semantic_unknowns": [
+        "必要文件的種類及實際是否備齊未知。",
+        "申請內容及確認者身份未知。",
+        "未備齊必要文件時，櫃檯是否仍會確認申請內容未知。",
+        "原文未說明申請是否會獲准。"
+      ],
+      "control": {
+        "pair": "APC-01",
+        "contrast": "條件與讓步",
+        "only_change": "連接形式由「ておけば」改為「ておいても」；主句逐字維持「櫃檯會確認申請內容」。",
+        "condition_type": "concessive",
+        "condition_polarity": "affirmative",
+        "main_polarity": "affirmative",
+        "necessity": "not_expressed"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT"}
+    },
+    {
+      "id": "APC-03",
+      "jp": "資料を先に共有しておけば、会議では細部を確認する必要がある。",
+      "zh_hant": "如果事先分享資料，開會時就有必要確認細節。",
+      "allowed_variants": ["若先分享資料，會議中便需要確認細節。"],
+      "semantic_checks": [
+        "事先分享資料是條件。",
+        "在此條件下，開會時有必要確認細節。",
+        "保留肯定的必要性；「確認細節」這個動作本身是肯定表達。"
+      ],
+      "semantic_unknowns": [
+        "資料是否已分享未知。",
+        "為何仍需確認細節及由誰確認，原文未說明。",
+        "「必要」的來源或規定未說明。"
+      ],
+      "control": {
+        "pair": "APC-04",
+        "contrast": "必要與不必要",
+        "only_change": "相同條件與主句動作；必要表達由肯定改為否定。",
+        "condition_type": "conditional",
+        "condition_polarity": "affirmative",
+        "main_polarity": "necessity_affirmative",
+        "main_contrast_id": "APC-04",
+        "necessity": "necessary"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT"}
+    },
+    {
+      "id": "APC-04",
+      "jp": "資料を先に共有しておけば、会議では細部を確認する必要はない。",
+      "zh_hant": "如果事先分享資料，開會時就不必確認細節。",
+      "allowed_variants": ["若先分享資料，會議中便不需要確認細節。"],
+      "semantic_checks": [
+        "事先分享資料是條件。",
+        "在此條件下，開會時沒有必要確認細節。",
+        "保留否定的必要性，不改成必須確認細節。"
+      ],
+      "semantic_unknowns": [
+        "資料是否已分享未知。",
+        "分享資料為何足以免除確認及由誰分享，原文未說明。",
+        "「必要」的來源或規定未說明。"
+      ],
+      "control": {
+        "pair": "APC-03",
+        "contrast": "必要與不必要",
+        "only_change": "相同條件與主句動作；必要表達由肯定改為否定。",
+        "condition_type": "conditional",
+        "condition_polarity": "affirmative",
+        "main_polarity": "necessity_negative",
+        "main_contrast_id": "APC-03",
+        "necessity": "not_necessary"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {"origin": "first_party_original", "license": "MIT"}
+    }
+  ]
+}

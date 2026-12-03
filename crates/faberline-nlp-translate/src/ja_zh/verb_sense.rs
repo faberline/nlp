@@ -58,7 +58,7 @@ impl<'a> Nominal<'a> {
     fn person(self) -> bool {
         matches!(
             self.key().as_str(),
-            "人" | "友だち" | "友達" | "客" | "客人" | "訪問者"
+            "人" | "友だち" | "友達" | "客" | "客人" | "訪問者" | "乗客"
         ) || self.head().upos == Some(Upos::Pron)
             || is_demonstrative_person_noun(self.head())
             || lookup_ja(&self.key())
@@ -139,6 +139,9 @@ fn nominal_label(word: &str) -> Option<&'static str> {
     Some(match word {
         "友だち" | "友達" => "朋友",
         "警備員" => "警衛",
+        "駅員" => "站務員",
+        "乗客" => "乘客",
+        "改札" | "改札口" => "驗票閘門",
         "客" | "客人" => "客人",
         "毛布" => "毛毯",
         "針穴" => "針孔",
@@ -491,7 +494,10 @@ fn choose(lemma: &str, frame: &Frame<'_>) -> Option<Sense> {
         ("通す", Some(_), None)
             if frame.object.is_some_and(Nominal::person)
                 && frame.source.is_some_and(|noun| {
-                    matches!(noun.key().as_str(), "門" | "入口" | "ゲート" | "改札")
+                    matches!(
+                        noun.key().as_str(),
+                        "門" | "入口" | "ゲート" | "改札" | "改札口"
+                    )
                 }) =>
         {
             Sense::PassGate
@@ -703,11 +709,16 @@ fn render_frame(
             };
             format!("{progressing}掀起{past}{material}的邊緣")
         }
-        Sense::PassGate => format!(
-            "{progressing}讓{}從{}通過{past}",
-            object()?,
-            frame.source?.text()
-        ),
+        Sense::PassGate => {
+            let route = frame.source?;
+            let person = object()?;
+            let passage = route.text();
+            if matches!(route.key().as_str(), "改札" | "改札口") {
+                format!("{progressing}讓{person}通過{past}{passage}")
+            } else {
+                format!("{progressing}讓{person}從{passage}通過{past}")
+            }
+        }
         Sense::ThreadThrough => format!("{progressing}把{}穿過{past}{}", object()?, goal()?),
         Sense::LetIn => format!("{progressing}讓{}進{past}{}", object()?, goal()?),
         Sense::Maintain => {
@@ -1165,7 +1176,20 @@ fn render_proven(
         } else if wear::is_predicate(prefix, verb) {
             wear::render(prefix, verb, aspect)?
         } else {
-            render_frame(lemma, read_frame(prefix, verb)?, aspect, locked_destination)?
+            let frame = read_frame(prefix, verb)?;
+            let railway_passage = lemma == "通す"
+                && frame.source.is_some_and(|route| {
+                    matches!(route.key().as_str(), "改札" | "改札口")
+                        || frame.object.is_some_and(|person| person.key() == "乗客")
+                        || frame.subject.is_some_and(|person| person.key() == "駅員")
+                });
+            if railway_passage
+                && (super::ordinary_quote::sentence_touches_quote(source, doc, sentence)
+                    || super::ordinary_quote::prefix_touches_quote(source, doc, 0, span.start_char))
+            {
+                return None;
+            }
+            render_frame(lemma, frame, aspect, locked_destination)?
         }
     };
     if text.chars().any(is_kana) {

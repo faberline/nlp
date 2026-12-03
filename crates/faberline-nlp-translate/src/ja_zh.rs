@@ -10277,8 +10277,9 @@ fn timed_current_intention(
     if actor.is_empty() || action.is_empty() || actor.chars().chain(action.chars()).any(is_kana) {
         return None;
     }
-    let split = actor.chars().count();
-    let text = format!("{actor}打算{date}{action}。");
+    let prefix = format!("{actor}{date}");
+    let split = prefix.chars().count();
+    let text = format!("{prefix}打算{action}。");
     let alignments = [
         (first_idx, first.span, 0, split),
         (second_idx, second.span, split, text.chars().count()),

@@ -1986,6 +1986,16 @@ pub(crate) fn translate_ja_sentence<'source>(
                     .filter(|_| seg_idx == 0 && departure.is_none())
                 {
                     (text.clone(), false)
+                } else if seg_idx == 1
+                    && segments.len() == 2
+                    && departure.is_none()
+                    && trailing_punct == Some("。")
+                    && advance_preparation
+                        .as_ref()
+                        .is_some_and(|(comma, _)| atoms[*comma - 1].surface == "ば")
+                    && let Some(text) = advance_preparation::meeting_necessity(trimmed_atoms)
+                {
+                    (text, false)
                 } else if editorial_shikashi {
                     ("然而".to_owned(), false)
                 } else if let Some(rendered) = receiving_request {

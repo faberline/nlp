@@ -11324,6 +11324,33 @@ fn inference_pair(premise: &[Atom], conclusion: &[Atom]) -> Option<InferenceRela
     if tail[0].surface != "こと" || tail[1].surface != "から" {
         return None;
     }
+    // The nominal must be attached to a preceding predicate, not a
+    // referential noun such as a previously mentioned matter.
+    let nominal = &tail[0];
+    let case = &tail[1];
+    let nominal_idx = nominal.doc_tok_idx?;
+    if nominal.upos != Some(Upos::Noun)
+        || case.upos != Some(Upos::Adp)
+        || case.deprel != "case"
+        || case.head != Some(nominal_idx)
+    {
+        return None;
+    }
+    let before = &premise[..premise.len() - 2];
+    let predicate_idx = before.iter().rposition(|a| {
+        a.upos == Some(Upos::Verb) && a.deprel == "acl" && a.head == Some(nominal_idx)
+    })?;
+    let predicate = &before[predicate_idx];
+    let predicate_id = predicate.doc_tok_idx?;
+    if before[predicate_idx + 1..]
+        .iter()
+        .any(|a| a.upos != Some(Upos::Aux) || a.deprel != "aux" || a.head != Some(predicate_id))
+        || premise[predicate_idx..]
+            .windows(2)
+            .any(|p| p[0].span.end_char != p[1].span.start_char)
+    {
+        return None;
+    }
     let n = conclusion.len();
     if n < 3 || conclusion[n - 2].surface != "と" || conclusion[n - 1].surface != "言える" {
         return None;
@@ -11417,6 +11444,22 @@ mod rejected_inference_tests {
                 .target_text
         };
         let empty = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "そのことから、計画は妥当だと言える。",
+                "從那事情，計畫妥當能說。",
+            ),
+            (
+                "次のことから、計画は妥当だと言える。",
+                "從次的事情，計畫妥當能說。",
+            ),
+        ] {
+            assert_eq!(translate(source, &options, &empty), expected);
+        }
+        assert_eq!(
+            translate("雨が降ることから、試合は中止だと言える。", &options, &empty),
+            "下雨，因此可以說比賽中止。"
+        );
         assert_eq!(
             translate(source, &options, &empty),
             "他給試驗合格了，因此可以說工作能夠。"

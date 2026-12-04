@@ -265,7 +265,14 @@ pub(super) fn scheduled_game(atoms: &[Atom]) -> Option<String> {
         _ => return None,
     };
     let schedule = render_temporal_made_atom(day)?;
-    Some(format!("{sport}比賽在{schedule}"))
+    if matches!(
+        day.surface.as_str(),
+        "明日" | "明後日" | "来週" | "来月" | "来年"
+    ) {
+        Some(format!("{sport}比賽{schedule}舉行"))
+    } else {
+        Some(format!("{sport}比賽在{schedule}"))
+    }
 }
 
 pub(super) fn charge_battery(atoms: &[Atom]) -> Option<String> {

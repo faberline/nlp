@@ -2,7 +2,7 @@
   "schema": "faberline.nlp.ja_zh.mailbox_location_glossary_dev.v1",
   "version": 1,
   "status": "development-visible",
-  "review_status": "pending_independent_adoption",
+  "review_status": "independently_adopted",
   "issue": "https://github.com/faberline/nlp/issues/817",
   "source_main": "a5e062b1a1c40f42d0be071c4ae13bb323f0a0f8",
   "source_fixture": {
@@ -230,5 +230,7 @@
       "heldout": false,
       "allowed_variants": []
     }
-  ]
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/817#issuecomment-7420571158",
+  "proposal_sha256": "8411f58c666e6096e6a5f2eea1d00115ab81c578ef52d3463235e5e971303fd9"
 }

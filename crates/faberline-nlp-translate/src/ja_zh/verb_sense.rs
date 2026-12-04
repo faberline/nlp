@@ -994,7 +994,7 @@ pub(super) fn render(
     render_proven(atoms, doc, source, sentence, doc_clauses, None, &[])
 }
 
-fn unlocked_sentence_atoms(
+pub(super) fn unlocked_sentence_atoms(
     doc: &Document,
     source: &[char],
     sentence: usize,

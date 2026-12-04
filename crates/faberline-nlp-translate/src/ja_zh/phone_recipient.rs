@@ -84,8 +84,7 @@ pub(super) fn render(
     }
     if let [day, comma, ..] = atoms
         && comma.surface == "、"
-    {
-        if day.deprel != "advmod"
+        && (day.deprel != "advmod"
             || !body.iter().any(|a| {
                 a.doc_tok_idx.is_some()
                     && a.doc_tok_idx == day.head
@@ -93,10 +92,9 @@ pub(super) fn render(
                         || a.doc_tok_idx == action.doc_tok_idx
                         || a.surface == "普段"
                         || a.surface == "いつも")
-            })
-        {
-            return None;
-        }
+            }))
+    {
+        return None;
     }
     let friend_label = |a: &Atom| match a.surface.as_str() {
         "友人" | "友達" => Some("朋友"),

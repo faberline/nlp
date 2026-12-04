@@ -14,6 +14,7 @@ mod application_form;
 mod application_obligation;
 mod calendar;
 mod class_period;
+mod past_approval;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
@@ -613,6 +614,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     let names_enabled = target == TargetVariant::ZhHant
         && direct_quote.is_none()
         && written_form_continuation.is_none();
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
     if let Some(result) =
         honorifics.self_intro_call(&atoms, doc, sentence_idx, lock_table, chars, names_enabled)
     {

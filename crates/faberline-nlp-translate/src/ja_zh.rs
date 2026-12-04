@@ -2057,6 +2057,16 @@ pub(crate) fn translate_ja_sentence<'source>(
                 } else if !inside_quote && handover_road == Some(*span) {
                     ("過了馬路".to_owned(), false)
                 } else if target == TargetVariant::ZhHant
+                    && seg_idx == 0
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && regulatory_preface(trimmed_atoms, &atoms, sent_span.start_char)
+                    && !atoms.iter().any(|atom| atom.is_locked)
+                    && !inside_quote
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && !ordinary_quote::prefix_touches_quote(chars, doc, 0, sent_span.start_char)
+                {
+                    ("依規定".to_owned(), false)
+                } else if target == TargetVariant::ZhHant
                     && !inside_quote
                     && seg_idx == 0
                     && matches!(trailing_punct, Some("、" | "，" | ","))
@@ -8484,6 +8494,43 @@ fn wooden_bookshelf_object(atoms: &[Atom], ctx: &ClauseDiscourseCtx) -> Option<V
 ///    and reorders SOV -> SVO with Layer 6 pro-drop & passive patient promotion.
 ///
 /// Returns `(rendered_zh, had_overt_subj_no_pred)`.
+fn regulatory_preface(prefix: &[Atom], sentence: &[Atom], start: usize) -> bool {
+    let [rule, suffix] = prefix else {
+        return false;
+    };
+    if rule.surface != "規定"
+        || suffix.surface != "上"
+        || rule.is_locked
+        || suffix.is_locked
+        || rule.doc_tok_idx.is_none()
+        || suffix.doc_tok_idx.is_none()
+        || rule.deprel != "compound"
+        || rule.head != suffix.doc_tok_idx
+        || rule.span.start_char != start
+        || rule.span.end_char != suffix.span.start_char
+    {
+        return false;
+    }
+
+    // The Japanese parse can attach 上 to the next noun. The comma must
+    // instead connect this complete sentence opening to a later predicate.
+    let Some(comma) = sentence.iter().find(|atom| {
+        atom.span.start_char == suffix.span.end_char
+            && matches!(atom.surface.as_str(), "、" | "，" | ",")
+            && atom.deprel == "punct"
+            && !atom.is_locked
+    }) else {
+        return false;
+    };
+    comma.head.is_some()
+        && sentence.iter().any(|atom| {
+            atom.doc_tok_idx == comma.head
+                && atom.span.start_char >= comma.span.end_char
+                && atom.upos == Some(Upos::Verb)
+                && atom.deprel == "root"
+        })
+}
+
 fn translate_clause_atoms(
     atoms: &[Atom],
     doc: &Document,
@@ -25811,6 +25858,25 @@ mod motion_endpoint_tests {
                 .rsplit_once(['，', '。'])
                 .unwrap();
             assert_eq!(action, right, "{source}: {result}");
+        }
+    }
+
+    #[test]
+    fn a_regulatory_preface_requires_a_separate_unquoted_sentence_opening() {
+        for source in [
+            "規定上、申請者は本人確認書類を提出する必要がありますか。",
+            "規定上、担当者は昨日この申請を承認できませんでした。",
+        ] {
+            let result = translate(source);
+            assert!(result.starts_with("依規定，"), "{source}: {result}");
+        }
+        for source in [
+            "受付の机の上に申請書があります。",
+            "担当者は工事の安全上の問題を確認しました。",
+            "担当者は「規定上」という語を読み上げました。",
+        ] {
+            let result = translate(source);
+            assert!(!result.contains("依規定"), "{source}: {result}");
         }
     }
 

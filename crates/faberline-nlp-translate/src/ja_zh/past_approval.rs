@@ -1,6 +1,8 @@
 //! Render source-linked past approval ability and acknowledgement of a fact.
 
-use super::{Atom, ClauseAlignment, Document, Span, Upos, ordinary_quote, regulatory_preface};
+use super::{
+    Atom, ClauseAlignment, Document, Span, Upos, regulatory_preface, verified_source_sentence,
+};
 use crate::lock::SpanLockTable;
 
 enum Reading {
@@ -52,17 +54,7 @@ pub(super) fn render(
         return None;
     }
 
-    let span = doc.segmentation.sentences.get(sentence)?.span;
-    if !source_matches(atoms, doc, sentence, span, chars)
-        || locks.locks.iter().any(|lock| {
-            lock.source_span.start_char < span.end_char
-                && span.start_char < lock.source_span.end_char
-        })
-        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
-        || ordinary_quote::prefix_touches_quote(chars, doc, 0, span.start_char)
-    {
-        return None;
-    }
+    let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
 
     let mut rendered = String::new();
     let mut breaks = Vec::new();
@@ -241,43 +233,6 @@ fn object_modifiers(prefix: &[Atom], head: &Atom) -> Option<(Option<bool>, Optio
         return None;
     }
     Some((determiner.map(|(_, proximal)| proximal), modifier))
-}
-
-fn source_matches(
-    atoms: &[Atom],
-    doc: &Document,
-    sentence: usize,
-    span: Span,
-    chars: &[char],
-) -> bool {
-    atoms
-        .first()
-        .is_some_and(|atom| atom.span.start_char == span.start_char)
-        && atoms
-            .last()
-            .is_some_and(|atom| atom.span.end_char == span.end_char)
-        && atoms
-            .windows(2)
-            .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
-        && atoms.iter().all(|atom| {
-            let Some(index) = atom.doc_tok_idx else {
-                return false;
-            };
-            !atom.is_locked
-                && doc
-                    .tokens
-                    .get(index)
-                    .is_some_and(|token| token.span == atom.span && token.sentence == sentence)
-                && doc
-                    .syntax
-                    .get(doc.syntax.partition_point(|edge| edge.token < index))
-                    .is_some_and(|edge| {
-                        edge.token == index && edge.head == atom.head && edge.deprel == atom.deprel
-                    })
-                && chars
-                    .get(atom.span.start_char..atom.span.end_char)
-                    .is_some_and(|source| source.iter().copied().eq(atom.surface.chars()))
-        })
 }
 
 #[cfg(test)]

@@ -2,7 +2,8 @@
   "schema": "faberline.nlp.ja_zh.application_approval_ability_dev.v1",
   "version": 1,
   "status": "development-visible",
-  "review_status": "pending_independent_adoption",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/791#pullrequestreview-6191353022",
   "source_main": "de5dfb9fa6cdb1b013f3bceb4eead3625ceed1ad",
   "source_tree": "81ae5de2d8ece20722bdc0a9ce2a57c35f486c8a",
   "provenance": {

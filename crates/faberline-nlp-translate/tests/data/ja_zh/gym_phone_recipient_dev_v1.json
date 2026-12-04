@@ -1,0 +1,144 @@
+{
+  "schema": "faberline.nlp.ja_zh.gym_phone_recipient_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "715c91c1505e1efdfb2eb7db4744eeaf09ecd445",
+  "source_tree": "bb24c59dbdfbddc13be5a4dcc84ccd8a717aa159",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 845,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/gym_phone_recipient_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese development sentences and provisional Taiwan Traditional Chinese references composed for this proposal, plus the exact ambiguous control sentence specified in issue #845. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #845."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #845.",
+  "items": [
+    {
+      "id": "JGR-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、友人のジムさんに電話した。",
+      "zh_hant": "昨天打電話給名叫吉姆的朋友。",
+      "allowed_variants": [
+        "昨天打電話給朋友吉姆。"
+      ],
+      "semantic_checks": [
+        "「ジムさん」是電話的對象，且是友人本人；此處明確為人名，不是健身房。",
+        "保留昨天打電話及友人關係。",
+        "不以性別稱謂標示對方，也不補上打電話者。"
+      ],
+      "semantic_unknowns": [
+        "吉姆的姓氏、全名及性別未由原文說明。",
+        "打電話者的身分、通話原因及通話內容未知。"
+      ],
+      "pair": "JGR-02",
+      "pair_reason": "Near pair with JGR-02. Both state that a phone call was made yesterday in plain affirmative language and preserve the friend connection. Only the phone recipient changes from the named person Jim to the gym the friend attends; the grammar changes as needed to make the recipient unambiguous.",
+      "control": {
+        "pair": "JGR-02",
+        "shared_control": "JGR-AMB-03",
+        "contrast": "named_person_friend_as_phone_recipient_vs_friend_attended_gym_as_phone_recipient",
+        "only_change": "本列明示ジムさん是友人本人；配對列明示ジム是友人平常去的健身房。電話動作、時間、肯定性與語體保持一致。",
+        "recipient_type": "person",
+        "friend_relation": "the named recipient is the friend",
+        "caller_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #845."
+      }
+    },
+    {
+      "id": "JGR-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、友人が普段通うジムに電話した。",
+      "zh_hant": "昨天打電話到朋友平常去的健身房。",
+      "allowed_variants": [
+        "昨天打電話到朋友平常會去的健身房。"
+      ],
+      "semantic_checks": [
+        "「友人が普段通うジム」是電話的對象，指健身房，不是朋友本人。",
+        "「友人が通う」只說朋友平常去該健身房，不表示朋友擁有健身房。",
+        "保留昨天打電話及友人與健身房的關聯，不補上打電話者。"
+      ],
+      "semantic_unknowns": [
+        "友人的姓名、健身房名稱及所在地未知。",
+        "友人是否擁有或經營健身房未知。",
+        "打電話者的身分、通話原因及通話內容未知。"
+      ],
+      "pair": "JGR-01",
+      "pair_reason": "Near pair with JGR-01. Both state that a phone call was made yesterday in plain affirmative language and preserve the friend connection. Only the phone recipient changes from the named person Jim to the gym the friend attends; the grammar changes as needed to make the recipient unambiguous.",
+      "control": {
+        "pair": "JGR-01",
+        "shared_control": "JGR-AMB-03",
+        "contrast": "friend_attended_gym_as_phone_recipient_vs_named_person_friend_as_phone_recipient",
+        "only_change": "本列明示ジム是友人平常去的健身房；配對列明示ジムさん是友人本人。電話動作、時間、肯定性與語體保持一致。",
+        "recipient_type": "facility",
+        "friend_relation": "the friend attends the facility; ownership is unknown",
+        "caller_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #845."
+      }
+    },
+    {
+      "id": "JGR-AMB-03",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "友人のジムに電話した。",
+      "zh_hant": "打了電話給「友人のジム」。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "繁中保留引號中的原文片語「友人のジム」；引號只標示未解讀的來源範圍，不是說話者引述。",
+        "保留朋友與ジム的未解關聯，不選定ジム是人名或健身房，也不把健身房所有權具體化。",
+        "保留來源片語是為了維持人名或場所的歧義，不是以日文詞替代其中文詞義。",
+        "參照JGR-01的人名讀法及JGR-02的健身房讀法；此控制與兩者相連，但不是其中任何一題的配對列。"
+      ],
+      "semantic_unknowns": [
+        "ジム指朋友本人或朋友相關的健身房，原文無法判定。",
+        "若指健身房，友人是否擁有或經營該處未知。",
+        "打電話者的身分、通話原因及通話內容未知。"
+      ],
+      "control_for": [
+        "JGR-01",
+        "JGR-02"
+      ],
+      "control": {
+        "relationship": "shared_ambiguous_control_not_a_reciprocal_pair",
+        "controls": [
+          "JGR-01",
+          "JGR-02"
+        ],
+        "contrast": "unresolved_person_or_facility_reading",
+        "only_change": "本列保留來源片語「友人のジム」以維持人名或場所歧義；引號框出未解讀的來源範圍，不是說話者引述，也不是用日文詞替代中文詞義。",
+        "label_preserved": "ジム",
+        "caller_unspecified": true,
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #845."
+      }
+    }
+  ]
+}

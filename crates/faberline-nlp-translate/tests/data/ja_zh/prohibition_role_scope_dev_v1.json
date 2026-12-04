@@ -1,0 +1,97 @@
+{
+  "schema": "faberline.nlp.ja_zh.prohibition_role_scope_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "630707dd1b826b30e85e978784f77ce6cf3a6f1b",
+  "source_tree": "cb9941641cea91bde68b4d0f38883d40ff6c8b7b",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 803,
+    "source_material": "Original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References were authored as provisional; independent review and adoption are governed by issue #803."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #803.",
+  "items": [
+    {
+      "id": "PRS-01",
+      "level": "N1 approx",
+      "jp": "安全確認が完了するまでは、現場責任者を含む関係者は作業を再開してはならない。",
+      "zh_hant": "安全確認完成之前，包括現場負責人在內的相關人員不得恢復作業。",
+      "allowed_variants": [
+        "在安全檢查完成前，相關人員包括現場負責人在內，都不得重新開始作業。"
+      ],
+      "semantic_checks": [
+        "明確禁止相關人員在安全確認完成前恢復作業；期限和禁止行動都要保留。",
+        "「現場責任者を含む」表示現場負責人也在禁止範圍內。",
+        "維持正式書面語體，不改成建議或許可。",
+        "不補充誰執行安全確認、何時會完成或確認後的安排。"
+      ],
+      "semantic_unknowns": [
+        "安全確認由誰執行及何時完成未知。",
+        "相關人員的具體範圍、作業種類及現場負責人的姓名未知。",
+        "確認完成後是否能立即恢復作業，以及由誰批准，原文未說明。"
+      ],
+      "pair": "PRS-02",
+      "pair_reason": "Minimal role-scope pair with PRS-02. The safety-check deadline, prohibition, action, relevant-person group and register stay fixed. Only whether the site lead is included in the prohibited group changes.",
+      "control": {
+        "pair": "PRS-02",
+        "contrast": "specified_role_included_vs_excluded_from_same_prohibition",
+        "only_change": "兩題沿用同一安全確認期限、禁止事項和相關人員；只將現場負責人由禁止範圍內改為範圍外。",
+        "deadline": "安全確認完成之前",
+        "prohibited_action": "恢復作業",
+        "defined_role": "現場責任者",
+        "role_scope": "included_in_prohibition",
+        "register": "formal_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #803."
+      }
+    },
+    {
+      "id": "PRS-02",
+      "level": "N1 approx",
+      "jp": "安全確認が完了するまでは、現場責任者を除く関係者は作業を再開してはならない。",
+      "zh_hant": "安全確認完成之前，現場負責人以外的相關人員不得恢復作業。",
+      "allowed_variants": [
+        "在安全檢查完成前，除現場負責人以外的相關人員都不得重新開始作業。"
+      ],
+      "semantic_checks": [
+        "明確禁止現場負責人以外的相關人員在安全確認完成前恢復作業；期限和禁止行動都要保留。",
+        "「現場責任者を除く」表示現場負責人不在這項禁止的適用範圍內。",
+        "排除某角色只限定這項禁止的對象；不得譯成已授予許可、已核准恢復作業或該人員已採取行動。",
+        "維持正式書面語體，不改成建議或許可。"
+      ],
+      "semantic_unknowns": [
+        "安全確認由誰執行及何時完成未知。",
+        "相關人員的具體範圍、作業種類及現場負責人的姓名未知。",
+        "現場負責人是否另受其他規則限制、是否獲准作業或是否已恢復作業，原文未說明。",
+        "確認完成後其他人員是否能立即恢復作業，以及由誰批准，原文未說明。"
+      ],
+      "pair": "PRS-01",
+      "pair_reason": "Minimal role-scope pair with PRS-01. The safety-check deadline, prohibition, action, relevant-person group and register stay fixed. Only whether the site lead is included in the prohibited group changes.",
+      "control": {
+        "pair": "PRS-01",
+        "contrast": "specified_role_excluded_vs_included_in_same_prohibition",
+        "only_change": "兩題沿用同一安全確認期限、禁止事項和相關人員；只將現場負責人由禁止範圍內改為範圍外。",
+        "deadline": "安全確認完成之前",
+        "prohibited_action": "恢復作業",
+        "defined_role": "現場責任者",
+        "role_scope": "excluded_from_prohibition_without_explicit_permission",
+        "register": "formal_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #803."
+      }
+    }
+  ]
+}

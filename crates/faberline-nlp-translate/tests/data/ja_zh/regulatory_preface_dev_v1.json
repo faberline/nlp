@@ -2,7 +2,8 @@
   "schema": "faberline.nlp.ja_zh.regulatory_preface_dev.v1",
   "version": 1,
   "status": "development-visible",
-  "review_status": "pending_independent_adoption",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/783#pullrequestreview-6190265743",
   "source_main": "c663529f02327ebce616b6017638da0e21de7af4",
   "source_tree": "32ed3e3e5b78292f01b8ceec519de321ac738984",
   "provenance": {

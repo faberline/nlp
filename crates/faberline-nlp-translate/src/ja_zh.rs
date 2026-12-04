@@ -1313,7 +1313,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut emitted_preparation: Option<(usize, usize, String)> = None;
     let mut emitted_omission_action = None;
     let mut pending_handover_road = None;
-    let mut pending_rejected_conclusion: Option<String> = None;
+    let mut pending_inference_conclusion: Option<String> = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
         let previous_clause_comma = emitted_clause_comma.take();
@@ -1329,7 +1329,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             continue;
         }
         // The pair was rendered together before its premise was emitted.
-        if let Some(text) = pending_rejected_conclusion.take()
+        if let Some(text) = pending_inference_conclusion.take()
             && let Segment::Clause {
                 span,
                 trailing_punct,
@@ -2091,14 +2091,18 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && let Some(Segment::Clause {
                         atoms: following, ..
                     }) = segments.get(seg_idx + 1)
-                    && rejected_inference_pair(trimmed_atoms, following)
+                    && let Some(relation) = inference_pair(trimmed_atoms, following)
                     && let Some(conclusion) =
-                        render_rejected_conclusion(following, doc, sentence_idx, target)
+                        render_inference_conclusion(following, doc, sentence_idx, target, relation)
                 {
-                    pending_rejected_conclusion = Some(conclusion);
+                    pending_inference_conclusion = Some(conclusion);
                     let premise = core_non_punct(trimmed_atoms);
+                    let suffix_len = match relation {
+                        InferenceRelation::Rejected => 1,
+                        InferenceRelation::Affirmed => 2,
+                    };
                     let text = translate_clause_atoms(
-                        &premise[..premise.len() - 1],
+                        &premise[..premise.len() - suffix_len],
                         doc,
                         sentence_idx,
                         cond_opt,
@@ -2107,7 +2111,13 @@ pub(crate) fn translate_ja_sentence<'source>(
                         target,
                     )
                     .0;
-                    (format!("不能只因{text}"), false)
+                    (
+                        match relation {
+                            InferenceRelation::Rejected => format!("不能只因{text}"),
+                            InferenceRelation::Affirmed => text,
+                        },
+                        false,
+                    )
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
                 } else if !inside_quote && handover_road == Some(*span) {
@@ -11295,12 +11305,38 @@ fn try_translate_spoken_quotative(
     ))
 }
 
+#[derive(Clone, Copy)]
+enum InferenceRelation {
+    Rejected,
+    Affirmed,
+}
+
+fn inference_pair(premise: &[Atom], conclusion: &[Atom]) -> Option<InferenceRelation> {
+    if rejected_inference_pair(premise, conclusion) {
+        return Some(InferenceRelation::Rejected);
+    }
+    let premise = core_non_punct(premise);
+    let conclusion = core_non_punct(conclusion);
+    if premise.len() < 3 || premise.iter().chain(conclusion).any(|a| a.is_locked) {
+        return None;
+    }
+    let tail = &premise[premise.len() - 2..];
+    if tail[0].surface != "こと" || tail[1].surface != "から" {
+        return None;
+    }
+    let n = conclusion.len();
+    if n < 3 || conclusion[n - 2].surface != "と" || conclusion[n - 1].surface != "言える" {
+        return None;
+    }
+    Some(InferenceRelation::Affirmed)
+}
+
 fn rejected_inference_pair(premise: &[Atom], conclusion: &[Atom]) -> bool {
     let premise = core_non_punct(premise);
     let conclusion = core_non_punct(conclusion);
     if premise.len() < 2
         || premise.iter().chain(conclusion).any(|a| a.is_locked)
-        || !premise.last().is_some_and(|a| a.surface == "からといって")
+        || premise.last().is_none_or(|a| a.surface != "からといって")
     {
         return false;
     }
@@ -11339,11 +11375,6 @@ mod rejected_inference_tests {
             translate(negative, TargetVariant::ZhHant),
             "不能只因他給試驗合格了，就說工作能夠。"
         );
-        let affirmative = "彼が試験に合格したことから、仕事ができると言える。";
-        assert_eq!(
-            translate(affirmative, TargetVariant::ZhHant),
-            "從他給試驗合格的做的事情，當工作能夠能說時。"
-        );
         let wake = "雨が降ったからといって、試合が中止になったわけではない。";
         assert_eq!(
             translate(wake, TargetVariant::ZhHant),
@@ -11374,6 +11405,45 @@ mod rejected_inference_tests {
             .target_text;
         assert!(!locked.contains("不能只因"), "{locked}");
     }
+
+    #[test]
+    fn affirmed_inference_requires_both_clauses() {
+        let source = "彼が試験に合格したことから、仕事ができると言える。";
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let translate = |text: &str, options: &TranslateOptions, glossary: &TranslationGlossary| {
+            analyze_and_translate(text, options, glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let empty = TranslationGlossary::new();
+        assert_eq!(
+            translate(source, &options, &empty),
+            "他給試驗合格了，因此可以說工作能夠。"
+        );
+        assert_eq!(
+            translate(
+                "彼が試験に合格したことから、仕事ができるとは言えない。",
+                &options,
+                &empty
+            ),
+            "從他給試驗合格的做的事情，不能斷言工作能夠。"
+        );
+        assert!(!translate(&format!("「{source}」"), &options, &empty).contains("因此可以說"));
+        let longer = translate(&format!("昨日、{source}"), &options, &empty);
+        assert!(!longer.contains("因此可以說"), "{longer}");
+        let mut hans = TranslateOptions::new(TargetVariant::ZhHans);
+        hans.source_hint = Some(TargetVariant::Ja);
+        assert!(!translate(source, &hans, &empty).contains("因此可以說"));
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "試験".into(),
+            surfaces: vec!["試験".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "考試".into())]),
+            ..GlossaryEntry::default()
+        });
+        assert!(!translate(source, &options, &locked).contains("因此可以說"));
+    }
 }
 
 fn rejected_wake_suffix(atoms: &[Atom]) -> Option<usize> {
@@ -11389,14 +11459,17 @@ fn rejected_wake_suffix(atoms: &[Atom]) -> Option<usize> {
     }
 }
 
-fn render_rejected_conclusion(
+fn render_inference_conclusion(
     atoms: &[Atom],
     doc: &Document,
     sentence_idx: usize,
     target: TargetVariant,
+    relation: InferenceRelation,
 ) -> Option<String> {
     let core = core_non_punct(atoms);
-    let suffix = if let Some(n) = rejected_wake_suffix(core) {
+    let suffix = if matches!(relation, InferenceRelation::Affirmed) {
+        2
+    } else if let Some(n) = rejected_wake_suffix(core) {
         n
     } else {
         let surfaces: Vec<&str> = core.iter().map(|a| a.surface.as_str()).collect();
@@ -11438,7 +11511,10 @@ fn render_rejected_conclusion(
     {
         text = format!("理解{rest}");
     }
-    Some(format!("就說{text}"))
+    Some(match relation {
+        InferenceRelation::Rejected => format!("就說{text}"),
+        InferenceRelation::Affirmed => format!("因此可以說{text}"),
+    })
 }
 
 fn try_translate_epistemic_towa(

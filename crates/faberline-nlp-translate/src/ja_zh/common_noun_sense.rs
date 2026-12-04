@@ -1205,7 +1205,24 @@ fn cable_ride(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String>
     {
         return None;
     }
-    let place = noun_phrase(&destination[..place_parts.len() + 1], doc, sentence)?;
+    let viewing_platform = place.upos == Some(Upos::Noun)
+        && match place_parts {
+            [] => place.surface == "展望台",
+            [view] => {
+                view.surface == "展望"
+                    && place.surface == "台"
+                    && view.upos == Some(Upos::Noun)
+                    && view.deprel == "compound"
+                    && view.head == place.doc_tok_idx
+                    && view.span.end_char == place.span.start_char
+            }
+            _ => false,
+        };
+    let place = if viewing_platform {
+        "觀景台".to_owned()
+    } else {
+        noun_phrase(&destination[..place_parts.len() + 1], doc, sentence)?
+    };
     Some(format!("{time}搭乘山上的纜車去{aspect}{place}"))
 }
 
@@ -2489,7 +2506,7 @@ mod tests {
             ("N24", "棒球隊的投捕搭檔，非常有默契。"),
             ("N28", "入口有計算人數的計數器。"),
             ("N29", "足球比賽中，對對方的攻擊發動了反擊。"),
-            ("N35", "搭乘山上的纜車去了展望臺。"),
+            ("N35", "搭乘山上的纜車去了觀景台。"),
             ("N40", "喜歡戲劇作品。"),
         ] {
             assert_eq!(run(&bank, id).target_text, expected, "{id}");

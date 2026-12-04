@@ -9,7 +9,7 @@
     "origin": "first_party_original",
     "license": "MIT",
     "author": "Terra",
-    "proposal_sha256": "db99180cdce5a985b921e8bc3082cb1a395e2a4ec0678cad2a4153fb5d1a4a65"
+    "proposal_sha256": "5de8d589525299f50ca73225363ad0f57729309ba79322c4940db0fd722eb06c"
   },
   "reused_existing_controls": [
     {
@@ -31,6 +31,24 @@
         "NCP-04"
       ],
       "adoption_review": "https://github.com/faberline/nlp/issues/205#issuecomment-6988419051"
+    },
+    {
+      "file": "payment_potential_dev_v1.json",
+      "sha256": "55d2958174002be4b8e15f224921efe62d6221edbb309ff168d43970854e2250",
+      "ids": [
+        "PAY-N5-03",
+        "PAY-N5-04"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/184#issuecomment-6993534817"
+    },
+    {
+      "file": "polite_receiving_dev_v1.json",
+      "sha256": "144f2140209f644227413adea22725d0913756d0d27bdaf609f878ab8192860e",
+      "ids": [
+        "POLITE-N5-05",
+        "POLITE-N5-06"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/181#issuecomment-6991875537"
     }
   ],
   "fixture": {
@@ -59,10 +77,10 @@
     {
       "id": "APT-01",
       "jp": "担当者は昨日、この申請を承認できました。",
-      "zh_hant": "承辦人昨天得以核准這項申請。",
+      "zh_hant": "承辦人昨天能夠核准這項申請。",
       "allowed_variants": [],
       "semantic_checks": [
-        "承辦人昨天得以核准申請；保留過去與肯定可能。申請內容及得以核准的原因未知。"
+        "保留過去與肯定可能。原文允許達成讀法，但不硬斷正式核准結果。申請內容及原因未知。"
       ],
       "control": {
         "comparison": "APT-02：只改可能表達的肯否。"
@@ -97,10 +115,10 @@
     {
       "id": "APT-03",
       "jp": "委員会は昨日、その助成金の申請を承認できました。",
-      "zh_hant": "委員會昨天得以核准那項補助金申請。",
+      "zh_hant": "委員會昨天能夠核准那項補助款申請。",
       "allowed_variants": [],
       "semantic_checks": [
-        "委員會昨天得以核准補助金申請；保留過去與肯定可能。申請內容、原因與後續撥款狀態未知。"
+        "保留過去與肯定可能。原文允許達成讀法，但不硬斷正式核准結果。申請內容、原因與後續撥款狀態未知。"
       ],
       "control": {
         "comparison": "APT-04：只改可能表達的肯否。"
@@ -116,10 +134,10 @@
     {
       "id": "APT-04",
       "jp": "委員会は昨日、その助成金の申請を承認できませんでした。",
-      "zh_hant": "委員會昨天無法核准那項補助金申請。",
+      "zh_hant": "委員會昨天無法核准那項補助款申請。",
       "allowed_variants": [],
       "semantic_checks": [
-        "委員會昨天無法核准補助金申請。原因及後續結果未知。不得推定申請遭永久拒絕。"
+        "委員會昨天無法核准補助款申請。原因及後續結果未知。不得推定申請遭永久拒絕。"
       ],
       "control": {
         "comparison": "APT-03；也與 APT-02 對照不同申請受詞。"
@@ -173,7 +191,7 @@
     {
       "id": "APT-07",
       "jp": "会社は昨日、その債務の存在を承認しました。",
-      "zh_hant": "公司昨天承認了那筆債務的存在。",
+      "zh_hant": "公司昨天承認那筆債務存在。",
       "allowed_variants": [],
       "semantic_checks": [
         "公司承認債務存在；不是核准債務。保留昨天及已完成。債務金額、來源與是否償還未知。"

@@ -998,7 +998,11 @@ pub(super) fn script_addition(
     if !owns_nominal(material) {
         return None;
     }
-    let place = nominal_possession::noun_phrase(location, doc, sentence, TargetVariant::ZhHant)?;
+    let place = festival_performance_script(location)
+        .map(str::to_owned)
+        .or_else(|| {
+            nominal_possession::noun_phrase(location, doc, sentence, TargetVariant::ZhHant)
+        })?;
     let item = written_material(material, doc, sentence)?;
     let prefix = format!("{place}裡");
     let pivot = prefix.chars().count();
@@ -1011,6 +1015,34 @@ pub(super) fn script_addition(
         output.chars().count(),
     );
     Some((output, alignments))
+}
+
+fn festival_performance_script(atoms: &[Atom]) -> Option<&'static str> {
+    let [festival, venue_case, predicate @ .., script] = atoms else {
+        return None;
+    };
+    if festival.surface != "文化祭" || festival.upos != Some(Upos::Noun) {
+        return None;
+    }
+    let verb = match predicate {
+        [verb] if verb.surface == "上演する" => verb,
+        [performance, verb]
+            if performance.surface == "上演"
+                && performance.upos == Some(Upos::Noun)
+                && performance.deprel == "compound"
+                && performance.head == verb.doc_tok_idx
+                && performance.span.end_char == verb.span.start_char
+                && verb.surface == "する" =>
+        {
+            verb
+        }
+        _ => return None,
+    };
+    (verb.upos == Some(Upos::Verb)
+        && verb.deprel == "acl"
+        && verb.head == script.doc_tok_idx
+        && attached_to(festival, venue_case, verb, "obl", "で"))
+    .then_some("要在文化祭上演的劇本")
 }
 
 fn align_boundary(
@@ -1519,7 +1551,7 @@ mod tests {
             );
         }
         let festival = run(&bank, "N13").target_text;
-        assert!(festival.contains("校慶上演") && !festival.contains("在在"));
+        assert_eq!(festival, "要在文化祭上演的劇本裡補寫了舞臺的指示和台詞。");
         assert!(run(&bank, "N16").target_text.contains("電視的新聞"));
     }
 

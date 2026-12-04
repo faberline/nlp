@@ -19,6 +19,62 @@ mod timing;
 const MARKER: &str = "__ja_common_noun_sense:";
 const CONNECTING: &str = "__ja_common_noun_connecting_cable";
 const CONNECTED_WALL: &str = "__ja_common_noun_connected_wall";
+const SHOWER_BATHE: &str = "__ja_common_shower_bathe";
+const LIST_ARRANGE: &str = "__ja_common_list_arrange";
+const WORK_INTRODUCE: &str = "__ja_common_work_introduce";
+const MUSICAL_WORK: &str = "__ja_common_musical_work";
+const AFTER_WORK: &str = "__ja_common_after_work";
+
+pub(super) fn document_topic(prefix: &[Atom], following: &[Atom]) -> bool {
+    let [material, place, topic] = prefix else {
+        return false;
+    };
+    if prefix.iter().any(|a| a.is_locked)
+        || material.surface != "資料"
+        || material.upos != Some(Upos::Noun)
+        || material.doc_tok_idx.is_none()
+        || place.surface != "で"
+        || topic.surface != "は"
+        || place.deprel != "case"
+        || topic.deprel != "case"
+        || place.head != material.doc_tok_idx
+        || topic.head != material.doc_tok_idx
+    {
+        return false;
+    }
+    following.iter().any(|action| {
+        !action.is_locked
+            && action.doc_tok_idx.is_some()
+            && material.head == action.doc_tok_idx
+            && matches!(action.lemma.as_deref(), Some(LIST_ARRANGE | WORK_INTRODUCE))
+    })
+}
+pub(super) fn is_after_work(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(AFTER_WORK)
+}
+
+fn appositive_title(descriptor: &Atom, case: &Atom, name: &Atom) -> bool {
+    if descriptor.is_locked
+        || case.is_locked
+        || case.surface != "の"
+        || descriptor.doc_tok_idx.is_none()
+        || name.doc_tok_idx.is_none()
+        || case.deprel != "case"
+        || case.head != descriptor.doc_tok_idx
+        || descriptor.deprel != "nmod"
+        || descriptor.head != name.doc_tok_idx
+    {
+        return false;
+    }
+    let proper = faberline_nlp::lexicon::ja::lookup_ja_gloss(&name.surface, Some(Upos::Propn));
+    let common = faberline_nlp::lexicon::ja::lookup_ja_gloss(&name.surface, Some(Upos::Noun));
+    (matches!(descriptor.surface.as_str(), "同僚" | "同級生" | "上司")
+        && super::honorific::is_bound_person(name))
+        || (descriptor.surface == "作曲家"
+            && proper.is_some()
+            && proper != common
+            && render(&name.surface, name.lemma.as_deref()) == proper)
+}
 const POSITION_TITLES: &[&str] = &["店長", "部長", "社長", "代表", "委員長"];
 const MAIL_ITEMS: &[&str] = &["手紙", "葉書", "はがき", "郵便"];
 
@@ -27,6 +83,10 @@ fn supported(surface: &str) -> bool {
         surface,
         "ソフト" | "アルバム" | "ドラマ" | "ポスト" | "バッテリー" | "カウンター" | "ケーブル"
     )
+}
+
+fn contextual_katakana(surface: &str) -> bool {
+    matches!(surface, "リスト" | "シャワー")
 }
 
 fn boundary(atom: &Atom) -> bool {
@@ -46,16 +106,32 @@ fn like(atom: &Atom, words: &[&str]) -> bool {
 }
 
 // Preserve the noun's original surface and grammatical identity for rendering.
-pub(super) fn bind(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
+pub(super) fn bind(
+    atoms: &mut Vec<Atom>,
+    doc: &Document,
+    chars: &[char],
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+    allow_katakana: bool,
+) {
     printed_material::bind_origin(atoms, doc, chars);
+    if allow_katakana {
+        bind_after_work(atoms, doc, chars, locks, honorifics);
+    }
     let readings: Vec<_> = atoms
         .iter()
         .enumerate()
         .filter_map(|(index, noun)| {
             if noun.is_locked
+                || (contextual_katakana(&noun.surface)
+                    && (!allow_katakana
+                        || honorifics
+                            .is_some_and(|state| state.span_is_quoted(noun.span, doc, chars))))
                 || noun.upos != Some(Upos::Noun)
                 || noun.head.is_none()
-                || (!supported(&noun.surface) && noun.surface != "プリント")
+                || (!supported(&noun.surface)
+                    && !contextual_katakana(&noun.surface)
+                    && noun.surface != "プリント")
             {
                 return None;
             }
@@ -83,7 +159,9 @@ pub(super) fn bind(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
                 noun,
                 local: &atoms[start..end],
             };
-            let gloss = if noun.surface == "プリント" {
+            let gloss = if contextual_katakana(&noun.surface) {
+                context.katakana_reading()?
+            } else if noun.surface == "プリント" {
                 printed_material::is_handout(&context, atoms, chars).then_some("講義")?
             } else {
                 context.reading().unwrap_or("")
@@ -93,7 +171,54 @@ pub(super) fn bind(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
         .collect();
 
     for (index, gloss) in readings {
+        if atoms[index].surface == "シャワー"
+            && gloss == "澡"
+            && let Some(head) = atoms[index].head
+            && let Some(verb) = atoms
+                .iter_mut()
+                .find(|a| a.doc_tok_idx == Some(head) && !a.is_locked && like(a, &["浴びる"]))
+        {
+            verb.lemma = Some(SHOWER_BATHE.to_owned());
+        }
+        if atoms[index].surface == "リスト"
+            && gloss == "清單"
+            && let Some(head) = atoms[index].head
+            && let Some(verb) = atoms.iter_mut().find(|a| {
+                a.doc_tok_idx == Some(head) && !a.is_locked && like(a, &["まとめる", "纏める"])
+            })
+        {
+            verb.lemma = Some(LIST_ARRANGE.to_owned());
+        }
+        if atoms[index].surface == "リスト"
+            && Some(gloss)
+                == faberline_nlp::lexicon::ja::lookup_ja_gloss(
+                    &atoms[index].surface,
+                    Some(Upos::Propn),
+                )
+            && Some(gloss)
+                != faberline_nlp::lexicon::ja::lookup_ja_gloss(
+                    &atoms[index].surface,
+                    Some(Upos::Noun),
+                )
+            && let Some(head) = atoms[index].head
+            && let Some(work_index) = atoms.iter().position(|a| {
+                a.doc_tok_idx == Some(head) && !a.is_locked && like(a, &["曲", "作品"])
+            })
+            && let Some(verb_id) = atoms[work_index].head
+            && atoms[work_index].deprel == "obj"
+            && let Some(verb_index) = atoms.iter().position(|a| {
+                a.doc_tok_idx == Some(verb_id) && !a.is_locked && like(a, &["取り上げる"])
+            })
+        {
+            if atoms[work_index].surface == "曲" {
+                atoms[work_index].lemma = Some(MUSICAL_WORK.to_owned());
+            }
+            atoms[verb_index].lemma = Some(WORK_INTRODUCE.to_owned());
+        }
         atoms[index].lemma = Some(format!("{MARKER}{gloss}"));
+    }
+    if allow_katakana {
+        bind_appositions(atoms, locks, honorifics, doc, chars);
     }
     for index in 1..atoms.len() {
         let [action, cable] = &atoms[index - 1..=index] else {
@@ -126,7 +251,153 @@ pub(super) fn bind(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
     }
 }
 
+fn bind_appositions(
+    atoms: &mut Vec<Atom>,
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+    doc: &Document,
+    chars: &[char],
+) {
+    let mut i = 0;
+    while i + 2 < atoms.len() {
+        let [descriptor, case, name] = &atoms[i..i + 3] else {
+            break;
+        };
+        if !appositive_title(descriptor, case, name)
+            || honorifics.is_some_and(|state| {
+                state.span_is_quoted(descriptor.span, doc, chars)
+                    || state.span_is_quoted(name.span, doc, chars)
+            })
+            || descriptor.span.end_char != case.span.start_char
+            || case.span.end_char != name.span.start_char
+            || locks.locks.iter().any(|lock| {
+                lock.source_span.start_char < name.span.end_char
+                    && descriptor.span.start_char < lock.source_span.end_char
+            })
+        {
+            i += 1;
+            continue;
+        }
+        let title = if descriptor.surface == "同僚" {
+            "同事".to_owned()
+        } else {
+            translate_single_ja_term(
+                &descriptor.surface,
+                descriptor.lemma.as_deref(),
+                descriptor.upos,
+            )
+        };
+        let person = if name.is_locked {
+            name.surface.clone()
+        } else {
+            render(&name.surface, name.lemma.as_deref())
+                .unwrap_or(&name.surface)
+                .to_owned()
+        };
+        if title.is_empty() || person.is_empty() {
+            i += 1;
+            continue;
+        }
+        let mut joined = name.clone();
+        joined.span.start_char = descriptor.span.start_char;
+        joined.surface = format!("{title}{person}");
+        joined.is_locked = true;
+        atoms.splice(i..i + 3, [joined]);
+        i += 1;
+    }
+}
+
+fn bind_after_work(
+    atoms: &mut Vec<Atom>,
+    doc: &Document,
+    chars: &[char],
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+) {
+    let actions: Vec<_> = atoms
+        .iter()
+        .filter(|a| !a.is_locked && a.upos == Some(Upos::Verb) && like(a, &["運動する"]))
+        .filter_map(|a| a.doc_tok_idx)
+        .collect();
+    let [action_id] = actions.as_slice() else {
+        return;
+    };
+    let Some(action_index) = atoms.iter().position(|a| a.doc_tok_idx == Some(*action_id)) else {
+        return;
+    };
+    let Some(sentence) = doc.tokens.get(*action_id).map(|t| t.sentence) else {
+        return;
+    };
+    if super::ordinary_quote::sentence_touches_quote(chars, doc, sentence) {
+        return;
+    }
+    let Some(index) = atoms.windows(3).position(|w| {
+        !w.iter().any(|a| a.is_locked)
+            && w[0].surface == "仕事"
+            && w[0].upos == Some(Upos::Noun)
+            && w[1].surface == "の"
+            && dasu_case_link(&w[0], &w[1])
+            && matches!(w[2].surface.as_str(), "あとで" | "後で")
+            && w[2].upos == Some(Upos::Adv)
+            && w.windows(2)
+                .all(|p| p[0].span.end_char == p[1].span.start_char)
+    }) else {
+        return;
+    };
+    if index + 2 >= action_index
+        || honorifics.is_some_and(|state| {
+            state.span_is_quoted(atoms[index].span, doc, chars)
+                || state.span_is_quoted(atoms[action_index].span, doc, chars)
+        })
+        || locks.locks.iter().any(|lock| {
+            lock.source_span.start_char < atoms[action_index].span.start_char
+                && atoms[index + 2].span.end_char < lock.source_span.end_char
+        })
+        || atoms[index + 3..action_index]
+            .iter()
+            .any(|a| a.upos == Some(Upos::Verb))
+        || atoms[index..=action_index].iter().any(|a| {
+            matches!(
+                a.surface.as_str(),
+                "、" | "，" | "。" | "「" | "」" | "『" | "』"
+            )
+        })
+        || !doc.segmentation.clauses.iter().any(|clause| {
+            clause.sentence == sentence
+                && clause.span.start_char <= atoms[index].span.start_char
+                && atoms[action_index].span.end_char <= clause.span.end_char
+        })
+    {
+        return;
+    }
+    let mut time = atoms[index + 2].clone();
+    time.span.start_char = atoms[index].span.start_char;
+    time.surface = atoms[index..index + 3]
+        .iter()
+        .map(|a| a.surface.as_str())
+        .collect();
+    time.lemma = Some(AFTER_WORK.to_owned());
+    time.head = Some(*action_id);
+    time.deprel = "advmod".to_owned();
+    atoms.splice(index..index + 3, [time]);
+}
+
 pub(super) fn render<'a>(surface: &'a str, lemma: Option<&'a str>) -> Option<&'a str> {
+    if lemma == Some(AFTER_WORK) {
+        return Some("工作後");
+    }
+    if lemma == Some(SHOWER_BATHE) {
+        return Some("沖");
+    }
+    if lemma == Some(LIST_ARRANGE) {
+        return Some("整理");
+    }
+    if lemma == Some(WORK_INTRODUCE) {
+        return Some("介紹");
+    }
+    if lemma == Some(MUSICAL_WORK) {
+        return Some("曲子");
+    }
     if lemma == Some(CONNECTING) {
         return Some("連接");
     }
@@ -138,7 +409,7 @@ pub(super) fn render<'a>(surface: &'a str, lemma: Option<&'a str>) -> Option<&'a
     {
         return Some(reading);
     }
-    if !supported(surface) && surface != "プリント" {
+    if !supported(surface) && !contextual_katakana(surface) && surface != "プリント" {
         return None;
     }
     let gloss = lemma?.strip_prefix(MARKER)?;
@@ -314,7 +585,7 @@ pub(super) fn render_locked_mailing<'doc>(
     let doc = unhinted().unwrap_or(analysis);
     let mut atoms = unlocked_sentence_atoms(doc, chars, sentence, *span)?;
     verified_source_sentence(&atoms, doc, sentence, &SpanLockTable::new(), chars)?;
-    bind(&mut atoms, doc, chars);
+    bind(&mut atoms, doc, chars, locks, None, false);
     let (body, punctuation) = sentence_body(&atoms)?;
     let root = body.iter().position(|atom| atom.deprel == "root")?;
     let verb = &body[root];
@@ -881,7 +1152,9 @@ pub(super) fn render_argument_frame(
     doc: &Document,
     sentence: usize,
 ) -> Option<String> {
-    availability_window(atoms, doc, sentence)
+    installed_shower_use(atoms)
+        .or_else(|| list_arrangement(atoms, doc, sentence))
+        .or_else(|| availability_window(atoms, doc, sentence))
         .or_else(|| competition_action(atoms, doc, sentence))
         .or_else(|| competition_setting(atoms))
         .or_else(|| object_preference(atoms, doc, sentence))
@@ -890,6 +1163,111 @@ pub(super) fn render_argument_frame(
         .or_else(|| pitching_pair(atoms, doc, sentence))
         .or_else(|| timing::render(atoms, doc, sentence))
         .or_else(|| situated::purchases(atoms))
+}
+
+fn installed_shower_use(atoms: &[Atom]) -> Option<String> {
+    if atoms.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let [prefix @ .., shower, object_case, action, past] = atoms else {
+        return None;
+    };
+    if render(&shower.surface, shower.lemma.as_deref()) != Some("淋浴設備")
+        || object_case.surface != "を"
+        || !dasu_case_link(shower, object_case)
+        || shower.deprel != "obj"
+        || shower.head != action.doc_tok_idx
+        || !like(action, &["使う"])
+        || action.deprel != "root"
+        || action.doc_tok_idx.is_none()
+        || past.surface != "た"
+        || past.deprel != "aux"
+        || past.head != action.doc_tok_idx
+    {
+        return None;
+    }
+    let (modifier_case, before_case) = prefix.split_last()?;
+    if modifier_case.surface != "の" {
+        return None;
+    }
+    let modifier_end = before_case.last()?;
+    if modifier_case.head != modifier_end.doc_tok_idx
+        || modifier_case.deprel != "case"
+        || modifier_end.deprel != "nmod"
+        || modifier_end.head != shower.doc_tok_idx
+    {
+        return None;
+    }
+    let location_case_index = before_case.iter().rposition(|a| a.surface == "に")?;
+    let (location_phrase, remainder) = before_case.split_at(location_case_index);
+    let [location_case, modifier @ ..] = remainder else {
+        return None;
+    };
+    let location = location_phrase.last()?;
+    if !dasu_case_link(location, location_case)
+        || location.deprel != "obl"
+        || location.head != action.doc_tok_idx
+        || !matches!(
+            modifier
+                .iter()
+                .map(|a| a.surface.as_str())
+                .collect::<String>()
+                .as_str(),
+            "備え付け" | "備付け"
+        )
+        || modifier
+            .windows(2)
+            .any(|w| w[0].span.end_char != w[1].span.start_char)
+    {
+        return None;
+    }
+    let time = match &location_phrase[..location_phrase.len() - 1] {
+        [] => String::new(),
+        [day, topic]
+            if matches!(day.surface.as_str(), "昨日" | "今日" | "明日")
+                && topic.surface == "は"
+                && dasu_case_link(day, topic) =>
+        {
+            translate_single_ja_term(&day.surface, day.lemma.as_deref(), day.upos)
+        }
+        _ => return None,
+    };
+    let location_text =
+        translate_single_ja_term(&location.surface, location.lemma.as_deref(), location.upos);
+    if location_text.is_empty() {
+        return None;
+    }
+    Some(format!("{time}使用了{location_text}附設的淋浴設備"))
+}
+
+fn list_arrangement(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+    let [object @ .., object_case, list, list_case, action, past] = atoms else {
+        return None;
+    };
+    if object.is_empty()
+        || atoms.iter().any(|a| a.is_locked)
+        || action.lemma.as_deref() != Some(LIST_ARRANGE)
+        || render(&list.surface, list.lemma.as_deref()) != Some("清單")
+        || past.surface != "た"
+        || !super::dasu_case_link(list, list_case)
+        || list_case.surface != "に"
+        || list.head != action.doc_tok_idx
+        || list.deprel != "obl"
+        || past.head != action.doc_tok_idx
+        || past.deprel != "aux"
+    {
+        return None;
+    }
+    let object_head = object.last()?;
+    if object_case.surface != "を"
+        || !super::dasu_case_link(object_head, object_case)
+        || object_head.head != action.doc_tok_idx
+        || object_head.deprel != "obj"
+    {
+        return None;
+    }
+    let object_text = noun_phrase(object, doc, sentence)?;
+    Some(format!("把{object_text}整理成清單"))
 }
 
 /// Keep the script and the material being written with their own predicate,
@@ -1197,6 +1575,58 @@ struct Context<'a> {
 }
 
 impl Context<'_> {
+    fn compound_modifier(&self, first: &str, last: &str) -> bool {
+        self.local.windows(2).any(|pair| {
+            let [prefix, head] = pair else {
+                return false;
+            };
+            !prefix.is_locked
+                && !head.is_locked
+                && prefix.surface == first
+                && head.surface == last
+                && prefix.deprel == "compound"
+                && prefix.head == head.doc_tok_idx
+                && head.deprel == "nmod"
+                && head.head == self.noun.doc_tok_idx
+                && prefix.span.end_char == head.span.start_char
+        })
+    }
+    fn katakana_reading(&self) -> Option<&'static str> {
+        match self.noun.surface.as_str() {
+            "リスト" => {
+                let list = self.case(&["に"]) && self.predicate("obl", &["まとめる", "纏める"]);
+                let composer = (self.modifier(&["作曲家"]) || self.compound_modifier("作曲", "家"))
+                    && self.noun.deprel == "nmod"
+                    && self.head().is_some_and(|head| like(head, &["曲", "作品"]))
+                    && self.case(&["の"]);
+                let proper = faberline_nlp::lexicon::ja::lookup_ja_gloss(
+                    &self.noun.surface,
+                    Some(Upos::Propn),
+                );
+                let common = faberline_nlp::lexicon::ja::lookup_ja_gloss(
+                    &self.noun.surface,
+                    Some(Upos::Noun),
+                );
+                if composer && !list && proper.is_some() && proper != common {
+                    proper
+                } else if list && !composer {
+                    Some("清單")
+                } else {
+                    None
+                }
+            }
+            "シャワー" => {
+                let bathing = self.case(&["を"]) && self.predicate("obj", &["浴びる"]);
+                let equipment = (self.modifier(&["備え付け", "備付け"])
+                    || self.compound_modifier("備え", "付け"))
+                    && self.case(&["を"])
+                    && self.predicate("obj", &["使う"]);
+                select(&[(bathing, "澡"), (equipment, "淋浴設備")])
+            }
+            _ => None,
+        }
+    }
+
     fn head(&self) -> Option<&Atom> {
         let head = self.noun.head?;
         self.local
@@ -1411,11 +1841,96 @@ fn select(choices: &[(bool, &'static str)]) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use crate::{GlossaryEntry, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
     use serde_json::Value;
+    use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn after_work_does_not_cross_another_predicate_or_an_old_quote() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let later = translate("「今日は雨です。」\n\n仕事のあとでジムで運動した。");
+        assert!(later.contains("工作後"), "{later}");
+        let separate = translate("仕事のあとで本を読んでジムで運動した。");
+        assert!(!separate.contains("工作後"), "{separate}");
+    }
+
+    #[test]
+    fn open_mult_paragraph_quote_and_locked_action_block_new_bindings() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "雑誌を読んで".into(),
+            surfaces: vec!["雑誌を読んで".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "讀完雜誌後".into())]),
+            ..GlossaryEntry::default()
+        });
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            let locked = analyze_and_translate(
+                "仕事のあとで雑誌を読んでジムで運動した。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text;
+            assert!(
+                locked.contains("讀完雜誌後") && !locked.contains("工作後"),
+                "{locked}"
+            );
+            let quoted = analyze_and_translate(
+                "彼は話した。「\n\n今日は浴室でシャワーを浴びた。\n\nそれだけだ。」",
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text;
+            assert!(
+                quoted.contains("淋浴") && !quoted.contains("沖了澡"),
+                "{quoted}"
+            );
+            for (open, close) in [('“', '”'), ('"', '"')] {
+                let source = format!("彼は{open}今日は浴室でシャワーを浴びた。{close}と言った。");
+                let text = analyze_and_translate(
+                    &source,
+                    &options,
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap()
+                .target_text;
+                assert!(text.contains("淋浴") && !text.contains("沖了澡"), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn document_topic_is_limited_to_the_list_frame() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let list = translate("資料では、名前をリストにまとめた。");
+        assert!(list.starts_with("資料中，"), "{list}");
+        let other = translate("資料では、名前を確認した。");
+        assert!(!other.starts_with("資料中，"), "{other}");
+    }
 
     fn adopted_bank() -> Value {
         serde_json::from_str(include_str!(

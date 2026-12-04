@@ -1,6 +1,8 @@
 //! Distinguish a new establishment or structure from an ability predicate.
 
-use super::{Atom, ClauseAlignment, Document, Span, Upos, verified_source_sentence};
+use super::{
+    Atom, ClauseAlignment, Document, Span, Upos, render_clause_parts, verified_source_sentence,
+};
 use crate::lock::SpanLockTable;
 
 pub(super) fn render(
@@ -12,37 +14,7 @@ pub(super) fn render(
 ) -> Option<(String, Vec<ClauseAlignment>)> {
     let parts = formation(atoms).or_else(|| print_service(atoms))?;
     verified_source_sentence(atoms, doc, sentence, locks, chars)?;
-    let mut source_clauses = doc
-        .segmentation
-        .clauses
-        .iter()
-        .enumerate()
-        .filter(|(_, clause)| clause.sentence == sentence);
-    let mut text = String::new();
-    let mut target_start = 0;
-    let mut alignments = Vec::with_capacity(parts.len());
-    for (source_span, target) in parts {
-        let (clause, source) = source_clauses.next()?;
-        if source.span != source_span {
-            return None;
-        }
-        let target_end = target_start + target.chars().count();
-        alignments.push(ClauseAlignment {
-            clause,
-            sentence,
-            source_span,
-            target_span: Span {
-                start_char: target_start,
-                end_char: target_end,
-            },
-        });
-        text.push_str(&target);
-        target_start = target_end;
-    }
-    source_clauses
-        .next()
-        .is_none()
-        .then_some((text, alignments))
+    render_clause_parts(doc, sentence, parts)
 }
 
 fn formation(atoms: &[Atom]) -> Option<Vec<(Span, String)>> {

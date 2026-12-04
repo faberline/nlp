@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
 mod advance_preparation;
@@ -201,6 +202,44 @@ fn verified_source_sentence(
         }
     }
     Some(span)
+}
+
+fn render_clause_parts(
+    doc: &Document,
+    sentence: usize,
+    parts: impl IntoIterator<Item = (Span, String)>,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let mut source_clauses = doc
+        .segmentation
+        .clauses
+        .iter()
+        .enumerate()
+        .filter(|(_, clause)| clause.sentence == sentence);
+    let mut text = String::new();
+    let mut target_start = 0;
+    let mut alignments = Vec::new();
+    for (source_span, target) in parts {
+        let (clause, source) = source_clauses.next()?;
+        if source.span != source_span {
+            return None;
+        }
+        let target_end = target_start + target.chars().count();
+        alignments.push(ClauseAlignment {
+            clause,
+            sentence,
+            source_span,
+            target_span: Span {
+                start_char: target_start,
+                end_char: target_end,
+            },
+        });
+        text.push_str(&target);
+        target_start = target_end;
+    }
+    source_clauses
+        .next()
+        .is_none()
+        .then_some((text, alignments))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -665,6 +704,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
             .or_else(|| store_formation::render(&atoms, doc, sentence_idx, lock_table, chars))
+            .or_else(|| acknowledge::render(&atoms, doc, sentence_idx, lock_table, chars))
     {
         return result;
     }

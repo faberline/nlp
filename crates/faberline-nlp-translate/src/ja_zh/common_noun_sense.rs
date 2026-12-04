@@ -1431,6 +1431,7 @@ mod tests {
     fn adopted_context_preserves_the_main_action_and_its_arguments() {
         let bank = adopted_bank();
         for (id, expected) in [
+            ("N11", "那部電視劇下個月起會在電視上播出。"),
             ("N12", "看了在學校演出的戲劇。"),
             ("N14", "那場重逢成了全鎮居民關注的戲劇性事件。"),
             ("N19", "足球比賽中，球撞到了球門柱。"),

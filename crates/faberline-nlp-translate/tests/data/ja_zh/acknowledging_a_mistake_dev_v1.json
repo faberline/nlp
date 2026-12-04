@@ -1,0 +1,128 @@
+{
+  "schema": "faberline.nlp.ja_zh.acknowledging_a_mistake_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/802#pullrequestreview-6192814116",
+  "source_main": "630707dd1b826b30e85e978784f77ce6cf3a6f1b",
+  "source_tree": "cb9941641cea91bde68b4d0f38883d40ff6c8b7b",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Terra",
+    "proposal_sha256": "b4806020a17faf73a93447d8b5afb33186e9392aeebc0eac643855b1aa7fbb51"
+  },
+  "reused_existing_controls": [
+    {
+      "file": "application_approval_ability_dev_v1.json",
+      "sha256": "451cd6e0826993c2f7a11576ce66ac4f3552d1cbc4faf2b5cd974ccac93e878f",
+      "ids": [
+        "APT-01",
+        "APT-02",
+        "APT-05",
+        "APT-07"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/pull/791#pullrequestreview-6191353022"
+    }
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "ADM-01",
+      "jp": "担当者は昨日、自分の誤りを認めました。",
+      "zh_hant": "承辦人昨天承認了自己的錯誤。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "承辦人承認自己的錯誤；保留昨天及肯定。錯誤內容、原因和後續處置未知。"
+      ],
+      "control": {
+        "comparison": "ADM-02：同一主體與錯誤，對照昨天的肯否；也與 APT-05 比較「誤り／間違い」。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "ADM-02",
+      "jp": "担当者は昨日、自分の誤りを認めませんでした。",
+      "zh_hant": "承辦人昨天沒有承認自己的錯誤。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "昨天沒有承認；不推定之後是否承認，也不推定錯誤內容或原因。保留錯誤屬於承辦人自己。"
+      ],
+      "control": {
+        "comparison": "ADM-01：只改肯否。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "ADM-03",
+      "jp": "担当者は昨日、同僚の誤りを認めました。",
+      "zh_hant": "承辦人昨天承認同事犯了錯。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "承辦人承認的錯誤屬於同事；不是承辦人替同事認錯，也不改成承辦人自己的錯誤。錯誤內容、同事身分及後續處置未知。"
+      ],
+      "control": {
+        "comparison": "ADM-01：對照自己與明示的外部持有者。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "ADM-04",
+      "jp": "担当者は昨日、学生が会議を録音することを認めました。",
+      "zh_hant": "承辦人昨天允許學生錄下會議。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "承辦人允許學生錄音；「認める」指允許行為，不是承認錯誤。是否實際錄音、會議內容與允許原因未知。"
+      ],
+      "control": {
+        "comparison": "ADM-01：對照承認錯誤與允許行為。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    }
+  ]
+}

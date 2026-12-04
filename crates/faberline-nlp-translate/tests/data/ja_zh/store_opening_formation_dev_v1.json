@@ -2,7 +2,8 @@
   "schema": "faberline.nlp.ja_zh.store_opening_formation_dev.v1",
   "version": 1,
   "status": "development-visible",
-  "review_status": "pending_independent_adoption",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/795#pullrequestreview-6191990678",
   "source_main": "ef25861892e855f0642bf9e42c8ab86e0427c8dd",
   "source_tree": "6e90f0975aa673c465d31c193547077908c06ac9",
   "provenance": {

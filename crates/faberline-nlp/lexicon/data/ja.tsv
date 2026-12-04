@@ -18472,7 +18472,7 @@
 シャレコウベ	ja	533	NOUN	NOUN	-	-	-
 シャロン	ja	681	PROPN	PROPN	-	-	sem=person
 シャワー	ja	588	-	NOUN|VERB	-	淋浴	src=first_party_mit
-シャワー	ja	670	NOUN	NOUN	-	淋浴	sem=artifact
+シャワー	ja	670	NOUN	NOUN	-	淋浴設備	sem=artifact;src=first_party_mit
 シャン	ja	537	NOUN	NOUN	-	-	-
 シャンシャン	ja	637	ADV	ADV	-	-	-
 シャンゼリゼ	ja	531	PROPN	PROPN	-	-	sem=location
@@ -19387,7 +19387,8 @@
 ジマイ	ja	533	NOUN	NOUN	-	-	-
 ジミ	ja	697	PROPN	PROPN	-	-	sem=person
 ジミー	ja	688	PROPN	PROPN	-	-	sem=person
-ジム	ja	577	-	NOUN|PROPN	-	健身房	sem=person;src=first_party_mit
+ジム	ja	577	NOUN	NOUN	-	健身房	src=first_party_mit
+ジム	ja	578	PROPN	PROPN	-	吉姆	src=first_party_mit
 ジムカーナ	ja	533	NOUN	NOUN	-	-	-
 ジムシ	ja	533	NOUN	NOUN	-	-	-
 ジムニー	ja	540	PROPN	PROPN	-	-	-
@@ -32360,7 +32361,8 @@
 リスク	ja	420	NOUN	NOUN	-	風險	-
 リスクヘッジ	ja	589	-	NOUN|VERB	-	避險	src=first_party_mit
 リスタート	ja	533	NOUN	NOUN	-	-	-
-リスト	ja	577	-	NOUN|PROPN	-	清單	sem=person;src=first_party_mit
+リスト	ja	577	NOUN	NOUN	-	清單	src=first_party_mit
+リスト	ja	578	PROPN	PROPN	-	李斯特	src=first_party_mit
 リストアップ	ja	576	-	NOUN|VERB	-	-	-
 リストラ	ja	511	-	NOUN|VERB	-	裁員	src=first_party_mit
 リストラクチャリング	ja	533	NOUN	NOUN	-	-	-
@@ -36499,6 +36501,7 @@
 作戦	ja	912	NOUN	NOUN	-	作戰	-
 作文	ja	762	-	NOUN|VERB	-	作文	-
 作曲	ja	760	-	NOUN|VERB	-	作曲	-
+作曲家	ja	650	NOUN	NOUN	-	作曲家	src=first_party_mit
 作替える	ja	1162	VERB	VERB	-	-	infl=ichidan
 作業	ja	627	-	NOUN|VERB	-	作業	-
 作歌	ja	757	-	NOUN|VERB	-	-	-
@@ -36996,6 +36999,7 @@
 備え	ja	1035	NOUN	NOUN	-	-	-
 備えつける	ja	1162	VERB	VERB	-	-	infl=ichidan
 備える	ja	1133	VERB	VERB	-	配備	infl=ichidan;src=first_party_mit
+備え付け	ja	650	NOUN	NOUN	-	附設	src=first_party_mit
 備え付ける	ja	1167	VERB	VERB	-	-	infl=ichidan
 備え付る	ja	1162	VERB	VERB	-	-	infl=ichidan
 備に	ja	858	ADV	ADV	-	-	-
@@ -41292,6 +41296,7 @@
 同乗	ja	761	-	NOUN|VERB	-	-	-
 同伴	ja	755	-	NOUN|VERB	-	同伴	-
 同位	ja	1036	NOUN	NOUN	-	-	-
+同僚	ja	650	NOUN	NOUN	-	同僚	src=first_party_mit
 同化	ja	777	-	NOUN|VERB	-	同化	-
 同区	ja	1021	NOUN	NOUN	-	-	-
 同博	ja	1023	NOUN	NOUN	-	-	-

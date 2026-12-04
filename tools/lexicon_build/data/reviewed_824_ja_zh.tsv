@@ -1,0 +1,7 @@
+# Reviewed #824 overrides: 8-column shipped row followed by 8-column replacement row.
+# Repeated shipped rows specify a 1-to-N structural split (NOUN|PROPN -> NOUN + PROPN).
+ジム	ja	577	-	NOUN|PROPN	-	健身房	sem=person;src=first_party_mit	ジム	ja	577	NOUN	NOUN	-	健身房	src=first_party_mit
+ジム	ja	577	-	NOUN|PROPN	-	健身房	sem=person;src=first_party_mit	ジム	ja	578	PROPN	PROPN	-	吉姆	src=first_party_mit
+リスト	ja	577	-	NOUN|PROPN	-	清單	sem=person;src=first_party_mit	リスト	ja	577	NOUN	NOUN	-	清單	src=first_party_mit
+リスト	ja	577	-	NOUN|PROPN	-	清單	sem=person;src=first_party_mit	リスト	ja	578	PROPN	PROPN	-	李斯特	src=first_party_mit
+シャワー	ja	670	NOUN	NOUN	-	淋浴	sem=artifact	シャワー	ja	670	NOUN	NOUN	-	淋浴設備	sem=artifact;src=first_party_mit

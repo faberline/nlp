@@ -2759,3 +2759,7 @@
 何処	PRON	哪裡	705	-
 何故	ADV	為什麼	602	-
 吾輩	PRON	我	420	-
+# --- Issue #824 missing nominal surfaces ---
+同僚	NOUN	同僚	650	-
+作曲家	NOUN	作曲家	650	-
+備え付け	NOUN	附設	650	-

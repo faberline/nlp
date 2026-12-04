@@ -1849,6 +1849,9 @@ impl Context<'_> {
                     && self.head().is_some_and(|head| like(head, &["曲", "作品"]))
                     && self.case(&["の"]);
                 let composer_subject = self.predicate("nsubj", &["書く"])
+                    && self.head().is_some_and(|head| {
+                        head.doc_tok_idx.is_some() && head.deprel == "root" && head.head.is_none()
+                    })
                     && self.case(&["は", "が"])
                     && self.modifier(&["作曲家"])
                     && self.peer(&["曲", "作品"], "obj", &["を"]);
@@ -2125,6 +2128,16 @@ mod tests {
         );
         let list = translate("作曲家のリストを見た。");
         assert!(list.contains("清單") && !list.contains("李斯特"), "{list}");
+        let main_action = translate("作曲家のリストはピアノの曲を書いた。");
+        assert!(
+            main_action.contains("作曲家李斯特") && main_action.contains("鋼琴"),
+            "{main_action}"
+        );
+        let relative = translate("作曲家のリストは海外で曲を書いた人だけを含む。");
+        assert!(
+            relative.contains("清單") && !relative.contains("李斯特"),
+            "{relative}"
+        );
     }
 
     #[test]

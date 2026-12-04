@@ -21,6 +21,10 @@ Strict A2 rules:
      (`reviewed_824_ja_zh.tsv`) refines the `シャワー` artifact gloss and
      structurally splits `ジム` and `リスト` (`NOUN|PROPN` -> distinct `NOUN`
      and `PROPN` rows) after matching each exact previously shipped row.
+     One reviewed #839 metadata-only fix strips erroneous `sem=location` and
+     `sem=person` tags from `サラダ` and `リュック` while keeping their
+     undecided `NOUN|PROPN` candidates, costs, ordinary glosses, and
+     first-party provenance after matching each exact shipped or blank base row.
   3. Only insert missing rows (<= 35 total) for the explicit closed paradigms and
      approved everyday nouns:
      (a) Step 4 Keigo verbs (`拝見する`)
@@ -43,6 +47,12 @@ A4_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "a4_first_party_mit_ja
 CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_ja_zh_hant.tsv"
 REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
 REVIEWED_824_TSV = Path(__file__).resolve().parent / "data" / "reviewed_824_ja_zh.tsv"
+
+# Match exact shipped or blank base rows before stripping erroneous global sem= tags (#839).
+REVIEWED_839_SEM_STRIP: dict[tuple[str, str, str, str, str, str], tuple[str, str]] = {
+    ("サラダ", "ja", "525", "-", "NOUN|PROPN", "-"): ("沙拉", "sem=location"),
+    ("リュック", "ja", "533", "-", "NOUN|PROPN", "-"): ("後背包", "sem=person"),
+}
 
 # Replace only an exact shipped row and record the new first-party gloss.
 REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS = {
@@ -214,6 +224,31 @@ def apply_reviewed_824(
     return updated
 
 
+def apply_reviewed_839(by_surface: dict[str, list[list[str]]]) -> int:
+    """Strip erroneous global sem= tags from サラダ and リュック idempotently."""
+    updated = 0
+    for key, (gloss, wrong_sem) in REVIEWED_839_SEM_STRIP.items():
+        surface = key[0]
+        matches = by_surface.get(surface, [])
+        if len(matches) != 1:
+            raise ValueError(f"expected one row for {surface}: {matches!r}")
+        row = matches[0]
+        shipped_clean = list(key) + [gloss, "src=first_party_mit"]
+        if row == shipped_clean:
+            continue
+        shipped_old = list(key) + [gloss, f"{wrong_sem};src=first_party_mit"]
+        blank_old = list(key) + ["-", wrong_sem]
+        if row == shipped_old:
+            row[7] = "src=first_party_mit"
+            updated += 1
+        elif row == blank_old:
+            row[7] = "-"
+            updated += 1
+        else:
+            raise ValueError(f"unexpected row for {surface}: {row!r}")
+    return updated
+
+
 def main() -> int:
     header_lines: list[str] = []
     rows: list[list[str]] = []
@@ -234,9 +269,10 @@ def main() -> int:
     for cols in rows:
         by_surface.setdefault(cols[0], []).append(cols)
 
-    # Apply reviewed #824 overrides before generic overlays so blank base rows
-    # (such as the シャワー artifact row) match exactly and keep their equipment gloss.
+    # Apply reviewed #824 and #839 overrides before generic overlays so blank
+    # base rows match their exact generated metadata before gloss tags are added.
     updated_count = apply_reviewed_824(rows, by_surface)
+    updated_count += apply_reviewed_839(by_surface)
 
     # Load first-party MIT glosses.
     gloss_entries: list[tuple[str, str, str, str, str]] = []

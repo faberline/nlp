@@ -11453,8 +11453,20 @@ mod rejected_inference_tests {
                 "次のことから、計画は妥当だと言える。",
                 "從次的事情，計畫妥當能說。",
             ),
+            (
+                "これらのことから、計画は妥当だと言える。",
+                "從これら的事情，計畫妥當能說。",
+            ),
+            (
+                "このことから、計画は妥当だと言える。",
+                "從這事情，計畫妥當能說。",
+            ),
         ] {
-            assert_eq!(translate(source, &options, &empty), expected);
+            for hint in [None, Some(TargetVariant::Ja)] {
+                let mut control_options = TranslateOptions::new(TargetVariant::ZhHant);
+                control_options.source_hint = hint;
+                assert_eq!(translate(source, &control_options, &empty), expected);
+            }
         }
         assert_eq!(
             translate("雨が降ることから、試合は中止だと言える。", &options, &empty),

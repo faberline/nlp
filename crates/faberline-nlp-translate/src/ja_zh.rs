@@ -21079,6 +21079,25 @@ fn fold_motion_ability(
     true
 }
 
+// In broadcast news, the medium names a type of news in Taiwanese Chinese.
+fn is_broadcast_news_modifier(modifier: &[Atom], news: &Atom) -> bool {
+    let [medium, genitive] = modifier else {
+        return false;
+    };
+    !news.is_locked
+        && !medium.is_locked
+        && news.surface == "ニュース"
+        && medium.surface == "テレビ"
+        && news.upos == Some(Upos::Noun)
+        && medium.upos == Some(Upos::Noun)
+        && news.doc_tok_idx.is_some()
+        && medium.head == news.doc_tok_idx
+        && medium.deprel == "nmod"
+        && genitive.surface == "の"
+        && dasu_case_link(medium, genitive)
+        && genitive.span.end_char == news.span.start_char
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
@@ -21211,8 +21230,13 @@ fn merge_adnominal_bunsetsus(
                             .first()
                             .zip(mod_b.atoms.last())
                             .is_some_and(|(noun, marker)| ohanashi::has_speaker(noun, marker));
+                    let broadcast_news = target == TargetVariant::ZhHant
+                        && b.atoms
+                            .first()
+                            .is_some_and(|noun| is_broadcast_news_modifier(&mod_b.atoms, noun));
                     mod_b.atoms.pop();
                     let omit_de = supplied_genitive
+                        || broadcast_news
                         || starts_with_num_counter(&mod_b)
                         || is_spatial_head_bunsetsu(&b)
                         || mod_b.atoms.first().is_some_and(|a| a.surface == "今回");

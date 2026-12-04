@@ -1552,7 +1552,11 @@ mod tests {
         }
         let festival = run(&bank, "N13").target_text;
         assert_eq!(festival, "要在文化祭上演的劇本裡補寫了舞臺的指示和台詞。");
-        assert!(run(&bank, "N16").target_text.contains("電視的新聞"));
+        assert!(
+            run(&bank, "N16")
+                .target_text
+                .ends_with("夜晚看了電視新聞。")
+        );
     }
 
     #[test]

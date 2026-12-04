@@ -178,6 +178,31 @@ pub(super) fn render(
                 && linked(place, "obl", phone)
                 && linked(ni, "case", place) =>
         {
+            // Preserve existing discourse behavior within the paragraph and in
+            // the immediately preceding sentence, even across a paragraph break.
+            let paragraph = doc.segmentation.sentences.get(sentence)?.paragraph;
+            let prior_end = doc
+                .tokens
+                .partition_point(|token| token.span.start_char < span.start_char);
+            if doc.tokens[..prior_end]
+                .iter()
+                .rev()
+                .take_while(|token| {
+                    token.sentence + 1 == sentence
+                        || doc
+                            .segmentation
+                            .sentences
+                            .get(token.sentence)
+                            .is_some_and(|earlier| earlier.paragraph == paragraph)
+                })
+                .any(|token| {
+                    chars
+                        .get(token.span.start_char..token.span.end_char)
+                        .is_some_and(|surface| surface.iter().copied().eq("ジム".chars()))
+                })
+            {
+                return None;
+            }
             let span = Span {
                 start_char: friend.span.start_char,
                 end_char: place.span.end_char,
@@ -283,6 +308,21 @@ mod tests {
         assert_eq!(place.target_text, "昨天，打了電話到朋友平常去的健身房。");
         assert!(!place.target_text.contains("朋友的健身房"));
 
+        for source in [
+            "友人は町でジムを経営している。友人のジムに電話した。",
+            "友人のジムは土曜も営業している。友人のジムに電話した。",
+            "友人のジムは土曜も営業している。\n\n友人のジムに電話した。",
+            "友人のジムの営業時間を聞きたかった。友人のジムに電話した。",
+        ] {
+            let contextual = translate(source);
+            assert_eq!(
+                contextual.sentences[1].target_text, "給朋友的健身房打電話了。",
+                "{source}"
+            );
+            assert!(!contextual.unknown.iter().any(|u| u.sentence == Some(1)
+                && u.detail.as_deref()
+                    == Some("retained an ambiguous telephone recipient in the source language")));
+        }
         let ambiguous = translate("友人のジムに電話した。");
         assert_eq!(ambiguous.target_text, "打了電話給「友人のジム」。");
         assert!(

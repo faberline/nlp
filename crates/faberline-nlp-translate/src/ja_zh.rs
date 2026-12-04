@@ -15840,7 +15840,14 @@ fn translate_clause_bunsetsus(
                 let had_ga = b.case_particle.as_deref() == Some("が");
                 let is_hou = had_ga && b.atoms.iter().any(|a| !a.is_locked && a.surface == "ほう");
                 let is_person_like = is_person_like_bunsetsu(&b);
-                let s = render_bunsetsu_np(&b, target);
+                let s = if target == TargetVariant::ZhHant
+                    && !ctx.inside_quote
+                    && is_evening_topic(&b, source)
+                {
+                    "晚上".to_owned()
+                } else {
+                    render_bunsetsu_np(&b, target)
+                };
                 if !s.is_empty() {
                     if is_wh_mo {
                         adverbs.push(format!("{s}都"));
@@ -22314,6 +22321,42 @@ fn is_daypart_surface(surface: &str) -> bool {
             | "夜間"
             | "深夜"
     )
+}
+
+// The analyzer can attach the evening topic as a subject. A viewing
+// predicate with a media object supplies the time reading here.
+fn is_evening_topic(group: &Bunsetsu, source: &[Atom]) -> bool {
+    let [time, topic] = group.atoms.as_slice() else {
+        return false;
+    };
+    let Some(head) = time.head else {
+        return false;
+    };
+    !time.is_locked
+        && time.surface == "夜"
+        && time.upos == Some(Upos::Noun)
+        && topic.surface == "は"
+        && dasu_case_link(time, topic)
+        && source.iter().any(|verb| {
+            !verb.is_locked
+                && verb.doc_tok_idx == Some(head)
+                && verb.upos == Some(Upos::Verb)
+                && verb.deprel == "root"
+                && verb.lemma.as_deref() == Some("見る")
+        })
+        && source.windows(2).any(|pair| {
+            let [media, marker] = pair else { return false };
+            !media.is_locked
+                && media.upos == Some(Upos::Noun)
+                && matches!(
+                    media.surface.as_str(),
+                    "テレビ" | "ニュース" | "映画" | "番組"
+                )
+                && media.head == Some(head)
+                && media.deprel == "obj"
+                && marker.surface == "を"
+                && dasu_case_link(media, marker)
+        })
 }
 
 // These predicates can select the time itself. The analyzer uses the same obl

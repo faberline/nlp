@@ -2440,6 +2440,15 @@ pub(crate) fn translate_ja_sentence<'source>(
                         && matches!(p, "、" | "，")
                         && matches!(segments.get(seg_idx + 1), Some(Segment::Clause { atoms: following, .. })
                             if calendar::continues_habitual_action(trimmed_atoms, following, chars));
+                    let after_short_time = target == TargetVariant::ZhHant
+                        && seg_idx == 0
+                        && segments.len() == 2
+                        && p == "、"
+                        && !inside_quote
+                        && lock_table.is_empty()
+                        && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                        && matches!(segments.get(1), Some(Segment::Clause { atoms: following, .. })
+                            if short_time_before_own_action(trimmed_atoms, following, &atoms));
                     let continued_subject = matches!(trimmed_atoms, [name, topic]
                         if name.lemma.as_deref() == Some(honorific::DEFINED_ALIAS)
                             && name.deprel == "nsubj" && topic.surface == "は"
@@ -2449,6 +2458,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     if !(emitted_omission_action.is_some()
                         || suppress_cleft_comma
                         || inside_habitual_action
+                        || after_short_time
                         || (continued_subject && matches!(p, "、" | ","))
                         || (rendered.ends_with('？') && matches!(p, "。" | "？" | "?"))
                         || ((p == "、" || p == ",")
@@ -8746,6 +8756,64 @@ fn regulatory_preface(prefix: &[Atom], sentence: &[Atom], start: usize) -> bool 
                 && atom.upos == Some(Upos::Verb)
                 && atom.deprel == "root"
         })
+}
+
+// A short temporal adverb can run into its own predicate in Taiwanese Chinese.
+// Keep the source segment boundary and suppress only the rendered comma.
+fn short_time_before_own_action(before: &[Atom], after: &[Atom], sentence: &[Atom]) -> bool {
+    let [subject, topic, time] = before else {
+        return false;
+    };
+    if subject.is_locked
+        || time.is_locked
+        || subject.deprel != "nsubj"
+        || topic.surface != "は"
+        || !dasu_case_link(subject, topic)
+        || time.upos != Some(Upos::Adv)
+        || time.deprel != "advmod"
+        || !matches!(time.surface.as_str(), "今" | "昨日")
+        || time.head.is_none()
+        || time.head != subject.head
+    {
+        return false;
+    }
+    let Some(comma) = sentence.iter().find(|atom| {
+        !atom.is_locked
+            && atom.surface == "、"
+            && atom.deprel == "punct"
+            && atom.head.is_some()
+            && atom.span.start_char == time.span.end_char
+            && after
+                .first()
+                .is_some_and(|next| next.span.start_char == atom.span.end_char)
+    }) else {
+        return false;
+    };
+    after.iter().any(|root| {
+        !root.is_locked
+            && root.upos == Some(Upos::Verb)
+            && root.deprel == "root"
+            && root.doc_tok_idx == comma.head
+            && (time.head == root.doc_tok_idx
+                || (root.lemma.as_deref() == Some("いる")
+                    && after.windows(3).any(|words| {
+                        let [action, te, aspect] = words else {
+                            return false;
+                        };
+                        !action.is_locked
+                            && action.upos == Some(Upos::Verb)
+                            && action.doc_tok_idx == time.head
+                            && action.deprel == "advcl"
+                            && action.head == root.doc_tok_idx
+                            && !te.is_locked
+                            && matches!(te.surface.as_str(), "て" | "で")
+                            && te.deprel == "mark"
+                            && te.head == action.doc_tok_idx
+                            && action.span.end_char == te.span.start_char
+                            && te.span.end_char == root.span.start_char
+                            && aspect.doc_tok_idx == root.doc_tok_idx
+                    })))
+    })
 }
 
 fn translate_clause_atoms(
@@ -32976,6 +33044,46 @@ mod existence_rule_tests {
             );
             assert_eq!(clauses[1].contains('不'), !first_negative, "{text}");
         }
+    }
+}
+
+#[cfg(test)]
+mod short_time_pause_tests {
+    use super::*;
+    use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn short_time_keeps_its_action_and_source_segments() {
+        let translate = |source| {
+            analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+        };
+        for (source, target, comma) in [
+            ("弟は今、宿題をしています。", "弟弟現在正在做作業。", 3),
+            ("弟は昨日、宿題をしました。", "弟弟昨天做了作業。", 4),
+        ] {
+            let result = translate(source);
+            assert_eq!(result.target_text, target);
+            let [before, after] = result.clause_alignments.as_slice() else {
+                panic!("missing source alignment for {source}");
+            };
+            assert_eq!(before.source_span.end_char, comma);
+            assert_eq!(after.source_span.start_char, comma + 1);
+            assert_eq!(before.target_span.end_char, 4);
+            assert_eq!(after.target_span.start_char, 4);
+        }
+        let separate_actions = translate("作業員は八時から書類を読み、昼に机の上を片付けました。");
+        assert_eq!(
+            separate_actions.target_text,
+            "作業員從八點讀書類，中午收拾了桌面。"
+        );
     }
 }
 

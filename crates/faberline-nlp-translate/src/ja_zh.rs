@@ -1402,8 +1402,10 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut emitted_omission_action = None;
     let mut pending_handover_road = None;
     let mut pending_inference_conclusion: Option<String> = None;
+    let mut pending_ijou: Option<bool> = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
+        let prior_ijou = pending_ijou.take();
         let previous_clause_comma = emitted_clause_comma.take();
         let previous_preparation = emitted_preparation.take();
         let handover_road = pending_handover_road.take();
@@ -2206,6 +2208,57 @@ pub(crate) fn translate_ja_sentence<'source>(
                         },
                         false,
                     )
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && segments.len() == 2
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(1)
+                    && !following.iter().any(|a| a.is_locked)
+                    && let Some((end, numeric)) = ijou_premise(trimmed_atoms)
+                {
+                    let premise = core_non_punct(trimmed_atoms);
+                    let text = ijou_reached(&premise[..end], doc, sentence_idx, target)
+                        .unwrap_or_else(|| {
+                            translate_clause_atoms(
+                                &premise[..end],
+                                doc,
+                                sentence_idx,
+                                cond_opt,
+                                allow_pro_drop,
+                                &ctx,
+                                target,
+                            )
+                            .0
+                        });
+                    pending_ijou = Some(numeric);
+                    if numeric {
+                        (format!("如果{text}以上"), false)
+                    } else {
+                        (format!("既然{text}"), false)
+                    }
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 1
+                    && segments.len() == 2
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && prior_ijou == Some(false)
+                    && let Some(text) =
+                        ijou_inability_to_judge(trimmed_atoms, doc, sentence_idx, target)
+                {
+                    (text, false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 1
+                    && segments.len() == 2
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && prior_ijou.is_some()
+                    && let Some(text) = ijou_necessity(trimmed_atoms, doc, sentence_idx, target)
+                {
+                    (text, false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
                 } else if !inside_quote && handover_road == Some(*span) {
@@ -11397,6 +11450,292 @@ fn try_translate_spoken_quotative(
 enum InferenceRelation {
     Rejected,
     Affirmed,
+}
+
+fn ijou_reached(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let [
+        subject @ ..,
+        nominative,
+        number,
+        unit,
+        goal,
+        action,
+        connective,
+        state,
+    ] = atoms
+    else {
+        return None;
+    };
+    let subject_head = subject.last()?;
+    let action_id = action.doc_tok_idx?;
+    let unit_id = unit.doc_tok_idx?;
+    if subject.is_empty()
+        || nominative.surface != "が"
+        || nominative.head != subject_head.doc_tok_idx
+        || subject_head.deprel != "nsubj"
+        || subject_head.head != Some(action_id)
+        || number.upos != Some(Upos::Num)
+        || number.deprel != "nummod"
+        || number.head != Some(unit_id)
+        || unit.head != Some(action_id)
+        || goal.surface != "に"
+        || goal.head != Some(unit_id)
+        || action.lemma.as_deref() != Some("達する")
+        || action.head != state.doc_tok_idx
+        || connective.surface != "て"
+        || connective.head != Some(action_id)
+        || !(state.lemma.as_deref() == Some("いる") || state.surface == "いる")
+    {
+        return None;
+    }
+    let subject_text = translate_clause_atoms(
+        subject,
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    let quantity = translate_single_ja_term(&number.surface, number.lemma.as_deref(), number.upos);
+    let unit_text = translate_single_ja_term(&unit.surface, unit.lemma.as_deref(), unit.upos);
+    if subject_text.is_empty() || quantity.is_empty() || unit_text.is_empty() {
+        return None;
+    }
+    Some(format!("{subject_text}已達{quantity}{unit_text}"))
+}
+
+fn ijou_necessity(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let core = core_non_punct(atoms);
+    if core.len() < 4 || core.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let tail = &core[core.len() - 3..];
+    if tail[0].surface != "必要" || tail[1].surface != "が" || tail[2].surface != "ある" {
+        return None;
+    }
+    let modal_id = tail[0].doc_tok_idx?;
+    let root_id = tail[2].doc_tok_idx?;
+    if tail[0].head != Some(root_id)
+        || tail[1].deprel != "case"
+        || tail[1].head != Some(modal_id)
+        || tail[2].deprel != "root"
+    {
+        return None;
+    }
+    let event = &core[..core.len() - 3];
+    if !event
+        .last()
+        .is_some_and(|a| a.upos == Some(Upos::Verb) && a.head == Some(modal_id))
+    {
+        return None;
+    }
+    let mut text = translate_clause_atoms(
+        event,
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    if text.is_empty() {
+        return None;
+    }
+    let verb = event.last()?;
+    if let Some(count) = event.iter().find(|a| {
+        a.deprel == "obl"
+            && a.head == verb.doc_tok_idx
+            && a.surface
+                .strip_suffix('つ')
+                .is_some_and(|n| n.chars().count() == 1 && is_japanese_numeral(n))
+    }) && let Some(number) = count.surface.strip_suffix('つ')
+        && let Some(rest) = text.strip_prefix(&count.surface)
+    {
+        let verb_zh = translate_single_ja_term(&verb.surface, verb.lemma.as_deref(), verb.upos);
+        if let Some(object) = rest.strip_prefix(&verb_zh) {
+            let mut quantity = String::new();
+            counted_object::push_quantity(&mut quantity, number, "個");
+            text = format!("{verb_zh}{quantity}{object}");
+        }
+    }
+    Some(format!("需要{text}"))
+}
+
+fn ijou_inability_to_judge(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let core = core_non_punct(atoms);
+    if core.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let surfaces: Vec<&str> = core.iter().map(|a| a.surface.as_str()).collect();
+    if !surfaces.ends_with(&["と", "まで", "は", "判断", "でき", "ない"]) {
+        return None;
+    }
+    let inner = &core[..core.len() - 6];
+    let tail = &core[core.len() - 6..];
+    let verb = inner.iter().rev().find(|a| a.upos == Some(Upos::Verb))?;
+    let verb_id = verb.doc_tok_idx?;
+    let root_id = tail[4].doc_tok_idx?;
+    if tail[..3]
+        .iter()
+        .any(|a| a.deprel != "case" || a.head != Some(verb_id))
+        || tail[3].deprel != "compound"
+        || tail[3].head != Some(root_id)
+        || tail[4].deprel != "root"
+        || tail[5].deprel != "aux"
+        || tail[5].head != Some(root_id)
+    {
+        return None;
+    }
+    let text = translate_clause_atoms(
+        inner,
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    if text.is_empty() {
+        return None;
+    }
+    Some(format!("還不能判斷{text}"))
+}
+
+#[cfg(test)]
+mod ijou_premise_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn premise_and_numeric_condition_remain_distinct() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let translate = |s: &str| {
+            analyze_and_translate(
+                s,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text
+        };
+        assert_eq!(
+            translate("雨が降った以上、出発は延期する。"),
+            "既然下雨了，出發延期。"
+        );
+        assert_eq!(
+            translate("雨が降るなら、出発は延期する。"),
+            "如果下雨，出發延期。"
+        );
+        let numeric = translate("人数が20人以上なら、机を三つ用意する必要がある。");
+        assert!(numeric.starts_with("如果人數20人以上，"), "{numeric}");
+        assert!(numeric.contains("需要"), "{numeric}");
+        let reached = translate("人数が20人に達している以上、机を三つ用意する必要がある。");
+        assert!(reached.starts_with("既然人數已達20人，"), "{reached}");
+        let quote = translate("「雨が降った以上、出発は延期する。」");
+        assert!(!quote.contains("既然"), "{quote}");
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "人数".into(),
+            surfaces: vec!["人数".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "人數".into())]),
+            ..GlossaryEntry::default()
+        });
+        let locked = analyze_and_translate(
+            "人数が20人以上なら、机を三つ用意する必要がある。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap()
+        .target_text;
+        assert!(!locked.contains("需要"), "{locked}");
+    }
+}
+
+// Distinguish a finite clause from a quantity threshold by dependency links.
+fn ijou_premise(atoms: &[Atom]) -> Option<(usize, bool)> {
+    let core = core_non_punct(atoms);
+    if core.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let numeric = core.last().is_some_and(|a| a.surface == "なら");
+    let end = core.len().checked_sub(if numeric { 3 } else { 2 })?;
+    let [prefix, upper] = &core[end..end + 2] else {
+        return None;
+    };
+    if prefix.surface != "以"
+        || upper.surface != "上"
+        || upper.doc_tok_idx.is_none()
+        || prefix.deprel != "compound"
+        || prefix.head != upper.doc_tok_idx
+    {
+        return None;
+    }
+    let upper_id = upper.doc_tok_idx?;
+    if numeric {
+        let marker = core.last()?;
+        let [.., number, counter] = &core[..end] else {
+            return None;
+        };
+        if marker.deprel != "mark"
+            || marker.head != Some(upper_id)
+            || number.upos != Some(Upos::Num)
+            || number.deprel != "nummod"
+            || number.head != Some(upper_id)
+            || counter.upos != Some(Upos::Noun)
+            || counter.deprel != "compound"
+            || counter.head != Some(upper_id)
+            || number.span.end_char != counter.span.start_char
+            || counter.span.end_char != prefix.span.start_char
+            || prefix.span.end_char != upper.span.start_char
+            || upper.span.end_char != marker.span.start_char
+        {
+            return None;
+        }
+    } else {
+        let index = core[..end].iter().rposition(|a| {
+            matches!(a.upos, Some(Upos::Verb | Upos::Adj))
+                && matches!(a.deprel.as_str(), "acl" | "amod")
+                && a.head == Some(upper_id)
+        })?;
+        let predicate_id = core[index].doc_tok_idx?;
+        if core[index + 1..end]
+            .iter()
+            .any(|a| a.upos != Some(Upos::Aux) || a.deprel != "aux" || a.head != Some(predicate_id))
+            || core[index..end + 2]
+                .windows(2)
+                .any(|w| w[0].span.end_char != w[1].span.start_char)
+        {
+            return None;
+        }
+    }
+    Some((end, numeric))
 }
 
 fn inference_pair(premise: &[Atom], conclusion: &[Atom]) -> Option<InferenceRelation> {

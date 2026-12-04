@@ -1,9 +1,9 @@
 //! Preserve contextual event settings and unresolved noun topics.
 
 use super::{
-    Atom, Document, TargetVariant, Upos, attached_to, boundary, finite_affirmative, like,
-    localize_close_quote, localize_open_quote, noun_phrase, render, render_temporal_made_atom,
-    supported,
+    Atom, Document, POSITION_TITLES, TargetVariant, Upos, attached_to, boundary,
+    finite_affirmative, like, localize_close_quote, localize_open_quote, noun_phrase, render,
+    render_temporal_made_atom, supported,
 };
 
 pub(super) fn weather_food(
@@ -64,6 +64,45 @@ pub(super) fn weather_food(
 
 fn genitive_of(modifier: &Atom, particle: &Atom, head: &Atom) -> bool {
     attached_to(modifier, particle, head, "nmod", "の")
+}
+
+pub(super) fn vacant_position(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+    let root = atoms.iter().position(|atom| atom.deprel == "root")?;
+    let state = &atoms[root];
+    let [
+        role_prefix @ ..,
+        role,
+        genitive,
+        position,
+        subject,
+        empty,
+        connective,
+    ] = &atoms[..root]
+    else {
+        return None;
+    };
+    // A named position with 空いている describes a vacancy that already exists.
+    if atoms.iter().any(boundary)
+        || !like(role, POSITION_TITLES)
+        || !genitive_of(role, genitive, position)
+        || render(&position.surface, position.lemma.as_deref()) != Some("職位")
+        || !attached_to(position, subject, empty, "nsubj", "が")
+        || !like(empty, &["空く"])
+        || empty.upos != Some(Upos::Verb)
+        || empty.deprel != "advcl"
+        || empty.head != state.doc_tok_idx
+        || connective.surface != "て"
+        || connective.deprel != "mark"
+        || connective.head != empty.doc_tok_idx
+        || empty.span.end_char != connective.span.start_char
+        || connective.span.end_char != state.span.start_char
+        || !like(state, &["いる"])
+        || !finite_affirmative(state, &atoms[root + 1..])?.is_empty()
+    {
+        return None;
+    }
+    let role = noun_phrase(&atoms[..role_prefix.len() + 1], doc, sentence)?;
+    Some(format!("{role}的職位目前空缺"))
 }
 
 pub(super) fn purchases(atoms: &[Atom]) -> Option<String> {

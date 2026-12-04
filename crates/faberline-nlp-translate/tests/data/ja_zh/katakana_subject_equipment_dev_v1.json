@@ -1,0 +1,175 @@
+{
+  "schema": "faberline.nlp.ja_zh.katakana_subject_equipment_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "8c17e576baea72d64c8a92eeb1aece9fac513c00",
+  "source_tree": "e8a15c39b5d699f21948c281e146a63e5f2b15f4",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 837,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/katakana_subject_equipment_dev_v1.json"
+    ],
+    "source_material": "Four original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was copied.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #837."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #837.",
+  "items": [
+    {
+      "id": "KSE-LIST-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "リストという作曲家がピアノ曲を書いた。",
+      "zh_hant": "名為李斯特的作曲家寫了鋼琴曲。",
+      "allowed_variants": [
+        "作曲家李斯特寫了鋼琴曲。"
+      ],
+      "semantic_checks": [
+        "「リストという作曲家」明示リスト是人名；此人是「書いた」鋼琴曲的施事。",
+        "譯文只保留姓氏李斯特，不補出第一名字或全名。",
+        "保留鋼琴曲及肯定過去陳述，不把人名譯成清單。"
+      ],
+      "semantic_unknowns": [
+        "原文只給姓氏リスト；第一名字、全名及其他個人資料未知。",
+        "具體鋼琴曲、創作時間及作品發表情況未知。"
+      ],
+      "pair": "KSE-LIST-02",
+      "pair_reason": "Near pair with KSE-LIST-02. Both are plain past affirmative statements about piano music. The required role and predicate change makes リスト a human composer-agent here and an ordinary list-result in KSE-LIST-02; no compiler is invented for the list row.",
+      "control": {
+        "pair": "KSE-LIST-02",
+        "contrast": "named_composer_surname_as_human_agent_vs_ordinary_list",
+        "only_change": "以「という作曲家」和人類創作謂語「書いた」明示本列的人名主語；配對列以「リストが完成した」明示普通清單。兩列都談鋼琴曲，維持過去肯定和一般書面語體；語法角色及謂語只按讀法需要改變。",
+        "lexical_reading": "composer_surname_liszt_as_agent",
+        "surname_only": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #837."
+      }
+    },
+    {
+      "id": "KSE-LIST-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "ピアノ曲のリストが完成した。",
+      "zh_hant": "鋼琴曲清單完成了。",
+      "allowed_variants": [
+        "鋼琴曲的清單已完成。"
+      ],
+      "semantic_checks": [
+        "「ピアノ曲のリスト」是普通名詞清單，不是名為リスト的人。",
+        "清單是「完成した」的主語；原文沒有說誰編製清單，譯文不補出編製者。",
+        "保留鋼琴曲、清單完成及肯定過去陳述。"
+      ],
+      "semantic_unknowns": [
+        "清單編製者、曲目數量、選曲原則及使用場合未知。",
+        "清單完成的具體時間及後續用途未知。"
+      ],
+      "pair": "KSE-LIST-01",
+      "pair_reason": "Near pair with KSE-LIST-01. Both are plain past affirmative statements about piano music. The required role and predicate change makes リスト an ordinary completed list here and a human composer-agent in KSE-LIST-01; the omitted compiler remains unknown.",
+      "control": {
+        "pair": "KSE-LIST-01",
+        "contrast": "ordinary_list_vs_named_composer_surname_as_human_agent",
+        "only_change": "本列以「ピアノ曲のリストが完成した」把清單作為完成事件的主語；配對列以「リストという作曲家が…書いた」把姓名作為人類施事。兩列都談鋼琴曲，維持過去肯定和一般書面語體；語法角色及謂語只按讀法需要改變。",
+        "lexical_reading": "ordinary_list",
+        "compiler_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #837."
+      }
+    },
+    {
+      "id": "KSE-SHOWER-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨夜、出張先のホテルの浴室にあるシャワーが故障した。",
+      "zh_hant": "昨晚，出差目的地的飯店浴室裡的淋浴設備故障了。",
+      "allowed_variants": [
+        "昨晚，出差目的地的飯店浴室裡的淋浴設備壞了。"
+      ],
+      "semantic_checks": [
+        "「浴室にあるシャワーが故障した」把シャワー表達為發生故障的實體設備，不是淋浴活動。",
+        "保留昨夜、出差目的地的飯店浴室、設備故障及肯定過去陳述。",
+        "只說淋浴設備故障；不得推定故障原因、已修復狀態或特定零件。"
+      ],
+      "semantic_unknowns": [
+        "淋浴設備的型式、故障原因、故障部位及是否已修復未知。",
+        "發現故障的人及故障發生前設備是否正常未知。",
+        "出差者的身分及是否入住該飯店，原文未說明。"
+      ],
+      "pair": "KSE-SHOWER-02",
+      "pair_reason": "Near pair with KSE-SHOWER-02. Both use last night and the bathroom at the business-trip hotel, with plain past affirmative register. The failure predicate makes シャワー a physical device here; 浴びた marks the activity in the pair row.",
+      "control": {
+        "pair": "KSE-SHOWER-02",
+        "contrast": "physical_shower_equipment_failure_vs_shower_activity",
+        "only_change": "本列以設備主語和「故障した」表明設備失靈；配對列以「シャワーを浴びた」表明淋浴活動。時間、飯店浴室場景、肯定性和語體保持一致。",
+        "lexical_reading": "shower_equipment",
+        "equipment_part_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #837."
+      }
+    },
+    {
+      "id": "KSE-SHOWER-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨夜、出張先のホテルの浴室でシャワーを浴びた。",
+      "zh_hant": "昨晚在出差目的地的飯店浴室裡沖了澡。",
+      "allowed_variants": [
+        "昨晚在出差目的地的飯店浴室裡沖了個澡。"
+      ],
+      "semantic_checks": [
+        "「シャワーを浴びた」表示淋浴活動，不表示設備故障或維修。",
+        "保留昨夜、出差目的地的飯店浴室、淋浴活動及肯定過去陳述。",
+        "譯文不補出進行活動的人。"
+      ],
+      "semantic_unknowns": [
+        "進行淋浴的人未由日文明示。",
+        "出差者的身分及是否入住該飯店，原文未說明；淋浴者是否就是出差者也未知。",
+        "淋浴時間、水溫及使用的設備型式未知。"
+      ],
+      "pair": "KSE-SHOWER-01",
+      "pair_reason": "Near pair with KSE-SHOWER-01. Both use last night and the bathroom at the business-trip hotel, with plain past affirmative register. 浴びた identifies the activity here; the failure predicate identifies the physical device in the pair row.",
+      "control": {
+        "pair": "KSE-SHOWER-01",
+        "contrast": "shower_activity_vs_physical_shower_equipment_failure",
+        "only_change": "本列以「シャワーを浴びた」表活動且不明示行動者；配對列以設備主語和「故障した」表設備失靈。時間、飯店浴室場景、肯定性和語體保持一致。",
+        "lexical_reading": "shower_activity",
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #837."
+      }
+    }
+  ]
+}

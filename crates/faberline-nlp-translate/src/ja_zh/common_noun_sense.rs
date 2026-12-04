@@ -1901,6 +1901,19 @@ mod tests {
                 quoted.contains("淋浴") && !quoted.contains("沖了澡"),
                 "{quoted}"
             );
+            for (open, close) in [('“', '”'), ('"', '"')] {
+                let source = format!("彼は{open}今日は浴室でシャワーを浴びた。{close}と言った。");
+                let text = analyze_and_translate(
+                    &source,
+                    &options,
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap()
+                .target_text;
+                assert!(text.contains("淋浴") && !text.contains("沖了澡"), "{text}");
+            }
         }
     }
 

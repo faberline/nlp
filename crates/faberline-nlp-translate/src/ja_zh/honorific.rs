@@ -38,6 +38,7 @@ pub(crate) struct HonorificContext {
     source_quote_cursor: usize,
     sentence_start: usize,
     sentence_quote_stack: Vec<char>,
+    sentence_has_non_japanese_quote: bool,
     source_quote_invalid: bool,
     // A conflicting or qualified definition leaves the reading unresolved.
     bindings: HashMap<String, Option<String>>,
@@ -407,7 +408,7 @@ impl HonorificContext {
         {
             return true;
         }
-        if self.sentence_quote_stack.is_empty() {
+        if self.sentence_quote_stack.is_empty() && !self.sentence_has_non_japanese_quote {
             return false;
         }
         let mut stack = self.sentence_quote_stack.clone();
@@ -827,6 +828,9 @@ impl HonorificContext {
         self.sentence_start = span.start_char;
         self.sentence_quote_stack
             .clone_from(&self.source_quote_stack);
+        self.sentence_has_non_japanese_quote = chars
+            .get(span.start_char..span.end_char)
+            .is_none_or(|sentence| sentence.iter().any(|ch| matches!(ch, '“' | '”' | '"')));
         self.source_quote_invalid |= !ordinary_quote::advance_quote_stack(
             chars,
             doc,
@@ -1552,6 +1556,16 @@ mod name_tests {
                 quoted.contains("ジムさん") && !quoted.contains("小姐") && !quoted.contains("女士"),
                 "{quoted}"
             );
+            for (open, close) in [('“', '”'), ('"', '"')] {
+                let source = format!("彼は{open}同僚のジムさんと映画を見た。{close}と言った。");
+                let text = analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                    .unwrap()
+                    .target_text;
+                assert!(
+                    text.contains("ジムさん") && !text.contains("小姐") && !text.contains("女士"),
+                    "{text}"
+                );
+            }
         }
     }
 

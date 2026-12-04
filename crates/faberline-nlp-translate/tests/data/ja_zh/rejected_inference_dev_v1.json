@@ -1,0 +1,96 @@
+{
+  "schema": "faberline.nlp.ja_zh.rejected_inference_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "d900b9e80c7533fb8ad632e28bbdc820a627982d",
+  "source_tree": "22ec69514c2966fe99c7746d2907336db08af08e",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 784,
+    "source_material": "Original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References were authored as provisional; independent review and adoption are governed by issue #784."
+  },
+  "items": [
+    {
+      "id": "RIN-01",
+      "level": "N1 approx",
+      "jp": "彼女が資料を事前に読んでいたからといって、議題の内容を理解しているとは言えない。",
+      "zh_hant": "不能只因她事先讀過資料，就說她理解議題內容。",
+      "allowed_variants": [
+        "光憑她事先讀過資料，還不能說她理解議題內容。"
+      ],
+      "semantic_checks": [
+        "明示她事先讀過資料這項前提。",
+        "「からといって」拒絕由「她事先讀過資料」推出「她理解議題內容」；不得把拒絕推論改成她不理解議題內容。",
+        "她是否理解議題內容仍未知；不得譯成肯定理解或否定理解。",
+        "不補出資料、議題或閱讀時間的其他資訊。"
+      ],
+      "semantic_unknowns": [
+        "她實際上是否理解議題內容未知。",
+        "資料的種類、內容及她是否完全讀完未知。",
+        "議題內容、作者及判斷理解的標準未知。"
+      ],
+      "pair": "RIN-02",
+      "pair_reason": "Minimal relation pair. The premise, positive conclusion proposition, participant, event, time/aspect and register stay fixed. Only the inference relation changes from explicitly rejected to affirmed.",
+      "control": {
+        "pair": "RIN-02",
+        "contrast": "rejected_inference_vs_affirmed_causal_inference",
+        "only_change": "結論命題、人物、事件及時間均相同；只改變「她事先讀過資料」與「她理解議題內容」之間的推論關係。",
+        "premise": "她事先讀過資料（讀資料的人是她）",
+        "conclusion_proposition": "她理解議題內容",
+        "conclusion_polarity": "affirmative",
+        "inference_relation": "rejected",
+        "actual_conclusion_truth": "unknown"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #784."
+      }
+    },
+    {
+      "id": "RIN-02",
+      "level": "N1 approx",
+      "jp": "彼女が資料を事前に読んでいたことから、議題の内容を理解していると言える。",
+      "zh_hant": "她事先讀過資料，因此可以說她理解議題內容。",
+      "allowed_variants": [
+        "由於她事先讀過資料，可以說她理解議題內容。"
+      ],
+      "semantic_checks": [
+        "明示她事先讀過資料這項前提，且讀資料的人是她。",
+        "明確肯定由「她事先讀過資料」推出「她理解議題內容」的因果判斷。",
+        "保留「她理解議題內容」這個肯定命題，不改成不確定或否定。",
+        "不補出資料、議題或閱讀時間的其他資訊。"
+      ],
+      "semantic_unknowns": [
+        "她實際上是否理解議題內容，除原句所作的推斷外沒有額外證據。",
+        "資料的種類、內容及她是否完全讀完未知。",
+        "議題內容、作者及判斷理解的標準未知。"
+      ],
+      "pair": "RIN-01",
+      "pair_reason": "Minimal relation pair. The premise, positive conclusion proposition, participant, event, time/aspect and register stay fixed. Only the inference relation changes from explicitly rejected to affirmed.",
+      "control": {
+        "pair": "RIN-01",
+        "contrast": "affirmed_causal_inference_vs_rejected_inference",
+        "only_change": "結論命題、人物、事件及時間均相同；只改變「她事先讀過資料」與「她理解議題內容」之間的推論關係。",
+        "premise": "她事先讀過資料（讀資料的人是她）",
+        "conclusion_proposition": "她理解議題內容",
+        "conclusion_polarity": "affirmative",
+        "inference_relation": "affirmed",
+        "actual_conclusion_truth": "asserted_as_inference"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #784."
+      }
+    }
+  ],
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #784."
+}

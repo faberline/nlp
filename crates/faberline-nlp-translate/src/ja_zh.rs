@@ -15,6 +15,7 @@ mod application_obligation;
 mod calendar;
 mod class_period;
 mod past_approval;
+mod store_formation;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
@@ -154,6 +155,52 @@ struct Atom {
     head: Option<usize>,
     deprel: String,
     is_locked: bool,
+}
+
+fn verified_source_sentence(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<Span> {
+    let span = doc.segmentation.sentences.get(sentence)?.span;
+    if atoms.first()?.span.start_char != span.start_char
+        || atoms.last()?.span.end_char != span.end_char
+        || atoms
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        || locks.locks.iter().any(|lock| {
+            lock.source_span.start_char < span.end_char
+                && span.start_char < lock.source_span.end_char
+        })
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+        || ordinary_quote::prefix_touches_quote(chars, doc, 0, span.start_char)
+    {
+        return None;
+    }
+    for atom in atoms {
+        let index = atom.doc_tok_idx?;
+        let token = doc.tokens.get(index)?;
+        let edge = doc
+            .syntax
+            .get(doc.syntax.partition_point(|edge| edge.token < index))?;
+        if atom.is_locked
+            || token.span != atom.span
+            || token.sentence != sentence
+            || edge.token != index
+            || edge.head != atom.head
+            || edge.deprel != atom.deprel
+            || !chars
+                .get(atom.span.start_char..atom.span.end_char)?
+                .iter()
+                .copied()
+                .eq(atom.surface.chars())
+        {
+            return None;
+        }
+    }
+    Some(span)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -617,6 +664,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     if names_enabled
         && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
+            .or_else(|| store_formation::render(&atoms, doc, sentence_idx, lock_table, chars))
     {
         return result;
     }

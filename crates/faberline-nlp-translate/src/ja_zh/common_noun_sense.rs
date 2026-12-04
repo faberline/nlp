@@ -1,9 +1,13 @@
 //! Resolve common homographic nouns from their own Japanese syntactic context.
 
+use crate::GlossaryKind;
+use crate::lock::{LockOrigin, SpanLockTable};
+
 use super::{
     Atom, ClauseAlignment, Document, LOCKED_OBJECT_ATOM, Span, TargetVariant, Upos, dasu_case_link,
     localize_close_quote, localize_open_quote, localize_punct, nominal_possession,
-    render_temporal_made_atom, translate_single_ja_term,
+    render_clause_parts, render_temporal_made_atom, translate_single_ja_term,
+    verb_sense::unlocked_sentence_atoms, verified_source_sentence,
 };
 
 mod display;
@@ -16,6 +20,7 @@ const MARKER: &str = "__ja_common_noun_sense:";
 const CONNECTING: &str = "__ja_common_noun_connecting_cable";
 const CONNECTED_WALL: &str = "__ja_common_noun_connected_wall";
 const POSITION_TITLES: &[&str] = &["店長", "部長", "社長", "代表", "委員長"];
+const MAIL_ITEMS: &[&str] = &["手紙", "葉書", "はがき", "郵便"];
 
 fn supported(surface: &str) -> bool {
     matches!(
@@ -273,6 +278,80 @@ pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) 
         _ => return None,
     };
     Some(format!("{subject}把{item}{action}{aspect}{place}"))
+}
+
+pub(super) fn render_locked_mailing<'doc>(
+    chars: &[char],
+    analysis: &Document,
+    sentence: usize,
+    clauses: &[(usize, Span)],
+    locks: &SpanLockTable,
+    unhinted: &dyn Fn() -> Option<&'doc Document>,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [(_, span)] = clauses else { return None };
+    if locks.is_empty()
+        || analysis.segmentation.sentences.get(sentence)?.span != *span
+        || !chars
+            .get(span.start_char..span.end_char)?
+            .windows(3)
+            .any(|word| word == ['ポ', 'ス', 'ト'])
+    {
+        return None;
+    }
+    let terms: Vec<_> = locks
+        .locks
+        .iter()
+        .filter(|term| {
+            term.source_span.start_char < span.end_char
+                && span.start_char < term.source_span.end_char
+        })
+        .collect();
+    if !(1..=2).contains(&terms.len()) || terms.iter().any(|term| !term.mandatory) {
+        return None;
+    }
+
+    // Resolve the source roles before substituting any output term.
+    let doc = unhinted().unwrap_or(analysis);
+    let mut atoms = unlocked_sentence_atoms(doc, chars, sentence, *span)?;
+    verified_source_sentence(&atoms, doc, sentence, &SpanLockTable::new(), chars)?;
+    bind(&mut atoms, doc, chars);
+    let (body, punctuation) = sentence_body(&atoms)?;
+    let root = body.iter().position(|atom| atom.deprel == "root")?;
+    let verb = &body[root];
+    let [destination @ .., goal, item, object_case] = &body[..root] else {
+        return None;
+    };
+    let (landmark, mailbox) = situated::front_mailbox_parts(destination)?;
+    if !like(verb, &["入れる", "投函する"])
+        || !like(item, MAIL_ITEMS)
+        || !matches!(goal.surface.as_str(), "に" | "へ")
+        || !attached_to(mailbox, goal, verb, "obl", &goal.surface)
+        || !attached_to(item, object_case, verb, "obj", "を")
+    {
+        return None;
+    }
+
+    let aspect = finite_affirmative(verb, &body[root + 1..])?;
+    let item = noun_phrase(std::slice::from_ref(item), doc, sentence)?;
+    let mut landmark_text =
+        translate_single_ja_term(&landmark.surface, landmark.lemma.as_deref(), landmark.upos);
+    let mut mailbox_text = "郵筒";
+    for term in terms {
+        let LockOrigin::Glossary { kind, .. } = &term.origin else {
+            return None;
+        };
+        match kind {
+            GlossaryKind::Place if term.source_span == landmark.span => {
+                landmark_text.clone_from(&term.placeholder);
+            }
+            GlossaryKind::Object if term.source_span == mailbox.span => {
+                mailbox_text = &term.placeholder;
+            }
+            _ => return None,
+        }
+    }
+    let text = format!("把{item}投進{aspect}{landmark_text}前的{mailbox_text}{punctuation}");
+    render_clause_parts(analysis, sentence, [(*span, text)])
 }
 
 fn attached_to(noun: &Atom, case: &Atom, verb: &Atom, relation: &str, particle: &str) -> bool {
@@ -1234,7 +1313,7 @@ impl Context<'_> {
     fn post(&self) -> Option<&'static str> {
         let mail = self.predicate("obl", &["入れる", "投函", "投函する"])
             && self.case(&["に", "へ"])
-            && self.peer(&["手紙", "葉書", "はがき", "郵便"], "obj", &["を"]);
+            && self.peer(MAIL_ITEMS, "obj", &["を"]);
         let vacancy =
             self.predicate("nsubj", &["空く", "空いている"]) && self.modifier(POSITION_TITLES);
         let job = self.modifier(&["役職"])
@@ -1311,6 +1390,57 @@ mod tests {
             "../../tests/data/ja_zh/common_noun_sense_dev_v1.json"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn adopted_mailing_terms_keep_the_address_and_item_roles() {
+        let data: Value = serde_json::from_str(include_str!(
+            "../../tests/data/ja_zh/mailbox_location_glossary_dev_v1.json"
+        ))
+        .unwrap();
+        assert_eq!(data["review_status"], "independently_adopted");
+        let span = |value: &Value| {
+            let [start_char, end_char] = serde_json::from_value(value.clone()).unwrap();
+            Span {
+                start_char,
+                end_char,
+            }
+        };
+        for row in data["items"].as_array().unwrap() {
+            assert_eq!(row["visibility"], "development-visible");
+            assert_eq!(row["heldout"], false);
+            let glossary = serde_json::from_value(row["glossary"].clone()).unwrap();
+            let expected_hits = row["expected_glossary_matches"].as_array().unwrap();
+            for source_hint in [None, Some(TargetVariant::Ja)] {
+                let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+                options.source_hint = source_hint;
+                let result = analyze_and_translate(
+                    row["jp"].as_str().unwrap(),
+                    &options,
+                    &glossary,
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap();
+                assert_eq!(result.target_text, row["zh_hant"].as_str().unwrap());
+                assert_eq!(result.glossary_hits.len(), expected_hits.len());
+                for expected in expected_hits {
+                    let hit = result
+                        .glossary_hits
+                        .iter()
+                        .find(|hit| expected["canonical"] == hit.canonical.as_str())
+                        .unwrap();
+                    let kind = match expected["role"].as_str().unwrap() {
+                        "Object" => GlossaryKind::Object,
+                        "Place" => GlossaryKind::Place,
+                        role => panic!("Unexpected mailbox glossary role: {role}"),
+                    };
+                    assert_eq!(hit.kind, kind);
+                    assert_eq!(hit.source_span, span(&expected["source_span_codepoints"]));
+                    assert_eq!(hit.target_span, span(&expected["target_span_codepoints"]));
+                }
+            }
+        }
     }
 
     fn run(bank: &Value, id: &str) -> crate::TranslatedDocument {

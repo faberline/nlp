@@ -662,7 +662,12 @@ pub(super) fn quoted_definition(
     Some((text, alignments))
 }
 
-pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+pub(super) fn render_transfer(
+    source: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+) -> Option<String> {
     if !source
         .iter()
         .any(|atom| supported(&atom.surface) || printed_material::is_printout(atom))
@@ -728,7 +733,20 @@ pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) 
         Some((subject, _)) => noun_phrase(subject)?,
         None => String::new(),
     };
-    let item = noun_phrase(object)?;
+    let item = if lay
+        && item_reading == Some("纜線")
+        && let [length, cable] = object
+        && length.upos == Some(Upos::Adj)
+        && like(length, &["長い"])
+        && length.deprel == "amod"
+        && length.head == cable.doc_tok_idx
+        && length.span.end_char == cable.span.start_char
+        && !super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        "長纜線".to_owned()
+    } else {
+        noun_phrase(object)?
+    };
     let place = situated::mailbox_in_front_of(destination).or_else(|| noun_phrase(destination))?;
     if install {
         return Some(format!("{subject}在{place}上安裝{aspect}{item}"));
@@ -2479,7 +2497,7 @@ mod tests {
         );
         assert!(run(&bank, "N24").target_text.contains("非常有默契"));
         let placement = run(&bank, "N33").target_text;
-        assert!(placement.contains("纜線放在地板上"));
+        assert_eq!(placement, "把長纜線放在地板上了。");
         for id in ["N13", "N16"] {
             let text = run(&bank, id).target_text;
             assert!(

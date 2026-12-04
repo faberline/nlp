@@ -2759,3 +2759,8 @@
 何処	PRON	哪裡	705	-
 何故	ADV	為什麼	602	-
 吾輩	PRON	我	420	-
+# --- Bounded N1 lexicon batch (#815) ---
+# Abstract deferral; keeps existing ja.tsv cost (757) and NOUN|VERB mask.
+先送り	NOUN	延後	757	-
+# General intake counter across event and administrative contexts; follows existing 窓口 cost (1018).
+受付窓口	NOUN	受理櫃檯	1018	-

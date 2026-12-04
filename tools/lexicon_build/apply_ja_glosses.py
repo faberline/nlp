@@ -66,6 +66,7 @@ ALLOWED_INSERT_SURFACES = {
     "申込書",
     "朝ご飯",
     "はがき",
+    "受付窓口",
     # Step 4 Keigo verb missing from ja.tsv
     "拝見する",
     # Closed 4-kana reduplicated ABAB / mimetic adverbs missing from ja.tsv

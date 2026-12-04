@@ -37237,7 +37237,7 @@
 先走る	ja	1162	VERB	VERB	-	-	infl=godan_ra
 先輩	ja	1022	NOUN	NOUN	-	前輩	-
 先述	ja	759	-	NOUN|VERB	-	-	-
-先送り	ja	757	-	NOUN|VERB	-	-	-
+先送り	ja	757	-	NOUN|VERB	-	延後	src=first_party_mit
 先週	ja	863	-	ADV|NOUN	-	上週	src=first_party_mit
 先進	ja	998	NOUN	NOUN	-	先進	-
 先達	ja	763	-	NOUN|VERB	-	-	-
@@ -40857,6 +40857,7 @@
 受付	ja	761	-	NOUN|VERB	-	-	-
 受付け	ja	761	-	NOUN|VERB	-	-	-
 受付ける	ja	1162	VERB	VERB	-	-	infl=ichidan
+受付窓口	ja	1018	NOUN	NOUN	-	受理櫃檯	src=first_party_mit
 受任	ja	763	-	NOUN|VERB	-	-	-
 受信	ja	763	-	NOUN|VERB	-	接收	src=first_party_mit
 受信する	ja	780	VERB	VERB	-	接收	infl=sahen

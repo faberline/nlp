@@ -1,6 +1,8 @@
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Document, SyntaxToken, Token, Upos};
 
+use crate::TargetVariant;
+
 pub(crate) mod explicit_request;
 
 const FORM_NAMES: &[&str] = &[
@@ -65,6 +67,7 @@ pub(crate) struct WrittenForm {
 struct QuoteSyntax<'a> {
     tokens: &'a [Token],
     dependencies: &'a [SyntaxToken],
+    target: Option<TargetVariant>,
 }
 
 impl<'a> QuoteSyntax<'a> {
@@ -97,11 +100,16 @@ impl<'a> QuoteSyntax<'a> {
 
 /// Find explicitly written forms on the source paragraph, then give each
 /// analysis sentence only its part of the original text to protect.
-pub(crate) fn plan_written_form_quotes(chars: &[char], doc: &Document) -> Vec<Vec<WrittenForm>> {
+pub(crate) fn plan_written_form_quotes(
+    chars: &[char],
+    doc: &Document,
+    target: TargetVariant,
+) -> Vec<Vec<WrittenForm>> {
     let segmentation = &doc.segmentation;
     let syntax = QuoteSyntax {
         tokens: &doc.tokens,
         dependencies: &doc.syntax,
+        target: Some(target),
     };
     let mut by_sentence = vec![Vec::new(); segmentation.sentences.len()];
     let sentences = &segmentation.sentences;
@@ -1301,7 +1309,15 @@ fn quotes_exact_writing(
             return if letter_by_letter {
                 FormMatch::CountedLiteral
             } else {
-                FormMatch::Unspecified
+                // An explicitly named word read aloud keeps its spelling even
+                // when the sentence does not ask for a character count.
+                FormMatch::when(
+                    syntax.target == Some(TargetVariant::ZhHant)
+                        && quote == last
+                        && particle == 'と'
+                        && named_object.is_some()
+                        && verb.lemma.as_deref() == Some("読み上げる"),
+                )
             };
         }
     }
@@ -3930,6 +3946,19 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    #[test]
+    fn taiwanese_translation_preserves_a_named_word_read_aloud() {
+        let translation = analyze_and_translate(
+            "担当者は「規定上」という語を読み上げました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("CPU rules translate the named reading");
+        assert!(translation.target_text.contains("「規定上」"));
     }
 
     #[test]

@@ -55,6 +55,7 @@ mod outward_look;
 pub(crate) mod partitive;
 mod payment_potential;
 mod phone_focus;
+mod phone_recipient;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
 mod personal_loan;
@@ -835,6 +836,19 @@ pub(crate) fn translate_ja_sentence<'source>(
         && let Some(result) = phone_focus::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && atoms
+            .iter()
+            .any(|atom| atom.surface == "ジム" && !honorifics.span_is_quoted(atom.span, doc, chars))
+        && let Some((text, alignment, unknown)) =
+            phone_recipient::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        if let Some(span) = unknown {
+            honorifics.record_ambiguous_recipient(span, sentence_idx);
+        }
+        return (text, alignment);
     }
 
     let source_atoms =

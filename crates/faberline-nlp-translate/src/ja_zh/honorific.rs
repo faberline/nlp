@@ -399,6 +399,16 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
+    pub(super) fn record_ambiguous_recipient(&mut self, span: Span, sentence: usize) {
+        self.unknown.push(TranslateUnknown {
+            kind: TranslateUnknownKind::LowConfidence,
+            source_span: span,
+            sentence: Some(sentence),
+            detail: Some(
+                "retained an ambiguous telephone recipient in the source language".to_owned(),
+            ),
+        });
+    }
     pub(super) fn span_is_quoted(&self, span: Span, doc: &Document, chars: &[char]) -> bool {
         if self
             .quoted_ranges

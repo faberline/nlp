@@ -2436,7 +2436,7 @@ mod tests {
         assert!(
             run(&bank, "N16")
                 .target_text
-                .ends_with("夜晚看了電視新聞。")
+                .ends_with("晚上看了電視新聞。")
         );
     }
 

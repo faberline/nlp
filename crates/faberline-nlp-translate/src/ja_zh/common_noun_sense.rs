@@ -15,6 +15,7 @@ mod timing;
 const MARKER: &str = "__ja_common_noun_sense:";
 const CONNECTING: &str = "__ja_common_noun_connecting_cable";
 const CONNECTED_WALL: &str = "__ja_common_noun_connected_wall";
+const POSITION_TITLES: &[&str] = &["店長", "部長", "社長", "代表", "委員長"];
 
 fn supported(surface: &str) -> bool {
     matches!(
@@ -779,6 +780,7 @@ pub(super) fn contextual_sentence(
                 .or_else(|| situated::purchases(body))
                 .or_else(|| situated::unresolved_quality(body))
                 .or_else(|| situated::scheduled_game(body))
+                .or_else(|| situated::vacant_position(body, doc, sentence))
                 .or_else(|| situated::charge_battery(body))
                 .or_else(|| social_activity::render(body, doc, sentence))
                 .or_else(|| timing::render(body, doc, sentence))?;
@@ -1233,8 +1235,8 @@ impl Context<'_> {
         let mail = self.predicate("obl", &["入れる", "投函", "投函する"])
             && self.case(&["に", "へ"])
             && self.peer(&["手紙", "葉書", "はがき", "郵便"], "obj", &["を"]);
-        let vacancy = self.predicate("nsubj", &["空く", "空いている"])
-            && self.modifier(&["店長", "部長", "社長", "代表", "委員長"]);
+        let vacancy =
+            self.predicate("nsubj", &["空く", "空いている"]) && self.modifier(POSITION_TITLES);
         let job = self.modifier(&["役職"])
             || vacancy
             || (self.case(&["に"]) && self.predicate("obl", &["就く"]));
@@ -1434,6 +1436,7 @@ mod tests {
             ("N11", "那部電視劇下個月起會在電視上播出。"),
             ("N12", "看了在學校演出的戲劇。"),
             ("N14", "那場重逢成了全鎮居民關注的戲劇性事件。"),
+            ("N18", "店長的職位目前空缺。"),
             ("N19", "足球比賽中，球撞到了球門柱。"),
             ("N23", "這顆電池，從早上到傍晚都能使用。"),
             ("N24", "棒球隊的投捕搭檔，非常有默契。"),

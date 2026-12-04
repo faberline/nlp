@@ -17654,7 +17654,7 @@
 サラス	ja	541	PROPN	PROPN	-	-	-
 サラセン	ja	533	NOUN	NOUN	-	-	-
 サラソウジュ	ja	533	NOUN	NOUN	-	-	-
-サラダ	ja	525	-	NOUN|PROPN	-	沙拉	sem=location;src=first_party_mit
+サラダ	ja	525	-	NOUN|PROPN	-	沙拉	src=first_party_mit
 サラダオイル	ja	533	NOUN	NOUN	-	-	-
 サラダ油	ja	520	NOUN	NOUN	-	-	-
 サラダ菜	ja	533	NOUN	NOUN	-	-	-
@@ -32519,7 +32519,7 @@
 リュウチョウ	ja	533	NOUN	NOUN	-	-	-
 リュウノヒゲ	ja	533	NOUN	NOUN	-	-	-
 リュクサンブール	ja	642	PROPN	PROPN	-	-	sem=location
-リュック	ja	533	-	NOUN|PROPN	-	後背包	sem=person;src=first_party_mit
+リュック	ja	533	-	NOUN|PROPN	-	後背包	src=first_party_mit
 リュックサック	ja	533	NOUN	NOUN	-	-	-
 リュビーモフ	ja	541	PROPN	PROPN	-	-	-
 リュブリャナ	ja	642	PROPN	PROPN	-	-	sem=location

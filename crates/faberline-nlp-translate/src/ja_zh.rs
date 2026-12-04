@@ -9277,7 +9277,8 @@ fn translate_clause_atoms(
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
         && proposal.is_none()
-        && let Some(text) = common_noun_sense::render_transfer(body, doc, sentence_idx)
+        && let Some(text) =
+            common_noun_sense::render_transfer(body, doc, sentence_idx, ctx.source_chars)
     {
         return (text, false);
     }

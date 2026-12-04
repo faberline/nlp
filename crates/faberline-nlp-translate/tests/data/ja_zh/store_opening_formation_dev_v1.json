@@ -1,0 +1,134 @@
+{
+  "schema": "faberline.nlp.ja_zh.store_opening_formation_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/795#pullrequestreview-6191990678",
+  "source_main": "ef25861892e855f0642bf9e42c8ab86e0427c8dd",
+  "source_tree": "6e90f0975aa673c465d31c193547077908c06ac9",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Terra",
+    "proposal_sha256": "d98981db83ac61467920a8405423e3b80d889746ae879fde29e4fe6e9f37d271"
+  },
+  "reused_existing_controls": [
+    {
+      "file": "application_approval_ability_dev_v1.json",
+      "sha256": "451cd6e0826993c2f7a11576ce66ac4f3552d1cbc4faf2b5cd974ccac93e878f",
+      "ids": [
+        "APT-06"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/pull/791#pullrequestreview-6191353022"
+    },
+    {
+      "file": "polite_receiving_dev_v1.json",
+      "sha256": "144f2140209f644227413adea22725d0913756d0d27bdaf609f878ab8192860e",
+      "ids": [
+        "POLITE-N5-05",
+        "POLITE-N5-06"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/181#issuecomment-6991875537"
+    }
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "STO-01",
+      "jp": "先週、公園の近くに新しい店ができました。",
+      "zh_hant": "上週公園附近新開了一家店。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "新店出現在公園附近，時間是上週。店的種類、開店者、原因及確切地點未知。"
+      ],
+      "control": {
+        "comparison": "與 APT-06 對照：同為新店出現，時間與地點不同。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "STO-02",
+      "jp": "昨日、川に新しい橋ができました。",
+      "zh_hant": "昨天河上建成了一座新橋。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "昨天河上有新橋建成；不是開店。建造者、原因及橋的用途未知。"
+      ],
+      "control": {
+        "comparison": "與 APT-06 對照：主體從店變為橋。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "STO-03",
+      "jp": "この店では書類を印刷できます。",
+      "zh_hant": "在這家店可以列印文件。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「印刷できます」是「印刷する」的能力形；店是服務處所，不是新店出現。列印者、文件內容與費用未知。"
+      ],
+      "control": {
+        "comparison": "與 APT-06 對照：動作的能力形與店家出現不同。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "STO-04",
+      "jp": "昨日、駅の近くで祭りがあり、今日、町の南に新しい店ができました。",
+      "zh_hant": "昨天車站附近有祭典，今天城鎮南邊新開了一家店。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "昨天的祭典在車站附近；今天的新店位於城鎮南邊。兩個事件的因果、開店者及店的種類未知。"
+      ],
+      "control": {
+        "comparison": "與 APT-06 對照：附近地點修飾另一事件，不可直接套給新店。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    }
+  ]
+}

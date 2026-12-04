@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod action_ability_question;
 mod adnominal_appearance;
 mod advance_preparation;
 mod application_form;
@@ -8729,6 +8730,13 @@ fn translate_clause_atoms(
             target,
             ctx.source_chars,
         )
+    {
+        return (text, false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && let Some(text) =
+            action_ability_question::render(core_non_punct(atoms), doc, sentence_idx, ctx)
     {
         return (text, false);
     }

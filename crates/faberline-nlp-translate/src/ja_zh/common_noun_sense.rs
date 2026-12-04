@@ -538,7 +538,7 @@ pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) 
     let item = noun_phrase(object)?;
     let place = situated::mailbox_in_front_of(destination).or_else(|| noun_phrase(destination))?;
     if install {
-        return Some(format!("{subject}在{place}安裝{aspect}{item}"));
+        return Some(format!("{subject}在{place}上安裝{aspect}{item}"));
     }
     if lay {
         return Some(format!("{subject}把{item}放在{place}上{aspect}"));
@@ -2137,9 +2137,12 @@ mod tests {
     fn adopted_sentence_frames_keep_settings_and_protected_content() {
         let bank = adopted_bank();
         for (id, expected) in [
+            ("N01", "在電腦上安裝了新軟體。"),
+            ("N02", "弟弟買了新遊戲軟體。"),
             ("N03", "炎熱的日子裡，在車站前吃了霜淇淋。"),
             ("N04", "午休時，大家一起打了壘球比賽。"),
             ("N06", "在公園打了壘球。回程路上買了冰。"),
+            ("N07", "把旅行的照片放進了相簿。"),
             ("N17", "把信投進了車站前的郵筒。"),
             ("N20", "ポスト很舊。"),
             ("N21", "把信投進了郵筒。工作從明天開始。"),

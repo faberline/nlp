@@ -2,7 +2,8 @@
   "schema": "faberline.nlp.ja_zh.acknowledging_a_mistake_dev.v1",
   "version": 1,
   "status": "development-visible",
-  "review_status": "pending_independent_adoption",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/802#pullrequestreview-6192814116",
   "source_main": "630707dd1b826b30e85e978784f77ce6cf3a6f1b",
   "source_tree": "cb9941641cea91bde68b4d0f38883d40ff6c8b7b",
   "provenance": {

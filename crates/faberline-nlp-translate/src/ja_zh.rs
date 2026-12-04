@@ -1322,27 +1322,26 @@ pub(crate) fn translate_ja_sentence<'source>(
             continue;
         }
         // The pair was rendered together before its premise was emitted.
-        if let Some(text) = pending_rejected_conclusion.take() {
-            if let Segment::Clause {
+        if let Some(text) = pending_rejected_conclusion.take()
+            && let Segment::Clause {
                 span,
                 trailing_punct,
                 ..
             } = seg
-            {
-                let start = out.chars().count();
-                out.push_str(&text);
-                if let Some(punct) = trailing_punct {
-                    out.push_str(&localize_punct(punct));
-                }
-                seg_target_spans.push((
-                    *span,
-                    Span {
-                        start_char: start,
-                        end_char: out.chars().count(),
-                    },
-                ));
-                continue;
+        {
+            let start = out.chars().count();
+            out.push_str(&text);
+            if let Some(punct) = trailing_punct {
+                out.push_str(&localize_punct(punct));
             }
+            seg_target_spans.push((
+                *span,
+                Span {
+                    start_char: start,
+                    end_char: out.chars().count(),
+                },
+            ));
+            continue;
         }
         let mut tgt_start = out.chars().count();
         if target == TargetVariant::ZhHant

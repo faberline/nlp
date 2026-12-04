@@ -1313,6 +1313,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut emitted_preparation: Option<(usize, usize, String)> = None;
     let mut emitted_omission_action = None;
     let mut pending_handover_road = None;
+    let mut pending_rejected_conclusion: Option<String> = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
         let previous_clause_comma = emitted_clause_comma.take();
@@ -1325,6 +1326,28 @@ pub(crate) fn translate_ja_sentence<'source>(
         }
         if skip_next_seg {
             skip_next_seg = false;
+            continue;
+        }
+        // The pair was rendered together before its premise was emitted.
+        if let Some(text) = pending_rejected_conclusion.take()
+            && let Segment::Clause {
+                span,
+                trailing_punct,
+                ..
+            } = seg
+        {
+            let start = out.chars().count();
+            out.push_str(&text);
+            if let Some(punct) = trailing_punct {
+                out.push_str(&localize_punct(punct));
+            }
+            seg_target_spans.push((
+                *span,
+                Span {
+                    start_char: start,
+                    end_char: out.chars().count(),
+                },
+            ));
             continue;
         }
         let mut tgt_start = out.chars().count();
@@ -2059,6 +2082,32 @@ pub(crate) fn translate_ja_sentence<'source>(
                     (text, false)
                 } else if editorial_shikashi {
                     ("然而".to_owned(), false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && segments.len() == 2
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(seg_idx + 1)
+                    && rejected_inference_pair(trimmed_atoms, following)
+                    && let Some(conclusion) =
+                        render_rejected_conclusion(following, doc, sentence_idx, target)
+                {
+                    pending_rejected_conclusion = Some(conclusion);
+                    let premise = core_non_punct(trimmed_atoms);
+                    let text = translate_clause_atoms(
+                        &premise[..premise.len() - 1],
+                        doc,
+                        sentence_idx,
+                        cond_opt,
+                        allow_pro_drop,
+                        &ctx,
+                        target,
+                    )
+                    .0;
+                    (format!("不能只因{text}"), false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
                 } else if !inside_quote && handover_road == Some(*span) {
@@ -11244,6 +11293,152 @@ fn try_translate_spoken_quotative(
         ),
         false,
     ))
+}
+
+fn rejected_inference_pair(premise: &[Atom], conclusion: &[Atom]) -> bool {
+    let premise = core_non_punct(premise);
+    let conclusion = core_non_punct(conclusion);
+    if premise.len() < 2
+        || premise.iter().chain(conclusion).any(|a| a.is_locked)
+        || !premise.last().is_some_and(|a| a.surface == "からといって")
+    {
+        return false;
+    }
+    let surfaces: Vec<&str> = conclusion.iter().map(|a| a.surface.as_str()).collect();
+    surfaces.ends_with(&["と", "は", "言え", "ない"])
+        || surfaces.ends_with(&["と", "は", "言い切れ", "ない"])
+        || surfaces.ends_with(&["と", "は", "言い切れ", "ませ", "ん"])
+        || rejected_wake_suffix(conclusion).is_some()
+}
+
+#[cfg(test)]
+mod rejected_inference_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn premise_does_not_assert_the_conclusion() {
+        let translate = |source: &str, target| {
+            let mut options = TranslateOptions::new(target);
+            options.source_hint = Some(TargetVariant::Ja);
+            analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text
+        };
+        let negative = "彼が試験に合格したからといって、仕事ができるとは言えない。";
+        assert_eq!(
+            translate(negative, TargetVariant::ZhHant),
+            "不能只因他給試驗合格了，就說工作能夠。"
+        );
+        let affirmative = "彼が試験に合格したことから、仕事ができると言える。";
+        assert_eq!(
+            translate(affirmative, TargetVariant::ZhHant),
+            "從他給試驗合格的做的事情，當工作能夠能說時。"
+        );
+        let wake = "雨が降ったからといって、試合が中止になったわけではない。";
+        assert_eq!(
+            translate(wake, TargetVariant::ZhHant),
+            "不能只因下雨了，就說比賽給中止變成了。"
+        );
+        assert!(!translate(&format!("「{negative}」"), TargetVariant::ZhHant).contains("不能只因"));
+        assert!(!translate(negative, TargetVariant::ZhHans).contains("不能只因"));
+        let distinct_subject = "彼女が来たからといって、私が安心したとは言えない。";
+        assert_eq!(
+            translate(distinct_subject, TargetVariant::ZhHant),
+            "不能只因她來了，就說我放心了。"
+        );
+        let longer = format!("昨日、{negative}");
+        let longer_output = translate(&longer, TargetVariant::ZhHant);
+        assert!(!longer_output.contains("不能只因"), "{longer_output}");
+        assert!(!longer_output.contains("就說"), "{longer_output}");
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "試験".into(),
+            surfaces: vec!["試験".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "考試".into())]),
+            ..GlossaryEntry::default()
+        });
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let locked = analyze_and_translate(negative, &options, &glossary, None, Backend::Onnx)
+            .unwrap()
+            .target_text;
+        assert!(!locked.contains("不能只因"), "{locked}");
+    }
+}
+
+fn rejected_wake_suffix(atoms: &[Atom]) -> Option<usize> {
+    let surfaces: Vec<&str> = atoms.iter().map(|a| a.surface.as_str()).collect();
+    if surfaces.ends_with(&["わけ", "で", "は", "ない"]) {
+        Some(4)
+    } else if surfaces.ends_with(&["わけ", "では", "ない"]) {
+        Some(3)
+    } else if surfaces.ends_with(&["わけではない"]) {
+        Some(1)
+    } else {
+        None
+    }
+}
+
+fn render_rejected_conclusion(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let core = core_non_punct(atoms);
+    let suffix = if let Some(n) = rejected_wake_suffix(core) {
+        n
+    } else {
+        let surfaces: Vec<&str> = core.iter().map(|a| a.surface.as_str()).collect();
+        if surfaces.ends_with(&["と", "は", "言い切れ", "ませ", "ん"]) {
+            5
+        } else if surfaces.ends_with(&["と", "は", "言え", "ない"])
+            || surfaces.ends_with(&["と", "は", "言い切れ", "ない"])
+        {
+            4
+        } else {
+            return None;
+        }
+    };
+    let proposition = &core[..core.len().checked_sub(suffix)?];
+    if proposition.is_empty() {
+        return None;
+    }
+    let mut text = translate_clause_atoms(
+        proposition,
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    if text.is_empty() {
+        return None;
+    }
+    // Only remove the progressive marker when the proposition head is the
+    // stative predicate 理解している and it starts the rendered clause.
+    let surfaces: Vec<&str> = proposition.iter().map(|a| a.surface.as_str()).collect();
+    if surfaces.ends_with(&["て", "いる"])
+        && proposition
+            .get(proposition.len().saturating_sub(3))
+            .is_some_and(|a| a.lemma.as_deref() == Some("理解する"))
+        && let Some(rest) = text.strip_prefix("正在理解")
+    {
+        text = format!("理解{rest}");
+    }
+    Some(format!("就說{text}"))
 }
 
 fn try_translate_epistemic_towa(

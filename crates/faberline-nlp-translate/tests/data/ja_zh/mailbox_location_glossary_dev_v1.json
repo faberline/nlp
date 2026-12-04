@@ -1,0 +1,234 @@
+{
+  "schema": "faberline.nlp.ja_zh.mailbox_location_glossary_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "pending_independent_adoption",
+  "issue": "https://github.com/faberline/nlp/issues/817",
+  "source_main": "a5e062b1a1c40f42d0be071c4ae13bb323f0a0f8",
+  "source_fixture": {
+    "file": "crates/faberline-nlp-translate/tests/data/ja_zh/common_noun_sense_dev_v1.json",
+    "sha256": "806f246cdf5d79811d292185a35d0cf44af17a8b5a2db6780543018d8cfcba1e",
+    "adoption": "https://github.com/faberline/nlp/pull/530#pullrequestreview-6041812933",
+    "source_case_id": "N17",
+    "source_case_jp": "駅の前のポストに手紙を入れました。"
+  },
+  "reused_existing_controls": [
+    {
+      "file": "crates/faberline-nlp-translate/tests/data/ja_zh/common_noun_sense_dev_v1.json",
+      "sha256": "806f246cdf5d79811d292185a35d0cf44af17a8b5a2db6780543018d8cfcba1e",
+      "ids": [
+        "N03",
+        "N17",
+        "N18",
+        "N19",
+        "N20",
+        "N21",
+        "N22"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/pull/530#pullrequestreview-6041812933"
+    }
+  ],
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Codex subagent mailbox_glossary_data_author"
+  },
+  "fixture": {
+    "target": "zh-Hant",
+    "source_modes": [
+      "auto",
+      "ja"
+    ],
+    "model_inference_used_to_author": false,
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "MBL-OBJ-01",
+      "configuration": "object_only",
+      "jp": "駅の前のポストに手紙を入れました。",
+      "zh_hant": "把信投進了車站前的指定信箱。",
+      "glossary": {
+        "schema": "nlp.translate.glossary.v1",
+        "places": [],
+        "objects": [
+          {
+            "canonical": "ポスト",
+            "surfaces": [
+              "ポスト"
+            ],
+            "targets": {
+              "zh-Hant": "指定信箱"
+            }
+          }
+        ]
+      },
+      "expected_glossary_matches": [
+        {
+          "role": "Object",
+          "canonical": "ポスト",
+          "surface": "ポスト",
+          "locked_target": "指定信箱",
+          "source_span_codepoints": [
+            4,
+            7
+          ],
+          "target_span_codepoints": [
+            9,
+            13
+          ]
+        }
+      ],
+      "semantic_checks": [
+        "把信投入位於車站前的信箱。",
+        "保留已完成的投入動作。",
+        "Object 詞條ポスト使用指定譯詞「指定信箱」。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明投信者身份。",
+        "原文未說明信件內容。",
+        "原文未指定個別收件人，也未指定信箱以外的投遞目的地。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": []
+    },
+    {
+      "id": "MBL-PLC-01",
+      "configuration": "place_only",
+      "jp": "駅の前のポストに手紙を入れました。",
+      "zh_hant": "把信投進了指定車站前的郵筒。",
+      "glossary": {
+        "schema": "nlp.translate.glossary.v1",
+        "places": [
+          {
+            "canonical": "駅",
+            "surfaces": [
+              "駅"
+            ],
+            "targets": {
+              "zh-Hant": "指定車站"
+            }
+          }
+        ],
+        "objects": []
+      },
+      "expected_glossary_matches": [
+        {
+          "role": "Place",
+          "canonical": "駅",
+          "surface": "駅",
+          "locked_target": "指定車站",
+          "source_span_codepoints": [
+            0,
+            1
+          ],
+          "target_span_codepoints": [
+            5,
+            9
+          ]
+        }
+      ],
+      "semantic_checks": [
+        "把信投入位於車站前的郵筒。",
+        "保留已完成的投入動作。",
+        "Place 詞條駅使用指定譯詞「指定車站」。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明投信者身份。",
+        "原文未說明信件內容。",
+        "原文未指定個別收件人，也未指定信箱以外的投遞目的地。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": []
+    },
+    {
+      "id": "MBL-DUAL-01",
+      "configuration": "object_and_place",
+      "jp": "駅の前のポストに手紙を入れました。",
+      "zh_hant": "把信投進了指定車站前的指定信箱。",
+      "glossary": {
+        "schema": "nlp.translate.glossary.v1",
+        "places": [
+          {
+            "canonical": "駅",
+            "surfaces": [
+              "駅"
+            ],
+            "targets": {
+              "zh-Hant": "指定車站"
+            }
+          }
+        ],
+        "objects": [
+          {
+            "canonical": "ポスト",
+            "surfaces": [
+              "ポスト"
+            ],
+            "targets": {
+              "zh-Hant": "指定信箱"
+            }
+          }
+        ]
+      },
+      "expected_glossary_matches": [
+        {
+          "role": "Place",
+          "canonical": "駅",
+          "surface": "駅",
+          "locked_target": "指定車站",
+          "source_span_codepoints": [
+            0,
+            1
+          ],
+          "target_span_codepoints": [
+            5,
+            9
+          ]
+        },
+        {
+          "role": "Object",
+          "canonical": "ポスト",
+          "surface": "ポスト",
+          "locked_target": "指定信箱",
+          "source_span_codepoints": [
+            4,
+            7
+          ],
+          "target_span_codepoints": [
+            11,
+            15
+          ]
+        }
+      ],
+      "semantic_checks": [
+        "把信投入位於車站前的信箱。",
+        "保留已完成的投入動作。",
+        "Place 詞條駅使用指定譯詞「指定車站」。",
+        "Object 詞條ポスト使用指定譯詞「指定信箱」。"
+      ],
+      "semantic_unknowns": [
+        "原文未說明投信者身份。",
+        "原文未說明信件內容。",
+        "原文未指定個別收件人，也未指定信箱以外的投遞目的地。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "allowed_variants": []
+    }
+  ]
+}

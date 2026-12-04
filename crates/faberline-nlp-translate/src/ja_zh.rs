@@ -905,7 +905,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         if direct_quote.is_none() && written_form_continuation.is_none() {
             floor_reference::normalize(&mut atoms);
         }
-        common_noun_sense::bind(&mut atoms, doc, chars);
+        common_noun_sense::bind(
+            &mut atoms,
+            doc,
+            chars,
+            lock_table,
+            Some(&*honorifics),
+            written_form_continuation.is_none(),
+        );
         if direct_quote.is_none() && written_form_continuation.is_none() {
             ohanashi::bind(&mut atoms, doc, sentence_idx, chars, lock_table);
             ohanashi::join_light_verb(&mut atoms);
@@ -2182,6 +2189,19 @@ pub(crate) fn translate_ja_sentence<'source>(
                     (text, false)
                 } else if editorial_shikashi {
                     ("然而".to_owned(), false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && segments.len() == 2
+                    && lock_table.is_empty()
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(1)
+                    && common_noun_sense::document_topic(trimmed_atoms, following)
+                {
+                    ("資料中".to_owned(), false)
                 } else if target == TargetVariant::ZhHant
                     && !inside_quote
                     && seg_idx == 0
@@ -15945,6 +15965,7 @@ fn translate_clause_bunsetsus(
                 if !s.is_empty() {
                     if (b.atoms.len() == 1
                         && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
+                        || (b.atoms.len() == 1 && common_noun_sense::is_after_work(&b.atoms[0]))
                         || matches!(
                             s.as_str(),
                             "每天"

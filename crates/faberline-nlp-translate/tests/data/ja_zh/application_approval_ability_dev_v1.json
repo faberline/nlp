@@ -1,0 +1,212 @@
+{
+  "schema": "faberline.nlp.ja_zh.application_approval_ability_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/791#pullrequestreview-6191353022",
+  "source_main": "de5dfb9fa6cdb1b013f3bceb4eead3625ceed1ad",
+  "source_tree": "81ae5de2d8ece20722bdc0a9ce2a57c35f486c8a",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Terra",
+    "proposal_sha256": "5de8d589525299f50ca73225363ad0f57729309ba79322c4940db0fd722eb06c"
+  },
+  "reused_existing_controls": [
+    {
+      "file": "regulatory_preface_dev_v1.json",
+      "sha256": "93b355f0295f56090618e3f1798d21ea4c3652eb0ceba5bd40e048dcf5ab84d2",
+      "ids": [
+        "RAF-02",
+        "RAF-06"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/pull/783#pullrequestreview-6190265743"
+    },
+    {
+      "file": "nominal_condition_polarity_dev_v1.json",
+      "sha256": "2d266173966aa87de139d410500478fbff6b3fc96568d692467d3a6285e23612",
+      "ids": [
+        "NCP-01",
+        "NCP-02",
+        "NCP-03",
+        "NCP-04"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/205#issuecomment-6988419051"
+    },
+    {
+      "file": "payment_potential_dev_v1.json",
+      "sha256": "55d2958174002be4b8e15f224921efe62d6221edbb309ff168d43970854e2250",
+      "ids": [
+        "PAY-N5-03",
+        "PAY-N5-04"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/184#issuecomment-6993534817"
+    },
+    {
+      "file": "polite_receiving_dev_v1.json",
+      "sha256": "144f2140209f644227413adea22725d0913756d0d27bdaf609f878ab8192860e",
+      "ids": [
+        "POLITE-N5-05",
+        "POLITE-N5-06"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/181#issuecomment-6991875537"
+    }
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "APT-01",
+      "jp": "担当者は昨日、この申請を承認できました。",
+      "zh_hant": "承辦人昨天能夠核准這項申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留過去與肯定可能。原文允許達成讀法，但不硬斷正式核准結果。申請內容及原因未知。"
+      ],
+      "control": {
+        "comparison": "APT-02：只改可能表達的肯否。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-02",
+      "jp": "担当者は昨日、この申請を承認できませんでした。",
+      "zh_hant": "承辦人昨天無法核准這項申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "承辦人昨天無法核准申請；不寫成已核准或現在不能。無法核准的原因及後續結果未知。"
+      ],
+      "control": {
+        "comparison": "APT-01；與已採納 RAF-02 比較時，不加入其未提及的規定依據。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-03",
+      "jp": "委員会は昨日、その助成金の申請を承認できました。",
+      "zh_hant": "委員會昨天能夠核准那項補助款申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留過去與肯定可能。原文允許達成讀法，但不硬斷正式核准結果。申請內容、原因與後續撥款狀態未知。"
+      ],
+      "control": {
+        "comparison": "APT-04：只改可能表達的肯否。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-04",
+      "jp": "委員会は昨日、その助成金の申請を承認できませんでした。",
+      "zh_hant": "委員會昨天無法核准那項補助款申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "委員會昨天無法核准補助款申請。原因及後續結果未知。不得推定申請遭永久拒絕。"
+      ],
+      "control": {
+        "comparison": "APT-03；也與 APT-02 對照不同申請受詞。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-05",
+      "jp": "担当者は昨日、自分の間違いを認めました。",
+      "zh_hant": "承辦人昨天承認了自己的錯誤。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "承辦人承認自己的錯誤；不是核准錯誤。保留昨天與已完成。錯誤內容及其後果未知。"
+      ],
+      "control": {
+        "comparison": "APT-01：對照核准申請和承認錯誤。此題原動詞是「認める」，不主張完整涵蓋名詞「承認」的各種語境。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-06",
+      "jp": "昨日、駅の近くに新しい店ができました。",
+      "zh_hant": "昨天車站附近新開了一家店。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "昨天車站附近出現新店；不是「能夠」或「無法」。店的種類、開設者與確切地點未知。"
+      ],
+      "control": {
+        "comparison": "APT-02：對照獨立「できる」與動作名詞後的可能否定。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "APT-07",
+      "jp": "会社は昨日、その債務の存在を承認しました。",
+      "zh_hant": "公司昨天承認那筆債務存在。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "公司承認債務存在；不是核准債務。保留昨天及已完成。債務金額、來源與是否償還未知。"
+      ],
+      "control": {
+        "comparison": "APT-01：同用「承認」，對照債務存在與申請審批。"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    }
+  ]
+}

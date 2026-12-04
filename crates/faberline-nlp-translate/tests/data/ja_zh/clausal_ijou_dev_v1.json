@@ -65,13 +65,14 @@
       "semantic_checks": [
         "「以上」接在數量「50人」之後，表示包含50人在內的下限（50人或更多）。",
         "「なら」使人數門檻成為條件；原文沒有表示實際參加人數已達50人。",
-        "只有在參加人數達到此下限時，才保留設置兩個報到櫃檯的必要性；不得譯成已設置。",
+        "保留單向條件「如果參加人數達到50人以上，就有必要設置兩個報到櫃檯」；不得改成無條件陳述或已經設置櫃檯，也不得推成「只有達到50人以上才需要設置櫃檯」。",
         "維持肯定必要性及一般書面語體。"
       ],
       "semantic_unknowns": [
         "實際參加人數未知，不能斷定是否達到50人。",
         "活動種類、場地大小及報到櫃檯的實際安排未知。",
-        "設置兩個櫃檯的規定或判斷依據未說明。"
+        "設置兩個櫃檯的規定或判斷依據未說明。",
+        "參加人數未達50人時是否仍有必要設置兩個報到櫃檯，原文未說明。"
       ],
       "pair": "CIJ-01",
       "pair_reason": "Near pair with CIJ-01. The event, participant group, inclusive 50-person threshold, consequence, roles and register stay aligned. This row makes the same threshold conditional; CIJ-01 states it as an established finite premise.",

@@ -1,9 +1,10 @@
 //! Preserve contextual event settings and unresolved noun topics.
 
+use super::super::is_existing_spatial_head;
 use super::{
     Atom, Document, POSITION_TITLES, TargetVariant, Upos, attached_to, boundary,
     finite_affirmative, like, localize_close_quote, localize_open_quote, noun_phrase, render,
-    render_temporal_made_atom, supported,
+    render_temporal_made_atom, supported, translate_single_ja_term,
 };
 
 pub(super) fn weather_food(
@@ -64,6 +65,26 @@ pub(super) fn weather_food(
 
 fn genitive_of(modifier: &Atom, particle: &Atom, head: &Atom) -> bool {
     attached_to(modifier, particle, head, "nmod", "の")
+}
+
+pub(super) fn mailbox_in_front_of(atoms: &[Atom]) -> Option<String> {
+    let [landmark, landmark_case, front, front_case, mailbox] = atoms else {
+        return None;
+    };
+    let reading =
+        render(&mailbox.surface, mailbox.lemma.as_deref()).filter(|word| *word == "郵筒")?;
+    if !matches!(landmark.upos, Some(Upos::Noun | Upos::Propn))
+        || !is_existing_spatial_head(landmark)
+        || front.upos != Some(Upos::Noun)
+        || front.surface != "前"
+        || !genitive_of(landmark, landmark_case, front)
+        || !genitive_of(front, front_case, mailbox)
+    {
+        return None;
+    }
+    let landmark =
+        translate_single_ja_term(&landmark.surface, landmark.lemma.as_deref(), landmark.upos);
+    Some(format!("{landmark}前的{reading}"))
 }
 
 pub(super) fn vacant_position(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {

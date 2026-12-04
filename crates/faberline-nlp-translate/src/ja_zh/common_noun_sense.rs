@@ -260,7 +260,7 @@ pub(super) fn render_transfer(source: &[Atom], doc: &Document, sentence: usize) 
         None => String::new(),
     };
     let item = noun_phrase(object)?;
-    let place = noun_phrase(destination)?;
+    let place = situated::mailbox_in_front_of(destination).or_else(|| noun_phrase(destination))?;
     if install {
         return Some(format!("{subject}在{place}安裝{aspect}{item}"));
     }
@@ -1459,6 +1459,7 @@ mod tests {
             ("N03", "炎熱的日子裡，在車站前吃了霜淇淋。"),
             ("N04", "午休時，大家一起打了壘球比賽。"),
             ("N06", "在公園打了壘球。回程路上買了冰。"),
+            ("N17", "把信投進了車站前的郵筒。"),
             ("N20", "ポスト很舊。"),
             ("N21", "把信投進了郵筒。工作從明天開始。"),
             ("N26", "替電池充了電。棒球比賽在明天。"),

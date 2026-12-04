@@ -251,7 +251,7 @@ fn translate_document_inner(
     }
 
     let written_quotes = if options.target.is_zh() && seq2seq.is_none() {
-        quote_source::plan_written_form_quotes(&chars, doc)
+        quote_source::plan_written_form_quotes(&chars, doc, options.target)
     } else {
         Vec::new()
     };

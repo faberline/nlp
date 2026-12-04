@@ -23,6 +23,8 @@ const SHOWER_BATHE: &str = "__ja_common_shower_bathe";
 const LIST_ARRANGE: &str = "__ja_common_list_arrange";
 const WORK_INTRODUCE: &str = "__ja_common_work_introduce";
 const MUSICAL_WORK: &str = "__ja_common_musical_work";
+const TRIP_DESTINATION: &str = "__ja_common_trip_destination";
+const LODGING_BATHROOM: &str = "__ja_common_lodging_bathroom:";
 const AFTER_WORK: &str = "__ja_common_after_work";
 
 pub(super) fn document_topic(prefix: &[Atom], following: &[Atom]) -> bool {
@@ -218,6 +220,8 @@ pub(super) fn bind(
         atoms[index].lemma = Some(format!("{MARKER}{gloss}"));
     }
     if allow_katakana {
+        bind_trip_destination(atoms, locks, honorifics, doc, chars);
+        bind_named_composer(atoms, locks, honorifics, doc, chars);
         bind_appositions(atoms, locks, honorifics, doc, chars);
     }
     for index in 1..atoms.len() {
@@ -249,6 +253,189 @@ pub(super) fn bind(
             }
         }
     }
+}
+
+// Preserve an explicit trip destination in a source-proven lodging bathroom,
+// whether that bathroom locates equipment or a bathing event.
+fn bind_trip_destination(
+    atoms: &mut Vec<Atom>,
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+    doc: &Document,
+    chars: &[char],
+) {
+    let Some(index) =
+        atoms.windows(2).position(|pair| {
+            let [trip, destination] = pair else {
+                return false;
+            };
+            if trip.is_locked
+                || destination.is_locked
+                || trip.surface != "出張"
+                || destination.surface != "先"
+                || trip.deprel != "compound"
+                || destination.doc_tok_idx.is_none()
+                || trip.head != destination.doc_tok_idx
+                || trip.span.end_char != destination.span.start_char
+            {
+                return false;
+            }
+            let Some(parent) = atoms.iter().find(|a| {
+                a.doc_tok_idx.is_some() && a.doc_tok_idx == destination.head && !a.is_locked
+            }) else {
+                return false;
+            };
+            let Some(location) = atoms
+                .iter()
+                .find(|a| a.doc_tok_idx.is_some() && a.doc_tok_idx == parent.head && !a.is_locked)
+            else {
+                return false;
+            };
+            let Some(relative) = atoms.iter().find(|a| {
+                a.doc_tok_idx.is_some() && a.doc_tok_idx == location.head && !a.is_locked
+            }) else {
+                return false;
+            };
+            if locks.locks.iter().any(|lock| {
+                lock.source_span.start_char < location.span.end_char
+                    && trip.span.start_char < lock.source_span.end_char
+            }) || honorifics.is_some_and(|state| {
+                state.span_is_quoted(trip.span, doc, chars)
+                    || state.span_is_quoted(location.span, doc, chars)
+            }) {
+                return false;
+            }
+            let equipment = relative.deprel == "acl"
+                && like(relative, &["ある"])
+                && atoms.iter().any(|shower| {
+                    !shower.is_locked
+                        && shower.doc_tok_idx.is_some()
+                        && relative.head == shower.doc_tok_idx
+                        && shower.surface == "シャワー"
+                        && render(&shower.surface, shower.lemma.as_deref()) == Some("淋浴設備")
+                });
+            let bathing = relative.deprel == "root"
+                && (like(relative, &["浴びる"]) || relative.lemma.as_deref() == Some(SHOWER_BATHE))
+                && atoms.iter().any(|shower| {
+                    !shower.is_locked
+                        && shower.surface == "シャワー"
+                        && shower.deprel == "obj"
+                        && shower.head == relative.doc_tok_idx
+                        && render(&shower.surface, shower.lemma.as_deref()) == Some("澡")
+                });
+            destination.deprel == "nmod"
+                && parent.deprel == "nmod"
+                && location.deprel == "obl"
+                && matches!(parent.surface.as_str(), "ホテル" | "旅館")
+                && location.surface == "浴室"
+                && atoms.iter().any(|case| {
+                    !case.is_locked
+                        && matches!(case.surface.as_str(), "に" | "で")
+                        && dasu_case_link(location, case)
+                })
+                && (equipment || bathing)
+        })
+    else {
+        return;
+    };
+    let mut destination = atoms[index + 1].clone();
+    destination.span.start_char = atoms[index].span.start_char;
+    destination.surface = atoms[index..=index + 1]
+        .iter()
+        .map(|a| a.surface.as_str())
+        .collect();
+    destination.lemma = Some(TRIP_DESTINATION.to_owned());
+    atoms.splice(index..index + 2, [destination]);
+
+    let Some(lodging_index) = atoms.windows(3).position(|w| {
+        let [lodging, case, bathroom] = w else {
+            return false;
+        };
+        !w.iter().any(|a| a.is_locked)
+            && matches!(lodging.surface.as_str(), "ホテル" | "旅館")
+            && bathroom.surface == "浴室"
+            && lodging.deprel == "nmod"
+            && bathroom.doc_tok_idx.is_some()
+            && lodging.head == bathroom.doc_tok_idx
+            && case.surface == "の"
+            && dasu_case_link(lodging, case)
+            && w.windows(2)
+                .all(|p| p[0].span.end_char == p[1].span.start_char)
+            && atoms[index].head == lodging.doc_tok_idx
+    }) else {
+        return;
+    };
+    let lodging = &atoms[lodging_index];
+    let bathroom = &atoms[lodging_index + 2];
+    let label = format!(
+        "{}{}",
+        translate_single_ja_term(&lodging.surface, lodging.lemma.as_deref(), lodging.upos),
+        translate_single_ja_term(&bathroom.surface, bathroom.lemma.as_deref(), bathroom.upos)
+    );
+    let mut joined = bathroom.clone();
+    let bathroom_id = bathroom.doc_tok_idx;
+    joined.span.start_char = lodging.span.start_char;
+    joined.surface = atoms[lodging_index..=lodging_index + 2]
+        .iter()
+        .map(|a| a.surface.as_str())
+        .collect();
+    joined.lemma = Some(format!("{LODGING_BATHROOM}{label}"));
+    atoms[index].head = bathroom_id;
+    atoms.splice(lodging_index..lodging_index + 3, [joined]);
+}
+
+fn bind_named_composer(
+    atoms: &mut Vec<Atom>,
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+    doc: &Document,
+    chars: &[char],
+) {
+    let Some(index) = atoms.windows(3).position(|w| {
+        let [name, marker, title] = w else {
+            return false;
+        };
+        !name.is_locked
+            && !marker.is_locked
+            && !title.is_locked
+            && name.surface == "リスト"
+            && marker.surface == "という"
+            && marker.deprel == "case"
+            && marker.head == name.doc_tok_idx
+            && name.doc_tok_idx.is_some()
+            && title.doc_tok_idx.is_some()
+            && name.deprel == "obl"
+            && title.deprel == "nsubj"
+            && name.head.is_some()
+            && name.head == title.head
+            && title.surface == "作曲家"
+            && name.span.end_char == marker.span.start_char
+            && marker.span.end_char == title.span.start_char
+            && !locks.locks.iter().any(|lock| {
+                lock.source_span.start_char < title.span.end_char
+                    && name.span.start_char < lock.source_span.end_char
+            })
+            && !honorifics.is_some_and(|state| {
+                state.span_is_quoted(name.span, doc, chars)
+                    || state.span_is_quoted(title.span, doc, chars)
+            })
+            && {
+                let proper =
+                    faberline_nlp::lexicon::ja::lookup_ja_gloss(&name.surface, Some(Upos::Propn));
+                proper.is_some() && render(&name.surface, name.lemma.as_deref()) == proper
+            }
+    }) else {
+        return;
+    };
+    let name = &atoms[index];
+    let title = &atoms[index + 2];
+    let name_text = render(&name.surface, name.lemma.as_deref()).unwrap_or(&name.surface);
+    let title_text = translate_single_ja_term(&title.surface, title.lemma.as_deref(), title.upos);
+    let mut subject = title.clone();
+    subject.span.start_char = name.span.start_char;
+    subject.surface = format!("{title_text}{name_text}");
+    subject.is_locked = true;
+    atoms.splice(index..index + 3, [subject]);
 }
 
 fn bind_appositions(
@@ -383,6 +570,12 @@ fn bind_after_work(
 }
 
 pub(super) fn render<'a>(surface: &'a str, lemma: Option<&'a str>) -> Option<&'a str> {
+    if lemma == Some(TRIP_DESTINATION) {
+        return Some("出差地點");
+    }
+    if let Some(label) = lemma.and_then(|l| l.strip_prefix(LODGING_BATHROOM)) {
+        return Some(label);
+    }
     if lemma == Some(AFTER_WORK) {
         return Some("工作後");
     }
@@ -1152,7 +1345,8 @@ pub(super) fn render_argument_frame(
     doc: &Document,
     sentence: usize,
 ) -> Option<String> {
-    installed_shower_use(atoms)
+    located_shower_failure(atoms, doc, sentence)
+        .or_else(|| installed_shower_use(atoms))
         .or_else(|| list_arrangement(atoms, doc, sentence))
         .or_else(|| availability_window(atoms, doc, sentence))
         .or_else(|| competition_action(atoms, doc, sentence))
@@ -1163,6 +1357,60 @@ pub(super) fn render_argument_frame(
         .or_else(|| pitching_pair(atoms, doc, sentence))
         .or_else(|| timing::render(atoms, doc, sentence))
         .or_else(|| situated::purchases(atoms))
+}
+
+fn located_shower_failure(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+    if atoms.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let [
+        place @ ..,
+        place_case,
+        relative,
+        shower,
+        subject_case,
+        failure,
+        action,
+        past,
+    ] = atoms
+    else {
+        return None;
+    };
+    let place_head = place.last()?;
+    if place
+        .iter()
+        .any(|a| !matches!(a.upos, Some(Upos::Noun | Upos::Propn | Upos::Adp)))
+        || place_case.surface != "に"
+        || !dasu_case_link(place_head, place_case)
+        || place_head.deprel != "obl"
+        || place_head.head != relative.doc_tok_idx
+        || relative.doc_tok_idx.is_none()
+        || relative.deprel != "acl"
+        || !like(relative, &["ある"])
+        || relative.head != shower.doc_tok_idx
+        || shower.doc_tok_idx.is_none()
+        || render(&shower.surface, shower.lemma.as_deref()) != Some("淋浴設備")
+        || shower.deprel != "nsubj"
+        || shower.head != failure.doc_tok_idx
+        || subject_case.surface != "が"
+        || !dasu_case_link(shower, subject_case)
+        || failure.surface != "故障"
+        || failure.deprel != "advcl"
+        || failure.head != action.doc_tok_idx
+        || action.doc_tok_idx.is_none()
+        || action.deprel != "root"
+        || action.lemma.as_deref() != Some("する")
+        || past.surface != "た"
+        || past.deprel != "aux"
+        || past.head != action.doc_tok_idx
+    {
+        return None;
+    }
+    let location = noun_phrase(place, doc, sentence)?;
+    if location.is_empty() {
+        return None;
+    }
+    Some(format!("{location}裡的淋浴設備故障了"))
 }
 
 fn installed_shower_use(atoms: &[Atom]) -> Option<String> {
@@ -1595,10 +1843,23 @@ impl Context<'_> {
         match self.noun.surface.as_str() {
             "リスト" => {
                 let list = self.case(&["に"]) && self.predicate("obl", &["まとめる", "纏める"]);
-                let composer = (self.modifier(&["作曲家"]) || self.compound_modifier("作曲", "家"))
+                let composer_work = (self.modifier(&["作曲家"])
+                    || self.compound_modifier("作曲", "家"))
                     && self.noun.deprel == "nmod"
                     && self.head().is_some_and(|head| like(head, &["曲", "作品"]))
                     && self.case(&["の"]);
+                let composer_subject = self.predicate("nsubj", &["書く"])
+                    && self.head().is_some_and(|head| {
+                        head.doc_tok_idx.is_some() && head.deprel == "root" && head.head.is_none()
+                    })
+                    && self.case(&["は", "が"])
+                    && self.modifier(&["作曲家"])
+                    && self.peer(&["曲", "作品"], "obj", &["を"]);
+                let named_composer = self.predicate("obl", &["書く"])
+                    && self.case(&["という"])
+                    && self.peer(&["作曲家"], "nsubj", &["は", "が"])
+                    && self.peer(&["曲", "作品"], "obj", &["を"]);
+                let composer = composer_work || composer_subject || named_composer;
                 let proper = faberline_nlp::lexicon::ja::lookup_ja_gloss(
                     &self.noun.surface,
                     Some(Upos::Propn),
@@ -1617,10 +1878,13 @@ impl Context<'_> {
             }
             "シャワー" => {
                 let bathing = self.case(&["を"]) && self.predicate("obj", &["浴びる"]);
-                let equipment = (self.modifier(&["備え付け", "備付け"])
+                let equipment_use = (self.modifier(&["備え付け", "備付け"])
                     || self.compound_modifier("備え", "付け"))
                     && self.case(&["を"])
                     && self.predicate("obj", &["使う"]);
+                let equipment_failure =
+                    self.case(&["が", "は"]) && self.predicate("nsubj", &["壊れる", "故障"]);
+                let equipment = equipment_use || equipment_failure;
                 select(&[(bathing, "澡"), (equipment, "淋浴設備")])
             }
             _ => None,
@@ -1847,6 +2111,108 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn named_composer_subject_is_not_an_ordinary_list() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let person = translate("リストという作曲家が交響曲を書いた。");
+        assert!(
+            person.contains("作曲家李斯特") && person.contains("交響曲"),
+            "{person}"
+        );
+        let list = translate("作曲家のリストを見た。");
+        assert!(list.contains("清單") && !list.contains("李斯特"), "{list}");
+        let main_action = translate("作曲家のリストはピアノの曲を書いた。");
+        assert!(
+            main_action.contains("作曲家李斯特") && main_action.contains("鋼琴"),
+            "{main_action}"
+        );
+        let relative = translate("作曲家のリストは海外で曲を書いた人だけを含む。");
+        assert!(
+            relative.contains("清單") && !relative.contains("李斯特"),
+            "{relative}"
+        );
+    }
+
+    #[test]
+    fn failure_subject_names_equipment_not_bathing() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        let failed = translate("会場の浴室のシャワーが壊れた。", &glossary);
+        assert!(
+            failed.contains("淋浴設備") && failed.contains("故障"),
+            "{failed}"
+        );
+        let bathing = translate("浴室でシャワーを浴びた。", &glossary);
+        assert!(
+            !bathing.contains("淋浴設備") && bathing.contains("沖了澡"),
+            "{bathing}"
+        );
+        let quoted = translate("「浴室のシャワーが壊れた。」", &glossary);
+        assert!(!quoted.contains("淋浴設備"), "{quoted}");
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "シャワー".into(),
+            surfaces: vec!["シャワー".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定裝置".into())]),
+            ..GlossaryEntry::default()
+        });
+        let protected = translate("浴室のシャワーが壊れた。", &locked);
+        assert!(
+            protected.contains("指定裝置") && !protected.contains("淋浴設備"),
+            "{protected}"
+        );
+    }
+
+    #[test]
+    fn trip_lodging_bathroom_keeps_failure_and_bathing_distinct() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str, terms: &TranslationGlossary| {
+            analyze_and_translate(source, &options, terms, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+        assert_eq!(
+            translate("先週、出張先の旅館の浴室でシャワーを浴びた。", &glossary),
+            "上週，在出差地點的旅館浴室沖了澡。"
+        );
+        assert_eq!(
+            translate(
+                "先週、出張先のホテルの浴室にあるシャワーが故障した。",
+                &glossary
+            ),
+            "上週，出差地點的飯店浴室裡的淋浴設備故障了。"
+        );
+        let quoted = translate("「出張先のホテルの浴室でシャワーを浴びた。」", &glossary);
+        assert!(
+            quoted.contains("出張先") && !quoted.contains("出差地點"),
+            "{quoted}"
+        );
+        let mut locked = TranslationGlossary::new();
+        locked.domain_terms.push(GlossaryEntry {
+            canonical: "ホテル".into(),
+            surfaces: vec!["ホテル".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定飯店".into())]),
+            ..GlossaryEntry::default()
+        });
+        let protected = translate("先週、出張先のホテルの浴室でシャワーを浴びた。", &locked);
+        assert!(
+            protected.contains("指定飯店") && !protected.contains("出差地點"),
+            "{protected}"
+        );
+    }
 
     #[test]
     fn after_work_does_not_cross_another_predicate_or_an_old_quote() {

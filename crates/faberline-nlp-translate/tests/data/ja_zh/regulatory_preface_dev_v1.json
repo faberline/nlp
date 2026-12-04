@@ -1,0 +1,269 @@
+{
+  "schema": "faberline.nlp.ja_zh.regulatory_preface_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "pending_independent_adoption",
+  "source_main": "c663529f02327ebce616b6017638da0e21de7af4",
+  "source_tree": "32ed3e3e5b78292f01b8ceec519de321ac738984",
+  "provenance": {
+    "origin": "first_party_original",
+    "license": "MIT",
+    "author": "Terra",
+    "proposal_sha256": "eacfab3f545a70b87944072f3a411db9b55627535511a4ac577b3b5ab340b8f1"
+  },
+  "reused_existing_controls": [
+    {
+      "file": "nominal_condition_polarity_dev_v1.json",
+      "sha256": "2d266173966aa87de139d410500478fbff6b3fc96568d692467d3a6285e23612",
+      "ids": [
+        "NCP-01",
+        "NCP-02",
+        "NCP-03",
+        "NCP-04"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/205#issuecomment-6988419051"
+    },
+    {
+      "file": "noon_cross_clause_dev_v1.json",
+      "sha256": "b3f6412aaca36841a75d760555ede8533c40ce116088559aabe53d25f9bdcf10",
+      "ids": [
+        "NCT-N5-01",
+        "NCT-N5-01-CONTROL"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/93#issuecomment-7277719978"
+    },
+    {
+      "file": "quoted_reading_dev_v1.json",
+      "sha256": "119ea1f3c14d8febf8238b878a722cf4ac3421f3f81020954bd136e746a04150",
+      "ids": [
+        "quoted-reading-01",
+        "quoted-reading-04"
+      ],
+      "adoption_review": "https://github.com/faberline/nlp/issues/402#issuecomment-7235040077"
+    }
+  ],
+  "fixture": {
+    "translate_options": {
+      "target": "zh-Hant",
+      "source_hint": null,
+      "mask_editorial": false,
+      "omit_masked_editorial": false,
+      "localize_quotes": true,
+      "localize_entities": false,
+      "cjk_latin_spacing": false,
+      "beam_size": 1,
+      "model_id": "doc-translate-v1"
+    },
+    "glossary": {
+      "schema": "nlp.translate.glossary.v1",
+      "actors": [],
+      "places": [],
+      "objects": [],
+      "domain_terms": []
+    },
+    "models_directory": null,
+    "backend": "Onnx"
+  },
+  "items": [
+    {
+      "id": "RAF-01",
+      "jp": "規定上、申請者は本人確認書類を提出する必要がありますか。",
+      "zh_hant": "依規定，申請人需要提交身分證明文件嗎？",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "將規定保留為整道義務問句的依據。",
+        "保留申請人、提交身分證明文件以及問句。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代規定是否要求提交。"
+      ],
+      "control": {
+        "kind": "administrative_obligation_question"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "RAF-02",
+      "jp": "規定上、担当者は昨日この申請を承認できませんでした。",
+      "zh_hant": "依規定，承辦人昨天無法核准這項申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "將規定保留為不能核准的依據。",
+        "保留承辦人、昨天、這項申請和否定。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代申請內容或無法核准的具體原因。",
+        "原文未明示不能核准是否等同規定嚴格禁止。"
+      ],
+      "control": {
+        "kind": "administrative_negative_past"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "RAF-03",
+      "jp": "受付の机の上に申請書があります。",
+      "zh_hant": "櫃檯桌上有申請表。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留櫃檯桌面的位置和申請表的存在。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代表格數量、用途或申請人。"
+      ],
+      "control": {
+        "kind": "literal_surface_location"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "RAF-04",
+      "jp": "担当者は工事の安全上の問題を確認しました。",
+      "zh_hant": "承辦人確認了施工安全問題。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "將「安全上」保留為施工安全方面。",
+        "保留承辦人確認問題的動作。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代問題內容或處理結果。"
+      ],
+      "control": {
+        "kind": "noun_modifier"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "RAF-05",
+      "jp": "担当者は「規定上」という語を読み上げました。",
+      "zh_hant": "承辦人念出了「規定上」這個詞。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "逐字保留引號內被念出的「規定上」。",
+        "保留承辦人念出詞語的動作。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代規定內容。"
+      ],
+      "control": {
+        "kind": "quoted_mention"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    },
+    {
+      "id": "RAF-06",
+      "jp": "規定上、職員は申請を確認します。",
+      "zh_hant": "依內規，職員會確認申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "保留呼叫端指定的「依內規」，並核對完整雙語命中。",
+        "保留職員確認申請的動作。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代是否為內規、申請內容或確認結果。"
+      ],
+      "control": {
+        "kind": "caller_domain_term"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      },
+      "fixture": {
+        "translate_options": {
+          "target": "zh-Hant",
+          "source_hint": null,
+          "mask_editorial": false,
+          "omit_masked_editorial": false,
+          "localize_quotes": true,
+          "localize_entities": false,
+          "cjk_latin_spacing": false,
+          "beam_size": 1,
+          "model_id": "doc-translate-v1"
+        },
+        "glossary": {
+          "schema": "nlp.translate.glossary.v1",
+          "actors": [],
+          "places": [],
+          "objects": [],
+          "domain_terms": [
+            {
+              "canonical": "規定上",
+              "surfaces": [
+                "規定上"
+              ],
+              "targets": {
+                "zh-Hant": "依內規"
+              }
+            }
+          ]
+        },
+        "models_directory": null,
+        "backend": "Onnx"
+      },
+      "expected_glossary_hits": [
+        {
+          "source": "規定上",
+          "target": "依內規",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "RAF-07",
+      "jp": "職員は屋上で植物に水をやりました。",
+      "zh_hant": "職員在屋頂上替植物澆了水。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "將「屋上」保留為屋頂地點。",
+        "保留職員已替植物澆水的動作。"
+      ],
+      "semantic_unknowns": [
+        "原文未交代植物種類。"
+      ],
+      "control": {
+        "kind": "lexical_roof_location"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_original",
+        "license": "MIT",
+        "author": "Terra"
+      }
+    }
+  ]
+}

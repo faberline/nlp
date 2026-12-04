@@ -34,6 +34,11 @@ pub(crate) struct HonorificContext {
     closing_quotes: Vec<char>,
     quoted_ranges: Vec<Span>,
     starts_inside_quote: bool,
+    source_quote_stack: Vec<char>,
+    source_quote_cursor: usize,
+    sentence_start: usize,
+    sentence_quote_stack: Vec<char>,
+    source_quote_invalid: bool,
     // A conflicting or qualified definition leaves the reading unresolved.
     bindings: HashMap<String, Option<String>>,
     names: HashMap<String, Option<String>>,
@@ -393,10 +398,26 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
-    pub(super) fn span_is_quoted(&self, span: Span) -> bool {
-        self.quoted_ranges
+    pub(super) fn span_is_quoted(&self, span: Span, doc: &Document, chars: &[char]) -> bool {
+        if self
+            .quoted_ranges
             .iter()
             .any(|quote| quote.start_char < span.end_char && span.start_char < quote.end_char)
+            || self.source_quote_invalid
+        {
+            return true;
+        }
+        if self.sentence_quote_stack.is_empty() {
+            return false;
+        }
+        let mut stack = self.sentence_quote_stack.clone();
+        !ordinary_quote::advance_quote_stack(
+            chars,
+            doc,
+            self.sentence_start,
+            span.start_char,
+            &mut stack,
+        ) || !stack.is_empty()
     }
     pub(super) fn ambiguous_relative_call(
         &self,
@@ -790,7 +811,30 @@ impl HonorificContext {
         span: Span,
         chars: &[char],
         atoms: &[Atom],
+        doc: &Document,
     ) {
+        if span.start_char < self.source_quote_cursor {
+            self.source_quote_invalid = true;
+        } else {
+            self.source_quote_invalid |= !ordinary_quote::advance_quote_stack(
+                chars,
+                doc,
+                self.source_quote_cursor,
+                span.start_char,
+                &mut self.source_quote_stack,
+            );
+        }
+        self.sentence_start = span.start_char;
+        self.sentence_quote_stack
+            .clone_from(&self.source_quote_stack);
+        self.source_quote_invalid |= !ordinary_quote::advance_quote_stack(
+            chars,
+            doc,
+            span.start_char,
+            span.end_char,
+            &mut self.source_quote_stack,
+        );
+        self.source_quote_cursor = span.end_char;
         if self.paragraph != Some(paragraph) {
             let wrapped_line = self.closing_quotes.is_empty()
                 && self.previous_end.is_some_and(|end| {
@@ -1185,7 +1229,8 @@ impl HonorificContext {
                 && !previous.is_locked
                 && let Some(reading) =
                     person_reading(&atoms[..suffix_idx], suffix, doc).or_else(|| {
-                        let protected = quotation.is_some();
+                        let protected =
+                            quotation.is_some() || self.span_is_quoted(previous.span, doc, chars);
                         let span = Span {
                             start_char: previous.span.start_char,
                             end_char: suffix.span.end_char,
@@ -1226,12 +1271,13 @@ impl HonorificContext {
                 } else {
                     reading
                 };
-                let reading =
-                    if matches!(reading, PersonReading::ProvenKatakana) && quotation.is_some() {
-                        PersonReading::Ambiguous
-                    } else {
-                        reading
-                    };
+                let reading = if matches!(reading, PersonReading::ProvenKatakana)
+                    && (quotation.is_some() || self.span_is_quoted(previous.span, doc, chars))
+                {
+                    PersonReading::Ambiguous
+                } else {
+                    reading
+                };
                 if copular_owner
                     && matches!(
                         reading,

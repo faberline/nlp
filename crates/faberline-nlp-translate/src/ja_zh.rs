@@ -688,6 +688,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         sent_span,
         chars,
         &atoms,
+        doc,
     );
     if target == TargetVariant::ZhHant
         && direct_quote.is_none()
@@ -2195,6 +2196,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && segments.len() == 2
                     && lock_table.is_empty()
                     && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && !honorifics.span_is_quoted(*span, doc, chars)
                     && matches!(trailing_punct, Some("、" | "，" | ","))
                     && let Some(Segment::Clause {
                         atoms: following, ..

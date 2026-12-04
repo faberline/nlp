@@ -116,7 +116,7 @@ pub(super) fn bind(
 ) {
     printed_material::bind_origin(atoms, doc, chars);
     if allow_katakana {
-        bind_after_work(atoms, doc, chars);
+        bind_after_work(atoms, doc, chars, locks, honorifics);
     }
     let readings: Vec<_> = atoms
         .iter()
@@ -125,7 +125,8 @@ pub(super) fn bind(
             if noun.is_locked
                 || (contextual_katakana(&noun.surface)
                     && (!allow_katakana
-                        || honorifics.is_some_and(|state| state.span_is_quoted(noun.span))))
+                        || honorifics
+                            .is_some_and(|state| state.span_is_quoted(noun.span, doc, chars))))
                 || noun.upos != Some(Upos::Noun)
                 || noun.head.is_none()
                 || (!supported(&noun.surface)
@@ -217,7 +218,7 @@ pub(super) fn bind(
         atoms[index].lemma = Some(format!("{MARKER}{gloss}"));
     }
     if allow_katakana {
-        bind_appositions(atoms, locks);
+        bind_appositions(atoms, locks, honorifics, doc, chars);
     }
     for index in 1..atoms.len() {
         let [action, cable] = &atoms[index - 1..=index] else {
@@ -250,13 +251,23 @@ pub(super) fn bind(
     }
 }
 
-fn bind_appositions(atoms: &mut Vec<Atom>, locks: &SpanLockTable) {
+fn bind_appositions(
+    atoms: &mut Vec<Atom>,
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+    doc: &Document,
+    chars: &[char],
+) {
     let mut i = 0;
     while i + 2 < atoms.len() {
         let [descriptor, case, name] = &atoms[i..i + 3] else {
             break;
         };
         if !appositive_title(descriptor, case, name)
+            || honorifics.is_some_and(|state| {
+                state.span_is_quoted(descriptor.span, doc, chars)
+                    || state.span_is_quoted(name.span, doc, chars)
+            })
             || descriptor.span.end_char != case.span.start_char
             || case.span.end_char != name.span.start_char
             || locks.locks.iter().any(|lock| {
@@ -296,7 +307,13 @@ fn bind_appositions(atoms: &mut Vec<Atom>, locks: &SpanLockTable) {
     }
 }
 
-fn bind_after_work(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
+fn bind_after_work(
+    atoms: &mut Vec<Atom>,
+    doc: &Document,
+    chars: &[char],
+    locks: &SpanLockTable,
+    honorifics: Option<&super::honorific::HonorificContext>,
+) {
     let actions: Vec<_> = atoms
         .iter()
         .filter(|a| !a.is_locked && a.upos == Some(Upos::Verb) && like(a, &["運動する"]))
@@ -328,6 +345,14 @@ fn bind_after_work(atoms: &mut Vec<Atom>, doc: &Document, chars: &[char]) {
         return;
     };
     if index + 2 >= action_index
+        || honorifics.is_some_and(|state| {
+            state.span_is_quoted(atoms[index].span, doc, chars)
+                || state.span_is_quoted(atoms[action_index].span, doc, chars)
+        })
+        || locks.locks.iter().any(|lock| {
+            lock.source_span.start_char < atoms[action_index].span.start_char
+                && atoms[index + 2].span.end_char < lock.source_span.end_char
+        })
         || atoms[index + 3..action_index]
             .iter()
             .any(|a| a.upos == Some(Upos::Verb))
@@ -1182,11 +1207,14 @@ fn installed_shower_use(atoms: &[Atom]) -> Option<String> {
     if !dasu_case_link(location, location_case)
         || location.deprel != "obl"
         || location.head != action.doc_tok_idx
-        || modifier
-            .iter()
-            .map(|a| a.surface.as_str())
-            .collect::<String>()
-            != "備え付け"
+        || !matches!(
+            modifier
+                .iter()
+                .map(|a| a.surface.as_str())
+                .collect::<String>()
+                .as_str(),
+            "備え付け" | "備付け"
+        )
         || modifier
             .windows(2)
             .any(|w| w[0].span.end_char != w[1].span.start_char)
@@ -1813,9 +1841,10 @@ fn select(choices: &[(bool, &'static str)]) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use crate::{GlossaryEntry, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
     use serde_json::Value;
+    use std::collections::BTreeMap;
 
     use super::*;
 
@@ -1832,6 +1861,47 @@ mod tests {
         assert!(later.contains("工作後"), "{later}");
         let separate = translate("仕事のあとで本を読んでジムで運動した。");
         assert!(!separate.contains("工作後"), "{separate}");
+    }
+
+    #[test]
+    fn open_mult_paragraph_quote_and_locked_action_block_new_bindings() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "雑誌を読んで".into(),
+            surfaces: vec!["雑誌を読んで".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "讀完雜誌後".into())]),
+            ..GlossaryEntry::default()
+        });
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            let locked = analyze_and_translate(
+                "仕事のあとで雑誌を読んでジムで運動した。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text;
+            assert!(
+                locked.contains("讀完雜誌後") && !locked.contains("工作後"),
+                "{locked}"
+            );
+            let quoted = analyze_and_translate(
+                "彼は話した。「\n\n今日は浴室でシャワーを浴びた。\n\nそれだけだ。」",
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text;
+            assert!(
+                quoted.contains("淋浴") && !quoted.contains("沖了澡"),
+                "{quoted}"
+            );
+        }
     }
 
     #[test]

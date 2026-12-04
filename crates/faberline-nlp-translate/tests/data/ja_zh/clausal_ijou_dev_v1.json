@@ -1,0 +1,99 @@
+{
+  "schema": "faberline.nlp.ja_zh.clausal_ijou_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "218837b3975597f0ceb56cd78b7e04747c74dee6",
+  "source_tree": "aaa43ae1ef5a3aa70b1f45d44c651c52032236b6",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 799,
+    "source_material": "Original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References were authored as provisional; independent review and adoption are governed by issue #799."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #799.",
+  "items": [
+    {
+      "id": "CIJ-01",
+      "level": "N1 approx",
+      "jp": "参加者が50人に達している以上、受付窓口を二つ設ける必要がある。",
+      "zh_hant": "既然參加人數已達50人，就有必要設置兩個報到櫃檯。",
+      "allowed_variants": [
+        "參加人數既已達到50人，就需要設置兩個報到櫃檯。"
+      ],
+      "semantic_checks": [
+        "「参加者が50人に達している」是已成立的前提，表示參加人數已達50人；不得譯成條件句。",
+        "「以上」接在完整述語「達している」之後，表達既有前提；不得解讀成數量下限詞。",
+        "保留設置兩個報到櫃檯的必要性；原文沒有說櫃檯已設置。",
+        "維持肯定陳述及一般書面語體。"
+      ],
+      "semantic_unknowns": [
+        "實際參加人數是否恰好為50人或更多，除已達50人外未知。",
+        "活動種類、場地大小及報到櫃檯的實際安排未知。",
+        "設置兩個櫃檯的規定或判斷依據未說明。"
+      ],
+      "pair": "CIJ-02",
+      "pair_reason": "Near pair with CIJ-02. The event, participant group, inclusive 50-person threshold, consequence, roles and register stay aligned. This row states the threshold as an established finite premise; CIJ-02 makes the same threshold conditional.",
+      "control": {
+        "pair": "CIJ-02",
+        "contrast": "clausal_established_premise_vs_numeric_inclusive_threshold_condition",
+        "only_change": "「以上」在本列接於已成立的完整述語「50人に達している」之後；配對列的「以上」接於數量「50人」之後，並置於條件「なら」之內。",
+        "topic": "參加者人數達到50人",
+        "consequence": "有必要設置兩個報到櫃檯",
+        "premise_status": "asserted_established_fact",
+        "threshold_inclusive": true,
+        "consequence_polarity": "affirmative_necessity",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #799."
+      }
+    },
+    {
+      "id": "CIJ-02",
+      "level": "N1 approx",
+      "jp": "参加者が50人以上なら、受付窓口を二つ設ける必要がある。",
+      "zh_hant": "如果參加人數有50人以上，就有必要設置兩個報到櫃檯。",
+      "allowed_variants": [
+        "若參加人數至少有50人，就需要設置兩個報到櫃檯。"
+      ],
+      "semantic_checks": [
+        "「以上」接在數量「50人」之後，表示包含50人在內的下限（50人或更多）。",
+        "「なら」使人數門檻成為條件；原文沒有表示實際參加人數已達50人。",
+        "保留單向條件「如果參加人數達到50人以上，就有必要設置兩個報到櫃檯」；不得改成無條件陳述或已經設置櫃檯，也不得推成「只有達到50人以上才需要設置櫃檯」。",
+        "維持肯定必要性及一般書面語體。"
+      ],
+      "semantic_unknowns": [
+        "實際參加人數未知，不能斷定是否達到50人。",
+        "活動種類、場地大小及報到櫃檯的實際安排未知。",
+        "設置兩個櫃檯的規定或判斷依據未說明。",
+        "參加人數未達50人時是否仍有必要設置兩個報到櫃檯，原文未說明。"
+      ],
+      "pair": "CIJ-01",
+      "pair_reason": "Near pair with CIJ-01. The event, participant group, inclusive 50-person threshold, consequence, roles and register stay aligned. This row makes the same threshold conditional; CIJ-01 states it as an established finite premise.",
+      "control": {
+        "pair": "CIJ-01",
+        "contrast": "numeric_inclusive_threshold_condition_vs_clausal_established_premise",
+        "only_change": "「以上」在本列接於數量「50人」之後，並置於條件「なら」之內；配對列的「以上」接於已成立的完整述語「50人に達している」之後。",
+        "topic": "參加者人數達到50人",
+        "consequence": "有必要設置兩個報到櫃檯",
+        "premise_status": "conditional_not_asserted",
+        "threshold_inclusive": true,
+        "consequence_polarity": "affirmative_necessity",
+        "register": "plain_written"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Authored as provisional; independent review and adoption are governed by issue #799."
+      }
+    }
+  ]
+}

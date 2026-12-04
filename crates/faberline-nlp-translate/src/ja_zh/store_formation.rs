@@ -119,6 +119,9 @@ fn relative_place(
     new: &Atom,
     verb: &Atom,
 ) -> Option<&'static str> {
+    let near = relative.surface == "近く"
+        && (relative.upos == Some(Upos::Noun)
+            || (relative.upos == Some(Upos::Adj) && relative.lemma.as_deref() == Some("近い")));
     if anchor.upos != Some(Upos::Noun)
         || !case(of, "の", anchor)
         || ![relative, subject]
@@ -126,14 +129,14 @@ fn relative_place(
             .any(|head| linked(anchor, "nmod", head))
         || !(linked(relative, "obl", verb)
             || linked(relative, "obl", new)
-            || (relative.lemma.as_deref() == Some("近い") && linked(relative, "advcl", new)))
+            || (near && linked(relative, "advcl", new)))
     {
         return None;
     }
     match (anchor.surface.as_str(), relative.surface.as_str()) {
-        ("駅", "近く") => Some("車站附近"),
-        ("公園", "近く") => Some("公園附近"),
-        ("町", "南") => Some("城鎮南邊"),
+        ("駅", "近く") if near => Some("車站附近"),
+        ("公園", "近く") if near => Some("公園附近"),
+        ("町", "南") if relative.upos == Some(Upos::Noun) => Some("城鎮南邊"),
         _ => None,
     }
 }

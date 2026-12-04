@@ -1499,10 +1499,28 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     {
         return Some(PersonReading::ProvenKatakana);
     }
-    if token.upos != Some(Upos::Propn)
-        || token.sem_class != Some(SemanticClass::Person)
-        || !entry.upos_candidates.contains(&Upos::Propn)
-        || entry.sem_class != Some(SemanticClass::Person)
+    // Keep an explicitly attached mixed-POS name unresolved when its shared
+    // dictionary class is absent.
+    let unclassified_backpack_name = noun.surface == "リュック"
+        && suffix.surface == "さん"
+        && token.upos == Some(Upos::Propn)
+        && entry.upos_candidates.contains(&Upos::Noun)
+        && entry.upos_candidates.contains(&Upos::Propn)
+        && entry.sem_class.is_none()
+        && suffix
+            .doc_tok_idx
+            .and_then(|index| doc.tokens.get(index))
+            .is_some_and(|suffix_token| {
+                suffix_token.span == suffix.span && suffix_token.upos == suffix.upos
+            })
+        && noun.head == suffix.doc_tok_idx
+        && noun.deprel == "compound"
+        && noun.span.end_char == suffix.span.start_char;
+    if !unclassified_backpack_name
+        && (token.upos != Some(Upos::Propn)
+            || token.sem_class != Some(SemanticClass::Person)
+            || !entry.upos_candidates.contains(&Upos::Propn)
+            || entry.sem_class != Some(SemanticClass::Person))
     {
         return None;
     }
@@ -1512,7 +1530,8 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     };
     // A name entity can end at the surname. The separate honorific still
     // owns its case when the proven proper noun is its compound dependent.
-    let attached_person = entry.decided_upos == Some(Upos::Propn)
+    let attached_person = !unclassified_backpack_name
+        && entry.decided_upos == Some(Upos::Propn)
         && suffix.doc_tok_idx.is_some()
         && noun.head == suffix.doc_tok_idx
         && noun.deprel == "compound"
@@ -1530,17 +1549,65 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
         }
         exact = true;
     }
-    exact.then_some(if entry.decided_upos == Some(Upos::Propn) || overt_person {
-        PersonReading::Proven
-    } else {
-        PersonReading::Ambiguous
-    })
+    exact.then_some(
+        if !unclassified_backpack_name && (entry.decided_upos == Some(Upos::Propn) || overt_person)
+        {
+            PersonReading::Proven
+        } else {
+            PersonReading::Ambiguous
+        },
+    )
 }
 
 #[cfg(test)]
 mod name_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn backpack_name_keeps_its_source_without_inventing_gender() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "リュックさんに会いました。",
+            "リュックさんが会議に出席した。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("リュックさん"),
+                "{}",
+                result.target_text
+            );
+            assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        }
+        for source in [
+            "彼は「リュックさんに会いました。」と話した。",
+            "彼は“リュックさんに会いました。”と話した。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("リュックさん"),
+                "{}",
+                result.target_text
+            );
+            assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        }
+        let ordinary = analyze_and_translate(
+            "リュックを買いました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            ordinary.target_text.contains("後背包"),
+            "{}",
+            ordinary.target_text
+        );
+    }
 
     #[test]
     fn colleague_with_honorific_does_not_gain_a_gender() {

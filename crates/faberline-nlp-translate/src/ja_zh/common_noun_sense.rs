@@ -1226,6 +1226,44 @@ fn cable_ride(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String>
     Some(format!("{time}搭乘山上的纜車去{aspect}{place}"))
 }
 
+fn additive_music_listening(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+) -> Option<String> {
+    let index = atoms
+        .iter()
+        .position(|verb| verb.deprel == "root" && like(verb, &["聞く", "聴く"]))?;
+    let [modifiers @ .., music, focus] = &atoms[..index] else {
+        return None;
+    };
+    let verb = &atoms[index];
+    // The parser can assign も the subject relation. A musical work in
+    // this listening frame is the thing heard.
+    if atoms.iter().any(boundary)
+        || music.upos != Some(Upos::Noun)
+        || !like(music, &["曲", "楽曲"])
+        || !matches!(music.deprel.as_str(), "obj" | "nsubj")
+        || !attached_to(music, focus, verb, &music.deprel, "も")
+        || super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        return None;
+    }
+    match modifiers {
+        [] => {}
+        [modifier]
+            if modifier.upos == Some(Upos::Adj)
+                && modifier.deprel == "amod"
+                && modifier.head == music.doc_tok_idx
+                && modifier.span.end_char == music.span.start_char => {}
+        _ => return None,
+    }
+    let aspect = finite_affirmative(verb, &atoms[index + 1..])?;
+    let music = noun_phrase(&atoms[..index - 1], doc, sentence)?;
+    Some(format!("也聽{aspect}{music}"))
+}
+
 fn watching_community(
     atoms: &[Atom],
     marker: &Atom,
@@ -1336,6 +1374,7 @@ pub(super) fn contextual_sentence(
         Some(pieces) => pieces,
         None => {
             let clause = cable_ride(body, doc, sentence)
+                .or_else(|| additive_music_listening(body, doc, sentence, chars))
                 .or_else(|| situated::quoted_search(body, doc, sentence))
                 .or_else(|| situated::purchases(body))
                 .or_else(|| situated::unresolved_quality(body))
@@ -2526,6 +2565,8 @@ mod tests {
             ("N04", "午休時，大家一起打了壘球比賽。"),
             ("N06", "在公園打了壘球。回程路上買了冰。"),
             ("N07", "把旅行的照片放進了相簿。"),
+            ("N08", "買了喜歡的歌手的音樂專輯。"),
+            ("N10", "把照片放進了相簿。也聽了新曲。"),
             ("N17", "把信投進了車站前的郵筒。"),
             ("N20", "ポスト很舊。"),
             ("N21", "把信投進了郵筒。工作從明天開始。"),

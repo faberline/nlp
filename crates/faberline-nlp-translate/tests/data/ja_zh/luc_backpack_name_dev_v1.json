@@ -1,0 +1,101 @@
+{
+  "schema": "faberline.nlp.ja_zh.luc_backpack_name_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "002d29318be23c63ca3d7a9b51a964d50609a6b8",
+  "source_tree": "dcbb236d1f55a995ae8527ee4c9d0134852ada19",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 853,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/luc_backpack_name_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #853."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #853.",
+  "items": [
+    {
+      "id": "LUC-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "打ち合わせの後、リュックさんに会った。",
+      "zh_hant": "會議後，和「リュックさん」見了面。",
+      "allowed_variants": [
+        "會議結束後，與「リュックさん」碰了面。"
+      ],
+      "semantic_checks": [
+        "「リュックさん」是見面對象，且由「さん」和「会った」的自然組合明示為人；譯文保留日文姓名形式。",
+        "保留會議後與此人見面及肯定過去陳述。",
+        "不補出對方性別、其他姓名、職務或未明示的見面者。"
+      ],
+      "semantic_unknowns": [
+        "「リュック」以外的姓名、性別、身分及與見面者的關係未知。",
+        "進行見面的人未由日文明示。",
+        "見面地點、原因及談話內容未知。"
+      ],
+      "pair": "LUC-02",
+      "pair_reason": "Near pair with LUC-02. Both use the same post-meeting context, plain affirmative past tense and register. The minimum context needed to disambiguate changes リュックさん from a human meeting partner to リュック as an ordinary object placed under a table; no unnamed actor or owner is added in translation.",
+      "control": {
+        "pair": "LUC-02",
+        "contrast": "honorific_named_person_met_vs_common_backpack_placed",
+        "only_change": "本列以「さん」和「会った」明示リュック是見面的人；配對列以作為「置いた」受詞及桌下位置明示リュック是後背包。會議後、肯定過去與一般語體保持一致。",
+        "lexical_reading": "named_person",
+        "human_recipient": true,
+        "honorific_gender_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #853."
+      }
+    },
+    {
+      "id": "LUC-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "打ち合わせの後、リュックを机の下に置いた。",
+      "zh_hant": "會議後，把後背包放在桌子底下了。",
+      "allowed_variants": [
+        "會議結束後，把後背包放到桌子底下了。"
+      ],
+      "semantic_checks": [
+        "「リュック」是「置いた」的物品受詞，且桌下位置確認其普通名詞義為後背包。",
+        "保留會議後把後背包放在桌子底下的肯定過去事件。",
+        "不補出後背包的所有人、放置者或放置原因。"
+      ],
+      "semantic_unknowns": [
+        "後背包的所有人、內容物及外觀未知。",
+        "放置者及放置原因未由日文明示。",
+        "桌子的使用者及會議內容未知。"
+      ],
+      "pair": "LUC-01",
+      "pair_reason": "Near pair with LUC-01. Both use the same post-meeting context, plain affirmative past tense and register. The minimum context needed to disambiguate changes リュックさん from a human meeting partner to リュック as an ordinary object placed under a table; no unnamed actor or owner is added in translation.",
+      "control": {
+        "pair": "LUC-01",
+        "contrast": "common_backpack_placed_vs_honorific_named_person_met",
+        "only_change": "本列以「置いた」的物品受詞和桌下位置明示リュック是後背包；配對列以「さん」和「会った」明示リュック是人。會議後、肯定過去與一般語體保持一致。",
+        "lexical_reading": "ordinary_backpack",
+        "owner_unspecified": true,
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #853."
+      }
+    }
+  ]
+}

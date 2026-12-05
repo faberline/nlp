@@ -34,6 +34,12 @@ pub(crate) struct HonorificContext {
     closing_quotes: Vec<char>,
     quoted_ranges: Vec<Span>,
     starts_inside_quote: bool,
+    source_quote_stack: Vec<char>,
+    source_quote_cursor: usize,
+    sentence_start: usize,
+    sentence_quote_stack: Vec<char>,
+    sentence_has_non_japanese_quote: bool,
+    source_quote_invalid: bool,
     // A conflicting or qualified definition leaves the reading unresolved.
     bindings: HashMap<String, Option<String>>,
     names: HashMap<String, Option<String>>,
@@ -393,6 +399,37 @@ fn reported_speech(atoms: &[Atom], quoted: Span) -> bool {
 }
 
 impl HonorificContext {
+    pub(super) fn record_ambiguous_recipient(&mut self, span: Span, sentence: usize) {
+        self.unknown.push(TranslateUnknown {
+            kind: TranslateUnknownKind::LowConfidence,
+            source_span: span,
+            sentence: Some(sentence),
+            detail: Some(
+                "retained an ambiguous telephone recipient in the source language".to_owned(),
+            ),
+        });
+    }
+    pub(super) fn span_is_quoted(&self, span: Span, doc: &Document, chars: &[char]) -> bool {
+        if self
+            .quoted_ranges
+            .iter()
+            .any(|quote| quote.start_char < span.end_char && span.start_char < quote.end_char)
+            || self.source_quote_invalid
+        {
+            return true;
+        }
+        if self.sentence_quote_stack.is_empty() && !self.sentence_has_non_japanese_quote {
+            return false;
+        }
+        let mut stack = self.sentence_quote_stack.clone();
+        !ordinary_quote::advance_quote_stack(
+            chars,
+            doc,
+            self.sentence_start,
+            span.start_char,
+            &mut stack,
+        ) || !stack.is_empty()
+    }
     pub(super) fn ambiguous_relative_call(
         &self,
         source: &[Atom],
@@ -785,7 +822,33 @@ impl HonorificContext {
         span: Span,
         chars: &[char],
         atoms: &[Atom],
+        doc: &Document,
     ) {
+        if span.start_char < self.source_quote_cursor {
+            self.source_quote_invalid = true;
+        } else {
+            self.source_quote_invalid |= !ordinary_quote::advance_quote_stack(
+                chars,
+                doc,
+                self.source_quote_cursor,
+                span.start_char,
+                &mut self.source_quote_stack,
+            );
+        }
+        self.sentence_start = span.start_char;
+        self.sentence_quote_stack
+            .clone_from(&self.source_quote_stack);
+        self.sentence_has_non_japanese_quote = chars
+            .get(span.start_char..span.end_char)
+            .is_none_or(|sentence| sentence.iter().any(|ch| matches!(ch, '“' | '”' | '"')));
+        self.source_quote_invalid |= !ordinary_quote::advance_quote_stack(
+            chars,
+            doc,
+            span.start_char,
+            span.end_char,
+            &mut self.source_quote_stack,
+        );
+        self.source_quote_cursor = span.end_char;
         if self.paragraph != Some(paragraph) {
             let wrapped_line = self.closing_quotes.is_empty()
                 && self.previous_end.is_some_and(|end| {
@@ -1178,7 +1241,28 @@ impl HonorificContext {
             };
             if binding.is_none()
                 && !previous.is_locked
-                && let Some(reading) = person_reading(&atoms[..suffix_idx], suffix, doc)
+                && let Some(reading) =
+                    person_reading(&atoms[..suffix_idx], suffix, doc).or_else(|| {
+                        let protected =
+                            quotation.is_some() || self.span_is_quoted(previous.span, doc, chars);
+                        let span = Span {
+                            start_char: previous.span.start_char,
+                            end_char: suffix.span.end_char,
+                        };
+                        (protected
+                            && matches!(previous.surface.as_str(), "ジム" | "リスト")
+                            && previous.upos == Some(Upos::Propn)
+                            && previous.doc_tok_idx.is_some()
+                            && suffix.doc_tok_idx.is_some()
+                            && previous.deprel == "compound"
+                            && previous.head == suffix.doc_tok_idx
+                            && previous.span.end_char == suffix.span.start_char
+                            && doc.entities.iter().any(|entity| {
+                                entity.kind == EntityKind::Name
+                                    && (entity.span == span || entity.span == previous.span)
+                            }))
+                        .then_some(PersonReading::Ambiguous)
+                    })
             {
                 // The filing predicate can establish a participant even when
                 // the dictionary also allows the surname as a common noun.
@@ -1201,7 +1285,19 @@ impl HonorificContext {
                 } else {
                     reading
                 };
-                if copular_owner && matches!(reading, PersonReading::Proven) {
+                let reading = if matches!(reading, PersonReading::ProvenKatakana)
+                    && (quotation.is_some() || self.span_is_quoted(previous.span, doc, chars))
+                {
+                    PersonReading::Ambiguous
+                } else {
+                    reading
+                };
+                if copular_owner
+                    && matches!(
+                        reading,
+                        PersonReading::Proven | PersonReading::ProvenKatakana
+                    )
+                {
                     continue;
                 }
                 result.extend_from_slice(&atoms[cursor..suffix_idx - 1]);
@@ -1213,6 +1309,12 @@ impl HonorificContext {
                         previous.lemma.as_deref(),
                         previous.upos,
                     ),
+                    PersonReading::ProvenKatakana => faberline_nlp::lexicon::ja::lookup_ja_gloss(
+                        &previous.surface,
+                        Some(Upos::Propn),
+                    )
+                    .unwrap_or(&previous.surface)
+                    .to_owned(),
                     PersonReading::Ambiguous => {
                         self.unknown.push(unresolved(noun.span, sentence));
                         chars[noun.span.start_char..noun.span.end_char]
@@ -1224,7 +1326,7 @@ impl HonorificContext {
                 // node as the head of the complete, already-rendered name.
                 noun.lemma = Some(
                     match reading {
-                        PersonReading::Proven => PERSON_WITH_SUFFIX,
+                        PersonReading::Proven | PersonReading::ProvenKatakana => PERSON_WITH_SUFFIX,
                         PersonReading::Ambiguous => HONORIFIC_NAME,
                     }
                     .to_owned(),
@@ -1346,6 +1448,7 @@ fn unresolved(span: Span, sentence: usize) -> TranslateUnknown {
 
 enum PersonReading {
     Proven,
+    ProvenKatakana,
     Ambiguous,
 }
 fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<PersonReading> {
@@ -1371,10 +1474,55 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
         && genitive.surface == "の" && !genitive.is_locked && genitive.deprel == "case"
         && genitive.head == descriptor.doc_tok_idx && genitive.span.start_char == descriptor.span.end_char
         && genitive.span.end_char == noun.span.start_char && noun.head == suffix.doc_tok_idx && noun.deprel == "compound");
-    if token.upos != Some(Upos::Propn)
-        || token.sem_class != Some(SemanticClass::Person)
-        || !entry.upos_candidates.contains(&Upos::Propn)
-        || entry.sem_class != Some(SemanticClass::Person)
+    let explicit_colleague = matches!(prefix, [.., descriptor, genitive]
+        if descriptor.upos == Some(Upos::Noun) && !descriptor.is_locked
+        && matches!(descriptor.surface.as_str(), "同僚" | "同級生" | "上司") && descriptor.deprel == "nmod"
+        && descriptor.head == suffix.doc_tok_idx && descriptor.doc_tok_idx.is_some()
+        && genitive.surface == "の" && !genitive.is_locked && genitive.deprel == "case"
+        && genitive.head == descriptor.doc_tok_idx && genitive.span.start_char == descriptor.span.end_char
+        && genitive.span.end_char == noun.span.start_char && noun.head == suffix.doc_tok_idx
+        && noun.deprel == "compound" && noun.span.end_char == suffix.span.start_char);
+    let proper_gloss =
+        faberline_nlp::lexicon::ja::lookup_ja_gloss(&noun.surface, Some(Upos::Propn));
+    let common_gloss = faberline_nlp::lexicon::ja::lookup_ja_gloss(&noun.surface, Some(Upos::Noun));
+    if noun.surface == "ジム"
+        && explicit_colleague
+        && token.upos == Some(Upos::Propn)
+        && entry.upos_candidates.contains(&Upos::Propn)
+        && proper_gloss.is_some()
+        && proper_gloss != common_gloss
+        && doc.entities.iter().any(|entity| {
+            entity.kind == EntityKind::Name
+                && entity.span.start_char == noun.span.start_char
+                && entity.span.end_char == suffix.span.end_char
+        })
+    {
+        return Some(PersonReading::ProvenKatakana);
+    }
+    // Keep an explicitly attached mixed-POS name unresolved when its shared
+    // dictionary class is absent.
+    let unclassified_audited_name = matches!(
+        noun.surface.as_str(),
+        "リュック" | "バー" | "ハード" | "カレー"
+    ) && suffix.surface == "さん"
+        && token.upos == Some(Upos::Propn)
+        && entry.upos_candidates.contains(&Upos::Noun)
+        && entry.upos_candidates.contains(&Upos::Propn)
+        && entry.sem_class.is_none()
+        && suffix
+            .doc_tok_idx
+            .and_then(|index| doc.tokens.get(index))
+            .is_some_and(|suffix_token| {
+                suffix_token.span == suffix.span && suffix_token.upos == suffix.upos
+            })
+        && noun.head == suffix.doc_tok_idx
+        && noun.deprel == "compound"
+        && noun.span.end_char == suffix.span.start_char;
+    if !unclassified_audited_name
+        && (token.upos != Some(Upos::Propn)
+            || token.sem_class != Some(SemanticClass::Person)
+            || !entry.upos_candidates.contains(&Upos::Propn)
+            || entry.sem_class != Some(SemanticClass::Person))
     {
         return None;
     }
@@ -1384,7 +1532,8 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     };
     // A name entity can end at the surname. The separate honorific still
     // owns its case when the proven proper noun is its compound dependent.
-    let attached_person = entry.decided_upos == Some(Upos::Propn)
+    let attached_person = !unclassified_audited_name
+        && entry.decided_upos == Some(Upos::Propn)
         && suffix.doc_tok_idx.is_some()
         && noun.head == suffix.doc_tok_idx
         && noun.deprel == "compound"
@@ -1402,17 +1551,141 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
         }
         exact = true;
     }
-    exact.then_some(if entry.decided_upos == Some(Upos::Propn) || overt_person {
-        PersonReading::Proven
-    } else {
-        PersonReading::Ambiguous
-    })
+    exact.then_some(
+        if !unclassified_audited_name && (entry.decided_upos == Some(Upos::Propn) || overt_person) {
+            PersonReading::Proven
+        } else {
+            PersonReading::Ambiguous
+        },
+    )
 }
 
 #[cfg(test)]
 mod name_tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn backpack_name_keeps_its_source_without_inventing_gender() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "リュックさんに会いました。",
+            "リュックさんが会議に出席した。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("リュックさん"),
+                "{}",
+                result.target_text
+            );
+            assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        }
+        for source in [
+            "彼は「リュックさんに会いました。」と話した。",
+            "彼は“リュックさんに会いました。”と話した。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("リュックさん"),
+                "{}",
+                result.target_text
+            );
+            assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        }
+        let ordinary = analyze_and_translate(
+            "リュックを買いました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            ordinary.target_text.contains("後背包"),
+            "{}",
+            ordinary.target_text
+        );
+    }
+
+    #[test]
+    fn audited_mixed_names_do_not_turn_into_common_nouns() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (name, common) in [("バー", "酒吧"), ("ハード", "硬體"), ("カレー", "咖哩")]
+        {
+            let ordinary = format!("{name}を見ました。");
+            let result =
+                analyze_and_translate(&ordinary, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains(common),
+                "{}",
+                result.target_text
+            );
+            // The metadata overlay supplies the unclassified mixed-POS entries.
+            if faberline_nlp::lexicon::lookup_ja(name)
+                .is_some_and(|entry| entry.sem_class.is_none())
+            {
+                for source in [
+                    format!("{name}さんに会いました。"),
+                    format!("彼は「{name}さんに会いました。」と言った。"),
+                    format!("彼は“{name}さんに会いました。”と言った。"),
+                ] {
+                    let result =
+                        analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                            .unwrap();
+                    assert!(
+                        result.target_text.contains(&format!("{name}さん")),
+                        "{}",
+                        result.target_text
+                    );
+                    assert!(
+                        !result.target_text.contains("小姐")
+                            && !result.target_text.contains("女士")
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn colleague_with_honorific_does_not_gain_a_gender() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let source = "同僚のジムさんと映画を見た。";
+        let text = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .unwrap()
+            .target_text;
+        assert!(!text.contains("小姐") && !text.contains("女士"), "{text}");
+        for target in [TargetVariant::ZhHant, TargetVariant::ZhHans] {
+            let options = TranslateOptions::new(target);
+            let quoted = analyze_and_translate(
+                "彼は「同僚のジムさんと映画を見た。」と話した。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+            .target_text;
+            assert!(
+                quoted.contains("ジムさん") && !quoted.contains("小姐") && !quoted.contains("女士"),
+                "{quoted}"
+            );
+            for (open, close) in [('“', '”'), ('"', '"')] {
+                let source = format!("彼は{open}同僚のジムさんと映画を見た。{close}と言った。");
+                let text = analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                    .unwrap()
+                    .target_text;
+                assert!(
+                    text.contains("ジムさん") && !text.contains("小姐") && !text.contains("女士"),
+                    "{text}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn ambiguous_initial_call_keeps_source_and_uncertainty() {

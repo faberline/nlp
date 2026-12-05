@@ -1,0 +1,248 @@
+{
+  "schema": "faberline.nlp.ja_zh.mixed_katakana_names_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "0c4cffa27532cb95f30405a1d8c2e9dd6765cd3f",
+  "source_tree": "69aefbd5a8f1f68b4cd6bc5d75f2d68bd42c7600",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 863,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/mixed_katakana_names_dev_v1.json"
+    ],
+    "source_material": "Six original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #863."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #863.",
+  "items": [
+    {
+      "id": "BAR-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、バーさんと酒を飲んだ。",
+      "zh_hant": "昨天和「バーさん」一起喝了酒。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「バーさん」由明示的「さん」和「と」標示為喝酒時的人類同伴；譯文保留日文姓名原形，不補性別或其他姓名。",
+        "保留昨日與此人一起喝酒的肯定過去事件。",
+        "喝酒地點、酒的種類及喝酒者的身分未由日文明示。"
+      ],
+      "semantic_unknowns": [
+        "「バー」以外的姓名、性別、職務及身分未知。",
+        "與「バーさん」喝酒的另一方未由日文明示。",
+        "喝酒地點及酒的種類未知。"
+      ],
+      "pair": "BAR-02",
+      "pair_reason": "Reciprocal near pair with BAR-02. Both are plain affirmative past statements about drinking alcohol yesterday. The source marks バーさん as a human companion with と and さん; BAR-02 marks バー as the venue with で. The role-marking change is needed to distinguish a person from a bar without adding an unstated actor, gender or ownership.",
+      "control": {
+        "pair": "BAR-02",
+        "contrast": "explicit_name_companion_vs_common_bar_location",
+        "only_change": "本列以「さん」和「と」標示人名及喝酒同伴；配對列以「で」標示酒吧地點。昨日、喝酒事件、肯定過去與一般語體相同。",
+        "lexical_reading": "explicit_human_name",
+        "human_companion": true,
+        "gender_unspecified": true,
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    },
+    {
+      "id": "BAR-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、バーで酒を飲んだ。",
+      "zh_hant": "昨天在酒吧喝了酒。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「バー」以「で」標示喝酒場所，普通名詞義為酒吧。",
+        "保留昨天在酒吧喝酒的肯定過去事件。",
+        "日文未明示喝酒者、酒吧所有者或酒的種類。"
+      ],
+      "semantic_unknowns": [
+        "喝酒者、酒吧的所有人及同伴身分未知。",
+        "酒吧名稱、所在地及酒的種類未知。"
+      ],
+      "pair": "BAR-01",
+      "pair_reason": "Reciprocal near pair with BAR-01. Both are plain affirmative past statements about drinking alcohol yesterday. The source marks バーさん as a human companion with と and さん; this row marks バー as the venue with で. The role-marking change is needed to distinguish a person from a bar without adding an unstated actor, gender or ownership.",
+      "control": {
+        "pair": "BAR-01",
+        "contrast": "common_bar_location_vs_explicit_name_companion",
+        "only_change": "本列以「で」標示酒吧地點；配對列以「さん」和「と」標示人名及喝酒同伴。昨日、喝酒事件、肯定過去與一般語體相同。",
+        "lexical_reading": "ordinary_bar",
+        "location": "bar",
+        "actor_unspecified": true,
+        "owner_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    },
+    {
+      "id": "HARD-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、ハードさんの状態を確認した。",
+      "zh_hant": "昨天確認了「ハードさん」的狀況。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「ハードさん」由「さん」標示為人名；「状態」是其狀況，譯文保留日文姓名原形，不補性別或其他姓名。",
+        "保留昨天確認此人狀況的肯定過去事件。",
+        "確認者、人物身分及所指狀況的細節未由日文明示。"
+      ],
+      "semantic_unknowns": [
+        "「ハード」以外的姓名、性別、職務及身分未知。",
+        "確認者與所確認的具體狀況未知。"
+      ],
+      "pair": "HARD-02",
+      "pair_reason": "Reciprocal near pair with HARD-02. Both use the same 状態を確認した predicate, yesterday time, plain affirmative past tense and register. さん marks ハードさん as a person in this row; the bare noun ハード and technical 状態 context in HARD-02 identify ordinary hardware. No specific person, hardware type or checking actor is added.",
+      "control": {
+        "pair": "HARD-02",
+        "contrast": "explicit_name_person_vs_common_hardware",
+        "only_change": "本列以「さん」標示人名；配對列以無後綴的「ハード」及其狀態語境標示硬體。昨日、確認動作、肯定過去與一般語體相同。",
+        "lexical_reading": "explicit_human_name",
+        "gender_unspecified": true,
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    },
+    {
+      "id": "HARD-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、ハードの状態を確認した。",
+      "zh_hant": "昨天確認了硬體的狀態。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「ハード」以技術性的狀態語境表示普通名詞硬體，不是人名。",
+        "保留昨天確認硬體狀態的肯定過去事件。",
+        "確認者、硬體種類及狀態細節未由日文明示。"
+      ],
+      "semantic_unknowns": [
+        "硬體的品牌、種類、位置及狀況細節未知。",
+        "確認者及確認原因未知。"
+      ],
+      "pair": "HARD-01",
+      "pair_reason": "Reciprocal near pair with HARD-01. Both use the same 状態を確認した predicate, yesterday time, plain affirmative past tense and register. さん marks ハードさん as a person in HARD-01; the bare noun ハード and technical 状態 context identify ordinary hardware in this row. No specific person, hardware type or checking actor is added.",
+      "control": {
+        "pair": "HARD-01",
+        "contrast": "common_hardware_vs_explicit_name_person",
+        "only_change": "本列以無後綴的「ハード」及技術狀態語境標示硬體；配對列以「さん」標示人名。昨日、確認動作、肯定過去與一般語體相同。",
+        "lexical_reading": "ordinary_hardware",
+        "specific_type_unspecified": true,
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    },
+    {
+      "id": "CUR-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、カレーさんと昼食を食べた。",
+      "zh_hant": "昨天和「カレーさん」一起吃了午餐。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「カレーさん」由「さん」和「と」標示為吃午餐時的人類同伴；譯文保留日文姓名原形，不補性別或其他姓名。",
+        "保留昨天與此人一起吃午餐的肯定過去事件。",
+        "午餐內容、地點及同伴身分未由日文明示。"
+      ],
+      "semantic_unknowns": [
+        "「カレー」以外的姓名、性別、職務及身分未知。",
+        "與「カレーさん」一起吃午餐的另一方未由日文明示。",
+        "午餐內容與地點未知。"
+      ],
+      "pair": "CUR-02",
+      "pair_reason": "Reciprocal near pair with CUR-02. Both are plain affirmative past statements about yesterday's lunch. さん and と mark カレーさん as a human meal companion here; CUR-02 makes カレー the food eaten at lunch. The human-companion versus meal-object role change is needed to establish the name and food readings without inventing an actor, gender or restaurant.",
+      "control": {
+        "pair": "CUR-02",
+        "contrast": "explicit_name_meal_companion_vs_common_curry_food",
+        "only_change": "本列以「さん」和「と」標示人名及用餐同伴；配對列以「を」標示午餐吃的食物。昨日、午餐事件、肯定過去與一般語體相同。",
+        "lexical_reading": "explicit_human_name",
+        "human_companion": true,
+        "gender_unspecified": true,
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    },
+    {
+      "id": "CUR-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、カレーを昼食に食べた。",
+      "zh_hant": "昨天午餐吃了咖哩。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「カレー」以「を」標示作為午餐食用的普通名詞食物咖哩。",
+        "保留昨天午餐吃咖哩的肯定過去事件。",
+        "吃飯者、咖哩種類及用餐地點未由日文明示。"
+      ],
+      "semantic_unknowns": [
+        "吃飯者、咖哩種類、配菜及用餐地點未知。",
+        "咖哩的烹調者及原因未知。"
+      ],
+      "pair": "CUR-01",
+      "pair_reason": "Reciprocal near pair with CUR-01. Both are plain affirmative past statements about yesterday's lunch. さん and と mark カレーさん as a human meal companion in CUR-01; this row makes カレー the food eaten at lunch. The human-companion versus meal-object role change is needed to establish the name and food readings without inventing an actor, gender or restaurant.",
+      "control": {
+        "pair": "CUR-01",
+        "contrast": "common_curry_food_vs_explicit_name_meal_companion",
+        "only_change": "本列以「を」標示午餐吃的食物；配對列以「さん」和「と」標示人名及用餐同伴。昨日、午餐事件、肯定過去與一般語體相同。",
+        "lexical_reading": "ordinary_food",
+        "food": "curry",
+        "actor_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #863."
+      }
+    }
+  ]
+}

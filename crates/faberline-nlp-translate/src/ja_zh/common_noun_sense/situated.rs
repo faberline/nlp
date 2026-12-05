@@ -68,12 +68,18 @@ fn genitive_of(modifier: &Atom, particle: &Atom, head: &Atom) -> bool {
 }
 
 pub(super) fn mailbox_in_front_of(atoms: &[Atom]) -> Option<String> {
+    let (landmark, _) = front_mailbox_parts(atoms)?;
+    let landmark =
+        translate_single_ja_term(&landmark.surface, landmark.lemma.as_deref(), landmark.upos);
+    Some(format!("{landmark}前的郵筒"))
+}
+
+pub(super) fn front_mailbox_parts(atoms: &[Atom]) -> Option<(&Atom, &Atom)> {
     let [landmark, landmark_case, front, front_case, mailbox] = atoms else {
         return None;
     };
-    let reading =
-        render(&mailbox.surface, mailbox.lemma.as_deref()).filter(|word| *word == "郵筒")?;
-    if !matches!(landmark.upos, Some(Upos::Noun | Upos::Propn))
+    if render(&mailbox.surface, mailbox.lemma.as_deref()) != Some("郵筒")
+        || !matches!(landmark.upos, Some(Upos::Noun | Upos::Propn))
         || !is_existing_spatial_head(landmark)
         || front.upos != Some(Upos::Noun)
         || front.surface != "前"
@@ -82,9 +88,7 @@ pub(super) fn mailbox_in_front_of(atoms: &[Atom]) -> Option<String> {
     {
         return None;
     }
-    let landmark =
-        translate_single_ja_term(&landmark.surface, landmark.lemma.as_deref(), landmark.upos);
-    Some(format!("{landmark}前的{reading}"))
+    Some((landmark, mailbox))
 }
 
 pub(super) fn vacant_position(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
@@ -261,7 +265,14 @@ pub(super) fn scheduled_game(atoms: &[Atom]) -> Option<String> {
         _ => return None,
     };
     let schedule = render_temporal_made_atom(day)?;
-    Some(format!("{sport}比賽在{schedule}"))
+    if matches!(
+        day.surface.as_str(),
+        "明日" | "明後日" | "来週" | "来月" | "来年"
+    ) {
+        Some(format!("{sport}比賽{schedule}舉行"))
+    } else {
+        Some(format!("{sport}比賽在{schedule}"))
+    }
 }
 
 pub(super) fn charge_battery(atoms: &[Atom]) -> Option<String> {

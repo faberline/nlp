@@ -157,10 +157,22 @@ pub(super) fn prefix_touches_quote(
     start: usize,
     end: usize,
 ) -> bool {
-    let Some(before) = chars.get(start..end) else {
-        return true;
-    };
     let mut closers = Vec::new();
+    !advance_quote_stack(chars, doc, start, end, &mut closers) || !closers.is_empty()
+}
+
+// Advance an existing matched-closer stack over one nonoverlapping source span.
+// A malformed delimiter or invalid span is a conservative failure.
+pub(super) fn advance_quote_stack(
+    chars: &[char],
+    doc: &Document,
+    start: usize,
+    end: usize,
+    closers: &mut Vec<char>,
+) -> bool {
+    let Some(before) = chars.get(start..end) else {
+        return false;
+    };
     for (offset, ch) in before.iter().enumerate() {
         let index = start + offset;
         if doc
@@ -179,11 +191,11 @@ pub(super) fn prefix_touches_quote(
                 closers.pop();
             }
             '"' => closers.push('"'),
-            '」' | '』' | '”' if closers.pop() != Some(*ch) => return true,
+            '」' | '』' | '”' if closers.pop() != Some(*ch) => return false,
             _ => {}
         }
     }
-    !closers.is_empty()
+    true
 }
 
 /// Recognize a completed direct report ending in と…伝えました.

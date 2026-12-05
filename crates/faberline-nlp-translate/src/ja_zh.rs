@@ -55,6 +55,7 @@ mod outward_look;
 pub(crate) mod partitive;
 mod payment_potential;
 mod phone_focus;
+mod phone_recipient;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
 mod personal_loan;
@@ -688,6 +689,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         sent_span,
         chars,
         &atoms,
+        doc,
     );
     if target == TargetVariant::ZhHant
         && direct_quote.is_none()
@@ -835,6 +837,19 @@ pub(crate) fn translate_ja_sentence<'source>(
     {
         return result;
     }
+    if names_enabled
+        && predicate_terms.is_none()
+        && atoms
+            .iter()
+            .any(|atom| atom.surface == "ジム" && !honorifics.span_is_quoted(atom.span, doc, chars))
+        && let Some((text, alignment, unknown)) =
+            phone_recipient::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        if let Some(span) = unknown {
+            honorifics.record_ambiguous_recipient(span, sentence_idx);
+        }
+        return (text, alignment);
+    }
 
     let source_atoms =
         (names_enabled && sentence_idx == 0 && atoms.iter().any(|a| a.surface == "電話"))
@@ -905,7 +920,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         if direct_quote.is_none() && written_form_continuation.is_none() {
             floor_reference::normalize(&mut atoms);
         }
-        common_noun_sense::bind(&mut atoms, doc, chars);
+        common_noun_sense::bind(
+            &mut atoms,
+            doc,
+            chars,
+            lock_table,
+            Some(&*honorifics),
+            written_form_continuation.is_none(),
+        );
         if direct_quote.is_none() && written_form_continuation.is_none() {
             ohanashi::bind(&mut atoms, doc, sentence_idx, chars, lock_table);
             ohanashi::join_light_verb(&mut atoms);
@@ -1127,6 +1149,26 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none()
         && predicate_terms.is_none()
         && let Some(rendered) = verb_sense::render(&atoms, doc, chars, sentence_idx, &doc_clauses)
+            .or_else(|| {
+                common_noun_sense::render_locked_cable_placement(
+                    chars,
+                    doc,
+                    sentence_idx,
+                    &doc_clauses,
+                    lock_table,
+                    unhinted_source,
+                )
+            })
+            .or_else(|| {
+                common_noun_sense::render_locked_mailing(
+                    chars,
+                    doc,
+                    sentence_idx,
+                    &doc_clauses,
+                    lock_table,
+                    unhinted_source,
+                )
+            })
             .or_else(|| {
                 verb_sense::render_locked_toreru(
                     chars,
@@ -2176,6 +2218,20 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && !inside_quote
                     && seg_idx == 0
                     && segments.len() == 2
+                    && lock_table.is_empty()
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && !honorifics.span_is_quoted(*span, doc, chars)
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(1)
+                    && common_noun_sense::document_topic(trimmed_atoms, following)
+                {
+                    ("資料中".to_owned(), false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && seg_idx == 0
+                    && segments.len() == 2
                     && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
                     && matches!(trailing_punct, Some("、" | "，" | ","))
                     && let Some(Segment::Clause {
@@ -2430,6 +2486,15 @@ pub(crate) fn translate_ja_sentence<'source>(
                         && matches!(p, "、" | "，")
                         && matches!(segments.get(seg_idx + 1), Some(Segment::Clause { atoms: following, .. })
                             if calendar::continues_habitual_action(trimmed_atoms, following, chars));
+                    let after_short_time = target == TargetVariant::ZhHant
+                        && seg_idx == 0
+                        && segments.len() == 2
+                        && p == "、"
+                        && !inside_quote
+                        && lock_table.is_empty()
+                        && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                        && matches!(segments.get(1), Some(Segment::Clause { atoms: following, .. })
+                            if short_time_before_own_action(trimmed_atoms, following, &atoms));
                     let continued_subject = matches!(trimmed_atoms, [name, topic]
                         if name.lemma.as_deref() == Some(honorific::DEFINED_ALIAS)
                             && name.deprel == "nsubj" && topic.surface == "は"
@@ -2439,6 +2504,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     if !(emitted_omission_action.is_some()
                         || suppress_cleft_comma
                         || inside_habitual_action
+                        || after_short_time
                         || (continued_subject && matches!(p, "、" | ","))
                         || (rendered.ends_with('？') && matches!(p, "。" | "？" | "?"))
                         || ((p == "、" || p == ",")
@@ -8738,6 +8804,64 @@ fn regulatory_preface(prefix: &[Atom], sentence: &[Atom], start: usize) -> bool 
         })
 }
 
+// A short temporal adverb can run into its own predicate in Taiwanese Chinese.
+// Keep the source segment boundary and suppress only the rendered comma.
+fn short_time_before_own_action(before: &[Atom], after: &[Atom], sentence: &[Atom]) -> bool {
+    let [subject, topic, time] = before else {
+        return false;
+    };
+    if subject.is_locked
+        || time.is_locked
+        || subject.deprel != "nsubj"
+        || topic.surface != "は"
+        || !dasu_case_link(subject, topic)
+        || time.upos != Some(Upos::Adv)
+        || time.deprel != "advmod"
+        || !matches!(time.surface.as_str(), "今" | "昨日")
+        || time.head.is_none()
+        || time.head != subject.head
+    {
+        return false;
+    }
+    let Some(comma) = sentence.iter().find(|atom| {
+        !atom.is_locked
+            && atom.surface == "、"
+            && atom.deprel == "punct"
+            && atom.head.is_some()
+            && atom.span.start_char == time.span.end_char
+            && after
+                .first()
+                .is_some_and(|next| next.span.start_char == atom.span.end_char)
+    }) else {
+        return false;
+    };
+    after.iter().any(|root| {
+        !root.is_locked
+            && root.upos == Some(Upos::Verb)
+            && root.deprel == "root"
+            && root.doc_tok_idx == comma.head
+            && (time.head == root.doc_tok_idx
+                || (root.lemma.as_deref() == Some("いる")
+                    && after.windows(3).any(|words| {
+                        let [action, te, aspect] = words else {
+                            return false;
+                        };
+                        !action.is_locked
+                            && action.upos == Some(Upos::Verb)
+                            && action.doc_tok_idx == time.head
+                            && action.deprel == "advcl"
+                            && action.head == root.doc_tok_idx
+                            && !te.is_locked
+                            && matches!(te.surface.as_str(), "て" | "で")
+                            && te.deprel == "mark"
+                            && te.head == action.doc_tok_idx
+                            && action.span.end_char == te.span.start_char
+                            && te.span.end_char == root.span.start_char
+                            && aspect.doc_tok_idx == root.doc_tok_idx
+                    })))
+    })
+}
+
 fn translate_clause_atoms(
     atoms: &[Atom],
     doc: &Document,
@@ -9163,7 +9287,8 @@ fn translate_clause_atoms(
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
         && proposal.is_none()
-        && let Some(text) = common_noun_sense::render_transfer(body, doc, sentence_idx)
+        && let Some(text) =
+            common_noun_sense::render_transfer(body, doc, sentence_idx, ctx.source_chars)
     {
         return (text, false);
     }
@@ -15740,7 +15865,14 @@ fn translate_clause_bunsetsus(
                 let had_ga = b.case_particle.as_deref() == Some("が");
                 let is_hou = had_ga && b.atoms.iter().any(|a| !a.is_locked && a.surface == "ほう");
                 let is_person_like = is_person_like_bunsetsu(&b);
-                let s = render_bunsetsu_np(&b, target);
+                let s = if target == TargetVariant::ZhHant
+                    && !ctx.inside_quote
+                    && is_evening_topic(&b, source)
+                {
+                    "晚上".to_owned()
+                } else {
+                    render_bunsetsu_np(&b, target)
+                };
                 if !s.is_empty() {
                     if is_wh_mo {
                         adverbs.push(format!("{s}都"));
@@ -15867,6 +15999,7 @@ fn translate_clause_bunsetsus(
                 if !s.is_empty() {
                     if (b.atoms.len() == 1
                         && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
+                        || (b.atoms.len() == 1 && common_noun_sense::is_after_work(&b.atoms[0]))
                         || matches!(
                             s.as_str(),
                             "每天"
@@ -21069,6 +21202,25 @@ fn fold_motion_ability(
     true
 }
 
+// In broadcast news, the medium names a type of news in Taiwanese Chinese.
+fn is_broadcast_news_modifier(modifier: &[Atom], news: &Atom) -> bool {
+    let [medium, genitive] = modifier else {
+        return false;
+    };
+    !news.is_locked
+        && !medium.is_locked
+        && news.surface == "ニュース"
+        && medium.surface == "テレビ"
+        && news.upos == Some(Upos::Noun)
+        && medium.upos == Some(Upos::Noun)
+        && news.doc_tok_idx.is_some()
+        && medium.head == news.doc_tok_idx
+        && medium.deprel == "nmod"
+        && genitive.surface == "の"
+        && dasu_case_link(medium, genitive)
+        && genitive.span.end_char == news.span.start_char
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
@@ -21201,8 +21353,13 @@ fn merge_adnominal_bunsetsus(
                             .first()
                             .zip(mod_b.atoms.last())
                             .is_some_and(|(noun, marker)| ohanashi::has_speaker(noun, marker));
+                    let broadcast_news = target == TargetVariant::ZhHant
+                        && b.atoms
+                            .first()
+                            .is_some_and(|noun| is_broadcast_news_modifier(&mod_b.atoms, noun));
                     mod_b.atoms.pop();
                     let omit_de = supplied_genitive
+                        || broadcast_news
                         || starts_with_num_counter(&mod_b)
                         || is_spatial_head_bunsetsu(&b)
                         || mod_b.atoms.first().is_some_and(|a| a.surface == "今回");
@@ -22189,6 +22346,42 @@ fn is_daypart_surface(surface: &str) -> bool {
             | "夜間"
             | "深夜"
     )
+}
+
+// The analyzer can attach the evening topic as a subject. A viewing
+// predicate with a media object supplies the time reading here.
+fn is_evening_topic(group: &Bunsetsu, source: &[Atom]) -> bool {
+    let [time, topic] = group.atoms.as_slice() else {
+        return false;
+    };
+    let Some(head) = time.head else {
+        return false;
+    };
+    !time.is_locked
+        && time.surface == "夜"
+        && time.upos == Some(Upos::Noun)
+        && topic.surface == "は"
+        && dasu_case_link(time, topic)
+        && source.iter().any(|verb| {
+            !verb.is_locked
+                && verb.doc_tok_idx == Some(head)
+                && verb.upos == Some(Upos::Verb)
+                && verb.deprel == "root"
+                && verb.lemma.as_deref() == Some("見る")
+        })
+        && source.windows(2).any(|pair| {
+            let [media, marker] = pair else { return false };
+            !media.is_locked
+                && media.upos == Some(Upos::Noun)
+                && matches!(
+                    media.surface.as_str(),
+                    "テレビ" | "ニュース" | "映画" | "番組"
+                )
+                && media.head == Some(head)
+                && media.deprel == "obj"
+                && marker.surface == "を"
+                && dasu_case_link(media, marker)
+        })
 }
 
 // These predicates can select the time itself. The analyzer uses the same obl
@@ -32942,6 +33135,46 @@ mod existence_rule_tests {
             );
             assert_eq!(clauses[1].contains('不'), !first_negative, "{text}");
         }
+    }
+}
+
+#[cfg(test)]
+mod short_time_pause_tests {
+    use super::*;
+    use crate::{TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn short_time_keeps_its_action_and_source_segments() {
+        let translate = |source| {
+            analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap()
+        };
+        for (source, target, comma) in [
+            ("弟は今、宿題をしています。", "弟弟現在正在做作業。", 3),
+            ("弟は昨日、宿題をしました。", "弟弟昨天做了作業。", 4),
+        ] {
+            let result = translate(source);
+            assert_eq!(result.target_text, target);
+            let [before, after] = result.clause_alignments.as_slice() else {
+                panic!("missing source alignment for {source}");
+            };
+            assert_eq!(before.source_span.end_char, comma);
+            assert_eq!(after.source_span.start_char, comma + 1);
+            assert_eq!(before.target_span.end_char, 4);
+            assert_eq!(after.target_span.start_char, 4);
+        }
+        let separate_actions = translate("作業員は八時から書類を読み、昼に机の上を片付けました。");
+        assert_eq!(
+            separate_actions.target_text,
+            "作業員從八點讀書類，中午收拾了桌面。"
+        );
     }
 }
 

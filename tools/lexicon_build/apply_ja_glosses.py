@@ -7,6 +7,7 @@ Reads:
   - tools/lexicon_build/data/a4_first_party_mit_ja_zh.tsv
   - tools/lexicon_build/data/cldr_territory_ja_zh_hant.tsv
   - tools/lexicon_build/data/reviewed_345_ja_zh.tsv
+  - tools/lexicon_build/data/reviewed_824_ja_zh.tsv
 
 Strict A2 rules:
   1. Preserve ja.tsv UTF-8 byte row ordering `(c[0].encode("utf-8"), c[1].encode("utf-8"))`
@@ -16,14 +17,22 @@ Strict A2 rules:
      replace the `午後` identity gloss, audited noun glosses, and four
      A4 glosses after matching the previously shipped rows. Five audited
      mixed-POS corrections are applied after the existing overlays, matching
-     each previously shipped row exactly.
+     each previously shipped row exactly. One reviewed #824 exception
+     (`reviewed_824_ja_zh.tsv`) refines the `シャワー` artifact gloss and
+     structurally splits `ジム` and `リスト` (`NOUN|PROPN` -> distinct `NOUN`
+     and `PROPN` rows) after matching each exact previously shipped row.
+     One reviewed #839/#861 metadata-only fix strips erroneous `sem=location` and
+     `sem=person` tags from `サラダ`, `リュック`, `カレー`, `ハード`, and `バー`
+     while keeping their undecided `NOUN|PROPN` candidates, costs, ordinary
+     glosses, and first-party provenance after matching each exact shipped or
+     blank base row.
   3. Only insert missing rows (<= 35 total) for the explicit closed paradigms and
      approved everyday nouns:
      (a) Step 4 Keigo verbs (`拝見する`)
      (b) 4-kana reduplicated ABAB / mimetic adverbs (`ざあざあ`, `ざわざわ`, `くたくた`,
          `にゃあにゃあ`, `ちゅんちゅん`, `ねばねば`, `ぽっちゃり`, `さらっと`, `しーん`).
      (c) The NOUN entries `かばん`, `みかん`, `係員`, `店長`, `申込書`,
-         `朝ご飯`, and `はがき`.
+         `朝ご飯`, `はがき`, `同僚`, `作曲家`, and `備え付け`.
 """
 
 from __future__ import annotations
@@ -38,6 +47,16 @@ GLOSS_TSV = Path(__file__).resolve().parent / "data" / "first_party_mit_ja_zh.ts
 A4_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "a4_first_party_mit_ja_zh.tsv"
 CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_ja_zh_hant.tsv"
 REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
+REVIEWED_824_TSV = Path(__file__).resolve().parent / "data" / "reviewed_824_ja_zh.tsv"
+
+# Match exact shipped or blank base rows before stripping erroneous global sem= tags (#839, #861).
+REVIEWED_839_SEM_STRIP: dict[tuple[str, str, str, str, str, str], tuple[str, str]] = {
+    ("サラダ", "ja", "525", "-", "NOUN|PROPN", "-"): ("沙拉", "sem=location"),
+    ("リュック", "ja", "533", "-", "NOUN|PROPN", "-"): ("後背包", "sem=person"),
+    ("カレー", "ja", "542", "-", "NOUN|PROPN", "-"): ("咖哩", "sem=location"),
+    ("ハード", "ja", "572", "-", "NOUN|PROPN", "-"): ("硬體", "sem=person"),
+    ("バー", "ja", "660", "-", "NOUN|PROPN", "-"): ("酒吧", "sem=person"),
+}
 
 # Replace only an exact shipped row and record the new first-party gloss.
 REVIEWED_FIRST_PARTY_NOUN_REPLACEMENTS = {
@@ -66,6 +85,9 @@ ALLOWED_INSERT_SURFACES = {
     "申込書",
     "朝ご飯",
     "はがき",
+    "同僚",
+    "作曲家",
+    "備え付け",
     "受付窓口",
     # Step 4 Keigo verb missing from ja.tsv
     "拝見する",
@@ -163,6 +185,75 @@ def apply_reviewed_345(by_surface: dict[str, list[list[str]]]) -> int:
     return updated
 
 
+def apply_reviewed_824(
+    rows: list[list[str]], by_surface: dict[str, list[list[str]]]
+) -> int:
+    """Apply reviewed #824 overrides from reviewed_824_ja_zh.tsv idempotently."""
+    specs: dict[tuple[str, ...], list[list[str]]] = {}
+    with REVIEWED_824_TSV.open(encoding="utf-8") as table:
+        for line_no, line in enumerate(table, 1):
+            raw = line.rstrip("\n")
+            if not raw or raw.startswith("#"):
+                continue
+            fields = raw.split("\t")
+            if len(fields) != 16:
+                raise ValueError(f"{REVIEWED_824_TSV}:{line_no}: expected 16 columns")
+            specs.setdefault(tuple(fields[:8]), []).append(fields[8:])
+
+    if {old[0] for old in specs} != {"ジム", "リスト", "シャワー"}:
+        raise ValueError("reviewed #824 overrides must contain exactly ジム, リスト, and シャワー")
+
+    updated = 0
+    for old_tuple, new_rows in specs.items():
+        old = list(old_tuple)
+        surface = old[0]
+        current = by_surface.get(surface, [])
+        if all(r in current for r in new_rows) and old not in current:
+            continue
+        base_meta = ";".join(p for p in old[7].split(";") if p and p != "src=first_party_mit") or "-"
+        matched = [
+            r
+            for r in current
+            if r == old or (r[:6] == old[:6] and r[6] == "-" and r[7] in ("-", base_meta))
+        ]
+        if len(matched) != 1:
+            raise ValueError(f"expected one exact row for {surface}: {current!r}")
+        target = matched[0]
+        replacement = [list(r) for r in new_rows]
+        row_idx = rows.index(target)
+        rows[row_idx : row_idx + 1] = replacement
+        surf_idx = current.index(target)
+        current[surf_idx : surf_idx + 1] = replacement
+        updated += 1
+
+    return updated
+
+
+def apply_reviewed_839(by_surface: dict[str, list[list[str]]]) -> int:
+    """Strip erroneous global sem= tags from reviewed #839/#861 rows idempotently."""
+    updated = 0
+    for key, (gloss, wrong_sem) in REVIEWED_839_SEM_STRIP.items():
+        surface = key[0]
+        matches = by_surface.get(surface, [])
+        if len(matches) != 1:
+            raise ValueError(f"expected one row for {surface}: {matches!r}")
+        row = matches[0]
+        shipped_clean = list(key) + [gloss, "src=first_party_mit"]
+        if row == shipped_clean:
+            continue
+        shipped_old = list(key) + [gloss, f"{wrong_sem};src=first_party_mit"]
+        blank_old = list(key) + ["-", wrong_sem]
+        if row == shipped_old:
+            row[7] = "src=first_party_mit"
+            updated += 1
+        elif row == blank_old:
+            row[7] = "-"
+            updated += 1
+        else:
+            raise ValueError(f"unexpected row for {surface}: {row!r}")
+    return updated
+
+
 def main() -> int:
     header_lines: list[str] = []
     rows: list[list[str]] = []
@@ -183,6 +274,11 @@ def main() -> int:
     for cols in rows:
         by_surface.setdefault(cols[0], []).append(cols)
 
+    # Apply reviewed #824 and #839 overrides before generic overlays so blank
+    # base rows match their exact generated metadata before gloss tags are added.
+    updated_count = apply_reviewed_824(rows, by_surface)
+    updated_count += apply_reviewed_839(by_surface)
+
     # Load first-party MIT glosses.
     gloss_entries: list[tuple[str, str, str, str, str]] = []
     seen_keys: set[tuple[str, str]] = set()
@@ -201,7 +297,6 @@ def main() -> int:
             seen_keys.add(key)
             gloss_entries.append((surf, upos, cp, cost, infl))
 
-    updated_count = 0
     inserted_rows: list[list[str]] = []
 
     for surf, upos, cp, cost, infl in gloss_entries:

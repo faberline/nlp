@@ -1,0 +1,248 @@
+{
+  "schema": "faberline.nlp.ja_zh.katakana_noun_sense_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "91d6d4d5fbde35fc4507a765eb010a5a87a1f4e4",
+  "source_tree": "bad371b96607de9a8b7256463e27e8a5821b1654",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Codex data_author",
+    "issue": 825,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/katakana_noun_sense_dev_v1.json"
+    ],
+    "source_material": "Six original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was copied.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #825."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #825.",
+  "items": [
+    {
+      "id": "JIM-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、仕事のあとでジムで一時間運動した。",
+      "zh_hant": "昨天，下班後在健身房運動了一小時。",
+      "allowed_variants": [
+        "昨天，下班後在健身房運動了一個小時。"
+      ],
+      "semantic_checks": [
+        "「ジム」指健身房這個運動場所，不是人名。",
+        "保留昨天、下班後、在健身房運動一小時及肯定過去陳述。",
+        "不推定健身房名稱、地點或運動種類。"
+      ],
+      "semantic_unknowns": [
+        "進行運動的人未由日文明示。",
+        "說話者身分、健身房名稱及所在地未知。",
+        "運動的具體項目及同場人員未知。"
+      ],
+      "pair": "JIM-02",
+      "pair_reason": "Minimal lexical near pair with JIM-02: both describe yesterday's one-hour exercise after work in a plain past affirmative register; the needed context marks ジム as a place here and as a named person in JIM-02.",
+      "control": {
+        "pair": "JIM-02",
+        "contrast": "common_noun_gym_vs_person_named_jim",
+        "only_change": "「ジム」在本列是運動場所；配對列以「同僚の」「さんと」明示其為同事吉姆這個人。時間、運動、時長、肯定性和語體保持一致。",
+        "lexical_reading": "gym_building",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    },
+    {
+      "id": "JIM-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日、仕事のあとで同僚のジムさんと一時間運動した。",
+      "zh_hant": "昨天，下班後和同事吉姆一起運動了一小時。",
+      "allowed_variants": [
+        "昨天，下班後和同事吉姆一起運動了一個小時。"
+      ],
+      "semantic_checks": [
+        "「同僚のジムさんと」明示ジム是一起運動的同事人名，不是健身房。",
+        "保留昨天、下班後、一起運動一小時及肯定過去陳述。",
+        "譯文只保留吉姆這個名字，不補出姓氏或全名。"
+      ],
+      "semantic_unknowns": [
+        "進行運動的人未由日文明示；吉姆是同事及共同運動者。",
+        "吉姆的姓氏、全名及其他個人資料未知。",
+        "運動的具體項目及地點未知。"
+      ],
+      "pair": "JIM-01",
+      "pair_reason": "Minimal lexical near pair with JIM-01: both describe yesterday's one-hour exercise after work in a plain past affirmative register; the needed context marks ジム as a named colleague here and as a place in JIM-01.",
+      "control": {
+        "pair": "JIM-01",
+        "contrast": "person_named_jim_vs_common_noun_gym",
+        "only_change": "「ジム」在本列由同事及共同行動語境明示為人名；配對列明示為運動場所。時間、運動、時長、肯定性和語體保持一致。",
+        "lexical_reading": "person_named_jim",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    },
+    {
+      "id": "LIST-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "資料では、曲目をリストにまとめた。",
+      "zh_hant": "資料中把曲目整理成清單。",
+      "allowed_variants": [
+        "在資料中將曲目整理成清單。"
+      ],
+      "semantic_checks": [
+        "「リスト」指整理曲目的清單，不是人的姓氏。",
+        "保留資料中已將曲目彙整成清單的肯定過去陳述。",
+        "不推定曲目數量、演出者或資料用途。"
+      ],
+      "semantic_unknowns": [
+        "資料的形式、用途、作者及曲目數量未知。",
+        "曲目的表演者與排序原則未知。"
+      ],
+      "pair": "LIST-02",
+      "pair_reason": "Near pair with LIST-02: both concern music in a document and use a plain past affirmative register; context distinguishes a compiled list from the surname of a composer.",
+      "control": {
+        "pair": "LIST-02",
+        "contrast": "common_noun_list_vs_composer_surname_list",
+        "only_change": "本列的「リスト」是把曲目彙整成清單；配對列明示「作曲家」並保留其姓氏李斯特。時間、肯定性及文件語境保持一致。",
+        "lexical_reading": "list_document",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    },
+    {
+      "id": "LIST-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "資料では、作曲家のリストの曲を取り上げた。",
+      "zh_hant": "資料中介紹了作曲家李斯特的曲子。",
+      "allowed_variants": [
+        "資料中談到了作曲家李斯特的作品。"
+      ],
+      "semantic_checks": [
+        "「作曲家のリスト」明示リスト是作曲家的姓氏，不是曲目清單。",
+        "譯文以「李斯特」保留姓氏，不補出第一名字。",
+        "保留資料中介紹曲目的肯定過去陳述。"
+      ],
+      "semantic_unknowns": [
+        "作曲家的第一名字及其他身分資訊未在原文提供。",
+        "具體曲目、資料用途及介紹方式以外的內容未知。"
+      ],
+      "pair": "LIST-01",
+      "pair_reason": "Near pair with LIST-01: both concern music in a document and use a plain past affirmative register; context distinguishes the surname of a composer from a compiled list.",
+      "control": {
+        "pair": "LIST-01",
+        "contrast": "composer_surname_list_vs_common_noun_list",
+        "only_change": "本列以「作曲家の」限定「リスト」為姓氏，譯為李斯特；配對列將曲目整理成清單。時間、肯定性及文件語境保持一致。",
+        "lexical_reading": "composer_surname_liszt",
+        "surname_only": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    },
+    {
+      "id": "SHOWER-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日は浴室でシャワーを浴びた。",
+      "zh_hant": "昨天在浴室沖了澡。",
+      "allowed_variants": [
+        "昨天在浴室淋浴。"
+      ],
+      "semantic_checks": [
+        "「シャワーを浴びた」指昨天進行淋浴的動作，不指淋浴設備。",
+        "保留昨天、浴室、肯定過去事件及一般語體。",
+        "不推定淋浴時間、設備型式或其他沐浴方式。"
+      ],
+      "semantic_unknowns": [
+        "進行淋浴的人未由日文明示。",
+        "浴室的所在地及設備型式未知。",
+        "淋浴時間及是否另有沐浴活動未知。"
+      ],
+      "pair": "SHOWER-02",
+      "pair_reason": "Near pair with SHOWER-02: both concern a bathroom yesterday and use plain past affirmative statements; the verb and explicit installed-equipment context distinguish the activity from the fixture.",
+      "control": {
+        "pair": "SHOWER-02",
+        "contrast": "shower_activity_vs_installed_shower_equipment",
+        "only_change": "本列以「シャワーを浴びた」表淋浴動作；配對列以「浴室に備え付けのシャワー」明示設備。",
+        "lexical_reading": "shower_activity",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    },
+    {
+      "id": "SHOWER-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昨日は浴室に備え付けのシャワーを使った。",
+      "zh_hant": "昨天使用了浴室裡附設的淋浴設備。",
+      "allowed_variants": [
+        "昨天用了浴室裡附設的淋浴設備。"
+      ],
+      "semantic_checks": [
+        "「浴室に備え付けのシャワー」指浴室安裝的淋浴設備，不指淋浴動作或特定零件。",
+        "保留昨天使用設備的肯定過去陳述及一般語體。",
+        "不得自行推定蓮蓬頭、水管、閥門或其他設備零件。"
+      ],
+      "semantic_unknowns": [
+        "使用設備的人未由日文明示。",
+        "淋浴設備的品牌、型式及具體零件未知。",
+        "浴室所在地及使用者身分未知。"
+      ],
+      "pair": "SHOWER-01",
+      "pair_reason": "Near pair with SHOWER-01: both concern a bathroom yesterday and use plain past affirmative statements; the verb and explicit installed-equipment context distinguish the fixture from the shower activity.",
+      "control": {
+        "pair": "SHOWER-01",
+        "contrast": "installed_shower_equipment_vs_shower_activity",
+        "only_change": "本列以「浴室に備え付けの」明示シャワー是設備；配對列以「浴びた」明示淋浴動作。",
+        "lexical_reading": "installed_shower_equipment",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #825."
+      }
+    }
+  ]
+}

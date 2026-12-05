@@ -2768,3 +2768,6 @@
 先送り	NOUN	延後	757	-
 # General intake counter across event and administrative contexts; follows existing 窓口 cost (1018).
 受付窓口	NOUN	受理櫃檯	1018	-
+# --- Issue #876 missing revision proposal compound ---
+# Revision proposal / draft revision; follows existing ja.tsv NOUN draft cost 草案 (1025) alongside 原案 (1017) and 対案 (1026).
+改定案	NOUN	修訂案	1025	-

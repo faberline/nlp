@@ -1939,8 +1939,27 @@ fn owns_nominal(atoms: &[Atom]) -> bool {
 }
 
 fn written_material(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
-    let noun_phrase =
-        |parts| nominal_possession::noun_phrase(parts, doc, sentence, TargetVariant::ZhHant);
+    let noun_phrase = |parts: &[Atom], split_coordination: Option<usize>| {
+        if let [stage, genitive, direction] = parts
+            && stage.upos == Some(Upos::Noun)
+            && like(stage, &["舞台", "舞臺"])
+            && genitive.surface == "の"
+            && dasu_case_link(stage, genitive)
+            && genitive.span.end_char == direction.span.start_char
+            && direction.upos == Some(Upos::Noun)
+            && direction.doc_tok_idx.is_some()
+            && like(direction, &["指示"])
+            && stage.deprel == "nmod"
+            && (stage.head == direction.doc_tok_idx
+                || (split_coordination.is_some()
+                    && stage.head == split_coordination
+                    && direction.deprel == "compound"
+                    && direction.head == split_coordination))
+        {
+            return Some("舞台指示".to_owned());
+        }
+        nominal_possession::noun_phrase(parts, doc, sentence, TargetVariant::ZhHant)
+    };
     let dialogue = |line: &Atom| {
         line.upos == Some(Upos::Noun) && like(line, &["せりふ", "セリフ", "台詞", "科白"])
     };
@@ -1958,10 +1977,10 @@ fn written_material(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<S
             || (conjunction.deprel == "cc" && conjunction.head == line.doc_tok_idx))
         && conjunction.span.end_char == line.span.start_char
     {
-        return Some(format!("{}和台詞", noun_phrase(left)?));
+        return Some(format!("{}和台詞", noun_phrase(left, None)?));
     }
     let [left @ .., start, middle, end] = atoms else {
-        return noun_phrase(atoms);
+        return noun_phrase(atoms, None);
     };
     // The analyzer can tokenize とせりふ as とせ / り / ふ. Keep the
     // coordination only when each fragment belongs to the object.
@@ -1976,9 +1995,9 @@ fn written_material(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<S
         {
             return None;
         }
-        return Some(format!("{}和台詞", noun_phrase(left)?));
+        return Some(format!("{}和台詞", noun_phrase(left, start.doc_tok_idx)?));
     }
-    noun_phrase(atoms)
+    noun_phrase(atoms, None)
 }
 
 pub(super) fn teamwork_idiom(atoms: &[Atom]) -> Option<&'static str> {
@@ -2734,18 +2753,41 @@ mod tests {
         assert_eq!(placement, "把長纜線放在地板上了。");
         for id in ["N13", "N16"] {
             let text = run(&bank, id).target_text;
-            assert!(
-                text.contains("劇本裡補寫了") && text.contains("和台詞"),
-                "{id}: {text}"
-            );
+            assert!(text.contains("劇本裡補寫了舞台指示和台詞"), "{id}: {text}");
         }
         let festival = run(&bank, "N13").target_text;
-        assert_eq!(festival, "要在文化祭上演的劇本裡補寫了舞臺的指示和台詞。");
+        assert_eq!(festival, "要在文化祭上演的劇本裡補寫了舞台指示和台詞。");
         assert!(
             run(&bank, "N16")
                 .target_text
                 .ends_with("晚上看了電視新聞。")
         );
+    }
+
+    #[test]
+    fn stage_directions_are_written_material_in_a_script() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "ドラマに舞台の指示を書き足しました。",
+                "劇本裡補寫了舞台指示。",
+            ),
+            (
+                "ドラマに照明の指示とせりふを書き足しました。",
+                "劇本裡補寫了照明的指示和台詞。",
+            ),
+            ("劇場で舞台の指示を聞きました。", "在劇場聽了舞臺的指示。"),
+        ] {
+            let result = analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
     }
 
     #[test]

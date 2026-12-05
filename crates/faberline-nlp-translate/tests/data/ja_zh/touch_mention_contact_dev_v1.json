@@ -1,0 +1,103 @@
+{
+  "schema": "faberline.nlp.ja_zh.touch_mention_contact_dev.v1",
+  "version": 1,
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "source_main": "3c4ddfc9d61338d76060aadf6e058994ad7f0ab3",
+  "source_tree": "423c16730db6515754577199e5b778d8ed2e8351",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 936,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/touch_mention_contact_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "Independently reviewed; eligible for measurement after the adopted data is merged."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #936.",
+  "items": [
+    {
+      "id": "TMC-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議で、担当者は修正案の経緯に触れた。",
+      "zh_hant": "會議中，負責人提到了修正案的來龍去脈。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「会議で」保留會議背景；「担当者」保留唯一明示的動作者。",
+        "「修正案の経緯に触れた」表示提及修正案的來龍去脈，不表示身體接觸。",
+        "「触れた」為過去肯定敘述；不補出聽者、傳達媒介或提及意圖。",
+        "與 TMC-02 共用人物、背景、動詞、時態、肯定語氣及中性語體；只替換「に」前的名詞組。"
+      ],
+      "semantic_unknowns": [
+        "誰聽到這段說明、使用何種媒介及提及的目的均未知。",
+        "修正案內容及其經過的細節、真實性與後續結果均未知。"
+      ],
+      "pair": "TMC-02",
+      "pair_reason": "Reciprocal near pair with TMC-02. Both use the same meeting, actor role, past affirmative predicate 触れた and neutral register. Only the noun phrase before に changes: an abstract revision history here versus a tangible model surface in TMC-02.",
+      "control": {
+        "pair": "TMC-02",
+        "contrast": "abstract_topic_mention_vs_physical_contact",
+        "only_change": "本列以「修正案の経緯」作為抽象談話主題；配對列以「模型の表面」作為可接觸實體。人物、會議背景、に触れた、過去時態、肯定語氣及語體相同。",
+        "actor": "person in charge",
+        "background": "at a meeting",
+        "predicate": "触れた",
+        "meaning": "mention an abstract topic",
+        "other_actors_unspecified": true,
+        "medium_unspecified": true,
+        "intent_unspecified": true,
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #936."
+      }
+    },
+    {
+      "id": "TMC-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議で、担当者は模型の表面に触れた。",
+      "zh_hant": "會議中，負責人碰了模型表面。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「会議で」保留會議背景；「担当者」保留唯一明示的動作者。",
+        "「模型の表面に触れた」表示實際碰觸模型表面，不表示提及某項內容。",
+        "「触れた」為過去肯定敘述；不補出接觸方式、媒介或意圖。",
+        "與 TMC-01 共用人物、背景、動詞、時態、肯定語氣及中性語體；只替換「に」前的名詞組。"
+      ],
+      "semantic_unknowns": [
+        "接觸的具體方式、時間長短及目的均未知。",
+        "模型的用途、所有權及接觸後狀態均未知。"
+      ],
+      "pair": "TMC-01",
+      "pair_reason": "Reciprocal near pair with TMC-01. Both use the same meeting, actor role, past affirmative predicate 触れた and neutral register. Only the noun phrase before に changes: a tangible model surface here versus an abstract revision history in TMC-01.",
+      "control": {
+        "pair": "TMC-01",
+        "contrast": "physical_contact_vs_abstract_topic_mention",
+        "only_change": "本列以「模型の表面」作為可接觸實體；配對列以「修正案の経緯」作為抽象談話主題。人物、會議背景、に触れた、過去時態、肯定語氣及語體相同。",
+        "actor": "person in charge",
+        "background": "at a meeting",
+        "predicate": "触れた",
+        "meaning": "physically touch a tangible object",
+        "other_actors_unspecified": true,
+        "contact_manner_unspecified": true,
+        "intent_unspecified": true,
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #936."
+      }
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/936#issuecomment-7435570192"
+}

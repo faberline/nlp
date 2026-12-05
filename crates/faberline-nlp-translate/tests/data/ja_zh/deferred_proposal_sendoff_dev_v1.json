@@ -1,0 +1,100 @@
+{
+  "schema": "faberline.nlp.ja_zh.deferred_proposal_sendoff_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "bf69abe440805546d46749520ded99e385f095e0",
+  "source_tree": "a9ea17c44994e984a12be89ba6a1352379eb5b36",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 905,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/deferred_proposal_sendoff_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #905."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #905.",
+  "items": [
+    {
+      "id": "DPS-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "公共施設の利用規則の改訂案は、次年度まで見送られた。",
+      "zh_hant": "公共設施使用規則的修訂案已暫緩至下一年度。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "主題是公共設施使用規則的修訂提案；「次年度まで」是時間終點，「見送られた」表示暫緩處理。",
+        "保留已暫緩的過去事件；不推定下一年度會重啟、採納或實施提案。",
+        "施事未由日文明示，譯文不補決定者或其他角色。"
+      ],
+      "semantic_unknowns": [
+        "暫緩的決定者及原因未知。",
+        "提案是否會在下一年度重啟、採納或實施未知。",
+        "確切處理日期、提案內容及後續安排未知。"
+      ],
+      "pair": "DPS-02",
+      "pair_reason": "Reciprocal near pair with DPS-02. Both use the same passive past 見送られた form, まで construction and plain register. This row has an abstract proposal as the affected topic and a time endpoint, so 見送る means defer; DPS-02 has a person and a physical endpoint, so it means see off. The actor remains unstated in both.",
+      "control": {
+        "pair": "DPS-02",
+        "contrast": "proposal_deferred_to_time_endpoint_vs_person_seen_off_to_place",
+        "only_change": "本列以抽象修訂提案為主題，並以「次年度まで」標示時間終點；配對列以人物為受事，並以「玄関まで」標示實際地點。兩列均使用被動過去形「見送られた」，施事未明示，語體相同。",
+        "lexical_reading": "defer_proposal",
+        "affected_topic": "public-facility usage-rule revision proposal",
+        "made_agent_unspecified": true,
+        "future_resumption_or_adoption": "unknown",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #905."
+      }
+    },
+    {
+      "id": "DPS-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "彼は建物の玄関まで見送られた。",
+      "zh_hant": "有人陪他到大樓入口道別了。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「彼」是送行動作的受事；「建物の玄関まで」標示實際地點終點，「見送られた」表示送行或陪至該處道別。",
+        "保留已發生的送行事件及大樓入口地點；不改成接送、運輸或抵達另一目的地。",
+        "送行者未由日文明示；「有人」只表達有未指明的送行者，不補其身分或關係。"
+      ],
+      "semantic_unknowns": [
+        "送行者的姓名、身分及與彼的關係未知。",
+        "彼離開後的目的地、交通方式及是否繼續旅行未知。",
+        "送行原因及具體時間未知。"
+      ],
+      "pair": "DPS-01",
+      "pair_reason": "Reciprocal near pair with DPS-01. Both use the same passive past 見送られた form, まで construction and plain register. This row has a person as the affected participant and a physical endpoint, so 見送る means see off; DPS-01 has an abstract proposal and a time endpoint, so it means defer. The actor remains unstated in both.",
+      "control": {
+        "pair": "DPS-01",
+        "contrast": "person_seen_off_to_place_vs_proposal_deferred_to_time_endpoint",
+        "only_change": "本列以人物為送行受事，並以「玄関まで」標示實際地點；配對列以抽象修訂提案為主題，並以「次年度まで」標示時間終點。兩列均使用被動過去形「見送られた」，施事未明示，語體相同。",
+        "lexical_reading": "see_person_off",
+        "affected_participant": "彼",
+        "sendoff_agent_unspecified": true,
+        "physical_endpoint": "building entrance",
+        "transport_or_further_destination": "not stated",
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #905."
+      }
+    }
+  ]
+}

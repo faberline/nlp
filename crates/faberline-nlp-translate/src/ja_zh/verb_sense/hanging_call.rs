@@ -1,9 +1,10 @@
 //! Resolve four finite uses of 掛ける by their arguments.
 
 use super::{
-    Aspect, Atom, Nominal, RenderedFrame, Upos, adjacent, dasu_case_link, linked, read_nominal,
+    Aspect, Atom, Nominal, RenderedFrame, Span, Upos, adjacent, dasu_case_link, linked,
+    read_nominal,
 };
-use crate::{ja_zh::elapsed_number, opaque::to_zh_numeral};
+use crate::{ja_zh::elapsed_number, lock::LockedSpan, opaque::to_zh_numeral};
 
 pub(super) fn is_predicate(atom: &Atom) -> bool {
     atom.deprel == "root" && matches!(atom.lemma.as_deref(), Some("掛ける" | "かける"))
@@ -163,7 +164,12 @@ fn call(words: &[Atom], verb: &Atom, actor: &str) -> Option<String> {
     Some(format!("{actor}打電話給{recipient}"))
 }
 
-fn spent_time(words: &[Atom], verb: &Atom, actor: &str) -> Option<String> {
+fn spent_time(
+    words: &[Atom],
+    verb: &Atom,
+    actor: &str,
+    term: Option<&LockedSpan>,
+) -> Option<String> {
     let (task, ni, duration) = split_case(words, &["に"])?;
     let [count, hours] = duration else {
         return None;
@@ -185,19 +191,52 @@ fn spent_time(words: &[Atom], verb: &Atom, actor: &str) -> Option<String> {
     if inspection.head().surface != "点検" {
         return None;
     }
-    let action = match task {
-        [_] => "做檢查".to_owned(),
-        [object @ .., no, _] if no.surface == "の" => {
-            let object = read_nominal(object)?;
-            let target = match spelling(object).as_str() {
-                "機械" => "機器".to_owned(),
-                _ => object.text(),
-            };
-            format!("檢查{target}")
+    let task_span = Span {
+        start_char: task.first()?.span.start_char,
+        end_char: inspection.head().span.end_char,
+    };
+    let action = if let Some(term) = term.filter(|term| term.source_span == task_span) {
+        let prefix = if term.replacement.trim_start().starts_with("進行") {
+            ""
+        } else {
+            "進行"
+        };
+        format!("{prefix}{}", term.placeholder)
+    } else {
+        match task {
+            [_] if term.is_none() => "做檢查".to_owned(),
+            [object @ .., no, _] if no.surface == "の" => {
+                let object = read_nominal(object)?;
+                let object_span = Span {
+                    start_char: object.0.first()?.span.start_char,
+                    end_char: object.head().span.end_char,
+                };
+                let target = match term {
+                    Some(term) if term.source_span == object_span => term.placeholder.clone(),
+                    Some(_) => return None,
+                    None if spelling(object) == "機械" => "機器".to_owned(),
+                    None => object.text(),
+                };
+                format!("檢查{target}")
+            }
+            _ => return None,
         }
-        _ => return None,
     };
     Some(format!("{actor}花了{count}小時{action}"))
+}
+
+pub(super) fn render_locked_spent_time(
+    prefix: &[Atom],
+    verb: &Atom,
+    aspect: Aspect,
+    term: &LockedSpan,
+) -> Option<String> {
+    if aspect != Aspect::Past {
+        return None;
+    }
+    let (subject, case, words) = split_case(prefix, &["は", "が"])?;
+    let actor = actor_text(argument(subject, case, verb, "nsubj")?);
+    spent_time(words, verb, &actor, Some(term))
 }
 
 pub(super) fn render(prefix: &[Atom], verb: &Atom, aspect: Aspect) -> Option<RenderedFrame> {
@@ -216,16 +255,81 @@ pub(super) fn render(prefix: &[Atom], verb: &Atom, aspect: Aspect) -> Option<Ren
     let (subject, case, words) = split_case(prefix, &["は", "が"])?;
     let text = hanging(subject, case, words, verb).or_else(|| {
         let actor = actor_text(argument(subject, case, verb, "nsubj")?);
-        call(words, verb, &actor).or_else(|| spent_time(words, verb, &actor))
+        call(words, verb, &actor).or_else(|| spent_time(words, verb, &actor, None))
     })?;
     Some(RenderedFrame { text, cut: None })
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use std::collections::BTreeMap;
+
+    use crate::{
+        GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslationGlossary,
+        analyze_and_translate,
+    };
     use faberline_nlp::doc::model::Backend;
     use serde_json::Value;
+
+    #[test]
+    fn inspection_glossary_keeps_the_job_and_its_elapsed_time() {
+        let source = "担当者は機械の点検に二時間かけた。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let entry = |source: &str, target: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms = vec![entry("機械の点検", "指定設備檢修")];
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(result.target_text, "負責人花了兩小時進行指定設備檢修。");
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected the full inspection glossary hit");
+        };
+        assert_eq!(hit.kind, GlossaryKind::DomainTerm);
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (4, 9)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (10, 16)
+        );
+
+        let quoted = analyze_and_translate(
+            &format!("「{source}」"),
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            quoted.target_text,
+            "「擔當者給指定設備檢修掛上了兩個小時。」"
+        );
+
+        glossary.domain_terms.clear();
+        glossary.objects = vec![entry("機械", "指定設備")];
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(result.target_text, "負責人花了兩小時檢查指定設備。");
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected the equipment glossary hit");
+        };
+        assert_eq!(hit.kind, GlossaryKind::Object);
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (4, 6)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (10, 14)
+        );
+    }
 
     #[test]
     fn running_distinguishes_a_spatial_endpoint_from_a_time_limit() {

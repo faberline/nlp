@@ -2,8 +2,8 @@
 
 use super::{
     Atom, ClauseAlignment, Document, Span, Upos, core_non_punct, dasu_case_link,
-    is_demonstrative_person_noun, is_kana, is_te_form_link, localize_punct,
-    render_temporal_made_atom, return_endpoint, translate_single_ja_term,
+    is_demonstrative_person_noun, is_kana, is_te_form_link, localize_punct, render_clause_parts,
+    render_temporal_made_atom, return_endpoint, translate_single_ja_term, verified_source_sentence,
 };
 use crate::GlossaryKind;
 use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
@@ -1017,6 +1017,62 @@ pub(super) fn unlocked_sentence_atoms(
         &tokens,
         &SpanLockTable::new(),
     ))
+}
+
+pub(super) fn render_locked_spent_time<'doc>(
+    source: &[char],
+    analysis: &Document,
+    sentence: usize,
+    doc_clauses: &[(usize, Span)],
+    locks: &SpanLockTable,
+    unhinted: &dyn Fn() -> Option<&'doc Document>,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [(_, span)] = doc_clauses else {
+        return None;
+    };
+    if locks.is_empty()
+        || !source
+            .get(span.start_char..span.end_char)?
+            .windows(2)
+            .any(|word| word == ['点', '検'])
+    {
+        return None;
+    }
+    let mut terms = locks.locks.iter().filter(|term| {
+        term.source_span.start_char < span.end_char && span.start_char < term.source_span.end_char
+    });
+    let term = terms.next()?;
+    if terms.next().is_some()
+        || !term.mandatory
+        || !matches!(
+            term.origin,
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                ..
+            }
+        )
+    {
+        return None;
+    }
+
+    let doc = unhinted().unwrap_or(analysis);
+    let atoms = unlocked_sentence_atoms(doc, source, sentence, *span)?;
+    verified_source_sentence(&atoms, doc, sentence, &SpanLockTable::new(), source)?;
+    let finite = core_non_punct(&atoms);
+    let [punct] = &atoms[finite.len()..] else {
+        return None;
+    };
+    if !matches!(punct.surface.as_str(), "。" | "！" | "!") {
+        return None;
+    }
+    let (index, verb) = finite
+        .iter()
+        .enumerate()
+        .find(|(_, atom)| atom.upos == Some(Upos::Verb) && hanging_call::is_predicate(atom))?;
+    let aspect = aspect(verb, &finite[index + 1..])?;
+    let mut text = hanging_call::render_locked_spent_time(&finite[..index], verb, aspect, term)?;
+    text.push_str(&localize_punct(&punct.surface));
+    render_clause_parts(analysis, sentence, [(*span, text)])
 }
 
 pub(super) fn render_locked_toreru<'doc>(

@@ -15994,6 +15994,11 @@ fn translate_clause_bunsetsus(
     } else {
         None
     };
+    let nonpast_direct_go = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        finished_go::nonpast_direct_go(&bunsetsus, source, doc, ctx.source_chars)
+    } else {
+        None
+    };
     let legacy_meeting = if target == TargetVariant::ZhHant && !ctx.inside_quote {
         meeting_voice::counterpart_evidence(&bunsetsus, source, doc, ctx.source_chars)
     } else {
@@ -17639,6 +17644,19 @@ fn translate_clause_bunsetsus(
     };
     let direct_negative_physical_go =
         only_goal.is_some_and(goes_to_arg) && single_goal && !has_until;
+    let direct_nonpast_physical_go = single_goal
+        && !has_until
+        && verb_core == "去"
+        && !is_negative_go
+        && !has_causative
+        && !passive_agent_needed
+        && objs.is_empty()
+        && route.is_none()
+        && purpose.is_none()
+        && post_verb_mods.is_empty()
+        && nonpast_direct_go.is_some_and(|predicate| {
+            direct_go.and_then(|verb| verb.doc_tok_idx) == Some(predicate)
+        });
     let household_entry = single_goal
         && !has_until
         && household_entry_head.is_some_and(|predicate| {
@@ -17654,7 +17672,7 @@ fn translate_clause_bunsetsus(
     let format_directional_goal = |arg: &PlacedArg, raw_np: &str| {
         if household_entry && arg.household_goal_head == household_entry_head {
             "屋".to_owned()
-        } else if direct_negative_physical_go && goes_to_arg(arg) {
+        } else if direct_nonpast_physical_go || direct_negative_physical_go && goes_to_arg(arg) {
             raw_np.to_owned()
         } else if seated_until && arg.case_particle.as_deref() == Some("に") {
             let place = raw_np.strip_prefix('到').unwrap_or(raw_np);
@@ -28797,8 +28815,8 @@ mod motion_endpoint_tests {
     #[test]
     fn nominal_places_and_other_source_relations_keep_their_roles() {
         for (source, expected) in [
-            ("教室に行きます。", "去到教室。"),
-            ("午後二時に教室に行きます。", "在下午兩點去到教室。"),
+            ("教室に行きます。", "去教室。"),
+            ("午後二時に教室に行きます。", "在下午兩點去教室。"),
             ("私は買い物に行きます。", "我去購物。"),
             ("私は映画を`見`に行きます。", "我去到`見`電影。"),
             ("本を借りて行きます。", "借用書，去。"),

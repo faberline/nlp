@@ -1,4 +1,4 @@
-//! Source evidence for one completed trip to a physical destination.
+//! Source evidence for direct trips to a physical destination.
 
 use faberline_nlp::doc::{EntityKind, Token};
 
@@ -281,6 +281,65 @@ fn physical_destination(
         sfp_tail: None,
     };
     physical_goal_head(&source_group) == Some(going.predicate)
+}
+
+pub(super) fn nonpast_direct_go(
+    groups: &[Bunsetsu],
+    atoms: &[Atom],
+    doc: &Document,
+    chars: &[char],
+) -> Option<usize> {
+    let mut predicates = groups
+        .iter()
+        .filter(|group| group.role == BunsetsuRole::Predicate);
+    let group = predicates.next()?;
+    let [verb, ending @ ..] = group.atoms.as_slice() else {
+        return None;
+    };
+    let predicate = verb.doc_tok_idx?;
+    let original = source_head(verb, doc)?;
+    let sentence = doc.segmentation.sentences.get(original.sentence)?.span;
+    if predicates.next().is_some()
+        || group.sconj_tail.is_some()
+        || group.sfp_tail.is_some()
+        || original.span != verb.span
+        || original.upos != Some(Upos::Verb)
+        || original.lemma.as_deref() != Some("行く")
+        || verb.deprel != "root"
+        || verb.head.is_some()
+        || raw(chars, sentence)?
+            .iter()
+            .any(|ch| matches!(ch, '？' | '?' | '「' | '」' | '『' | '』' | '"' | '“' | '”'))
+        || atoms.iter().any(|atom| {
+            (atom.is_locked && !is_clock_atom(atom))
+                || (atom.upos == Some(Upos::Verb) && atom.doc_tok_idx != Some(predicate))
+        })
+    {
+        return None;
+    }
+    let affirmative = match ending {
+        [] => verb.surface == "行く",
+        [polite] => {
+            polite.surface == "ます"
+                && polite.upos == Some(Upos::Aux)
+                && polite.head == Some(predicate)
+                && polite.deprel == "aux"
+                && verb.span.end_char == polite.span.start_char
+                && source_head(polite, doc).is_some_and(|token| token.span == polite.span)
+        }
+        _ => false,
+    };
+    if !affirmative || !has_local_subject(groups, predicate, doc) {
+        return None;
+    }
+    let going = direct_destination(atoms, predicate, doc, chars, |_| false)?;
+    groups.iter().find_map(|goal| {
+        let (place, _, _) = source_destination(goal, &going, doc, chars)?;
+        (!place.is_locked
+            && goal.case_particle.as_deref() == Some("に")
+            && (physical_goal_head(goal) == Some(predicate) || place.surface == "教室"))
+            .then_some(predicate)
+    })
 }
 
 fn companion_market_destination(

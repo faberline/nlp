@@ -1,0 +1,100 @@
+{
+  "schema": "faberline.nlp.ja_zh.abstract_passive_agent_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "7cea8530872881f06b00c3edeb51aa5102e41449",
+  "source_tree": "846f72933960cd57279ee18d38d4eacd23225dc2",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 820,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/abstract_passive_agent_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #820."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #820.",
+  "items": [
+    {
+      "id": "APA-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "改定案の公表は、来月に延期された。",
+      "zh_hant": "修訂案的發布已延至下個月。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "受影響的事項是改定案的公表，延期事件將發布時間延至下個月。",
+        "「延期された」是肯定過去被動事件；譯文保留已完成調整時程的意思。",
+        "日文沒有明示延期的執行者；譯文不補施事。"
+      ],
+      "semantic_unknowns": [
+        "延期的執行者未由日文明示，仍未知。",
+        "改定案的內容、延期原因及下個月的確切日期未知。",
+        "下個月是否會如期發布及其後續安排未知。"
+      ],
+      "pair": "APA-02",
+      "pair_reason": "Reciprocal near pair with APA-02. Both state that the same abstract event, publication of the revision proposal, was postponed to next month in plain affirmative past tense. APA-02 adds only a natural explicit agent phrase; this row leaves the agent unknown.",
+      "control": {
+        "pair": "APA-02",
+        "contrast": "abstract_passive_agent_omitted_vs_explicit",
+        "only_change": "本列沒有明示延期者；配對列只增加「委員会によって」作為延期事件的明示執行者。受影響事項、延期事件、下個月時點、肯定過去與一般語體相同。",
+        "affected_matter": "改定案の公表",
+        "event": "延期 to next month",
+        "lexical_reading": "abstract_event_postponed",
+        "agent_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #820."
+      }
+    },
+    {
+      "id": "APA-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "改定案の公表は、委員会によって来月に延期された。",
+      "zh_hant": "委員會已將修訂案的發布延至下個月。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "受影響的事項仍是改定案的公表；「委員会によって」明示執行延期事件的施事，與受影響事項分開。",
+        "「延期された」是肯定過去被動事件；譯文保留委員會已將發布時間延至下個月的意思。",
+        "不推斷委員會以外人員的角色，也不補出延期原因。"
+      ],
+      "semantic_unknowns": [
+        "委員會的正式名稱及其成員身分未知。",
+        "改定案的內容、延期原因及下個月的確切日期未知。",
+        "委員會是否作出其他決策或後續安排未知。"
+      ],
+      "pair": "APA-01",
+      "pair_reason": "Reciprocal near pair with APA-01. Both state that the same abstract event, publication of the revision proposal, was postponed to next month in plain affirmative past tense. This row adds only the natural explicit agent phrase 委員会によって; APA-01 leaves the agent unknown.",
+      "control": {
+        "pair": "APA-01",
+        "contrast": "abstract_passive_agent_explicit_vs_omitted",
+        "only_change": "本列只增加「委員会によって」作為延期事件的明示執行者；配對列不明示施事。受影響事項、延期事件、下個月時點、肯定過去與一般語體相同。",
+        "affected_matter": "改定案の公表",
+        "event": "延期 to next month",
+        "lexical_reading": "abstract_event_postponed",
+        "agent": "委員会",
+        "agent_is_distinct_from_affected_matter": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #820."
+      }
+    }
+  ]
+}

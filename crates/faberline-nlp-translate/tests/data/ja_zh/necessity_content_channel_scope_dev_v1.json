@@ -1,0 +1,255 @@
+{
+  "schema": "faberline.nlp.ja_zh.necessity_content_channel_scope_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "aefbc36b79e04e8620057a7c993eaf2101e244de",
+  "source_tree": "5fca9f124a3257ed94b50754a8a2c43a0432ed05",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 827,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/necessity_content_channel_scope_dev_v1.json"
+    ],
+    "source_material": "Six original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #827."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #827.",
+  "items": [
+    {
+      "id": "NCS-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "すべての申請書に必要事項が記入されたと確認できない限り、受付を終了すべきではない。",
+      "zh_hant": "除非能確認所有申請表的必要欄位都已填妥，否則不應停止受理申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "必要條件是能確認所有申請表的必要欄位都已填妥；實際填寫情況與能否確認是不同事項。",
+        "「ない限り」加「べきではない」表示未能確認前不應停止受理，不表示確認後就獲准停止。",
+        "保留申請表、必要欄位及停止受理申請的角色關係；不補出其他許可條件。"
+      ],
+      "semantic_unknowns": [
+        "所有必要欄位是否實際都已填妥未知。",
+        "能否確認填寫完成、確認方式及確認者身分未知。",
+        "確認完成後是否另有停止受理的許可或程序未知。"
+      ],
+      "pair": "NCS-02",
+      "pair_reason": "Reciprocal near pair with NCS-02. Both use the same application-form completion proposition, actor roles, present procedural context and plain register. NCS-01 says reception should not end unless the condition can be verified; NCS-02 says ending reception is permitted if it can be verified. Verification remains distinct from actual completion.",
+      "control": {
+        "pair": "NCS-02",
+        "contrast": "necessary_verification_condition_vs_explicit_permission_if_verified",
+        "only_change": "本列規定未能確認必要欄位填妥前不應停止受理；配對列明確表示確認後可以停止受理。申請表、填妥必要欄位的命題及確認與實際完成的區別相同。",
+        "condition": "can verify that required fields are filled on all application forms",
+        "actual_condition": "unknown",
+        "modality": "should_not_end_until_verifiable",
+        "permission_after_condition": "not stated",
+        "tense_aspect": "general_procedural_condition",
+        "polarity": "negative_obligation_until_condition",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    },
+    {
+      "id": "NCS-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "すべての申請書に必要事項が記入されたと確認できれば、受付を終了してよい。",
+      "zh_hant": "如果能確認所有申請表的必要欄位都已填妥，就可以停止受理申請。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "能確認所有申請表的必要欄位都已填妥時，停止受理申請是明確允許的行動。",
+        "「てよい」表示許可，不表示必須停止；確認能力與欄位實際填妥仍為不同事項。",
+        "保留同一必要欄位完成條件；不把確認本身改寫成實際填寫。"
+      ],
+      "semantic_unknowns": [
+        "所有必要欄位是否實際都已填妥未知。",
+        "能否確認填寫完成、確認方式及確認者身分未知。",
+        "是否會實際停止受理及停止時間未知。"
+      ],
+      "pair": "NCS-01",
+      "pair_reason": "Reciprocal near pair with NCS-01. Both use the same application-form completion proposition, actor roles, present procedural context and plain register. This row expressly permits ending reception if the condition can be verified; NCS-01 says reception should not end until it can be verified. Verification remains distinct from actual completion.",
+      "control": {
+        "pair": "NCS-01",
+        "contrast": "explicit_permission_if_verified_vs_necessary_verification_condition",
+        "only_change": "本列明確允許在確認必要欄位填妥後停止受理；配對列只規定未能確認前不應停止。申請表、填妥必要欄位的命題及確認與實際完成的區別相同。",
+        "condition": "can verify that required fields are filled on all application forms",
+        "actual_condition": "unknown",
+        "modality": "permitted_if_verifiable",
+        "permission_after_condition": "explicit",
+        "tense_aspect": "general_procedural_condition",
+        "polarity": "affirmative_permission",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    },
+    {
+      "id": "EFS-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "記録の照合で確認できたのは、担当者が倉庫の備品を別室に移したことだけだった。",
+      "zh_hant": "核對紀錄後，唯一能確認的是負責人將倉庫備品移到了另一個房間。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「だけ」限定能確認的整個命題：負責人把倉庫備品移到另一個房間。",
+        "不表示只有負責人移動備品，也不表示其他事情沒有發生。",
+        "保留以紀錄核對為證據來源；不補出移動日期或其他目的地。"
+      ],
+      "semantic_unknowns": [
+        "核對紀錄以外是否發生其他事件未知。",
+        "移動日期、備品內容、負責人身分及移動原因未知。",
+        "其他人是否移動過備品，原文未說明。"
+      ],
+      "pair": "EFS-02",
+      "pair_reason": "Reciprocal near pair with EFS-02. Both report the same event, the person in charge moved warehouse supplies to another room, as confirmed by checking records. This row scopes だけ to the whole confirmed proposition; EFS-02 scopes だけ to the person who moved the supplies. No date or fact beyond the stated event is added.",
+      "control": {
+        "pair": "EFS-02",
+        "contrast": "only_confirmed_content_vs_only_participant",
+        "only_change": "本列的「だけ」限定可確認的整個移動事件；配對列的「だけ」限定移動倉庫備品的人。紀錄核對來源、事件及角色保持相同。",
+        "evidence_source": "record cross-check",
+        "focus_scope": "entire proposition verified",
+        "replacement_event": "person in charge moved warehouse supplies to another room",
+        "other_events": "not stated",
+        "tense_aspect": "past_event_reported",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    },
+    {
+      "id": "EFS-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "記録の照合で確認できたのは、担当者だけが倉庫の備品を別室に移したことだった。",
+      "zh_hant": "核對紀錄後，能確認只有負責人將倉庫備品移到了另一個房間。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「だけ」限定移動倉庫備品的人是負責人；此列表達參與者範圍，不是只確認到這項事實。",
+        "不表示倉庫備品以外沒有其他移動事件，也不推出未提及的事件不存在。",
+        "保留以紀錄核對為證據來源；不補出移動日期或其他目的地。"
+      ],
+      "semantic_unknowns": [
+        "負責人以外是否發生其他事件未知。",
+        "移動日期、備品內容、負責人身分及移動原因未知。",
+        "其他人是否參與其他工作，原文未說明。"
+      ],
+      "pair": "EFS-01",
+      "pair_reason": "Reciprocal near pair with EFS-01. Both report the same event, the person in charge moved warehouse supplies to another room, as confirmed by checking records. This row scopes だけ to the person who moved the supplies; EFS-01 scopes だけ to the whole confirmed proposition. No date or fact beyond the stated event is added.",
+      "control": {
+        "pair": "EFS-01",
+        "contrast": "only_participant_vs_only_confirmed_content",
+        "only_change": "本列的「だけ」限定移動倉庫備品的人；配對列的「だけ」限定可確認的整個移動事件。紀錄核對來源、事件及角色保持相同。",
+        "evidence_source": "record cross-check",
+        "focus_scope": "participant who moved the supplies",
+        "replacement_event": "person in charge moved warehouse supplies to another room",
+        "other_events": "not stated",
+        "tense_aspect": "past_event_reported",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    },
+    {
+      "id": "MCS-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会場変更の連絡は、記録が残る方法でのみ送ってよい。",
+      "zh_hant": "場地變更通知只允許透過可留下紀錄的方式發送。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「のみ」限定獲准發送場地變更通知的方式；只有可留下紀錄的方法在許可範圍內。",
+        "「送ってよい」表示許可使用該方式，不表示一定要發送通知。",
+        "保留發送方式的排他範圍；不補出發送者、收件者或發送時間。"
+      ],
+      "semantic_unknowns": [
+        "場地、變更內容、發送者、收件者及發送時間未知。",
+        "通知是否已發送未知。",
+        "原文沒有說明該許可範圍以外的方式是否曾被使用。"
+      ],
+      "pair": "MCS-02",
+      "pair_reason": "Reciprocal near pair with MCS-02. Both grant permission to send the same venue-change notice by a record-preserving method in the same present context and register. This row makes that method exclusive; MCS-02 does not specify whether other channels are permitted.",
+      "control": {
+        "pair": "MCS-02",
+        "contrast": "exclusive_permitted_channel_vs_one_permitted_channel_unspecified_others",
+        "only_change": "本列以「のみ」明示記錄方式是唯一獲准管道；配對列只允許此方式，其他管道是否允許仍未說明。通知內容與發送許可不變。",
+        "event": "send venue-change notice",
+        "permitted_channel": "method that leaves a record",
+        "channel_scope": "exclusive",
+        "actual_sending": "not stated",
+        "tense_aspect": "general_permission",
+        "polarity": "affirmative_permission",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    },
+    {
+      "id": "MCS-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会場変更の連絡は、記録が残る方法で送ってよい。",
+      "zh_hant": "場地變更通知可以透過可留下紀錄的方式發送。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "可使用會留下紀錄的方法發送場地變更通知。",
+        "「送ってよい」表示允許使用該方法；沒有「のみ」，不得推斷其他管道禁止或獲准。",
+        "保留通知事件及未說明的發送者、收件者與時間。"
+      ],
+      "semantic_unknowns": [
+        "其他發送管道是否允許或曾被使用未知。",
+        "場地、變更內容、發送者、收件者及發送時間未知。",
+        "通知是否已發送未知。"
+      ],
+      "pair": "MCS-01",
+      "pair_reason": "Reciprocal near pair with MCS-01. Both grant permission to send the same venue-change notice by a record-preserving method in the same present context and register. This row permits that method without specifying whether other channels are permitted; MCS-01 makes it exclusive.",
+      "control": {
+        "pair": "MCS-01",
+        "contrast": "one_permitted_channel_unspecified_others_vs_exclusive_permitted_channel",
+        "only_change": "本列只允許記錄方式發送，沒有說其他管道是否允許；配對列以「のみ」明示記錄方式是唯一獲准管道。通知內容與發送許可不變。",
+        "event": "send venue-change notice",
+        "permitted_channel": "method that leaves a record",
+        "channel_scope": "other channels unspecified",
+        "actual_sending": "not stated",
+        "tense_aspect": "general_permission",
+        "polarity": "affirmative_permission",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #827."
+      }
+    }
+  ]
+}

@@ -63,6 +63,7 @@ mod place_goal_glossary;
 pub(crate) mod polarity_contrast;
 pub(crate) mod polite_joint;
 pub(crate) mod predicate_glossary;
+mod prohibition_scope;
 mod reception;
 mod recipient_scope;
 mod recovery_aspect;
@@ -821,6 +822,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && !honorifics.span_is_quoted(sent_span, doc, chars)
         && let Some(result) = passive_agent::postponement_sentence(&atoms, doc, sentence_idx, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+        && let Some(result) =
+            prohibition_scope::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

@@ -18,8 +18,42 @@ pub(super) fn render(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<
         return None;
     }
     return_trip_action(atoms)
+        .or_else(|| early_action_advice(atoms))
         .or_else(|| starting_day(atoms, doc, sentence))
         .or_else(|| television_premiere(atoms, None))
+}
+
+fn early_action_advice(atoms: &[Atom]) -> Option<String> {
+    let [early, action, past, choice, marker, good] = atoms else {
+        return None;
+    };
+    let action_id = action.doc_tok_idx?;
+    if early.surface != "早く"
+        || early.head != Some(action_id)
+        || !matches!(early.deprel.as_str(), "advcl" | "advmod")
+        || action.upos != Some(Upos::Verb)
+        || action.deprel != "acl"
+        || action.head != choice.doc_tok_idx
+        || past.surface != "た"
+        || past.upos != Some(Upos::Aux)
+        || past.deprel != "aux"
+        || past.head != Some(action_id)
+        || !like(choice, &["ほう", "方"])
+        || !attached_to(choice, marker, good, "nsubj", "が")
+        || !like(good, &["いい", "良い", "よい"])
+        || good.deprel != "root"
+    {
+        return None;
+    }
+    let action = match action.lemma.as_deref()? {
+        "寝る" => "睡",
+        "起きる" => "起床",
+        "来る" => "來",
+        "行く" => "去",
+        "帰る" => "回去",
+        _ => return None,
+    };
+    Some(format!("早點{action}比較好"))
 }
 
 fn return_trip_action(atoms: &[Atom]) -> Option<String> {
@@ -211,6 +245,21 @@ mod tests {
     };
 
     use super::*;
+
+    #[test]
+    fn early_action_goes_before_the_verb_in_advice() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, target) in [
+            ("早く寝たほうがいい。", "早點睡比較好。"),
+            ("昨日は疲れたので早く寝た。", "因為昨天疲累了，早點睡覺了。"),
+            ("明日は早く起きなければならない。", "明天必須早點起床。"),
+        ] {
+            let translated =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(translated.target_text, target, "{source}");
+        }
+    }
 
     #[test]
     fn a_caller_title_keeps_the_proven_broadcast_without_repeating_a_determiner() {

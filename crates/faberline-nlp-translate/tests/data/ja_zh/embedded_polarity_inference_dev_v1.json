@@ -1,0 +1,99 @@
+{
+  "schema": "faberline.nlp.ja_zh.embedded_polarity_inference_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "e30960c480d843b5b0f8f15ca3be72a7a3825380",
+  "source_tree": "e73370ef99aee485212161a1fe2e93a7f274019f",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 809,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/embedded_polarity_inference_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #809."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #809.",
+  "items": [
+    {
+      "id": "EPI-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "彼が会議に出席したからといって、資料を確認しなかったとは限らない。",
+      "zh_hant": "不能只因為他出席了會議，就認定他沒有確認資料。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "前提線索是他出席會議；單憑出席不能認定他沒有確認資料。",
+        "「とは限らない」包住否定命題「資料を確認しなかった」；參考譯文保留被否定的判斷，不表示他確實確認過。",
+        "實際是否確認資料仍未知；前提線索不保證任何一種結果。"
+      ],
+      "semantic_unknowns": [
+        "他實際是否確認過資料未知。",
+        "資料內容、確認方式及確認時間未知。",
+        "他的姓名、職務、出席原因及會議內容未知。"
+      ],
+      "pair": "EPI-02",
+      "pair_reason": "Reciprocal near pair with EPI-02. Both keep the same neutral clue of meeting attendance, actor, material-checking event, past tense and plain register. Only the polarity of the proposition embedded under とは限らない changes: this row denies that non-checking can be inferred; EPI-02 denies that checking can be inferred.",
+      "control": {
+        "pair": "EPI-02",
+        "contrast": "uncertain_negative_embedded_proposition_vs_uncertain_positive",
+        "only_change": "本列的「とは限らない」包住否定命題「確認しなかった」；配對列改為肯定命題「確認した」。出席會議的相同前提、人物、確認資料的動作、過去時及一般語體不變。",
+        "actor": "彼",
+        "neutral_clue": "attended the meeting",
+        "action_under_inference": "checked the materials",
+        "embedded_polarity": "negative",
+        "actual_outcome": "unknown",
+        "tense_aspect": "past_event",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #809."
+      }
+    },
+    {
+      "id": "EPI-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "彼が会議に出席したからといって、資料を確認したとは限らない。",
+      "zh_hant": "不能只因為他出席了會議，就認定他確認過資料。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "前提線索是他出席會議；單憑出席不能認定他確認過資料。",
+        "「とは限らない」包住肯定命題「資料を確認した」；參考譯文保留被否定的判斷，不表示他確實沒有確認。",
+        "實際是否確認資料仍未知；前提線索不保證任何一種結果。"
+      ],
+      "semantic_unknowns": [
+        "他實際是否確認過資料未知。",
+        "資料內容、確認方式及確認時間未知。",
+        "他的姓名、職務、出席原因及會議內容未知。"
+      ],
+      "pair": "EPI-01",
+      "pair_reason": "Reciprocal near pair with EPI-01. Both keep the same neutral clue of meeting attendance, actor, material-checking event, past tense and plain register. Only the polarity of the proposition embedded under とは限らない changes: this row denies that checking can be inferred; EPI-01 denies that non-checking can be inferred.",
+      "control": {
+        "pair": "EPI-01",
+        "contrast": "uncertain_positive_embedded_proposition_vs_uncertain_negative",
+        "only_change": "本列的「とは限らない」包住肯定命題「確認した」；配對列改為否定命題「確認しなかった」。出席會議的相同前提、人物、確認資料的動作、過去時及一般語體不變。",
+        "actor": "彼",
+        "neutral_clue": "attended the meeting",
+        "action_under_inference": "checked the materials",
+        "embedded_polarity": "positive",
+        "actual_outcome": "unknown",
+        "tense_aspect": "past_event",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #809."
+      }
+    }
+  ]
+}

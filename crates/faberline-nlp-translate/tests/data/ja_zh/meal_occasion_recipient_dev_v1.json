@@ -1,0 +1,104 @@
+{
+  "schema": "faberline.nlp.ja_zh.meal_occasion_recipient_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "c889470238385b158aa6e1c1c5c18f72bc4e8e54",
+  "source_tree": "f067e9971e3d3ed504f209047166a7ad97d400e0",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 933,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/meal_occasion_recipient_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #933."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #933.",
+  "items": [
+    {
+      "id": "MOR-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "昼食にカレーを出した。",
+      "zh_hant": "午餐上了咖哩。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「昼食に」標示供餐的午餐場合；咖哩是午餐供應的餐點，不是「に」所標示的收餐者。",
+        "保留供應咖哩的肯定過去事件及一般語體。",
+        "日文未明示供餐者、地點或實際鐘點，譯文不補出這些資訊。"
+      ],
+      "semantic_unknowns": [
+        "供餐者、用餐者、地點、實際日期及鐘點未知。",
+        "咖哩的種類、配料及用餐者人數未知。"
+      ],
+      "pair": "MOR-02",
+      "pair_reason": "Reciprocal near pair with MOR-02. Both keep the same curry, 出した serving event, past affirmative tense, particle に and plain neutral register. Only the noun phrase before に changes: 昼食 marks the meal occasion here, while 友人 marks the recipient in MOR-02. The actor and setting remain unstated.",
+      "control": {
+        "pair": "MOR-02",
+        "contrast": "meal_occasion_vs_actual_recipient",
+        "only_change": "本列以「昼食に」標示供餐的午餐場合；配對列只把「昼食」換成「友人」，由「友人に」標示實際收餐者。兩列的咖哩、出した供餐動作、助詞「に」、肯定過去及一般語體相同。",
+        "particle": "に",
+        "noun_phrase_role": "meal_occasion",
+        "dish": "curry",
+        "serving_action": "出した",
+        "actor_unspecified": true,
+        "recipient_unspecified": true,
+        "setting_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #933."
+      }
+    },
+    {
+      "id": "MOR-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "友人にカレーを出した。",
+      "zh_hant": "把咖哩端給朋友了。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「友人に」標示實際收到咖哩的人；日文沒有把朋友指定為用餐場合或時間。",
+        "保留把咖哩端給朋友的肯定過去事件及一般語體。",
+        "日文未明示供餐者、地點或實際鐘點，譯文不補出這些資訊。"
+      ],
+      "semantic_unknowns": [
+        "供餐者、地點、實際日期及鐘點未知。",
+        "朋友的姓名、身分細節、關係歷史及是否實際食用咖哩未知。",
+        "咖哩的種類、配料及其他用餐者未知。"
+      ],
+      "pair": "MOR-01",
+      "pair_reason": "Reciprocal near pair with MOR-01. Both keep the same curry, 出した serving event, past affirmative tense, particle に and plain neutral register. Only the noun phrase before に changes: 友人 marks the recipient here, while 昼食 marks the meal occasion in MOR-01. The actor and setting remain unstated.",
+      "control": {
+        "pair": "MOR-01",
+        "contrast": "actual_recipient_vs_meal_occasion",
+        "only_change": "本列以「友人に」標示實際收餐者；配對列只把「友人」換成「昼食」，由「昼食に」標示午餐場合。兩列的咖哩、出した供餐動作、助詞「に」、肯定過去及一般語體相同。",
+        "particle": "に",
+        "noun_phrase_role": "recipient",
+        "dish": "curry",
+        "serving_action": "出した",
+        "recipient": "friend, identity unspecified",
+        "actor_unspecified": true,
+        "setting_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #933."
+      }
+    }
+  ]
+}

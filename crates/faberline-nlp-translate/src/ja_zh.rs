@@ -79,6 +79,7 @@ mod role_change;
 mod te_help_glossary;
 mod teaching_relative;
 mod temporal_glossary;
+mod touch_mention_contact;
 mod trip_after_meal;
 mod verb_sense;
 mod verified_content_focus;
@@ -823,6 +824,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_necessity::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            touch_mention_contact::meeting_sentence(&atoms, doc, sentence_idx, lock_table, chars)
         && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
@@ -2340,6 +2349,19 @@ pub(crate) fn translate_ja_sentence<'source>(
                     (text, false)
                 } else if editorial_shikashi {
                     ("然而".to_owned(), false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && predicate_terms.is_none()
+                    && seg_idx == 2
+                    && segments.len() == 3
+                    && prior_appearance_link.is_some()
+                    && trailing_punct == Some("。")
+                    && let Some(text) = touch_mention_contact::appearance_rear(trimmed_atoms)
+                    && !honorifics.span_is_quoted(*span, doc, chars)
+                    && verified_source_sentence(&atoms, doc, sentence_idx, lock_table, chars)
+                        .is_some()
+                {
+                    (text, false)
                 } else if target == TargetVariant::ZhHant
                     && !inside_quote
                     && seg_idx == 1

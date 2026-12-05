@@ -131,10 +131,14 @@ fn decision(after: &[Atom]) -> Option<(&Atom, String)> {
     for a in object {
         target.push_str(&term(a)?);
     }
-    let modal = if obligation { "必須" } else { "已" };
+    let decision = if obligation {
+        "必須核准"
+    } else {
+        "核准了"
+    };
     Some((
         approval,
-        format!("{}{modal}核准恢復{target}。", role(actor, approval)?),
+        format!("{}{decision}恢復{target}。", role(actor, approval)?),
     ))
 }
 pub(super) fn render(
@@ -196,7 +200,7 @@ mod tests {
             for (source, expected) in [
                 (
                     "設備点検が終わった時点で、担当者は会議の再開を許可した。",
-                    "設備檢查完成時，負責人員已核准恢復會議。",
+                    "設備檢查完成時，負責人員核准了恢復會議。",
                 ),
                 (
                     "設備点検が終わった時点で、担当者は会議の再開を許可しなければならない。",
@@ -308,6 +312,6 @@ mod tests {
         )
         .unwrap();
         assert!(result.target_text.contains("指定裝置"));
-        assert!(!result.target_text.contains("已核准恢復"));
+        assert!(!result.target_text.contains("核准了恢復"));
     }
 }

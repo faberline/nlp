@@ -700,13 +700,14 @@ fn transfer_roles<'a>(arguments: &'a [Atom], verb: &Atom) -> Option<TransferRole
     })
 }
 
-fn long_cable(object: &[Atom]) -> bool {
-    matches!(object, [length, cable]
-        if length.upos == Some(Upos::Adj)
-            && like(length, &["長い"])
-            && length.deprel == "amod"
-            && length.head == cable.doc_tok_idx
-            && length.span.end_char == cable.span.start_char)
+fn cable_length_modifier(object: &[Atom]) -> Option<&Atom> {
+    let [length, cable] = object else { return None };
+    (length.upos == Some(Upos::Adj)
+        && like(length, &["長い"])
+        && length.deprel == "amod"
+        && length.head == cable.doc_tok_idx
+        && length.span.end_char == cable.span.start_char)
+        .then_some(length)
 }
 
 pub(super) fn render_transfer(
@@ -763,7 +764,7 @@ pub(super) fn render_transfer(
     };
     let item = if lay
         && item_reading == Some("纜線")
-        && long_cable(object)
+        && cable_length_modifier(object).is_some()
         && !super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
     {
         "長纜線".to_owned()
@@ -811,11 +812,11 @@ pub(super) fn render_locked_cable_placement<'doc>(
                 && span.start_char < term.source_span.end_char
         })
         .collect();
-    if !(1..=2).contains(&terms.len()) || terms.iter().any(|term| !term.mandatory) {
+    if !(1..=3).contains(&terms.len()) || terms.iter().any(|term| !term.mandatory) {
         return None;
     }
 
-    // Prove both roles on the source before rendering either caller term.
+    // Prove the source roles and modifier before applying any caller terms.
     let doc = unhinted().unwrap_or(analysis);
     let empty = SpanLockTable::new();
     let mut atoms = unlocked_sentence_atoms(doc, chars, sentence, *span)?;
@@ -835,10 +836,10 @@ pub(super) fn render_locked_cable_placement<'doc>(
     } = transfer_roles(&body[..predicate], verb)?;
     let [place] = destination else { return None };
     let cable = object.last()?;
-    let long = long_cable(object);
+    let length = cable_length_modifier(object);
     if !like(place, &["床", "机"])
         || render(&cable.surface, cable.lemma.as_deref()) != Some("纜線")
-        || (object.len() != 1 && !long)
+        || (object.len() != 1 && length.is_none())
     {
         return None;
     }
@@ -850,18 +851,23 @@ pub(super) fn render_locked_cable_placement<'doc>(
         Some(subject) => noun_phrase(subject, doc, sentence)?,
         None => String::new(),
     };
-    let mut item = if long { "長纜線" } else { "纜線" }.to_owned();
+    let mut item_term = None;
+    let mut length_term = None;
     let mut location = noun_phrase(destination, doc, sentence)?;
     for term in terms {
         let LockOrigin::Glossary { kind, .. } = &term.origin else {
             return None;
         };
         match kind {
-            GlossaryKind::Object if term.source_span == object_span => {
-                item.clone_from(&term.placeholder);
+            GlossaryKind::Object
+                if term.source_span == object_span || term.source_span == cable.span =>
+            {
+                item_term = Some(term);
             }
-            GlossaryKind::Object if long && term.source_span == cable.span => {
-                item = format!("長的{}", term.placeholder);
+            GlossaryKind::DomainTerm
+                if length.is_some_and(|length| term.source_span == length.span) =>
+            {
+                length_term = Some(term);
             }
             GlossaryKind::Place if term.source_span == place.span => {
                 location.clone_from(&term.placeholder);
@@ -869,7 +875,21 @@ pub(super) fn render_locked_cable_placement<'doc>(
             _ => return None,
         }
     }
-    let text = format!("{subject}把{item}放在{location}上{aspect}{punctuation}");
+    let item = item_term.map_or("纜線", |term| term.placeholder.as_str());
+    let (modifier, separator) = if let Some(term) = length_term {
+        let separator = if term.replacement.trim_end().ends_with('的') {
+            ""
+        } else {
+            "的"
+        };
+        (term.placeholder.as_str(), separator)
+    } else if length.is_some() && item_term.is_none_or(|term| term.source_span == cable.span) {
+        ("長", if item_term.is_some() { "的" } else { "" })
+    } else {
+        ("", "")
+    };
+    let text =
+        format!("{subject}把{modifier}{separator}{item}放在{location}上{aspect}{punctuation}");
     render_clause_parts(analysis, sentence, [(*span, text)])
 }
 
@@ -2296,6 +2316,66 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn caller_length_stays_attached_to_the_cable_under_other_glossary_terms() {
+        let term = |source: &str, target: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(term("ケーブル", "指定線材"));
+        glossary.places.push(term("床", "指定地板"));
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (replacement, target_end) in [("加長", 3), ("加長的", 4)] {
+            glossary.domain_terms = vec![term("長い", replacement)];
+            let placed = analyze_and_translate(
+                "長いケーブルを床に置きました。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(placed.target_text, "把加長的指定線材放在指定地板上了。");
+            let hits: Vec<_> = placed
+                .glossary_hits
+                .iter()
+                .map(|hit| {
+                    (
+                        hit.kind,
+                        hit.source_span.start_char,
+                        hit.source_span.end_char,
+                        hit.target_span.start_char,
+                        hit.target_span.end_char,
+                    )
+                })
+                .collect();
+            assert_eq!(
+                hits,
+                [
+                    (GlossaryKind::DomainTerm, 0, 2, 1, target_end),
+                    (GlossaryKind::Object, 2, 6, 4, 8),
+                    (GlossaryKind::Place, 7, 8, 10, 14),
+                ]
+            );
+        }
+
+        glossary.objects.clear();
+        glossary.places.clear();
+        glossary.domain_terms = vec![term("長い", "加長")];
+        let quoted = analyze_and_translate(
+            "「長いケーブルを床に置きました。」",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(quoted.target_text, "「給地板加長放置了纜線。」");
+    }
 
     #[test]
     fn locked_cable_and_floor_keep_the_placement_roles() {

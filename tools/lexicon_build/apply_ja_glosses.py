@@ -88,6 +88,7 @@ ALLOWED_INSERT_SURFACES = {
     "同僚",
     "作曲家",
     "備え付け",
+    "受付窓口",
     # Step 4 Keigo verb missing from ja.tsv
     "拝見する",
     # Closed 4-kana reduplicated ABAB / mimetic adverbs missing from ja.tsv

@@ -103,10 +103,7 @@ fn permission(before: &[Atom], comma: &Atom, after: &[Atom]) -> Option<(String, 
         nominal(subject)?
     };
     let only = if exclusive { "只能" } else { "可以" };
-    Some((
-        format!("{subject_text}，"),
-        format!("{only}透過能留下紀錄的方式發送。"),
-    ))
+    Some((subject_text, format!("{only}透過可留下紀錄的方式發送。")))
 }
 fn arrangement(before: &[Atom], comma: &Atom, after: &[Atom]) -> Option<(String, String)> {
     let [handover, ga, necessary, na, items @ .., topic] = before else {
@@ -161,7 +158,7 @@ fn arrangement(before: &[Atom], comma: &Atom, after: &[Atom]) -> Option<(String,
     let only = if exclusive { "只能" } else { "要" };
     Some((
         format!("需要交接的{}，", nominal(items)?),
-        format!("依照安排，{only}透過能留下紀錄的方式傳達，而非口頭傳達。"),
+        format!("依照安排，{only}透過可留下紀錄的方式傳達，而非口頭傳達。"),
     ))
 }
 pub(super) fn render(
@@ -236,10 +233,9 @@ mod tests {
             "日程変更の連絡は、記録が残る方法でのみ送ってよい。",
             &glossary,
         );
-        assert!(
-            notice.target_text.starts_with("日程變更通知，"),
-            "{}",
-            notice.target_text
+        assert_eq!(
+            notice.target_text,
+            "日程變更通知只能透過可留下紀錄的方式發送。"
         );
         let ordinary = translate("日程変更の連絡を待つ。", &glossary);
         assert!(
@@ -247,40 +243,22 @@ mod tests {
             "{}",
             ordinary.target_text
         );
-        for (source, only, arrangement) in [
+        for (source, target) in [
             (
                 "日程変更の通知は、記録が残る方法でのみ送ってよい。",
-                true,
-                false,
+                "日程變更的通知只能透過可留下紀錄的方式發送。",
             ),
             (
                 "日程変更の通知は、記録が残る方法で送ってよい。",
-                false,
-                false,
+                "日程變更的通知可以透過可留下紀錄的方式發送。",
             ),
             (
                 "引き継ぎが必要な資料は、口頭ではなく記録に残る方法でのみ伝えることになっている。",
-                true,
-                true,
+                "需要交接的資料，依照安排，只能透過可留下紀錄的方式傳達，而非口頭傳達。",
             ),
         ] {
             let result = translate(source, &glossary);
-            assert!(
-                result.target_text.contains("留下紀錄"),
-                "{source}: {}",
-                result.target_text
-            );
-            assert_eq!(result.target_text.contains("只能"), only, "{source}");
-            assert_eq!(
-                result.target_text.contains("依照安排"),
-                arrangement,
-                "{source}"
-            );
-            if arrangement {
-                assert!(result.target_text.contains("而非口頭傳達"));
-            } else {
-                assert!(result.target_text.contains("發送"));
-            }
+            assert_eq!(result.target_text, target, "{source}");
             let comma = source.chars().position(|c| c == '、').unwrap();
             assert_eq!(result.clause_alignments.len(), 2);
             assert_eq!(result.clause_alignments[0].source_span.end_char, comma);
@@ -306,7 +284,7 @@ mod tests {
         ] {
             let result = translate(source, &glossary);
             assert!(
-                !result.target_text.contains("透過能留下紀錄"),
+                !result.target_text.contains("透過可留下紀錄"),
                 "{source}: {}",
                 result.target_text
             );
@@ -323,6 +301,6 @@ mod tests {
             &locked,
         );
         assert!(result.target_text.contains("指定紀要"));
-        assert!(!result.target_text.contains("透過能留下紀錄"));
+        assert!(!result.target_text.contains("透過可留下紀錄"));
     }
 }

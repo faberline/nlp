@@ -79,6 +79,7 @@ mod teaching_relative;
 mod temporal_glossary;
 mod trip_after_meal;
 mod verb_sense;
+mod verified_content_focus;
 mod weather_service_desk;
 pub(crate) mod written_opening;
 
@@ -820,6 +821,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_necessity::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            verified_content_focus::render(&atoms, doc, sentence_idx, lock_table, chars)
         && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;

@@ -3,6 +3,7 @@ use super::{Atom, Upos, dasu_case_link, is_building_floor, return_endpoint};
 
 pub(super) const COUNTER: &str = "櫃檯";
 pub(super) const SERVICE: &str = "受理";
+pub(super) const SERVICE_DESK: &str = "服務櫃檯";
 
 pub(super) fn location_relation(inflection: &str) -> Option<&'static str> {
     match inflection {
@@ -88,9 +89,41 @@ fn is_relative_counter_location(atoms: &[Atom], counter: &Atom, no: &Atom, place
     })
 }
 
-fn reading(atoms: &[Atom], index: usize) -> Option<&'static str> {
+fn has_application_object(atoms: &[Atom], predicate: usize) -> bool {
+    atoms.windows(2).enumerate().any(|(index, pair)| {
+        let [form, particle] = pair else { return false };
+        if form.is_locked
+            || form.upos != Some(Upos::Noun)
+            || form.head != Some(predicate)
+            || form.deprel != "obj"
+            || particle.surface != "を"
+            || !dasu_case_link(form, particle)
+        {
+            return false;
+        }
+        form.surface == "申請書"
+            || (form.surface == "書" && index > 0 && {
+                let stem = &atoms[index - 1];
+                !stem.is_locked
+                    && stem.surface == "申請"
+                    && stem.upos == Some(Upos::Noun)
+                    && stem.head == form.doc_tok_idx
+                    && stem.deprel == "compound"
+                    && stem.span.end_char == form.span.start_char
+            })
+    })
+}
+
+fn reading(
+    atoms: &[Atom],
+    index: usize,
+    allow_reading_counter: &impl Fn() -> bool,
+) -> Option<&'static str> {
     let noun = atoms.get(index)?;
-    if noun.is_locked || noun.surface != "受付" || noun.upos != Some(Upos::Noun) {
+    if noun.is_locked
+        || noun.upos != Some(Upos::Noun)
+        || !matches!(noun.surface.as_str(), "受付" | "窓口")
+    {
         return None;
     }
     let head = noun.head?;
@@ -98,6 +131,17 @@ fn reading(atoms: &[Atom], index: usize) -> Option<&'static str> {
     let particle = atoms.get(index + 1).filter(|a| dasu_case_link(noun, a))?;
     let case = particle.surface.as_str();
     let lemma = governor.lemma.as_deref().unwrap_or(&governor.surface);
+    if noun.surface == "窓口" {
+        return (noun.deprel == "obl"
+            && case == "で"
+            && !governor.is_locked
+            && governor.upos == Some(Upos::Verb)
+            && lemma == "読む"
+            && has_only_place_qualifiers(atoms, noun)
+            && has_application_object(atoms, head)
+            && allow_reading_counter())
+        .then_some(SERVICE_DESK);
+    }
     if matches!(noun.deprel.as_str(), "obj" | "nsubj" | "obl")
         && matches!(case, "を" | "は" | "が")
         && !governor.is_locked
@@ -179,13 +223,13 @@ fn reading(atoms: &[Atom], index: usize) -> Option<&'static str> {
     }
 }
 
-pub(super) fn normalize(atoms: &mut Vec<Atom>) {
+pub(super) fn normalize(atoms: &mut Vec<Atom>, allow_reading_counter: impl Fn() -> bool) {
     for i in (0..atoms.len()).rev() {
         if let Some((end, phrase)) = reception_compound(atoms, i) {
             atoms.splice(i..=end, [phrase]);
             continue;
         }
-        if let Some(label) = reading(atoms, i) {
+        if let Some(label) = reading(atoms, i, &allow_reading_counter) {
             // Keep the source surface for the case and floor rules.
             atoms[i].lemma = Some(label.to_owned());
             if label == COUNTER
@@ -377,6 +421,50 @@ mod tests {
         GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
     };
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn reading_an_application_uses_its_own_service_counter() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let translate = |source, glossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+        let empty = TranslationGlossary::new();
+        let source = "窓口で申請書を読んだことがあります。";
+        assert_eq!(
+            translate(source, &empty).target_text,
+            "在服務櫃檯讀過申請書。"
+        );
+        for (source, expected) in [
+            (
+                "昨日、窓口で申請書を読みました。",
+                "昨天，在服務櫃檯讀了申請書。",
+            ),
+            ("窓口で切符を買います。", "在窗口買車票。"),
+            ("窓口で新聞を読みました。", "在窗口讀了報紙。"),
+            (
+                "窓口で待って、申請書を読みました。",
+                "在窗口等待，讀了申請書。",
+            ),
+        ] {
+            assert_eq!(translate(source, &empty).target_text, expected, "{source}");
+        }
+
+        let mut glossary = TranslationGlossary::new();
+        glossary.places.push(GlossaryEntry {
+            canonical: "窓口".to_owned(),
+            surfaces: vec!["窓口".to_owned()],
+            targets: [(TargetVariant::ZhHant, "指定窗口".to_owned())]
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        });
+        let locked = translate(source, &glossary);
+        assert!(locked.target_text.contains("指定窗口"));
+        assert!(!locked.target_text.contains(super::SERVICE_DESK));
+        assert_eq!(locked.glossary_hits.len(), 1);
+        assert_eq!(locked.glossary_hits[0].source_span.start_char, 0);
+        assert_eq!(locked.glossary_hits[0].source_span.end_char, 2);
+    }
 
     #[test]
     fn counter_location_preserves_presence_and_acceptance_preserves_the_activity() {

@@ -932,7 +932,11 @@ pub(crate) fn translate_ja_sentence<'source>(
             return form;
         }
         application_form::normalize(&mut atoms, chars, doc);
-        reception::normalize(&mut atoms);
+        reception::normalize(&mut atoms, || {
+            direct_quote.is_none()
+                && written_form_continuation.is_none()
+                && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+        });
         if direct_quote.is_none() && written_form_continuation.is_none() {
             floor_reference::normalize(&mut atoms);
         }
@@ -30892,6 +30896,9 @@ fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upo
         && let Some(reading @ (reception::COUNTER | reception::SERVICE)) = lemma
     {
         return reading.to_owned();
+    }
+    if surface == "窓口" && lemma == Some(reception::SERVICE_DESK) {
+        return reception::SERVICE_DESK.to_owned();
     }
     if lemma == Some(application_form::PROTECTED_VERB) {
         return surface.to_owned();

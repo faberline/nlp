@@ -2466,7 +2466,13 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && prior_ijou == Some(false)
                     && let Some(text) =
                         ijou_inability_to_judge(trimmed_atoms, doc, sentence_idx, target).or_else(
-                            || ijou_uncertain_relief(trimmed_atoms, doc, sentence_idx, target),
+                            || {
+                                if honorifics.span_is_quoted(*span, doc, chars) {
+                                    None
+                                } else {
+                                    ijou_uncertain_relief(trimmed_atoms, doc, sentence_idx, target)
+                                }
+                            },
                         )
                 {
                     (text, false)
@@ -12133,6 +12139,35 @@ mod ijou_premise_tests {
             translated.target_text,
             "既然制度的重新審視已延期，現場的負擔未必會減輕。"
         );
+    }
+
+    #[test]
+    fn uncertainty_respects_open_and_closed_quotes() {
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            let translate = |source: &str| {
+                analyze_and_translate(
+                    source,
+                    &options,
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap()
+                .target_text
+            };
+            let statement = "制度の見直しが延期された以上、現場の負担が軽くなるとは限らない。";
+            for source in [
+                format!("彼は「前置き。{statement}以上。」と言った。"),
+                format!("彼は話した。「\n\n{statement}\n\n以上。」"),
+            ] {
+                let text = translate(&source);
+                assert!(!text.contains("負擔未必會減輕"), "{text}");
+            }
+            let text = translate(&format!("彼は「以上。」と言った。{statement}"));
+            assert!(text.contains("現場的負擔未必會減輕"), "{text}");
+        }
     }
 
     #[test]

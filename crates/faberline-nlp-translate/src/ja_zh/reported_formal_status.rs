@@ -294,6 +294,146 @@ fn reported_passive(atoms: &[Atom], comma: &Atom) -> Option<String> {
     deferred_sendoff::reported_future(subject, time, until, verb, passive)
 }
 
+fn uncertain_decision(atoms: &[Atom]) -> Option<&Atom> {
+    let [
+        subject,
+        ga,
+        decision,
+        past,
+        to,
+        limit,
+        focus,
+        judgment,
+        ability,
+        negation,
+        end,
+    ] = atoms
+    else {
+        return None;
+    };
+    (subject.upos == Some(Upos::Noun)
+        && ga.surface == "が"
+        && linked(ga, "case", subject)
+        && linked(subject, "nsubj", decision)
+        && decision.lemma.as_deref() == Some("決まる")
+        && ability.doc_tok_idx.is_some()
+        && decision.head == ability.doc_tok_idx
+        && past.surface == "た"
+        && linked(past, "aux", decision)
+        && to.surface == "と"
+        && limit.surface == "まで"
+        && focus.surface == "は"
+        && [to, limit, focus]
+            .into_iter()
+            .all(|marker| linked(marker, "case", decision))
+        && judgment.surface == "判断"
+        && linked(judgment, "compound", ability)
+        && ability.lemma.as_deref() == Some("できる")
+        && ability.deprel == "root"
+        && ability.head.is_none()
+        && negation.surface == "ない"
+        && linked(negation, "aux", ability)
+        && end.surface == "。"
+        && linked(end, "punct", ability))
+    .then_some(subject)
+}
+
+fn missing_minutes_entry<'a>(atoms: &'a [Atom], comma: &Atom, subject: &Atom) -> Option<&'a Atom> {
+    let [
+        publication,
+        passive,
+        past,
+        minutes @ ..,
+        ni,
+        field,
+        no,
+        entry,
+        ga,
+        missing,
+        premise_prefix,
+        premise_head,
+    ] = atoms
+    else {
+        return None;
+    };
+    let (minutes_head, parts) = minutes.split_last()?;
+    (publication.lemma.as_deref() == Some("公開する")
+        && linked(publication, "acl", minutes_head)
+        && passive.lemma.as_deref() == Some("れる")
+        && linked(passive, "aux", publication)
+        && past.surface == "た"
+        && linked(past, "aux", publication)
+        && minutes
+            .iter()
+            .map(|part| part.surface.as_str())
+            .collect::<String>()
+            == "議事録"
+        && parts
+            .iter()
+            .all(|part| linked(part, "compound", minutes_head))
+        && ni.surface == "に"
+        && linked(ni, "case", minutes_head)
+        && linked(minutes_head, "obl", missing)
+        && field.upos == Some(Upos::Noun)
+        && linked(field, "nmod", entry)
+        && no.surface == "の"
+        && linked(no, "case", field)
+        && entry.surface == "記載"
+        && linked(entry, "nsubj", missing)
+        && ga.surface == "が"
+        && linked(ga, "case", entry)
+        && missing.surface == "ない"
+        && linked(missing, "amod", premise_head)
+        && premise_prefix.surface == "以"
+        && linked(premise_prefix, "compound", premise_head)
+        && premise_head.surface == "上"
+        && linked(premise_head, "nmod", subject)
+        && linked(comma, "punct", missing))
+    .then_some(field)
+}
+
+fn missing_evidence(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let conclusion_start = atoms.len().checked_sub(11)?;
+    let (comma, premise) = atoms[..conclusion_start].split_last()?;
+    if comma.surface != "、" {
+        return None;
+    }
+    let subject = uncertain_decision(&atoms[conclusion_start..])?;
+    let field = missing_minutes_entry(premise, comma, subject)?;
+    verified_source_sentence(atoms, doc, sentence, locks, chars)?;
+    let field_text = if field.surface == "日程" {
+        "時程".to_owned()
+    } else {
+        term(field)?
+    };
+    render_clause_parts(
+        doc,
+        sentence,
+        vec![
+            (
+                Span {
+                    start_char: premise.first()?.span.start_char,
+                    end_char: comma.span.start_char,
+                },
+                format!("既然公開的會議紀錄沒有記載{field_text}，"),
+            ),
+            (
+                Span {
+                    start_char: comma.span.end_char,
+                    end_char: atoms.last()?.span.end_char,
+                },
+                format!("就還不能判斷{}已經定案。", term(subject)?),
+            ),
+        ],
+    )
+}
+
 pub(super) fn render(
     atoms: &[Atom],
     doc: &Document,
@@ -301,6 +441,9 @@ pub(super) fn render(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
+    if let Some(result) = missing_evidence(atoms, doc, sentence, locks, chars) {
+        return Some(result);
+    }
     // Cheap frame checks precede whole-document quote verification.
     if !atoms
         .iter()
@@ -447,6 +590,10 @@ mod tests {
                 "複数の担当者によれば、改築案は来年度まで見送られるとのことだが、正式決定かどうかは明らかでない。",
                 "據多位負責人員轉述，改築案將暫緩至下年度，但是否已正式決定仍不明確。",
             ),
+            (
+                "公開された議事録に日程の記載がない以上、延期が決まったとまでは判断できない。",
+                "既然公開的會議紀錄沒有記載時程，就還不能判斷延期已經定案。",
+            ),
         ] {
             let result = translate(source, &glossary);
             assert_eq!(result.target_text, expected, "{source}");
@@ -501,6 +648,10 @@ mod tests {
     fn other_passives_conditions_quotes_and_locks_keep_their_path() {
         let glossary = TranslationGlossary::new();
         for (source, expected) in [
+            (
+                "参加者が50人に達している以上、受付窓口を二つ設ける必要がある。",
+                "既然參加者已達50人，需要設立兩個受理櫃檯。",
+            ),
             (
                 "複数の関係者によれば、改築案は来年度まで審査されるとのことだが、正式決定かどうかは明らかでない。",
                 "如果給複數的關係者依據，改築案連明年度都審查される的是事情的，在明ら正式的決定沒有怎麼嗎。",

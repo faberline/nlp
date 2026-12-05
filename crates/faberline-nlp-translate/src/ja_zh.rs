@@ -20,6 +20,7 @@ mod store_formation;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
+mod completion_time_approval;
 mod confirmation_necessity;
 mod confirmation_notice;
 mod copular_time;
@@ -868,6 +869,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && !honorifics.span_is_quoted(sent_span, doc, chars)
         && let Some(result) =
             prohibition_scope::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            completion_time_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
     }
@@ -25469,14 +25478,11 @@ mod clock_rule_tests {
     #[test]
     fn nonelapsed_past_relative_keeps_existing_translation() {
         let text = public_translate(
-            "安全確認が済んだ時点で、現場責任者は作業の再開を許可しなければならない。",
+            "設備点検が終わった時点で、担当者は会議の再開を許可しなかった。",
             &TranslationGlossary::new(),
         )
         .target_text;
-        assert_eq!(
-            text,
-            "安全的確認在時點了結了，現場責任者必須允許作業的再開。"
-        );
+        assert_eq!(text, "在設備檢查結束的時點，擔當者沒有允許會議的再開。");
     }
 
     #[test]

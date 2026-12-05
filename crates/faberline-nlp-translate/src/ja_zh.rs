@@ -15776,6 +15776,19 @@ fn translate_clause_bunsetsus(
                 .any(|a| !a.is_locked && a.upos == Some(Upos::Verb))
     });
     let animate_contrast = animate_existential.is_some() && candidate_contrast;
+    let yard_location = target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && animate_existential.is_some()
+        && predicate_idx.is_some_and(|idx| {
+            bunsetsus.iter().any(|b| {
+                matches!(b.atoms.as_slice(), [yard, marker]
+                    if !yard.is_locked
+                        && yard.surface == "庭"
+                        && yard.upos == Some(Upos::Noun)
+                        && yard.span.end_char == marker.span.start_char
+                        && existential_location_link(b, idx))
+            })
+        });
     if animate_contrast && let Some(b) = bunsetsus.last_mut() {
         b.sconj_tail = Some("が".to_owned());
         if b.case_particle.as_deref() == Some("が") {
@@ -17109,7 +17122,11 @@ fn translate_clause_bunsetsus(
         let participant = subj_entries.remove(0);
         pre_verb_mods.retain(|m| m != "不" && m != "沒有");
         if participant.had_ga && !reception::subject_before_counter(source) {
-            subjects.push(location);
+            subjects.push(if yard_location {
+                "院子裡".to_owned()
+            } else {
+                location
+            });
             objs.push(participant.text);
             verb_core = if negative { "沒有" } else { "有" }.to_owned();
         } else {
@@ -33741,7 +33758,7 @@ mod existence_rule_tests {
         for (source, negative) in [("庭に猫がいます。", false), ("庭に猫がいません。", true)]
         {
             let text = translate(source, &glossary).target_text;
-            assert!(text.contains('貓') && text.contains('庭'), "{text}");
+            assert!(text.contains('貓') && text.contains("院子裡"), "{text}");
             assert!(
                 if negative {
                     text.contains("沒有")
@@ -33804,8 +33821,8 @@ mod existence_rule_tests {
         let opaque = translate("庭に`QX`がいません。", &TranslationGlossary::new());
         assert_eq!(opaque.opaque_spans.len(), 1);
         assert!(
-            opaque.target_text.contains("`QX`")
-                && opaque.target_text.contains("沒有")
+            opaque.target_text.starts_with("院子裡沒有")
+                && opaque.target_text.contains("`QX`")
                 && !opaque.target_text.contains('給'),
             "{}",
             opaque.target_text
@@ -33849,7 +33866,7 @@ mod existence_rule_tests {
                 "{text}"
             );
             assert!(
-                clauses[0].contains('貓') && clauses[0].contains('庭'),
+                clauses[0].contains('貓') && clauses[0].contains("院子裡"),
                 "{text}"
             );
             assert_eq!(clauses[0].contains("沒有"), first_negative, "{text}");

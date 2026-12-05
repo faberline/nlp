@@ -58,14 +58,13 @@ pub(super) fn explanation_topic(atoms: &[Atom], following: &[Atom]) -> Option<St
         return None;
     };
     let head = person.last()?;
-    let [prefix @ .., _, _] = person else {
+    let [_, _] = person else {
         return None;
     };
     let acknowledgment = following
         .iter()
         .find(|a| a.lemma.as_deref() == Some("認める"))?;
-    if prefix.iter().any(|atom| atom.upos != Some(Upos::Noun))
-        || no.surface != "の"
+    if no.surface != "の"
         || !linked(no, "case", head)
         || explanation.surface != "説明"
         || !linked(explanation, "nsubj", acknowledgment)
@@ -255,6 +254,16 @@ mod tests {
                 (
                     "担当者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。",
                     "負責人的說明，承認了事實，也提到了關鍵計畫的經過。",
+                    3,
+                ),
+                (
+                    "山田責任者の説明は、事実関係を認めたうえで、肝心な判断の経緯にも触れていた。",
+                    "山田責任者的說明，承認了事實，也提到了關鍵判斷的經過。",
+                    3,
+                ),
+                (
+                    "現場責任者の説明は、事実関係を認めたうえで、肝心な判断の経緯にも触れていた。",
+                    "現場責任者的說明，承認了事實，也提到了關鍵判斷的經過。",
                     3,
                 ),
                 (

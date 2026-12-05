@@ -746,6 +746,122 @@ fn meal_name<'a>(previous: Option<&'a Atom>, meal: &'a Atom) -> Option<(&'a Atom
     }
 }
 
+/// Read only source-linked meal occasions and food-serving recipients.
+pub(super) fn meal_clause(source: &[Atom], doc: &Document, chars: &[char]) -> Option<String> {
+    let [first, marker, second, object_case, verb, past] = source else {
+        return None;
+    };
+    if verb.doc_tok_idx.is_none()
+        || verb.deprel != "root"
+        || verb.head.is_some()
+        || verb.is_locked
+        || past.is_locked
+        || past.surface != "た"
+        || past.deprel != "aux"
+        || past.head != verb.doc_tok_idx
+        || source
+            .windows(2)
+            .any(|p| p[0].span.end_char != p[1].span.start_char)
+    {
+        return None;
+    }
+    let linked_to_verb = |a: &Atom, rel: &str| a.deprel == rel && a.head == verb.doc_tok_idx;
+    let food = |a: &Atom| {
+        if a.is_locked
+            || a.upos != Some(Upos::Noun)
+            || !matches!(
+                a.surface.as_str(),
+                "カレー" | "スープ" | "パン" | "料理" | "弁当" | "ご飯" | "サンマ" | "うどん"
+            )
+        {
+            return None;
+        }
+        let text = super::translate_single_ja_term(&a.surface, a.lemma.as_deref(), a.upos);
+        (!text.is_empty() && !text.chars().any(super::is_kana)).then_some(text)
+    };
+    let meal = |a: &Atom| meal_name(None, a).map(|(_, label)| label);
+    let name = |a: &Atom| {
+        if a.lemma.as_deref() != Some("__ja_honorific_name")
+            || !a.is_locked
+            || !a.surface.ends_with("さん")
+            || !doc.entities.iter().any(|entity| {
+                entity.kind == faberline_nlp::doc::EntityKind::Name && entity.span == a.span
+            })
+            || doc.entities.iter().any(|entity| {
+                entity.kind != faberline_nlp::doc::EntityKind::Name
+                    && entity.span.start_char < a.span.end_char
+                    && a.span.start_char < entity.span.end_char
+            })
+            || !chars
+                .get(a.span.start_char..a.span.end_char)?
+                .iter()
+                .copied()
+                .eq(a.surface.chars())
+        {
+            return None;
+        }
+        Some(a.surface.clone())
+    };
+    match verb.lemma.as_deref() {
+        Some("食べる")
+            if case_for(first, marker, "を")
+                && linked_to_verb(first, "obj")
+                && case_for(second, object_case, "に")
+                && linked_to_verb(second, "obl") =>
+        {
+            Some(format!("{}吃了{}", meal(second)?, food(first)?))
+        }
+        Some("食べる")
+            if marker.surface == "と"
+                && !marker.is_locked
+                && marker.deprel == "case"
+                && marker.head == first.doc_tok_idx
+                && first.doc_tok_idx.is_some()
+                && linked_to_verb(first, "obl")
+                && case_for(second, object_case, "を")
+                && linked_to_verb(second, "obj") =>
+        {
+            let person = name(first).or_else(|| {
+                (!first.is_locked && personal_addressee(first, source, doc)).then(|| {
+                    super::translate_single_ja_term(
+                        &first.surface,
+                        first.lemma.as_deref(),
+                        first.upos,
+                    )
+                })
+            })?;
+            if person.is_empty() || (!first.is_locked && person.chars().any(super::is_kana)) {
+                return None;
+            }
+            Some(format!("跟{person}吃了{}", meal(second)?))
+        }
+        Some("出す")
+            if case_for(first, marker, "に")
+                && linked_to_verb(first, "obl")
+                && case_for(second, object_case, "を")
+                && linked_to_verb(second, "obj") =>
+        {
+            let dish = food(second)?;
+            if let Some(occasion) = meal(first) {
+                Some(format!("{occasion}端上了{dish}"))
+            } else if personal_addressee(first, source, doc) {
+                let person = super::translate_single_ja_term(
+                    &first.surface,
+                    first.lemma.as_deref(),
+                    first.upos,
+                );
+                if person.is_empty() || person.chars().any(super::is_kana) {
+                    return None;
+                }
+                Some(format!("把{dish}端給{person}了"))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
 // The meal and the fish must both belong to this one cooking action. An
 // object belonging to a nearby verb cannot disambiguate the meal's に.
 fn bind_saury_meal(atoms: &mut Vec<Atom>, source: &[Atom]) {
@@ -964,6 +1080,39 @@ pub(super) fn join_recipient_pauses(atoms: &mut Vec<Atom>) {
 mod tests {
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn meal_and_recipient_roles_keep_their_own_meaning() {
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            for (source, expected) in [
+                ("夕食にスープを出した。", "晚餐端上了湯。"),
+                ("先生にスープを出した。", "把湯端給老師了。"),
+                ("昨日、パンを朝食に食べた。", "昨天，早餐吃了麵包。"),
+                ("昨日、友人と昼食を食べた。", "昨天，跟朋友吃了午餐。"),
+                ("友人に書類を出した。", "給朋友拿出了書類。"),
+                (
+                    "昨日、スープを昼食に食べなかった。",
+                    "昨天，給晝食沒有吃湯。",
+                ),
+                (
+                    "彼は「夕食にスープを出した。」と言った。",
+                    "他「給夕食拿出了湯。」說了。",
+                ),
+            ] {
+                let result = analyze_and_translate(
+                    source,
+                    &options,
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap();
+                assert_eq!(result.target_text, expected, "{source}");
+            }
+        }
+    }
 
     #[test]
     fn a_meal_and_its_fish_object_follow_the_same_cooking_action() {

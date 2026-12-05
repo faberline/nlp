@@ -25,6 +25,7 @@ mod copular_time;
 mod counted_object;
 mod course_duration;
 mod daytime;
+mod deferred_sendoff;
 mod direct_smoking;
 mod embedded_polarity;
 mod fare_boundaries;
@@ -825,6 +826,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && !honorifics.span_is_quoted(sent_span, doc, chars)
         && let Some(result) = passive_agent::postponement_sentence(&atoms, doc, sentence_idx, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = deferred_sendoff::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
     }

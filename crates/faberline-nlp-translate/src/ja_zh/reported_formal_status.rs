@@ -1,6 +1,6 @@
 //! Attribute a reported plan without inventing its formal status or actor.
 use super::{
-    Atom, ClauseAlignment, Document, Span, Upos, is_kana, render_clause_parts,
+    Atom, ClauseAlignment, Document, Span, Upos, deferred_sendoff, is_kana, render_clause_parts,
     translate_single_ja_term, verified_source_sentence,
 };
 use crate::lock::SpanLockTable;
@@ -247,9 +247,7 @@ fn decided(atoms: &[Atom]) -> Option<String> {
     Some(format!("已正式決定於{event}。"))
 }
 
-// Preserve the unclassified source predicate visibly; its abstract and
-// physical senses require independent data before either is selected.
-fn reported_passive(atoms: &[Atom], comma: &Atom, chars: &[char]) -> Option<String> {
+fn reported_passive(atoms: &[Atom], comma: &Atom) -> Option<String> {
     let [
         subject @ ..,
         wa,
@@ -293,11 +291,7 @@ fn reported_passive(atoms: &[Atom], comma: &Atom, chars: &[char]) -> Option<Stri
     {
         return None;
     }
-    let original: String = chars
-        .get(verb.span.start_char..passive.span.end_char)?
-        .iter()
-        .collect();
-    Some(format!("{}將{original}至下年度，", nominal(subject)?))
+    deferred_sendoff::reported_future(subject, time, until, verb, passive)
 }
 
 pub(super) fn render(
@@ -380,7 +374,7 @@ pub(super) fn render(
                 return None;
             }
             (
-                reported_passive(mid, second_comma, chars)?,
+                reported_passive(mid, second_comma)?,
                 "但是否已正式決定仍不明確。",
             )
         };
@@ -447,11 +441,11 @@ mod tests {
             ),
             (
                 "複数の関係者によれば、改築案は来年度まで見送られるとのことだが、正式決定かどうかは明らかでない。",
-                "據多位相關人士轉述，改築案將見送られる至下年度，但是否已正式決定仍不明確。",
+                "據多位相關人士轉述，改築案將暫緩至下年度，但是否已正式決定仍不明確。",
             ),
             (
                 "複数の担当者によれば、改築案は来年度まで見送られるとのことだが、正式決定かどうかは明らかでない。",
-                "據多位負責人員轉述，改築案將見送られる至下年度，但是否已正式決定仍不明確。",
+                "據多位負責人員轉述，改築案將暫緩至下年度，但是否已正式決定仍不明確。",
             ),
         ] {
             let result = translate(source, &glossary);

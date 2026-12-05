@@ -37,10 +37,10 @@ enum TimeKind {
 }
 
 #[derive(Clone, Copy)]
-struct Nominal<'a>(&'a [Atom]);
+pub(super) struct Nominal<'a>(&'a [Atom]);
 
 impl<'a> Nominal<'a> {
-    fn head(self) -> &'a Atom {
+    pub(super) fn head(self) -> &'a Atom {
         self.0.last().expect("a nominal has a head")
     }
 
@@ -55,7 +55,7 @@ impl<'a> Nominal<'a> {
         }
     }
 
-    fn person(self) -> bool {
+    pub(super) fn person(self) -> bool {
         matches!(
             self.key().as_str(),
             "人" | "友だち" | "友達" | "客" | "客人" | "訪問者" | "乗客"
@@ -65,7 +65,7 @@ impl<'a> Nominal<'a> {
                 .is_some_and(|entry| entry.sem_class == Some(SemanticClass::Person))
     }
 
-    fn place(self) -> bool {
+    pub(super) fn place(self) -> bool {
         return_endpoint::is_place(self.head())
             || matches!(
                 self.key().as_str(),
@@ -169,7 +169,7 @@ fn split_friend(atoms: &[Atom]) -> bool {
             && linked(first, tail, "acl") && linked(copula, first, "cop"))
 }
 
-fn read_nominal(atoms: &[Atom]) -> Option<Nominal<'_>> {
+pub(super) fn read_nominal(atoms: &[Atom]) -> Option<Nominal<'_>> {
     let head = atoms.last()?;
     if !matches!(head.upos, Some(Upos::Noun | Upos::Pron | Upos::Propn))
         || head.doc_tok_idx.is_none()

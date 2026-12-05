@@ -1,4 +1,4 @@
-//! Keep the polarity of a proposition inside a rejected inference.
+//! Keep qualifications and the scope of propositions inside rejected inferences.
 use super::{
     Atom, ClauseAlignment, Document, Span, Upos, is_kana, is_motion_actor, render_clause_parts,
     translate_single_ja_term, verified_source_sentence,
@@ -228,16 +228,11 @@ fn passive_condition(
     ))
 }
 
-pub(super) fn render(
-    atoms: &[Atom],
-    doc: &Document,
-    sentence: usize,
-    locks: &SpanLockTable,
-    chars: &[char],
-) -> Option<(String, Vec<ClauseAlignment>)> {
-    let comma_index = atoms.iter().position(|a| a.surface == "、")?;
-    let (premise, rest) = atoms.split_at(comma_index);
-    let (comma, conclusion) = rest.split_first()?;
+fn rejected_conclusion(
+    premise: &[Atom],
+    comma: &Atom,
+    conclusion: &[Atom],
+) -> Option<(String, String)> {
     let [proposition @ .., to, wa, limit, neg, end] = conclusion else {
         return None;
     };
@@ -264,9 +259,135 @@ pub(super) fn render(
             passive_condition(proposition, &matter, to, wa, limit)?,
         )
     };
+    Some((format!("不能只因為{source}，"), format!("就認定{target}。")))
+}
+
+fn understanding_claim(atoms: &[Atom]) -> Option<(&Atom, String)> {
+    let [
+        audience @ ..,
+        ga,
+        matter,
+        no,
+        reason,
+        wo,
+        understand,
+        past,
+        to,
+        wa,
+        assertion,
+        negation,
+        end,
+    ] = atoms
+    else {
+        return None;
+    };
+    let (all, participants) = audience.split_last()?;
+    if participants.is_empty()
+        || all.surface != "全員"
+        || participants
+            .iter()
+            .any(|participant| !linked(participant, "compound", all))
+        || ga.surface != "が"
+        || !linked(ga, "case", all)
+        || !linked(all, "nsubj", understand)
+        || reason.surface != "理由"
+        || !linked(matter, "nmod", reason)
+        || no.surface != "の"
+        || !linked(no, "case", matter)
+        || wo.surface != "を"
+        || !linked(wo, "case", reason)
+        || !linked(reason, "obj", understand)
+        || understand.lemma.as_deref() != Some("理解する")
+        || !linked(understand, "nsubj", assertion)
+        || past.surface != "た"
+        || !linked(past, "aux", understand)
+        || to.surface != "と"
+        || !linked(to, "case", understand)
+        || wa.surface != "は"
+        || !linked(wa, "case", understand)
+        || assertion.lemma.as_deref() != Some("言い切る")
+        || assertion.deprel != "root"
+        || assertion.head.is_some()
+        || negation.surface != "ない"
+        || !linked(negation, "aux", assertion)
+        || end.surface != "。"
+        || !linked(end, "punct", assertion)
+    {
+        return None;
+    }
+    let group = if participants
+        .iter()
+        .map(|participant| participant.surface.as_str())
+        .collect::<String>()
+        == "参加者"
+    {
+        "參與者".to_owned()
+    } else {
+        nominal(participants)?
+    };
+    Some((
+        understand,
+        format!("但不能斷言所有{group}都理解了{}的理由。", term(matter)?),
+    ))
+}
+
+fn conceded_explanation(
+    premise: &[Atom],
+    comma: &Atom,
+    conclusion: &[Atom],
+) -> Option<(String, String)> {
+    let [actors @ .., ga, manner, ni, explain, past, marker] = premise else {
+        return None;
+    };
+    let actor = actors.last()?;
+    let (understand, suffix) = understanding_claim(conclusion)?;
+    if ga.surface != "が"
+        || !linked(ga, "case", actor)
+        || !(linked(actor, "nsubj", manner) || linked(actor, "nsubj", explain))
+        || manner.surface != "慎重"
+        || !linked(manner, "advcl", explain)
+        || ni.surface != "に"
+        || !linked(ni, "case", manner)
+        || explain.lemma.as_deref() != Some("説明する")
+        || !linked(explain, "advcl", understand)
+        || past.surface != "た"
+        || !linked(past, "aux", explain)
+        || marker.surface != "とはいえ"
+        || !linked(marker, "cc", understand)
+        || !linked(comma, "punct", explain)
+    {
+        return None;
+    }
+    let translated_actor = nominal(actors)?;
+    let actor = if actors
+        .iter()
+        .map(|part| part.surface.as_str())
+        .collect::<String>()
+        == "担当者"
+    {
+        "負責人"
+    } else {
+        translated_actor.as_str()
+    };
+    Some((format!("雖然{actor}說明得很審慎，"), suffix))
+}
+
+pub(super) fn render(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let comma_index = atoms.iter().position(|a| a.surface == "、")?;
+    let (premise, rest) = atoms.split_at(comma_index);
+    let (comma, conclusion) = rest.split_first()?;
+    let (prefix, suffix) = if premise.last()?.surface == "とはいえ" {
+        conceded_explanation(premise, comma, conclusion)?
+    } else {
+        rejected_conclusion(premise, comma, conclusion)?
+    };
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
-    let prefix = format!("不能只因為{source}，");
-    let suffix = format!("就認定{target}。");
     render_clause_parts(
         doc,
         sentence,
@@ -309,6 +430,19 @@ mod tests {
             Backend::Onnx,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn conceding_an_explanation_preserves_uncertainty_about_understanding() {
+        let result = translate(
+            "担当者が慎重に説明したとはいえ、参加者全員が変更の理由を理解したとは言い切れない。",
+            &TranslationGlossary::new(),
+        );
+        assert_eq!(
+            result.target_text,
+            "雖然負責人說明得很審慎，但不能斷言所有參與者都理解了變更的理由。"
+        );
+        assert_eq!(result.clause_alignments.len(), 2);
     }
 
     #[test]

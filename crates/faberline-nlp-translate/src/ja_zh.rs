@@ -2502,7 +2502,13 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && let Some((end, numeric)) = ijou_premise(trimmed_atoms)
                 {
                     let premise = core_non_punct(trimmed_atoms);
-                    let text = if numeric {
+                    let text = if numeric
+                        && !ordinary_quote::prefix_touches_quote(
+                            chars,
+                            doc,
+                            0,
+                            sent_span.start_char,
+                        ) {
                         ijou_person_count(&premise[..end], doc, sentence_idx, target)
                     } else {
                         ijou_reached(&premise[..end], doc, sentence_idx, target)
@@ -12348,6 +12354,28 @@ mod ijou_premise_tests {
         .unwrap()
         .target_text;
         assert!(!locked.contains("需要"), "{locked}");
+    }
+
+    #[test]
+    fn person_count_condition_preserves_cross_paragraph_quotes() {
+        let source = "担当者は「次の条件です。\n\n参加者が50人以上なら、受付窓口を二つ設ける必要がある。\n\n以上です。」と説明した。";
+        for source_hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = source_hint;
+            let result = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                result.target_text.contains("如果參加者50人以上"),
+                "{}",
+                result.target_text
+            );
+        }
     }
 }
 

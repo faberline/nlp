@@ -2442,7 +2442,9 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
                     && prior_ijou == Some(false)
                     && let Some(text) =
-                        ijou_inability_to_judge(trimmed_atoms, doc, sentence_idx, target)
+                        ijou_inability_to_judge(trimmed_atoms, doc, sentence_idx, target).or_else(
+                            || ijou_uncertain_relief(trimmed_atoms, doc, sentence_idx, target),
+                        )
                 {
                     (text, false)
                 } else if target == TargetVariant::ZhHant
@@ -11989,6 +11991,84 @@ fn ijou_inability_to_judge(
     Some(format!("還不能判斷{text}"))
 }
 
+fn ijou_uncertain_relief(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let core = core_non_punct(atoms);
+    let [
+        modifier,
+        genitive,
+        subject,
+        subject_case,
+        light,
+        transition,
+        quoted,
+        topic,
+        limit,
+        negative,
+    ] = core
+    else {
+        return None;
+    };
+    if core.iter().any(|atom| atom.is_locked)
+        || core
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return None;
+    }
+    let modifier_id = modifier.doc_tok_idx?;
+    let subject_id = subject.doc_tok_idx?;
+    let light_id = light.doc_tok_idx?;
+    let transition_id = transition.doc_tok_idx?;
+    let limit_id = limit.doc_tok_idx?;
+    if modifier.upos != Some(Upos::Noun)
+        || modifier.deprel != "nmod"
+        || modifier.head != Some(subject_id)
+        || genitive.surface != "の"
+        || genitive.deprel != "case"
+        || genitive.head != Some(modifier_id)
+        || subject.surface != "負担"
+        || subject.deprel != "nsubj"
+        || subject.head != Some(light_id)
+        || subject_case.surface != "が"
+        || subject_case.deprel != "case"
+        || subject_case.head != Some(subject_id)
+        || light.surface != "軽く"
+        || light.deprel != "advcl"
+        || light.head != Some(transition_id)
+        || transition.surface != "なる"
+        || transition.deprel != "nsubj"
+        || transition.head != Some(limit_id)
+        || quoted.surface != "と"
+        || topic.surface != "は"
+        || [quoted, topic]
+            .iter()
+            .any(|atom| atom.deprel != "case" || atom.head != Some(transition_id))
+        || limit.surface != "限ら"
+        || limit.deprel != "root"
+        || negative.surface != "ない"
+        || negative.deprel != "aux"
+        || negative.head != Some(limit_id)
+    {
+        return None;
+    }
+    let subject_text = translate_clause_atoms(
+        &core[..3],
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    (!subject_text.is_empty()).then(|| format!("{subject_text}未必會減輕"))
+}
+
 #[cfg(test)]
 mod ijou_premise_tests {
     use crate::{
@@ -11996,6 +12076,24 @@ mod ijou_premise_tests {
     };
     use faberline_nlp::doc::model::Backend;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn uncertainty_about_relief_follows_its_subject() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let translated = analyze_and_translate(
+            "制度の見直しが延期された以上、現場の負担が軽くなるとは限らない。",
+            &options,
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            translated.target_text,
+            "既然制度的重新審視已延期，現場的負擔未必會減輕。"
+        );
+    }
 
     #[test]
     fn premise_and_numeric_condition_remain_distinct() {

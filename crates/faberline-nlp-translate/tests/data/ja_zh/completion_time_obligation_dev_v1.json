@@ -1,0 +1,107 @@
+{
+  "schema": "faberline.nlp.ja_zh.completion_time_obligation_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "62a6e40cdd9859fb8112f60cc09a2a2f66a9aa52",
+  "source_tree": "503fdd24212c3510df4a8f3b1bf0dbaf0af9129b",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 935,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/completion_time_obligation_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #935."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #935.",
+  "items": [
+    {
+      "id": "CTO-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "安全点検が終わった時点で、現場責任者は作業の再開を許可しなければならない。",
+      "zh_hant": "安全檢查完成時，現場負責人必須允許恢復作業。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「安全点検が終わった時点で」設定安全檢查完成的時點為允許恢復作業的義務觸發條件；此列不表示檢查已在某個具體日期完成。",
+        "「許可しなければならない」表示現場負責人屆時必須允許恢復作業，不表示已經核准，也不表示作業已恢復。",
+        "保留現場負責人這個明示角色；不補出檢查方式、日期或其他參與者。"
+      ],
+      "semantic_unknowns": [
+        "安全檢查的實際日期、時間及方法未知。",
+        "現場負責人的姓名及其他參與者身分未知。",
+        "是否已核准、作業是否已恢復及恢復日期未知。",
+        "檢查方式及作業恢復安排的原因未知。"
+      ],
+      "pair": "CTO-02",
+      "pair_reason": "Reciprocal near pair with CTO-02. Both use the same safety-inspection completion point, site-responsible role, work-restart permission, affirmative polarity and neutral register. Only the final predicate changes: this row states the permission is required; CTO-02 states that permission was actually given. Neither row states that work resumed.",
+      "control": {
+        "pair": "CTO-02",
+        "contrast": "required_permission_at_completion_vs_permission_granted_at_completion",
+        "only_change": "本列只表達安全檢查完成時現場負責人有義務允許恢復作業；配對列只改為現場負責人已在該時點允許恢復作業。安全檢查、完成時點、現場負責人、作業恢復事項及語體相同。",
+        "completion_event": "safety inspection ends",
+        "completion_date_unspecified": true,
+        "inspection_method_unspecified": true,
+        "approver_role": "site responsible person",
+        "permission_status": "required, not reported as granted",
+        "work_restart_status": "unknown",
+        "other_actors_unspecified": true,
+        "tense_aspect": "nonpast_obligation_at_completion",
+        "polarity": "affirmative_obligation",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #935."
+      }
+    },
+    {
+      "id": "CTO-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "安全点検が終わった時点で、現場責任者は作業の再開を許可した。",
+      "zh_hant": "安全檢查完成時，現場負責人已允許恢復作業。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「安全点検が終わった時点で」把已發生的允許事件放在安全檢查完成的時點；不補出具體日期或檢查方法。",
+        "「許可した」表示現場負責人確實允許恢復作業；它不表示作業後來已恢復。",
+        "保留現場負責人這個明示角色；不補出其他參與者或核准原因。"
+      ],
+      "semantic_unknowns": [
+        "安全檢查的實際日期、時間及方法未知。",
+        "現場負責人的姓名及其他參與者身分未知。",
+        "作業是否已恢復及恢復日期未知。",
+        "允許恢復作業的原因及後續安排未知。"
+      ],
+      "pair": "CTO-01",
+      "pair_reason": "Reciprocal near pair with CTO-01. Both use the same safety-inspection completion point, site-responsible role, work-restart permission, affirmative polarity and neutral register. Only the final predicate changes: this row states that permission was actually given; CTO-01 states that permission is required. Neither row states that work resumed.",
+      "control": {
+        "pair": "CTO-01",
+        "contrast": "permission_granted_at_completion_vs_required_permission_at_completion",
+        "only_change": "本列只表達現場負責人已在安全檢查完成時允許恢復作業；配對列只改為現場負責人屆時有義務允許。安全檢查、完成時點、現場負責人、作業恢復事項及語體相同。",
+        "completion_event": "safety inspection ends",
+        "completion_date_unspecified": true,
+        "inspection_method_unspecified": true,
+        "approver_role": "site responsible person",
+        "permission_status": "granted",
+        "work_restart_status": "unknown",
+        "other_actors_unspecified": true,
+        "tense_aspect": "past_permission_event_at_completion",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #935."
+      }
+    }
+  ]
+}

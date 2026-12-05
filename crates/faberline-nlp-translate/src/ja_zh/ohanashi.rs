@@ -644,6 +644,43 @@ fn render_explanation_showing_aid(
     ))
 }
 
+/// Recognize the split nominal 打ち合わせ as an attached event time.
+pub(super) fn meeting_time_prefix(left: &[Atom], right: &[Atom]) -> Option<&'static str> {
+    let (event, aux, no, time, case) = match left {
+        [event, aux, no, time] => (event, aux, no, time, None),
+        [event, aux, no, time, case] => (event, aux, no, time, Some(case)),
+        _ => return None,
+    };
+    let root = right.iter().find(|atom| atom.deprel == "root")?;
+    if protected(left)
+        || event.surface != "打ち合わ"
+        || event.lemma.as_deref() != Some("打ち合う")
+        || event.deprel != "nmod"
+        || event.doc_tok_idx.is_none()
+        || !(belongs_to(event, time) || right.iter().any(|atom| belongs_to(event, atom)))
+        || aux.surface != "せ"
+        || aux.deprel != "aux"
+        || !belongs_to(aux, event)
+        || !linked_case(no, event, "の")
+        || !left
+            .windows(2)
+            .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
+        || !(belongs_to(time, root)
+            || right.iter().any(|atom| {
+                atom.deprel == "advcl" && belongs_to(atom, root) && belongs_to(time, atom)
+            }))
+    {
+        return None;
+    }
+    match (time.surface.as_str(), time.deprel.as_str(), case) {
+        ("前", "obl", Some(case)) if linked_case(case, time, "に") => Some("會議前"),
+        ("前", "advmod", None) => Some("會議前"),
+        ("後", "advmod", None) | ("後に", "advmod", None) => Some("會議後"),
+        ("後", "obl", Some(case)) if linked_case(case, time, "に") => Some("會議後"),
+        _ => None,
+    }
+}
+
 pub(super) fn event_time_prefix(left: &[Atom], right: &[Atom]) -> Option<&'static str> {
     let [event, genitive, after] = left else {
         return None;
@@ -1098,6 +1135,81 @@ mod tests {
     use super::*;
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::{Span, doc::model::Backend};
+
+    #[test]
+    fn split_meeting_time_preserves_order_and_name_uncertainty() {
+        for hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = hint;
+            for (source, expected) in [
+                ("打ち合わせの前、書類を確認した。", "會議前"),
+                ("打ち合わせの後、書類を確認した。", "會議後"),
+                ("打ち合わせの前に、書類を確認した。", "會議前"),
+                ("打ち合わせの後に、書類を確認した。", "會議後"),
+            ] {
+                let result = analyze_and_translate(
+                    source,
+                    &options,
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap();
+                assert!(
+                    result.target_text.starts_with(expected),
+                    "{source}: {}",
+                    result.target_text
+                );
+                assert_eq!(result.clause_alignments.len(), 2);
+                assert_eq!(
+                    result.clause_alignments[0].target_span.end_char,
+                    result.clause_alignments[1].target_span.start_char
+                );
+            }
+            let source = "打ち合わせの前、リュックさんに会った。";
+            let result = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(result.target_text, "會議前，和リュックさん見面了。");
+            assert_eq!(result.unknown.len(), 1);
+            assert_eq!(
+                result.unknown[0].source_span,
+                Span {
+                    start_char: 8,
+                    end_char: 14
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn meeting_time_leaves_other_events_and_quotes_on_their_path() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for source in [
+            "相談の前、書類を確認した。",
+            "彼は「打ち合わせの前、書類を確認した。」と言った。",
+            "彼は話した。「\n\n打ち合わせの前、書類を確認した。\n\n以上。」",
+        ] {
+            let result = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                !result.target_text.contains("會議前"),
+                "{source}: {}",
+                result.target_text
+            );
+        }
+    }
 
     #[test]
     fn an_explanation_and_an_unspecified_talk_keep_their_speaker() {

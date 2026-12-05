@@ -1110,7 +1110,7 @@ fn competition_action(atoms: &[Atom], doc: &Document, sentence: usize) -> Option
         return None;
     }
     let opposition = noun_phrase(&arguments[..opposition.len() + 1], doc, sentence)?;
-    Some(format!("對{opposition}發動{aspect}反擊"))
+    Some(format!("因應{opposition}發動{aspect}反擊"))
 }
 
 fn competition_setting(atoms: &[Atom]) -> Option<String> {
@@ -2878,7 +2878,7 @@ mod tests {
             ("N23", "這顆電池從早上到傍晚都能使用。"),
             ("N24", "棒球隊的投捕搭檔，非常有默契。"),
             ("N28", "入口有計算人數的計數器。"),
-            ("N29", "足球比賽中，對對方的攻擊發動了反擊。"),
+            ("N29", "足球比賽中，因應對方的攻擊發動了反擊。"),
             ("N35", "搭乘山上的纜車去了觀景台。"),
             ("N40", "喜歡戲劇作品。"),
         ] {

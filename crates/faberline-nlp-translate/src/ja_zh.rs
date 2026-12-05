@@ -2485,6 +2485,21 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && let Some(text) = ijou_necessity(trimmed_atoms, doc, sentence_idx, target)
                 {
                     (text, false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && predicate_terms.is_none()
+                    && trailing_punct == Some("。")
+                    && let Some(text) =
+                        daytime::meal_clause(core_non_punct(trimmed_atoms), doc, chars)
+                    && !lock_table.locks.iter().any(|lock| {
+                        lock.source_span.start_char < sent_span.end_char
+                            && sent_span.start_char < lock.source_span.end_char
+                    })
+                    && !ordinary_quote::sentence_touches_quote(chars, doc, sentence_idx)
+                    && !ordinary_quote::prefix_touches_quote(chars, doc, 0, sent_span.start_char)
+                    && !honorifics.span_is_quoted(sent_span, doc, chars)
+                {
+                    (text, false)
                 } else if let Some(rendered) = receiving_request {
                     (rendered, false)
                 } else if !inside_quote && handover_road == Some(*span) {

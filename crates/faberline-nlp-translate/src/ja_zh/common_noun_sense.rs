@@ -1317,6 +1317,40 @@ pub(super) fn contextual_nominal_prefix(atoms: &[Atom]) -> Option<(&'static str,
     None
 }
 
+pub(super) fn eye_side(
+    modifier: &[Atom],
+    nominal: &[Atom],
+    source: &[Atom],
+) -> Option<&'static str> {
+    let [side, genitive] = modifier else {
+        return None;
+    };
+    let [eye, subject, ..] = nominal else {
+        return None;
+    };
+    if [side, genitive, eye, subject].into_iter().any(boundary)
+        || side.upos != Some(Upos::Noun)
+        || eye.upos != Some(Upos::Noun)
+        || eye.surface != "目"
+        || side.span.end_char != genitive.span.start_char
+        || genitive.span.end_char != eye.span.start_char
+        || !attached_to(side, genitive, eye, "nmod", "の")
+        || !source.iter().any(|predicate| {
+            !predicate.is_locked
+                && predicate.upos == Some(Upos::Adj)
+                && like(predicate, &["痛い"])
+                && attached_to(eye, subject, predicate, "nsubj", "が")
+        })
+    {
+        return None;
+    }
+    match side.surface.as_str() {
+        "右" => Some("右眼"),
+        "左" => Some("左眼"),
+        _ => None,
+    }
+}
+
 fn mountain_ride(atoms: &[Atom]) -> Option<(&Atom, &Atom)> {
     if let [mountain, genitive, ride, ..] = atoms
         && !mountain.is_locked
@@ -2377,6 +2411,19 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn eye_with_a_side_uses_a_taiwanese_compound() {
+        let output = analyze_and_translate(
+            "右の目が痛いです。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(output.target_text, "右眼痛。");
+    }
 
     #[test]
     fn caller_length_stays_attached_to_the_cable_under_other_glossary_terms() {

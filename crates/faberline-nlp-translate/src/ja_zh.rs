@@ -21940,6 +21940,16 @@ fn merge_adnominal_bunsetsus(
                         continue;
                     }
 
+                    if target == TargetVariant::ZhHant
+                        && !ctx.is_some_and(|context| context.inside_quote)
+                        && let Some(eye) =
+                            common_noun_sense::eye_side(&mod_b.atoms, &b.atoms, source)
+                    {
+                        b.atoms[0].surface = eye.to_owned();
+                        b.atoms[0].lemma = None;
+                        continue;
+                    }
+
                     // Pure `N の` modifier (e.g. `美咲の`, `机の`, `3冊の`, `今回の`).
                     let supplied_genitive = target == TargetVariant::ZhHant
                         && b.atoms.first_mut().is_some_and(|noun| {

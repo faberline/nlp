@@ -184,7 +184,14 @@ pub(super) fn postponement(
     if head_text.is_empty() || head_text.chars().any(is_kana) {
         return None;
     }
-    let patient = format!("{modifier_text}的{head_text}");
+    let patient = if matches!(modifier, [system] if system.surface == "制度" && system.upos == Some(Upos::Noun))
+        && head[0].surface == "見直し"
+        && head[0].lemma.as_deref() == Some("見直す")
+    {
+        "制度檢討".to_owned()
+    } else {
+        format!("{modifier_text}的{head_text}")
+    };
     if rest.first().is_some_and(|a| a.surface == "、") {
         rest = &rest[1..];
     }

@@ -12261,21 +12261,29 @@ mod ijou_premise_tests {
     use std::collections::BTreeMap;
 
     #[test]
-    fn uncertainty_about_relief_follows_its_subject() {
+    fn delayed_policy_review_preserves_both_inference_relations() {
         let mut options = TranslateOptions::new(TargetVariant::ZhHant);
         options.source_hint = Some(TargetVariant::Ja);
-        let translated = analyze_and_translate(
-            "制度の見直しが延期された以上、現場の負担が軽くなるとは限らない。",
-            &options,
-            &TranslationGlossary::new(),
-            None,
-            Backend::Onnx,
-        )
-        .unwrap();
-        assert_eq!(
-            translated.target_text,
-            "既然制度的重新審視已延期，現場的負擔未必會減輕。"
-        );
+        for (source, expected) in [
+            (
+                "制度の見直しが先送りされたからといって、現場の負担が軽くなったわけではない。",
+                "不能只因制度檢討已延後，就說現場的負擔變輕了。",
+            ),
+            (
+                "制度の見直しが延期された以上、現場の負担が軽くなるとは限らない。",
+                "既然制度檢討已延期，現場的負擔未必會減輕。",
+            ),
+        ] {
+            let translated = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(translated.target_text, expected);
+        }
     }
 
     #[test]
@@ -12301,6 +12309,7 @@ mod ijou_premise_tests {
             ] {
                 let text = translate(&source);
                 assert!(!text.contains("負擔未必會減輕"), "{text}");
+                assert!(!text.contains("制度檢討"), "{text}");
             }
             let text = translate(&format!("彼は「以上。」と言った。{statement}"));
             assert!(text.contains("現場的負擔未必會減輕"), "{text}");

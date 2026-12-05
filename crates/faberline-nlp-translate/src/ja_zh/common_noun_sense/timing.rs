@@ -1,7 +1,16 @@
 //! Small source-linked renderers for temporal arguments and temporal copulas.
 
-use super::super::{Atom, Document, Upos, dasu_case_link, render_temporal_made_atom};
-use super::{attached_to, boundary, finite_affirmative, like, noun_phrase, render as noun_reading};
+use crate::GlossaryKind;
+use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
+
+use super::super::{
+    Atom, ClauseAlignment, Document, Span, Upos, dasu_case_link, render_clause_parts,
+    render_temporal_made_atom, verb_sense::unlocked_sentence_atoms, verified_source_sentence,
+};
+use super::{
+    attached_to, bind, boundary, finite_affirmative, like, noun_phrase, render as noun_reading,
+    sentence_body,
+};
 
 /// Render source-linked actions and noun phrases with temporal arguments.
 pub(super) fn render(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
@@ -10,7 +19,7 @@ pub(super) fn render(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<
     }
     return_trip_action(atoms)
         .or_else(|| starting_day(atoms, doc, sentence))
-        .or_else(|| television_premiere(atoms))
+        .or_else(|| television_premiere(atoms, None))
 }
 
 fn return_trip_action(atoms: &[Atom]) -> Option<String> {
@@ -81,7 +90,57 @@ fn starting_day(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<Strin
     Some(format!("{subject}從{day}開始"))
 }
 
-fn television_premiere(atoms: &[Atom]) -> Option<String> {
+pub(in crate::ja_zh) fn render_locked_television_premiere<'doc>(
+    chars: &[char],
+    analysis: &Document,
+    sentence: usize,
+    clauses: &[(usize, Span)],
+    locks: &SpanLockTable,
+    unhinted: &dyn Fn() -> Option<&'doc Document>,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [(_, span)] = clauses else { return None };
+    if locks.is_empty()
+        || analysis.segmentation.sentences.get(sentence)?.span != *span
+        || !chars
+            .get(span.start_char..span.end_char)?
+            .windows(3)
+            .any(|word| word == ['ド', 'ラ', 'マ'])
+    {
+        return None;
+    }
+    let mut terms = locks.locks.iter().filter(|term| {
+        term.source_span.start_char < span.end_char && span.start_char < term.source_span.end_char
+    });
+    let term = terms.next()?;
+    if terms.next().is_some()
+        || !term.mandatory
+        || !matches!(
+            term.origin,
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                ..
+            }
+        )
+    {
+        return None;
+    }
+
+    // Resolve the broadcast on the original source before substituting the title.
+    let doc = unhinted().unwrap_or(analysis);
+    let empty = SpanLockTable::new();
+    let mut atoms = unlocked_sentence_atoms(doc, chars, sentence, *span)?;
+    verified_source_sentence(&atoms, doc, sentence, &empty, chars)?;
+    bind(&mut atoms, doc, chars, &empty, None, false);
+    let (body, punctuation) = sentence_body(&atoms)?;
+    if body.iter().any(boundary) {
+        return None;
+    }
+    let mut text = television_premiere(body, Some(term))?;
+    text.push_str(&punctuation);
+    render_clause_parts(analysis, sentence, [(*span, text)])
+}
+
+fn television_premiere(atoms: &[Atom], term: Option<&LockedSpan>) -> Option<String> {
     let (index, start) = atoms
         .iter()
         .enumerate()
@@ -118,5 +177,97 @@ fn television_premiere(atoms: &[Atom]) -> Option<String> {
         _ => return None,
     };
     let date = render_temporal_made_atom(time)?;
-    Some(format!("{quantifier}電視劇{date}起會在電視上播出"))
+    let subject = match term {
+        None => format!("{quantifier}電視劇"),
+        Some(term) if term.source_span == drama.span => {
+            let quantifier = if term.replacement.trim_start().starts_with(quantifier) {
+                ""
+            } else {
+                quantifier
+            };
+            format!("{quantifier}{}", term.placeholder)
+        }
+        Some(term)
+            if determiner.first().is_some_and(|word| {
+                term.source_span.start_char == word.span.start_char
+                    && term.source_span.end_char == drama.span.end_char
+            }) =>
+        {
+            term.placeholder.clone()
+        }
+        _ => return None,
+    };
+    Some(format!("{subject}{date}起會在電視上播出"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use faberline_nlp::doc::model::Backend;
+
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+
+    use super::*;
+
+    #[test]
+    fn a_caller_title_keeps_the_proven_broadcast_without_repeating_a_determiner() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let mut glossary = TranslationGlossary::new();
+        for (source, target, target_start) in [
+            ("ドラマ", "戲劇作品", 2),
+            ("ドラマ", "那部戲劇作品", 0),
+            ("そのドラマ", "指定節目", 0),
+        ] {
+            glossary.objects = vec![GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+                ..GlossaryEntry::default()
+            }];
+            let translated = analyze_and_translate(
+                "そのドラマは来月からテレビで始まります。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let expected = if source == "そのドラマ" {
+                "指定節目下個月起會在電視上播出。"
+            } else {
+                "那部戲劇作品下個月起會在電視上播出。"
+            };
+            assert_eq!(translated.target_text, expected);
+            let [hit] = translated.glossary_hits.as_slice() else {
+                panic!("expected the caller title hit");
+            };
+            assert_eq!(hit.kind, GlossaryKind::Object);
+            assert_eq!(hit.source_span.start_char, 5 - source.chars().count());
+            assert_eq!(hit.source_span.end_char, 5);
+            assert_eq!(hit.target_span.start_char, target_start);
+            assert_eq!(
+                hit.target_span.end_char,
+                target_start + target.chars().count()
+            );
+        }
+
+        glossary.objects[0] = GlossaryEntry {
+            canonical: "ドラマ".to_owned(),
+            surfaces: vec!["ドラマ".to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "戲劇作品".to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let quoted = analyze_and_translate(
+            "「そのドラマは来月からテレビで始まります。」",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(quoted.target_text, "「那個的戲劇作品從下個月在電視開始。」");
+    }
 }

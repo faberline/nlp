@@ -57,6 +57,7 @@ mod ordinary_quote;
 mod outward_look;
 pub(crate) mod partitive;
 mod payment_potential;
+mod permitted_channel_scope;
 mod phone_focus;
 mod phone_recipient;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
@@ -821,6 +822,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_necessity::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            permitted_channel_scope::render(&atoms, doc, sentence_idx, lock_table, chars)
         && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;

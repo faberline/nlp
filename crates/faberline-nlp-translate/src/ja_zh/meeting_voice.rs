@@ -44,6 +44,65 @@ pub(super) fn affirmative_counterpart(
     resolve(groups, source, doc, chars, true).map(|(index, _)| index)
 }
 
+/// Preserve an unresolved exact name when a time-scoped meeting has one partner.
+pub(super) fn time_scoped_unresolved_name(
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+) -> Option<String> {
+    let [name, case, verb, past] = source else {
+        return None;
+    };
+    if name.lemma.as_deref() != Some("__ja_honorific_name")
+        || !name.is_locked
+        || !name.surface.ends_with("さん")
+        || name.deprel != "obl"
+        || name.head != verb.doc_tok_idx
+        || name.doc_tok_idx.is_none()
+        || case.surface != "に"
+        || case.is_locked
+        || case.deprel != "case"
+        || case.head != name.doc_tok_idx
+        || verb.lemma.as_deref() != Some("会う")
+        || verb.doc_tok_idx.is_none()
+        || verb.deprel != "root"
+        || verb.head.is_some()
+        || past.surface != "た"
+        || past.deprel != "aux"
+        || past.head != verb.doc_tok_idx
+        || source
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        || !doc
+            .entities
+            .iter()
+            .any(|entity| entity.kind == EntityKind::Name && entity.span == name.span)
+        || doc.entities.iter().any(|entity| {
+            entity.kind != EntityKind::Name
+                && entity.span.start_char < name.span.end_char
+                && name.span.start_char < entity.span.end_char
+        })
+        || !name
+            .doc_tok_idx
+            .and_then(|id| doc.tokens.get(id))
+            .is_some_and(|suffix| {
+                suffix.span.end_char == name.span.end_char
+                    && suffix.span.start_char > name.span.start_char
+                    && chars
+                        .get(suffix.span.start_char..suffix.span.end_char)
+                        .is_some_and(|text| text.iter().copied().eq("さん".chars()))
+            })
+        || !chars
+            .get(name.span.start_char..name.span.end_char)?
+            .iter()
+            .copied()
+            .eq(name.surface.chars())
+    {
+        return None;
+    }
+    Some(format!("和{}見面了", name.surface))
+}
+
 fn resolve(
     groups: &[Bunsetsu],
     source: &[Atom],

@@ -20,6 +20,7 @@ mod store_formation;
 pub(crate) use calendar::DateContext;
 mod carrying;
 mod common_noun_sense;
+mod confirmation_necessity;
 mod confirmation_notice;
 mod copular_time;
 mod counted_object;
@@ -812,6 +813,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_notice::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            confirmation_necessity::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
     }

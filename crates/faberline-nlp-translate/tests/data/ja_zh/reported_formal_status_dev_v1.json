@@ -1,0 +1,101 @@
+{
+  "schema": "faberline.nlp.ja_zh.reported_formal_status_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "4290eb027fba7321decb3cdd60324081c3dfc7f3",
+  "source_tree": "d123cc5103e6fb0953ce6da286876e69deddf87d",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 826,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/reported_formal_status_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #826."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #826.",
+  "items": [
+    {
+      "id": "RFS-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議記録によると、新しい申請手順を次年度に導入する予定だが、正式決定かどうかはまだ分からない。",
+      "zh_hant": "會議紀錄指出，新的申請流程預計於下一年度導入，但該導入計畫是否已正式決定仍不清楚。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "消息來源是會議紀錄；轉述內容是新的申請手續預計於下一年度導入。",
+        "是否已正式決定的是這項次年度導入計畫；正式狀態仍未知，不可改寫成已定案或尚未定案。",
+        "保留預計導入的未來時點；不表示導入工作已開始或完成。"
+      ],
+      "semantic_unknowns": [
+        "正式決定是否已作成未知。",
+        "下一年度中的確切導入日期、流程細節及實際進度未知。",
+        "正式決定者、決定理由及會議日期未知。"
+      ],
+      "pair": "RFS-02",
+      "pair_reason": "Reciprocal near pair with RFS-02. Both attribute the same plan to the same meeting record: introduce the new application procedure in the next fiscal year. The time and neutral register stay fixed. Only the reported formal status changes from unknown to an explicit formal decision.",
+      "control": {
+        "pair": "RFS-02",
+        "contrast": "reported_plan_formal_status_unknown_vs_decided",
+        "only_change": "本列保留是否正式定案仍未知；配對列明確報告已正式決定同一項次年度導入計畫。消息來源、計畫內容、時點與一般語體相同。",
+        "report_source": "meeting record",
+        "reported_plan": "introduce the new application procedure in the next fiscal year",
+        "formal_status": "unknown",
+        "work_started_or_completed": "not stated",
+        "decision_maker_unspecified": true,
+        "decision_reason_unspecified": true,
+        "tense_aspect": "reported_future_plan",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #826."
+      }
+    },
+    {
+      "id": "RFS-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議記録によると、新しい申請手順を次年度に導入することが正式に決定した。",
+      "zh_hant": "會議紀錄指出，已正式決定於下一年度導入新的申請流程。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "消息來源仍是會議紀錄；轉述內容是同一項新的申請手續導入計畫。",
+        "會議紀錄明確報告已正式決定於下一年度導入該流程；正式決定的內容是導入計畫。",
+        "計畫時點仍是下一年度；不表示導入工作已開始或完成，也不補決定者或理由。"
+      ],
+      "semantic_unknowns": [
+        "正式決定者及決定理由未由原文說明。",
+        "下一年度中的確切導入日期、流程細節及實際進度未知。",
+        "會議日期及正式決定的具體程序未知。"
+      ],
+      "pair": "RFS-01",
+      "pair_reason": "Reciprocal near pair with RFS-01. Both attribute the same plan to the same meeting record: introduce the new application procedure in the next fiscal year. The time and neutral register stay fixed. This row explicitly reports a formal decision; RFS-01 leaves formal status unknown.",
+      "control": {
+        "pair": "RFS-01",
+        "contrast": "reported_plan_formal_status_decided_vs_unknown",
+        "only_change": "本列明確報告已正式決定同一項次年度導入計畫；配對列只報告預定計畫，正式狀態仍未知。消息來源、計畫內容、時點與一般語體相同。",
+        "report_source": "meeting record",
+        "reported_plan": "introduce the new application procedure in the next fiscal year",
+        "formal_status": "formally_decided_in_report",
+        "work_started_or_completed": "not stated",
+        "decision_maker_unspecified": true,
+        "decision_reason_unspecified": true,
+        "tense_aspect": "reported_future_plan",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #826."
+      }
+    }
+  ]
+}

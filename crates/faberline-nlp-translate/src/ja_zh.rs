@@ -819,6 +819,13 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if names_enabled
         && predicate_terms.is_none()
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+        && let Some(result) = passive_agent::postponement_sentence(&atoms, doc, sentence_idx, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
         && let Some(result) =
             application_obligation::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
@@ -8899,6 +8906,14 @@ fn translate_clause_atoms(
         && let Some(text) = render_past_experience(atoms, doc, sentence_idx, ctx, target)
     {
         return (text, false);
+    }
+
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some((patient, predicate)) =
+            passive_agent::postponement(atoms, doc, sentence_idx, ctx.source_chars)
+    {
+        return (format!("{patient}{predicate}"), false);
     }
 
     if target == TargetVariant::ZhHant

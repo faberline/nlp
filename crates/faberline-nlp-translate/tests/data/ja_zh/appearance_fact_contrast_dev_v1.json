@@ -1,0 +1,103 @@
+{
+  "schema": "faberline.nlp.ja_zh.appearance_fact_contrast_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "d956bd6f26cc5abe13cef48c8f2a36e2a9888ec6",
+  "source_tree": "e125035dba5b65e20631ec495092a22cc582d3c7",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 808,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/appearance_fact_contrast_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #808."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #808.",
+  "items": [
+    {
+      "id": "APF-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議中、彼は配布資料に目を通したように見えたが、質問には答えなかった。",
+      "zh_hant": "會議中，他看起來像是看過發下的會議資料，但沒有回答問題。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "前件只表示彼看起來像是看過會議發下的資料；實際是否讀過仍未知。",
+        "「配布資料」保留為會議發下的資料；不補出發放者或發放時間。",
+        "後件表示彼沒有回答問題；這項事實不證明也不否定他是否讀過資料。",
+        "保留會議中、同一角色、後件否定過去事件及轉折語氣。"
+      ],
+      "semantic_unknowns": [
+        "彼是否實際看過會議資料未知。",
+        "問題是否與會議資料有關、未回答的原因及資料內容未知。",
+        "彼的姓名、職務及問題提出者身分未知。"
+      ],
+      "pair": "APF-02",
+      "pair_reason": "Reciprocal near pair with APF-02. Both keep the same actor, meeting context, front action, unanswered-question rear fact, polarity, past tense and plain register. Only the front clause changes from an appearance with unknown actuality to an asserted past event.",
+      "control": {
+        "pair": "APF-02",
+        "contrast": "apparent_front_event_vs_actual_front_event",
+        "only_change": "本列以前件「ように見えた」表示看似讀過而實際情況未知；配對列直接斷定已讀過。會議中、彼、讀資料動作、未回答問題的後件、過去時與肯定前件／否定後件保持一致。",
+        "actor": "彼",
+        "front_event": "目を通す meeting materials",
+        "front_actuality": "unknown",
+        "rear_fact": "did not answer questions",
+        "rear_does_not_determine_front": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative_front_negative_rear",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #808."
+      }
+    },
+    {
+      "id": "APF-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "会議中、彼は配布資料に目を通したが、質問には答えなかった。",
+      "zh_hant": "會議中，他看過發下的會議資料，但沒有回答問題。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "前件肯定陳述彼已看過會議發下的資料，不只是看起來如此。",
+        "「配布資料」保留為會議發下的資料；不補出發放者或發放時間。",
+        "後件表示彼沒有回答問題；這項事實不證明也不否定他是否讀過資料。",
+        "保留會議中、同一角色、後件否定過去事件及轉折語氣。"
+      ],
+      "semantic_unknowns": [
+        "彼看資料的深度、資料內容及是否理解未知。",
+        "問題是否與會議資料有關、未回答的原因及資料內容未知。",
+        "彼的姓名、職務及問題提出者身分未知。"
+      ],
+      "pair": "APF-01",
+      "pair_reason": "Reciprocal near pair with APF-01. Both keep the same actor, meeting context, front action, unanswered-question rear fact, polarity, past tense and plain register. This row asserts the front event occurred; APF-01 marks only its appearance and leaves actuality unknown.",
+      "control": {
+        "pair": "APF-01",
+        "contrast": "actual_front_event_vs_apparent_front_event",
+        "only_change": "本列直接斷定彼已看過資料；配對列以前件「ように見えた」表示看似如此但實際情況未知。會議中、彼、讀資料動作、未回答問題的後件、過去時與肯定前件／否定後件保持一致。",
+        "actor": "彼",
+        "front_event": "目を通す meeting materials",
+        "front_actuality": "asserted",
+        "rear_fact": "did not answer questions",
+        "rear_does_not_determine_front": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative_front_negative_rear",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #808."
+      }
+    }
+  ]
+}

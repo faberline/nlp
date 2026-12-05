@@ -2502,19 +2502,29 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && let Some((end, numeric)) = ijou_premise(trimmed_atoms)
                 {
                     let premise = core_non_punct(trimmed_atoms);
-                    let text = ijou_reached(&premise[..end], doc, sentence_idx, target)
-                        .unwrap_or_else(|| {
-                            translate_clause_atoms(
-                                &premise[..end],
-                                doc,
-                                sentence_idx,
-                                cond_opt,
-                                allow_pro_drop,
-                                &ctx,
-                                target,
-                            )
-                            .0
-                        });
+                    let text = if numeric
+                        && !ordinary_quote::prefix_touches_quote(
+                            chars,
+                            doc,
+                            0,
+                            sent_span.start_char,
+                        ) {
+                        ijou_person_count(&premise[..end], doc, sentence_idx, target)
+                    } else {
+                        ijou_reached(&premise[..end], doc, sentence_idx, target)
+                    }
+                    .unwrap_or_else(|| {
+                        translate_clause_atoms(
+                            &premise[..end],
+                            doc,
+                            sentence_idx,
+                            cond_opt,
+                            allow_pro_drop,
+                            &ctx,
+                            target,
+                        )
+                        .0
+                    });
                     pending_ijou = Some(numeric);
                     if numeric {
                         (format!("如果{text}以上"), false)
@@ -12006,6 +12016,55 @@ fn ijou_reached(
     Some(format!("{subject_text}已達{quantity}{unit_text}"))
 }
 
+fn ijou_person_count(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let [subject @ .., nominative, number, counter] = atoms else {
+        return None;
+    };
+    let subject_head = subject.last()?;
+    let subject_index = subject_head.doc_tok_idx?;
+    let counts_people = matches!(subject_head.surface.as_str(), "人数" | "者" | "員")
+        || matches!(subject, [.., people, count] if people.surface == "人" && count.surface == "数")
+        || doc.tokens.get(subject_index)?.sem_class == Some(SemanticClass::Person);
+    // The parser can attach the subject to the following verb. Verify the
+    // explicit person-count phrase and its local case marker instead.
+    if nominative.surface != "が"
+        || nominative.deprel != "case"
+        || nominative.head != Some(subject_index)
+        || subject_head.deprel != "nsubj"
+        || subject_head.upos != Some(Upos::Noun)
+        || subject_head.span.end_char != nominative.span.start_char
+        || nominative.span.end_char != number.span.start_char
+        || subject[..subject.len() - 1]
+            .iter()
+            .any(|part| part.deprel != "compound" || part.head != Some(subject_index))
+        || !counts_people
+        || counter.surface != "人"
+    {
+        return None;
+    }
+    let subject_text = translate_clause_atoms(
+        subject,
+        doc,
+        sentence_idx,
+        None,
+        false,
+        &ClauseDiscourseCtx::default(),
+        target,
+    )
+    .0;
+    if subject_text.is_empty() {
+        return None;
+    }
+    let mut count = format!("{subject_text}有");
+    counted_object::push_quantity(&mut count, &number.surface, "人");
+    Some(count)
+}
+
 fn ijou_necessity(
     atoms: &[Atom],
     doc: &Document,
@@ -12272,7 +12331,7 @@ mod ijou_premise_tests {
             "如果下雨，出發延期。"
         );
         let numeric = translate("人数が20人以上なら、机を三つ用意する必要がある。");
-        assert!(numeric.starts_with("如果人數20人以上，"), "{numeric}");
+        assert!(numeric.starts_with("如果人數有20人以上，"), "{numeric}");
         assert!(numeric.contains("需要"), "{numeric}");
         let reached = translate("人数が20人に達している以上、机を三つ用意する必要がある。");
         assert!(reached.starts_with("既然人數已達20人，"), "{reached}");
@@ -12295,6 +12354,28 @@ mod ijou_premise_tests {
         .unwrap()
         .target_text;
         assert!(!locked.contains("需要"), "{locked}");
+    }
+
+    #[test]
+    fn person_count_condition_preserves_cross_paragraph_quotes() {
+        let source = "担当者は「次の条件です。\n\n参加者が50人以上なら、受付窓口を二つ設ける必要がある。\n\n以上です。」と説明した。";
+        for source_hint in [None, Some(TargetVariant::Ja)] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.source_hint = source_hint;
+            let result = analyze_and_translate(
+                source,
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                result.target_text.contains("如果參加者50人以上"),
+                "{}",
+                result.target_text
+            );
+        }
     }
 }
 

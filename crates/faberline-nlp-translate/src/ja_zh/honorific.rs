@@ -1501,8 +1501,10 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     }
     // Keep an explicitly attached mixed-POS name unresolved when its shared
     // dictionary class is absent.
-    let unclassified_backpack_name = noun.surface == "リュック"
-        && suffix.surface == "さん"
+    let unclassified_audited_name = matches!(
+        noun.surface.as_str(),
+        "リュック" | "バー" | "ハード" | "カレー"
+    ) && suffix.surface == "さん"
         && token.upos == Some(Upos::Propn)
         && entry.upos_candidates.contains(&Upos::Noun)
         && entry.upos_candidates.contains(&Upos::Propn)
@@ -1516,7 +1518,7 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
         && noun.head == suffix.doc_tok_idx
         && noun.deprel == "compound"
         && noun.span.end_char == suffix.span.start_char;
-    if !unclassified_backpack_name
+    if !unclassified_audited_name
         && (token.upos != Some(Upos::Propn)
             || token.sem_class != Some(SemanticClass::Person)
             || !entry.upos_candidates.contains(&Upos::Propn)
@@ -1530,7 +1532,7 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
     };
     // A name entity can end at the surname. The separate honorific still
     // owns its case when the proven proper noun is its compound dependent.
-    let attached_person = !unclassified_backpack_name
+    let attached_person = !unclassified_audited_name
         && entry.decided_upos == Some(Upos::Propn)
         && suffix.doc_tok_idx.is_some()
         && noun.head == suffix.doc_tok_idx
@@ -1550,8 +1552,7 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
         exact = true;
     }
     exact.then_some(
-        if !unclassified_backpack_name && (entry.decided_upos == Some(Upos::Propn) || overt_person)
-        {
+        if !unclassified_audited_name && (entry.decided_upos == Some(Upos::Propn) || overt_person) {
             PersonReading::Proven
         } else {
             PersonReading::Ambiguous
@@ -1607,6 +1608,46 @@ mod name_tests {
             "{}",
             ordinary.target_text
         );
+    }
+
+    #[test]
+    fn audited_mixed_names_do_not_turn_into_common_nouns() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (name, common) in [("バー", "酒吧"), ("ハード", "硬體"), ("カレー", "咖哩")]
+        {
+            let ordinary = format!("{name}を見ました。");
+            let result =
+                analyze_and_translate(&ordinary, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains(common),
+                "{}",
+                result.target_text
+            );
+            // The metadata overlay supplies the unclassified mixed-POS entries.
+            if faberline_nlp::lexicon::lookup_ja(name)
+                .is_some_and(|entry| entry.sem_class.is_none())
+            {
+                for source in [
+                    format!("{name}さんに会いました。"),
+                    format!("彼は「{name}さんに会いました。」と言った。"),
+                    format!("彼は“{name}さんに会いました。”と言った。"),
+                ] {
+                    let result =
+                        analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+                            .unwrap();
+                    assert!(
+                        result.target_text.contains(&format!("{name}さん")),
+                        "{}",
+                        result.target_text
+                    );
+                    assert!(
+                        !result.target_text.contains("小姐")
+                            && !result.target_text.contains("女士")
+                    );
+                }
+            }
+        }
     }
 
     #[test]

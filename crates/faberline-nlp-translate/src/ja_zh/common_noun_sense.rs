@@ -16,6 +16,8 @@ mod situated;
 mod social_activity;
 mod timing;
 
+pub(super) use timing::render_locked_television_premiere;
+
 const MARKER: &str = "__ja_common_noun_sense:";
 const CONNECTING: &str = "__ja_common_noun_connecting_cable";
 const CONNECTED_WALL: &str = "__ja_common_noun_connected_wall";

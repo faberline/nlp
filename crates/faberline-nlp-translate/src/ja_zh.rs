@@ -1150,6 +1150,16 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(rendered) = verb_sense::render(&atoms, doc, chars, sentence_idx, &doc_clauses)
             .or_else(|| {
+                verb_sense::render_locked_spent_time(
+                    chars,
+                    doc,
+                    sentence_idx,
+                    &doc_clauses,
+                    lock_table,
+                    unhinted_source,
+                )
+            })
+            .or_else(|| {
                 common_noun_sense::render_locked_television_premiere(
                     chars,
                     doc,

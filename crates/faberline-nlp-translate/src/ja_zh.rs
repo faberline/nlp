@@ -8573,6 +8573,70 @@ fn translate_elapsed_embedded_question(
     (!question.is_empty()).then(|| format!("有問{question}嗎"))
 }
 
+fn experience_glossary_argument(
+    prefix: &[Atom],
+    verb: &Atom,
+    lock: &crate::lock::LockedSpan,
+    doc: &Document,
+) -> bool {
+    let (case, relation) = match lock.origin {
+        LockOrigin::Glossary {
+            kind: GlossaryKind::Place,
+            ..
+        } if lock.mandatory => ("で", "obl"),
+        LockOrigin::Glossary {
+            kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+            ..
+        } if lock.mandatory => ("を", "obj"),
+        _ => return false,
+    };
+    let Some([noun, _]) = prefix.windows(2).find(|pair| {
+        let [noun, particle] = pair else { return false };
+        noun.is_locked
+            && noun.surface == lock.placeholder
+            && noun.span == lock.source_span
+            && noun.head == verb.doc_tok_idx
+            && noun.deprel == relation
+            && particle.surface == case
+            && dasu_case_link(noun, particle)
+    }) else {
+        return false;
+    };
+    let Some(last) = noun.doc_tok_idx else {
+        return false;
+    };
+    let first = doc
+        .tokens
+        .partition_point(|token| token.span.start_char < noun.span.start_char);
+    let Some(tokens) = doc.tokens.get(first..=last) else {
+        return false;
+    };
+    if tokens.first().map(|token| token.span.start_char) != Some(noun.span.start_char)
+        || tokens.last().map(|token| token.span.end_char) != Some(noun.span.end_char)
+        || tokens
+            .iter()
+            .any(|token| !matches!(token.upos, Some(Upos::Noun | Upos::Propn)))
+        || tokens
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return false;
+    }
+    // A glossary match on just one part of a compound is not the whole argument.
+    let contains = |index| (first..=last).contains(&index);
+    let sentence = tokens[0].sentence;
+    let start = doc.syntax.partition_point(|edge| edge.sentence < sentence);
+    doc.syntax[start..]
+        .iter()
+        .take_while(|edge| edge.sentence == sentence)
+        .all(|edge| {
+            if (first..last).contains(&edge.token) {
+                return edge.deprel == "compound" && edge.head.is_some_and(contains);
+            }
+            edge.deprel != "compound" || !edge.head.is_some_and(contains)
+        })
+}
+
 // Project only an independently attached past event into the normal predicate renderer.
 fn render_past_experience(
     atoms: &[Atom],
@@ -8613,17 +8677,35 @@ fn render_past_experience(
     {
         return None;
     }
+    let mut locked_application = None;
     if let Some(locks) = ctx.source_locks {
         let span = Span {
             start_char: core.first()?.span.start_char,
             end_char: core.last()?.span.end_char,
         };
-        if locks.locks.iter().any(|l| {
-            l.source_span.start_char < span.end_char
-                && span.start_char < l.source_span.end_char
-                && !matches!(l.origin, crate::lock::LockOrigin::Entity)
+        for lock in locks.locks.iter().filter(|lock| {
+            lock.source_span.start_char < span.end_char
+                && span.start_char < lock.source_span.end_char
+                && !matches!(lock.origin, LockOrigin::Entity)
         }) {
-            return None;
+            if !experience_glossary_argument(&core[..k - 2], verb, lock, doc)
+                || ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence)
+            {
+                return None;
+            }
+            if matches!(
+                lock.origin,
+                LockOrigin::Glossary {
+                    kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+                    ..
+                }
+            ) && ctx
+                .source_chars
+                .get(lock.source_span.start_char..lock.source_span.end_char)
+                == Some(&['申', '請', '書'])
+            {
+                locked_application = Some(lock.source_span);
+            }
         }
     }
     let (negative, question) = match &core[k + 3..] {
@@ -8655,6 +8737,9 @@ fn render_past_experience(
     }
     let action_id = verb.doc_tok_idx?;
     let mut action = core[..k - 1].to_vec();
+    if let Some(span) = locked_application {
+        reception::localize_locked_application_counter(&mut action, span);
+    }
     let mut destination = None;
     let mut count = None;
     if verb.lemma.as_deref() == Some("行く") {
@@ -31415,6 +31500,66 @@ mod existence_rule_tests {
                 "{source}"
             );
         }
+    }
+
+    #[test]
+    fn past_experience_keeps_complete_glossary_arguments() {
+        let term = |surface: &str, text: &str| GlossaryEntry {
+            canonical: surface.into(),
+            surfaces: vec![surface.into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, text.into())]),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        glossary.places.push(term("窓口", "指定櫃檯"));
+        glossary.objects.push(term("申請書", "指定申請表"));
+        for (source, expected) in [
+            (
+                "窓口で申請書を読んだことがあります。",
+                "在指定櫃檯讀過指定申請表。",
+            ),
+            (
+                "窓口で申請書を読んだことがありません。",
+                "在指定櫃檯沒讀過指定申請表。",
+            ),
+            (
+                "窓口で申請書を読んだことがありますか。",
+                "在指定櫃檯讀過指定申請表嗎？",
+            ),
+            ("窓口で申請書を読みました。", "在指定櫃檯讀了指定申請表。"),
+        ] {
+            let result = translate(source, &glossary);
+            assert_eq!(result.target_text, expected, "{source}");
+            assert_eq!(result.glossary_hits.len(), 2);
+            for (hit, range, target) in [
+                (&result.glossary_hits[0], (0, 2), "指定櫃檯"),
+                (&result.glossary_hits[1], (3, 6), "指定申請表"),
+            ] {
+                assert_eq!(
+                    (hit.source_span.start_char, hit.source_span.end_char),
+                    range
+                );
+                let span = hit.target_span;
+                let actual: String = result
+                    .target_text
+                    .chars()
+                    .skip(span.start_char)
+                    .take(span.end_char - span.start_char)
+                    .collect();
+                assert_eq!(actual, target);
+            }
+        }
+
+        let mut book = TranslationGlossary::new();
+        book.objects.push(term("本", "指定書本"));
+        assert_eq!(
+            translate("本を読んだことがありますか。", &book).target_text,
+            "讀過指定書本嗎？"
+        );
+        book.objects[0] = term("本を", "指定書本");
+        let covered_case = translate("本を読んだことがありますか。", &book);
+        assert_eq!(covered_case.glossary_hits.len(), 1);
+        assert!(!covered_case.target_text.contains("讀過"));
     }
 
     #[test]

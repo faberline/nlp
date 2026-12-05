@@ -1,5 +1,5 @@
 //! The service counter and the act of accepting applications share a Japanese noun.
-use super::{Atom, Upos, dasu_case_link, is_building_floor, return_endpoint};
+use super::{Atom, Span, Upos, dasu_case_link, is_building_floor, return_endpoint};
 
 pub(super) const COUNTER: &str = "櫃檯";
 pub(super) const SERVICE: &str = "受理";
@@ -89,16 +89,20 @@ fn is_relative_counter_location(atoms: &[Atom], counter: &Atom, no: &Atom, place
     })
 }
 
-fn has_application_object(atoms: &[Atom], predicate: usize) -> bool {
+fn has_application_object(atoms: &[Atom], predicate: usize, locked_form: Option<Span>) -> bool {
     atoms.windows(2).enumerate().any(|(index, pair)| {
         let [form, particle] = pair else { return false };
-        if form.is_locked
-            || form.upos != Some(Upos::Noun)
-            || form.head != Some(predicate)
+        if form.head != Some(predicate)
             || form.deprel != "obj"
             || particle.surface != "を"
             || !dasu_case_link(form, particle)
         {
+            return false;
+        }
+        if form.is_locked {
+            return locked_form == Some(form.span);
+        }
+        if form.upos != Some(Upos::Noun) {
             return false;
         }
         form.surface == "申請書"
@@ -114,16 +118,46 @@ fn has_application_object(atoms: &[Atom], predicate: usize) -> bool {
     })
 }
 
+fn is_reading_counter(atoms: &[Atom], index: usize, locked_form: Option<Span>) -> bool {
+    let Some([noun, particle]) = atoms.get(index..index + 2) else {
+        return false;
+    };
+    let Some(head) = noun.head else { return false };
+    !noun.is_locked
+        && noun.upos == Some(Upos::Noun)
+        && noun.surface == "窓口"
+        && noun.deprel == "obl"
+        && particle.surface == "で"
+        && dasu_case_link(noun, particle)
+        && atoms.iter().any(|governor| {
+            governor.doc_tok_idx == Some(head)
+                && !governor.is_locked
+                && governor.upos == Some(Upos::Verb)
+                && governor.lemma.as_deref().unwrap_or(&governor.surface) == "読む"
+        })
+        && has_only_place_qualifiers(atoms, noun)
+        && has_application_object(atoms, head, locked_form)
+}
+
+pub(super) fn localize_locked_application_counter(atoms: &mut [Atom], verified_form: Span) {
+    for index in 0..atoms.len() {
+        if is_reading_counter(atoms, index, Some(verified_form)) {
+            atoms[index].lemma = Some(SERVICE_DESK.to_owned());
+        }
+    }
+}
+
 fn reading(
     atoms: &[Atom],
     index: usize,
     allow_reading_counter: &impl Fn() -> bool,
 ) -> Option<&'static str> {
     let noun = atoms.get(index)?;
-    if noun.is_locked
-        || noun.upos != Some(Upos::Noun)
-        || !matches!(noun.surface.as_str(), "受付" | "窓口")
-    {
+    if noun.surface == "窓口" {
+        return (is_reading_counter(atoms, index, None) && allow_reading_counter())
+            .then_some(SERVICE_DESK);
+    }
+    if noun.is_locked || noun.upos != Some(Upos::Noun) || noun.surface != "受付" {
         return None;
     }
     let head = noun.head?;
@@ -131,17 +165,6 @@ fn reading(
     let particle = atoms.get(index + 1).filter(|a| dasu_case_link(noun, a))?;
     let case = particle.surface.as_str();
     let lemma = governor.lemma.as_deref().unwrap_or(&governor.surface);
-    if noun.surface == "窓口" {
-        return (noun.deprel == "obl"
-            && case == "で"
-            && !governor.is_locked
-            && governor.upos == Some(Upos::Verb)
-            && lemma == "読む"
-            && has_only_place_qualifiers(atoms, noun)
-            && has_application_object(atoms, head)
-            && allow_reading_counter())
-        .then_some(SERVICE_DESK);
-    }
     if matches!(noun.deprel.as_str(), "obj" | "nsubj" | "obl")
         && matches!(case, "を" | "は" | "が")
         && !governor.is_locked

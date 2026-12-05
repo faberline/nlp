@@ -10861,19 +10861,12 @@ fn timed_current_intention(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
-    let [
-        subject,
-        topic,
-        day,
-        comma,
-        object,
-        object_case,
-        verb,
-        intention,
-        copula,
-        end,
-    ] = atoms
-    else {
+    let (actor, day, comma, tail) = match atoms {
+        [day, comma, tail @ ..] if comma.surface == "、" => (None, day, comma, tail),
+        [subject, topic, day, comma, tail @ ..] => (Some((subject, topic)), day, comma, tail),
+        _ => return None,
+    };
+    let [object, object_case, verb, intention, copula, end] = tail else {
         return None;
     };
     let date = match day.surface.as_str() {
@@ -10886,11 +10879,12 @@ fn timed_current_intention(
         parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
     };
     let span = doc.segmentation.sentences.get(sentence)?.span;
-    if !matches!(subject.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
-        || !matches!(topic.surface.as_str(), "は" | "が")
-        || !linked(topic, "case", subject)
-        || !linked(subject, "nsubj", verb)
-        || !linked(day, "advmod", verb)
+    if actor.is_some_and(|(subject, topic)| {
+        !matches!(subject.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+            || !matches!(topic.surface.as_str(), "は" | "が")
+            || !linked(topic, "case", subject)
+            || !linked(subject, "nsubj", verb)
+    }) || !linked(day, "advmod", verb)
         || comma.surface != "、"
         || !linked(comma, "punct", intention)
         || object.upos != Some(Upos::Noun)
@@ -10936,9 +10930,8 @@ fn timed_current_intention(
     {
         return None;
     }
-    let actor = translate_single_ja_term(&subject.surface, subject.lemma.as_deref(), subject.upos);
     let (action, _) = translate_clause_atoms(
-        &atoms[4..7],
+        &tail[..3],
         doc,
         sentence,
         None,
@@ -10946,15 +10939,29 @@ fn timed_current_intention(
         &ClauseDiscourseCtx::default(),
         TargetVariant::ZhHant,
     );
-    if actor.is_empty() || action.is_empty() || actor.chars().chain(action.chars()).any(is_kana) {
+    if action.is_empty() || action.chars().any(is_kana) {
         return None;
     }
-    let prefix = format!("{actor}{date}");
-    let split = prefix.chars().count();
-    let text = format!("{prefix}打算{action}。");
+    let plan = "打算";
+    let (text, first_start, first_end, second_start) = if let Some((subject, _)) = actor {
+        let actor =
+            translate_single_ja_term(&subject.surface, subject.lemma.as_deref(), subject.upos);
+        if actor.is_empty() || actor.chars().any(is_kana) {
+            return None;
+        }
+        let prefix = format!("{actor}{date}");
+        let split = prefix.chars().count();
+        (format!("{prefix}{plan}{action}。"), 0, split, split)
+    } else {
+        // The date sits inside the translated plan. Align it separately and
+        // use the full phrase for the pieces of the plan on either side.
+        let date_start = plan.chars().count();
+        let date_end = date_start + date.chars().count();
+        (format!("{plan}{date}{action}。"), date_start, date_end, 0)
+    };
     let alignments = [
-        (first_idx, first.span, 0, split),
-        (second_idx, second.span, split, text.chars().count()),
+        (first_idx, first.span, first_start, first_end),
+        (second_idx, second.span, second_start, text.chars().count()),
     ]
     .into_iter()
     .map(
@@ -33498,6 +33505,44 @@ mod intention_role_tests {
     };
     use faberline_nlp::doc::model::Backend;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn current_intention_with_an_omitted_subject_keeps_the_date_inside_the_plan() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap()
+        };
+        for (day, expected) in [("今日", "今天"), ("明日", "明天"), ("明後日", "後天")]
+        {
+            let source = format!("{day}、本を読むつもりです。");
+            let result = translate(&source);
+            assert_eq!(result.target_text, format!("打算{expected}讀書。"));
+            let [time, plan] = result.clause_alignments.as_slice() else {
+                panic!("expected date and intention alignments");
+            };
+            let date_len = day.chars().count();
+            assert_eq!(time.source_span.start_char, 0);
+            assert_eq!(time.source_span.end_char, date_len);
+            assert_eq!(plan.source_span.start_char, date_len + 1);
+            assert_eq!(plan.source_span.end_char, source.chars().count());
+            assert_eq!(time.target_span.start_char, 2);
+            assert_eq!(time.target_span.end_char, 4);
+            assert_eq!(plan.target_span.start_char, 0);
+            assert_eq!(
+                plan.target_span.end_char,
+                result.target_text.chars().count()
+            );
+        }
+        assert_eq!(
+            translate("私は明日、本を読むつもりです。").target_text,
+            "我明天打算讀書。"
+        );
+        assert_eq!(
+            translate("明日、本を読みます。").target_text,
+            "明天，讀書。"
+        );
+    }
 
     #[test]
     fn current_intention_renders_proven_guide_role() {

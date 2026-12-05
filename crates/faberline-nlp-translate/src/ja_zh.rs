@@ -64,6 +64,7 @@ pub(crate) mod polarity_contrast;
 pub(crate) mod polite_joint;
 pub(crate) mod predicate_glossary;
 mod prohibition_scope;
+mod propositional_appearance;
 mod reception;
 mod recipient_scope;
 mod recovery_aspect;
@@ -835,6 +836,27 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if names_enabled
         && predicate_terms.is_none()
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+        && let Some(result) =
+            propositional_appearance::reading_sentence(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
+        && let Some(result) = propositional_appearance::coverage_sentence(
+            &atoms,
+            doc,
+            sentence_idx,
+            lock_table,
+            chars,
+        )
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
         && let Some(result) =
             application_obligation::render(&atoms, doc, sentence_idx, lock_table, chars)
     {
@@ -1485,9 +1507,11 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut pending_handover_road = None;
     let mut pending_inference_conclusion: Option<String> = None;
     let mut pending_ijou: Option<bool> = None;
+    let mut pending_appearance_link: Option<&str> = None;
 
     for (seg_idx, seg) in segments.iter().enumerate() {
         let prior_ijou = pending_ijou.take();
+        let prior_appearance_link = pending_appearance_link.take();
         let previous_clause_comma = emitted_clause_comma.take();
         let previous_preparation = emitted_preparation.take();
         let handover_road = pending_handover_road.take();
@@ -2256,6 +2280,28 @@ pub(crate) fn translate_ja_sentence<'source>(
                     ("然而".to_owned(), false)
                 } else if target == TargetVariant::ZhHant
                     && !inside_quote
+                    && seg_idx == 1
+                    && segments.len() == 3
+                    && predicate_terms.is_none()
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: following, ..
+                    }) = segments.get(2)
+                    && !following.iter().any(|a| a.is_locked)
+                    && let Some((text, apparent, governor)) =
+                        propositional_appearance::acknowledgment(trimmed_atoms)
+                    && following.iter().any(|a| a.doc_tok_idx == Some(governor))
+                    && following
+                        .iter()
+                        .any(|a| !a.is_locked && a.surface == if apparent { "は" } else { "も" })
+                    && !honorifics.span_is_quoted(*span, doc, chars)
+                    && verified_source_sentence(&atoms, doc, sentence_idx, lock_table, chars)
+                        .is_some()
+                {
+                    pending_appearance_link = Some(if apparent { "但" } else { "也" });
+                    (text.to_owned(), false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
                     && seg_idx == 0
                     && segments.len() == 2
                     && lock_table.is_empty()
@@ -2501,6 +2547,11 @@ pub(crate) fn translate_ja_sentence<'source>(
                     && polarity_contrast::matches(previous, trimmed_atoms, doc, chars)
                 {
                     rendered.insert(0, '但');
+                }
+                if let Some(link) = prior_appearance_link
+                    && !rendered.starts_with(link)
+                {
+                    rendered.insert_str(0, link);
                 }
                 let byte_start = out.len();
                 out.push_str(&rendered);

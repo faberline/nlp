@@ -15602,6 +15602,7 @@ fn translate_clause_bunsetsus(
         text: String,
         case_particle: Option<String>,
         is_instrument_de: bool,
+        is_progressive_place: bool,
         is_spatial_made: bool,
         temporal_made_time: Option<String>,
         is_event_time: bool,
@@ -16540,6 +16541,9 @@ fn translate_clause_bunsetsus(
                         text: s,
                         case_particle: b.case_particle.clone(),
                         is_instrument_de: is_inst,
+                        is_progressive_place: target == TargetVariant::ZhHant
+                            && !is_inst
+                            && present_progressive_place(&b.atoms, source, doc),
                         is_spatial_made: is_spatial_made_bunsetsu(&b),
                         temporal_made_time: until,
                         is_event_time: has_date_or_daypart || b.atoms.iter().any(is_clock_atom),
@@ -16605,6 +16609,7 @@ fn translate_clause_bunsetsus(
                         text: s,
                         case_particle: b.case_particle.clone(),
                         is_instrument_de: false,
+                        is_progressive_place: false,
                         is_spatial_made: false,
                         temporal_made_time: None,
                         is_event_time: false,
@@ -17335,6 +17340,7 @@ fn translate_clause_bunsetsus(
                     text: format!("跟{np}"),
                     case_particle: Some("と".to_owned()),
                     is_instrument_de: false,
+                    is_progressive_place: false,
                     is_spatial_made: false,
                     temporal_made_time: None,
                     is_event_time: false,
@@ -18148,9 +18154,25 @@ fn translate_clause_bunsetsus(
             .filter(|lock| lock.placeholder == placeholder)
             .map_or("", |lock| lock.replacement.as_str())
     };
+    let place_after_progressive = !ctx.inside_quote
+        && !has_front_modal
+        && !passive_agent_needed
+        && !has_causative
+        && pre_iobjs.is_empty()
+        && manner_adverbs.is_empty()
+        && inner_pre_mods == ["正在"]
+        && obliques.len() == 1;
     for o in obliques {
         let _ = o.is_instrument_de;
-        if let Some(time) = o.temporal_made_time {
+        if place_after_progressive
+            && o.is_progressive_place
+            && let Some(place) = o.text.strip_prefix('在')
+            && !place.is_empty()
+            && !place.chars().any(is_kana)
+        {
+            parts.push(format!("正在{place}"));
+            inner_pre_mods.clear();
+        } else if let Some(time) = o.temporal_made_time {
             let replacement = time_replacement(&time);
             let has_boundary = replacement.starts_with('到') || replacement.starts_with("直到");
             if predicate_is_negative || open_past_object && !open_past_endpoint {
@@ -29712,6 +29734,54 @@ fn merge_temporal_made_anchor(b: &mut Bunsetsu, modifier: &[Atom]) -> bool {
     true
 }
 
+fn present_progressive_place(atoms: &[Atom], source: &[Atom], doc: &Document) -> bool {
+    let [.., place, case] = atoms else {
+        return false;
+    };
+    if !is_floor_facility(place, doc)
+        || place.deprel != "obl"
+        || case.surface != "で"
+        || case.deprel != "case"
+        || case.head != place.doc_tok_idx
+        || atoms.iter().any(|atom| atom.is_locked)
+    {
+        return false;
+    }
+    let Some(owner) = place.head else {
+        return false;
+    };
+    let Some(index) = source
+        .iter()
+        .position(|atom| atom.doc_tok_idx == Some(owner))
+    else {
+        return false;
+    };
+    let [action, te, iru, ending @ ..] = &source[index..] else {
+        return false;
+    };
+    let ending = match ending {
+        [before @ .., punctuation] if punctuation.surface == "。" => before,
+        _ => ending,
+    };
+    let nonpast = match ending {
+        [] => true,
+        [polite] => !polite.is_locked && polite.surface == "ます" && polite.head == iru.doc_tok_idx,
+        _ => false,
+    };
+    nonpast
+        && !action.is_locked
+        && action.upos == Some(Upos::Verb)
+        && action.deprel == "advcl"
+        && action.head == iru.doc_tok_idx
+        && !te.is_locked
+        && matches!(te.surface.as_str(), "て" | "で")
+        && te.deprel == "mark"
+        && te.head == Some(owner)
+        && !iru.is_locked
+        && iru.lemma.as_deref().unwrap_or(&iru.surface) == "いる"
+        && iru.deprel == "root"
+}
+
 // In V-て/で いる, the time belongs to V. The final past auxiliary
 // belongs to いる. A separate past predicate cannot license this reading.
 fn past_progressive_for_time(case: &Atom, source: &[Atom], doc: &Document) -> bool {
@@ -32324,6 +32394,25 @@ mod existence_rule_tests {
                 end_char: 6
             }
         );
+    }
+
+    #[test]
+    fn progressive_action_places_the_activity_marker_before_its_location() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "公園で子供たちがボールを蹴っている。",
+                "孩子們正在公園踢球。",
+            ),
+            ("弟は今、宿題をしています。", "弟弟現在正在做作業。"),
+            ("弟は昨日、宿題をしました。", "弟弟昨天做了作業。"),
+        ] {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
     }
 
     #[test]

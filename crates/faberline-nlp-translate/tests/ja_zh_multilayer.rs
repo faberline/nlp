@@ -4214,7 +4214,7 @@ fn current_intention_does_not_imply_an_earlier_plan() {
         ("私は手紙を書くつもりです。", "我打算寫信。"),
         ("手紙を書くつもりです。", "打算寫信。"),
         ("私は明日、手紙を書くつもりです。", "我明天打算寫信。"),
-        ("明日、手紙を書くつもりだ。", "明天，打算寫信。"),
+        ("明日、手紙を書くつもりだ。", "打算明天寫信。"),
         ("私は手紙を書いたつもりです。", "本來打算我寫了信。"),
         ("私は手紙を書かないつもりです。", "本來打算我不寫信。"),
         (
@@ -4236,6 +4236,21 @@ fn current_intention_does_not_imply_an_earlier_plan() {
             assert_eq!(slice_chars(source, prefix.source_span), "私は明日");
             assert_eq!(slice_chars(expected, prefix.target_span), "我明天");
             assert_eq!(slice_chars(expected, intention.target_span), "打算寫信。");
+        }
+        if source == "明日、手紙を書くつもりだ。" {
+            let [date, intention] = doc.clause_alignments.as_slice() else {
+                panic!("expected date and intention alignments");
+            };
+            assert_eq!(slice_chars(source, date.source_span), "明日");
+            assert_eq!(
+                slice_chars(source, intention.source_span),
+                "手紙を書くつもりだ。"
+            );
+            assert_eq!(slice_chars(expected, date.target_span), "明天");
+            assert_eq!(
+                slice_chars(expected, intention.target_span),
+                "打算明天寫信。"
+            );
         }
     }
 }

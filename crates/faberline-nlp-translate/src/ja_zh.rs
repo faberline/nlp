@@ -2352,6 +2352,38 @@ pub(crate) fn translate_ja_sentence<'source>(
                 } else if target == TargetVariant::ZhHant
                     && !inside_quote
                     && predicate_terms.is_none()
+                    && seg_idx == 0
+                    && segments.len() == 3
+                    && matches!(trailing_punct, Some("、" | "，" | ","))
+                    && let Some(Segment::Clause {
+                        atoms: middle,
+                        trailing_punct: Some(middle_comma),
+                        ..
+                    }) = segments.get(1)
+                    && matches!(middle_comma.as_str(), "、" | "，" | ",")
+                    && let Some(Segment::Clause {
+                        atoms: following,
+                        trailing_punct: Some(end),
+                        ..
+                    }) = segments.get(2)
+                    && end == "。"
+                    && let Some((_, apparent, governor)) =
+                        propositional_appearance::acknowledgment(middle)
+                    && following.iter().any(|a| a.doc_tok_idx == Some(governor))
+                    && following
+                        .iter()
+                        .any(|a| !a.is_locked && a.surface == if apparent { "は" } else { "も" })
+                    && touch_mention_contact::appearance_rear(following).is_some()
+                    && let Some(text) =
+                        touch_mention_contact::explanation_topic(trimmed_atoms, middle)
+                    && !honorifics.span_is_quoted(*span, doc, chars)
+                    && verified_source_sentence(&atoms, doc, sentence_idx, lock_table, chars)
+                        .is_some()
+                {
+                    (text, false)
+                } else if target == TargetVariant::ZhHant
+                    && !inside_quote
+                    && predicate_terms.is_none()
                     && seg_idx == 2
                     && segments.len() == 3
                     && prior_appearance_link.is_some()

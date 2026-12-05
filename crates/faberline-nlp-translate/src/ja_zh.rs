@@ -26,6 +26,7 @@ mod counted_object;
 mod course_duration;
 mod daytime;
 mod direct_smoking;
+mod embedded_polarity;
 mod fare_boundaries;
 pub(crate) mod finished_go;
 mod finite_adjective;
@@ -831,6 +832,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && !honorifics.span_is_quoted(sent_span, doc, chars)
         && let Some(result) =
             prohibition_scope::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            embedded_polarity::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
     }

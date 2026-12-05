@@ -69,6 +69,7 @@ mod propositional_appearance;
 mod reception;
 mod recipient_scope;
 mod recovery_aspect;
+mod reported_formal_status;
 mod return_endpoint;
 mod role_change;
 mod te_help_glossary;
@@ -848,6 +849,14 @@ pub(crate) fn translate_ja_sentence<'source>(
         && !honorifics.span_is_quoted(sent_span, doc, chars)
         && let Some(result) =
             propositional_appearance::reading_sentence(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            reported_formal_status::render(&atoms, doc, sentence_idx, lock_table, chars)
+        && !honorifics.span_is_quoted(sent_span, doc, chars)
     {
         return result;
     }

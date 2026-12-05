@@ -1582,18 +1582,14 @@ mod tests {
         for (source, expected) in [
             (
                 "窓口で切符を買います。切符代はカードで支払います。",
-                "刷卡付票款。",
+                "在售票櫃檯買車票。刷卡付票款。",
             ),
             (
                 "窓口で切符を買います。切符代は現金で支払います。",
-                "用現金付票款。",
+                "在售票櫃檯買車票。用現金付票款。",
             ),
         ] {
-            let translated = translate(source);
-            assert_eq!(
-                translated.split_once('。').map(|(_, payment)| payment),
-                Some(expected)
-            );
+            assert_eq!(translate(source), expected, "{source}");
         }
     }
 

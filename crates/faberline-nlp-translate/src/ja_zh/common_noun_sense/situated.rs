@@ -161,6 +161,14 @@ pub(super) fn purchases(atoms: &[Atom]) -> Option<String> {
         {
             Some(format!("在車站的售票櫃檯買{aspect}車票"))
         }
+        [window, position, ticket, object]
+            if window.surface == "窓口"
+                && attached_to(window, position, buy, "obl", "で")
+                && like(ticket, &["切符"])
+                && attached_to(ticket, object, buy, "obj", "を") =>
+        {
+            Some(format!("在售票櫃檯買{aspect}車票"))
+        }
         [performance, genitive, ticket, object]
             if performance.surface == "ライブ"
                 && genitive_of(performance, genitive, ticket)

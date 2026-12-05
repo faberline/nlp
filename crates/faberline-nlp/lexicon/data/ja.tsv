@@ -14328,7 +14328,7 @@
 カレンズ	ja	533	NOUN	NOUN	-	-	-
 カレンダー	ja	532	NOUN	NOUN	-	日曆	src=first_party_mit
 カレント	ja	533	NOUN	NOUN	-	-	-
-カレー	ja	542	-	NOUN|PROPN	-	咖哩	sem=location;src=first_party_mit
+カレー	ja	542	-	NOUN|PROPN	-	咖哩	src=first_party_mit
 カレーライス	ja	530	NOUN	NOUN	-	-	-
 カロチン	ja	528	NOUN	NOUN	-	-	-
 カロリー	ja	1508	NOUN	NOUN	-	-	sem=quantity
@@ -26008,7 +26008,7 @@
 ハートランド	ja	699	PROPN	PROPN	-	-	sem=organization
 ハートリー	ja	622	PROPN	PROPN	-	-	sem=person
 ハートレイ	ja	533	NOUN	NOUN	-	-	-
-ハード	ja	572	-	NOUN|PROPN	-	硬體	sem=person;src=first_party_mit
+ハード	ja	572	-	NOUN|PROPN	-	硬體	src=first_party_mit
 ハードウェア	ja	533	NOUN	NOUN	-	-	-
 ハードウェアシステム	ja	533	NOUN	NOUN	-	-	-
 ハードウェアモニタ	ja	533	NOUN	NOUN	-	-	-
@@ -26380,7 +26380,7 @@
 バンプ	ja	528	-	NOUN|PROPN	-	-	-
 バンプルプラエーン	ja	533	NOUN	NOUN	-	-	-
 バンヤット	ja	689	PROPN	PROPN	-	-	sem=person
-バー	ja	660	-	NOUN|PROPN	-	酒吧	sem=person;src=first_party_mit
+バー	ja	660	-	NOUN|PROPN	-	酒吧	src=first_party_mit
 バーガー	ja	679	PROPN	PROPN	-	-	sem=person
 バークリウム	ja	533	NOUN	NOUN	-	-	-
 バークリー	ja	650	PROPN	PROPN	-	-	-

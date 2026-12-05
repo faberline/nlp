@@ -21,10 +21,11 @@ Strict A2 rules:
      (`reviewed_824_ja_zh.tsv`) refines the `シャワー` artifact gloss and
      structurally splits `ジム` and `リスト` (`NOUN|PROPN` -> distinct `NOUN`
      and `PROPN` rows) after matching each exact previously shipped row.
-     One reviewed #839 metadata-only fix strips erroneous `sem=location` and
-     `sem=person` tags from `サラダ` and `リュック` while keeping their
-     undecided `NOUN|PROPN` candidates, costs, ordinary glosses, and
-     first-party provenance after matching each exact shipped or blank base row.
+     One reviewed #839/#861 metadata-only fix strips erroneous `sem=location` and
+     `sem=person` tags from `サラダ`, `リュック`, `カレー`, `ハード`, and `バー`
+     while keeping their undecided `NOUN|PROPN` candidates, costs, ordinary
+     glosses, and first-party provenance after matching each exact shipped or
+     blank base row.
   3. Only insert missing rows (<= 35 total) for the explicit closed paradigms and
      approved everyday nouns:
      (a) Step 4 Keigo verbs (`拝見する`)
@@ -48,10 +49,13 @@ CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_
 REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
 REVIEWED_824_TSV = Path(__file__).resolve().parent / "data" / "reviewed_824_ja_zh.tsv"
 
-# Match exact shipped or blank base rows before stripping erroneous global sem= tags (#839).
+# Match exact shipped or blank base rows before stripping erroneous global sem= tags (#839, #861).
 REVIEWED_839_SEM_STRIP: dict[tuple[str, str, str, str, str, str], tuple[str, str]] = {
     ("サラダ", "ja", "525", "-", "NOUN|PROPN", "-"): ("沙拉", "sem=location"),
     ("リュック", "ja", "533", "-", "NOUN|PROPN", "-"): ("後背包", "sem=person"),
+    ("カレー", "ja", "542", "-", "NOUN|PROPN", "-"): ("咖哩", "sem=location"),
+    ("ハード", "ja", "572", "-", "NOUN|PROPN", "-"): ("硬體", "sem=person"),
+    ("バー", "ja", "660", "-", "NOUN|PROPN", "-"): ("酒吧", "sem=person"),
 }
 
 # Replace only an exact shipped row and record the new first-party gloss.
@@ -225,7 +229,7 @@ def apply_reviewed_824(
 
 
 def apply_reviewed_839(by_surface: dict[str, list[list[str]]]) -> int:
-    """Strip erroneous global sem= tags from サラダ and リュック idempotently."""
+    """Strip erroneous global sem= tags from reviewed #839/#861 rows idempotently."""
     updated = 0
     for key, (gloss, wrong_sem) in REVIEWED_839_SEM_STRIP.items():
         surface = key[0]

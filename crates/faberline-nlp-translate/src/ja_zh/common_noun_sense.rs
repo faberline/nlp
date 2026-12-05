@@ -5,7 +5,7 @@ use crate::lock::{LockOrigin, SpanLockTable};
 
 use super::{
     Atom, ClauseAlignment, Document, LOCKED_OBJECT_ATOM, Span, TargetVariant, Upos, dasu_case_link,
-    localize_close_quote, localize_open_quote, localize_punct, nominal_possession,
+    localize_close_quote, localize_open_quote, localize_punct, nominal_possession, ordinary_quote,
     render_clause_parts, render_temporal_made_atom, translate_single_ja_term,
     verb_sense::unlocked_sentence_atoms, verified_source_sentence,
 };
@@ -1004,7 +1004,7 @@ fn noun_phrase(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String
     nominal_possession::noun_phrase(atoms, doc, sentence, TargetVariant::ZhHant)
 }
 
-fn availability_window(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+fn availability_frame(atoms: &[Atom]) -> Option<(&[Atom], &Atom, String)> {
     let (index, verb) = atoms
         .iter()
         .enumerate()
@@ -1020,6 +1020,13 @@ fn availability_window(atoms: &[Atom], doc: &Document, sentence: usize) -> Optio
     {
         return None;
     }
+    let start = render_temporal_made_atom(from)?;
+    let end = render_temporal_made_atom(to)?;
+    Some((topic, verb, format!("從{start}到{end}都能使用")))
+}
+
+fn availability_window(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
+    let (topic, verb, predicate) = availability_frame(atoms)?;
     let subject = match topic {
         [] => String::new(),
         [name @ .., head, case]
@@ -1030,9 +1037,41 @@ fn availability_window(atoms: &[Atom], doc: &Document, sentence: usize) -> Optio
         }
         _ => return None,
     };
-    let start = render_temporal_made_atom(from)?;
-    let end = render_temporal_made_atom(to)?;
-    Some(format!("{subject}從{start}到{end}都能使用"))
+    Some(format!("{subject}{predicate}"))
+}
+
+fn paused_battery_window(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    chars: &[char],
+) -> Option<(String, usize, usize)> {
+    if !atoms.iter().any(|atom| atom.surface == "、") {
+        return None;
+    }
+    let (topic, verb, predicate) = availability_frame(atoms)?;
+    let [.., battery, case, comma] = topic else {
+        return None;
+    };
+    let nominal = &topic[..topic.len() - 2];
+    if comma.surface != "、"
+        || comma.upos != Some(Upos::Punct)
+        || comma.deprel != "punct"
+        || comma.head != verb.doc_tok_idx
+        || !attached_to(battery, case, verb, "nsubj", "は")
+        || render(&battery.surface, battery.lemma.as_deref()) != Some("電池")
+        || !owns_nominal(nominal)
+        || ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+    {
+        return None;
+    }
+    let subject = noun_phrase(nominal, doc, sentence)?;
+    let subject_chars = subject.chars().count();
+    Some((
+        format!("{subject}{predicate}"),
+        case.span.end_char,
+        subject_chars,
+    ))
 }
 
 fn competition_action(atoms: &[Atom], doc: &Document, sentence: usize) -> Option<String> {
@@ -1521,6 +1560,7 @@ pub(super) fn contextual_sentence(
     let (body, punctuation) = sentence_body(atoms)?;
     let (mut text, source_cut, target_cut) = match watched_event(body, doc, sentence, chars)
         .or_else(|| situated::weather_food(body, doc, sentence))
+        .or_else(|| paused_battery_window(body, doc, sentence, chars))
     {
         Some(pieces) => pieces,
         None => {
@@ -2835,7 +2875,7 @@ mod tests {
             ("N14", "那場重逢成了全鎮居民關注的戲劇性事件。"),
             ("N18", "店長的職位目前空缺。"),
             ("N19", "足球比賽中，球撞到了球門柱。"),
-            ("N23", "這顆電池，從早上到傍晚都能使用。"),
+            ("N23", "這顆電池從早上到傍晚都能使用。"),
             ("N24", "棒球隊的投捕搭檔，非常有默契。"),
             ("N28", "入口有計算人數的計數器。"),
             ("N29", "足球比賽中，對對方的攻擊發動了反擊。"),
@@ -2844,6 +2884,20 @@ mod tests {
         ] {
             assert_eq!(run(&bank, id).target_text, expected, "{id}");
         }
+        let battery = run(&bank, "N23");
+        let clauses: Vec<_> = battery
+            .clause_alignments
+            .iter()
+            .map(|alignment| {
+                battery
+                    .target_text
+                    .chars()
+                    .skip(alignment.target_span.start_char)
+                    .take(alignment.target_span.end_char - alignment.target_span.start_char)
+                    .collect::<String>()
+            })
+            .collect();
+        assert_eq!(clauses, ["這顆電池", "從早上到傍晚都能使用。"]);
         let paired = run(&bank, "N37").target_text;
         assert!(paired.contains("連接電話機和牆壁的纜線"), "{paired}");
         assert!(paired.ends_with("下週搭乘山上的纜車。"), "{paired}");

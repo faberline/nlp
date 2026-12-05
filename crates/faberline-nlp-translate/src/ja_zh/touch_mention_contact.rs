@@ -28,13 +28,13 @@ fn nominal(atoms: &[Atom]) -> Option<String> {
     }
     Some(text)
 }
-fn role(atoms: &[Atom], verb: &Atom) -> Option<String> {
+fn role(atoms: &[Atom], governor: &Atom, relation: &str) -> Option<String> {
     let [prefix @ .., kind, head] = atoms else {
         return None;
     };
     if head.surface != "者"
         || head.upos != Some(Upos::Noun)
-        || !linked(head, "nsubj", verb)
+        || !linked(head, relation, governor)
         || !linked(kind, "compound", head)
         || prefix.iter().any(|a| !linked(a, "compound", head))
     {
@@ -50,6 +50,31 @@ fn role(atoms: &[Atom], verb: &Atom) -> Option<String> {
     }
     text.push_str(label);
     Some(text)
+}
+
+/// Render the owner only when it is attached to the explanation topic.
+pub(super) fn explanation_topic(atoms: &[Atom], following: &[Atom]) -> Option<String> {
+    let [person @ .., no, explanation, topic] = super::core_non_punct(atoms) else {
+        return None;
+    };
+    let head = person.last()?;
+    let [prefix @ .., _, _] = person else {
+        return None;
+    };
+    let acknowledgment = following
+        .iter()
+        .find(|a| a.lemma.as_deref() == Some("認める"))?;
+    if prefix.iter().any(|atom| atom.upos != Some(Upos::Noun))
+        || no.surface != "の"
+        || !linked(no, "case", head)
+        || explanation.surface != "説明"
+        || !linked(explanation, "nsubj", acknowledgment)
+        || topic.surface != "は"
+        || !linked(topic, "case", explanation)
+    {
+        return None;
+    }
+    Some(format!("{}的說明", role(person, explanation, "nmod")?))
 }
 
 /// This clause is used only after the existing appearance connector matched.
@@ -160,7 +185,7 @@ pub(super) fn meeting_sentence(
     {
         return None;
     }
-    let actor = role(actor, touch)?;
+    let actor = role(actor, touch, "nsubj")?;
     let object = nominal(owner)?;
     let second = match head.surface.as_str() {
         "経緯" => format!("{actor}提到了{object}的來龍去脈。"),
@@ -224,12 +249,17 @@ mod tests {
                 ),
                 (
                     "責任者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。",
-                    "責任者的說明，承認了事實，也提到了關鍵計畫的經過。",
+                    "負責人的說明，承認了事實，也提到了關鍵計畫的經過。",
+                    3,
+                ),
+                (
+                    "担当者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。",
+                    "負責人的說明，承認了事實，也提到了關鍵計畫的經過。",
                     3,
                 ),
                 (
                     "責任者の説明は、事実関係を認めたようでいて、肝心な計画の経緯には触れていなかった。",
-                    "責任者的說明，看似承認了事實，但沒有提到關鍵計畫的經過。",
+                    "負責人的說明，看似承認了事實，但沒有提到關鍵計畫的經過。",
                     3,
                 ),
             ] {
@@ -243,6 +273,18 @@ mod tests {
                 .unwrap();
                 assert_eq!(result.target_text, expected, "{source}");
                 assert_eq!(result.clause_alignments.len(), clauses);
+                let mut start = 0;
+                for (part, alignment) in source.split('、').zip(&result.clause_alignments) {
+                    let end = start + part.chars().count();
+                    assert_eq!(
+                        (
+                            alignment.source_span.start_char,
+                            alignment.source_span.end_char
+                        ),
+                        (start, end)
+                    );
+                    start = end + 1;
+                }
                 for pair in result.clause_alignments.windows(2) {
                     assert_eq!(pair[0].target_span.end_char, pair[1].target_span.start_char);
                 }
@@ -254,6 +296,10 @@ mod tests {
     fn negatives_ambiguous_surfaces_quotes_and_caller_terms_keep_their_path() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, expected) in [
+            (
+                "佐藤責任者の説明は、事実関係を認めたうえで、肝心な判断の経緯にも触れていた。",
+                "佐藤責任者的說明，承認了事實，也提到了關鍵判斷的經過。",
+            ),
             (
                 "会議で、責任者は計画の経緯に触れなかった。",
                 "在會議，責任者給計畫的經緯沒有觸摸。",
@@ -280,6 +326,8 @@ mod tests {
         for source in [
             "主任は「会議で、責任者は計画の経緯に触れた。」と述べた。",
             "主任は「先に説明する。\n\n会議で、責任者は計画の経緯に触れた。\n\n以上。」と述べた。",
+            "主任は「責任者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。」と述べた。",
+            "主任は「先に話す。\n\n責任者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。\n\n以上。」と述べた。",
         ] {
             let result = analyze_and_translate(
                 source,
@@ -291,6 +339,11 @@ mod tests {
             .unwrap();
             assert!(
                 !result.target_text.contains("提到了計畫的來龍去脈"),
+                "{}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("負責人的說明"),
                 "{}",
                 result.target_text
             );
@@ -312,5 +365,23 @@ mod tests {
         .unwrap();
         assert!(result.target_text.contains("指定經過"));
         assert!(!result.target_text.contains("提到了計畫的來龍去脈"));
+
+        let mut role_glossary = TranslationGlossary::new();
+        role_glossary.domain_terms.push(GlossaryEntry {
+            canonical: "責任者".into(),
+            surfaces: vec!["責任者".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定主管".into())]),
+            ..GlossaryEntry::default()
+        });
+        let result = analyze_and_translate(
+            "責任者の説明は、事実関係を認めたうえで、肝心な計画の経緯にも触れていた。",
+            &options,
+            &role_glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(result.target_text.contains("指定主管"));
+        assert!(!result.target_text.contains("負責人的說明"));
     }
 }

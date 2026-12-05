@@ -1,0 +1,101 @@
+{
+  "schema": "faberline.nlp.ja_zh.meeting_before_after_dev.v1",
+  "version": 1,
+  "status": "development-visible-proposal",
+  "source_main": "196177d4bc1e22e7bd97116598335fb03bb23872",
+  "source_tree": "5fa951d39f585502f110e84473f15e85c0f3550b",
+  "provenance": {
+    "origin": "first_party_mit",
+    "license": "MIT",
+    "author": "Luna",
+    "issue": 925,
+    "files": [
+      "crates/faberline-nlp-translate/tests/data/ja_zh/meeting_before_after_dev_v1.json"
+    ],
+    "source_material": "Two original Japanese sentences and provisional Taiwan Traditional Chinese references composed for this proposal. No external sentence or translation source was used.",
+    "reference_status": "References are provisional; independent review and merged adoption are governed by issue #925."
+  },
+  "measurement_eligibility": "Eligible for measurement only after independent data review and merged adoption are recorded on issue #925.",
+  "items": [
+    {
+      "id": "MBA-01",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "打ち合わせの前に、資料を整理した。",
+      "zh_hant": "會議前整理了資料。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「打ち合わせの前に」把整理資料的事件放在同一場會議或討論之前。",
+        "保留整理資料的肯定過去事件及其先於會議的時間關係。",
+        "譯文不補出整理者、日期、參與者或會議種類。"
+      ],
+      "semantic_unknowns": [
+        "整理資料的人、整理原因及資料內容未知。",
+        "會議或討論的日期、參與者、地點及種類未知。"
+      ],
+      "pair": "MBA-02",
+      "pair_reason": "Reciprocal near pair with MBA-02. Both use the same 打ち合わせ event, the same act of organizing materials, plain affirmative past tense and neutral register. Only 前 versus 後 changes whether the action precedes or follows that event.",
+      "control": {
+        "pair": "MBA-02",
+        "contrast": "action_before_meeting_vs_after_meeting",
+        "only_change": "本列以「前」標示整理資料發生在會議或討論之前；配對列只改為「後」，標示整理資料發生在其後。會議事件、整理動作、肯定過去及一般語體相同。",
+        "meeting_event": "打ち合わせ",
+        "action": "organize materials",
+        "temporal_relation": "before",
+        "actor_unspecified": true,
+        "calendar_date_unspecified": true,
+        "meeting_kind_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #925."
+      }
+    },
+    {
+      "id": "MBA-02",
+      "level": "N1 approx",
+      "medium": "short_sentence",
+      "jp": "打ち合わせの後に、資料を整理した。",
+      "zh_hant": "會議後整理了資料。",
+      "allowed_variants": [],
+      "semantic_checks": [
+        "「打ち合わせの後に」把整理資料的事件放在同一場會議或討論之後。",
+        "保留整理資料的肯定過去事件及其後於會議的時間關係。",
+        "譯文不補出整理者、日期、參與者或會議種類。"
+      ],
+      "semantic_unknowns": [
+        "整理資料的人、整理原因及資料內容未知。",
+        "會議或討論的日期、參與者、地點及種類未知。"
+      ],
+      "pair": "MBA-01",
+      "pair_reason": "Reciprocal near pair with MBA-01. Both use the same 打ち合わせ event, the same act of organizing materials, plain affirmative past tense and neutral register. Only 前 versus 後 changes whether the action precedes or follows that event.",
+      "control": {
+        "pair": "MBA-01",
+        "contrast": "action_after_meeting_vs_before_meeting",
+        "only_change": "本列以「後」標示整理資料發生在會議或討論之後；配對列只改為「前」，標示整理資料發生在其之前。會議事件、整理動作、肯定過去及一般語體相同。",
+        "meeting_event": "打ち合わせ",
+        "action": "organize materials",
+        "temporal_relation": "after",
+        "actor_unspecified": true,
+        "calendar_date_unspecified": true,
+        "meeting_kind_unspecified": true,
+        "tense_aspect": "past_event",
+        "polarity": "affirmative",
+        "register": "plain_neutral"
+      },
+      "visibility": "development-visible",
+      "heldout": false,
+      "provenance": {
+        "origin": "first_party_mit",
+        "license": "MIT",
+        "reference_status": "Provisional; independent review and adoption are governed by issue #925."
+      }
+    }
+  ]
+}

@@ -91,9 +91,20 @@ fn permission(before: &[Atom], comma: &Atom, after: &[Atom]) -> Option<(String, 
     {
         return None;
     }
+    let subject_text = if let [prefix @ .., no, contact] = subject
+        && contact.surface == "連絡"
+        && no.surface == "の"
+        && let Some(head) = prefix.last()
+        && linked(no, "case", head)
+        && linked(head, "nmod", contact)
+    {
+        format!("{}通知", nominal(prefix)?)
+    } else {
+        nominal(subject)?
+    };
     let only = if exclusive { "只能" } else { "可以" };
     Some((
-        format!("{}，", nominal(subject)?),
+        format!("{subject_text}，"),
         format!("{only}透過能留下紀錄的方式發送。"),
     ))
 }
@@ -221,6 +232,21 @@ mod tests {
     #[test]
     fn method_focus_and_existing_arrangement() {
         let glossary = TranslationGlossary::new();
+        let notice = translate(
+            "日程変更の連絡は、記録が残る方法でのみ送ってよい。",
+            &glossary,
+        );
+        assert!(
+            notice.target_text.starts_with("日程變更通知，"),
+            "{}",
+            notice.target_text
+        );
+        let ordinary = translate("日程変更の連絡を待つ。", &glossary);
+        assert!(
+            ordinary.target_text.contains("聯絡"),
+            "{}",
+            ordinary.target_text
+        );
         for (source, only, arrangement) in [
             (
                 "日程変更の通知は、記録が残る方法でのみ送ってよい。",

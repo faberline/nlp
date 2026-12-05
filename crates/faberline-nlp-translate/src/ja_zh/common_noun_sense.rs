@@ -662,6 +662,53 @@ pub(super) fn quoted_definition(
     Some((text, alignments))
 }
 
+struct TransferRoles<'a> {
+    subject: Option<&'a [Atom]>,
+    object: &'a [Atom],
+    destination: &'a [Atom],
+}
+
+fn transfer_roles<'a>(arguments: &'a [Atom], verb: &Atom) -> Option<TransferRoles<'a>> {
+    let governor = verb.doc_tok_idx?;
+    let mut subject = None;
+    let mut object = None;
+    let mut destination = None;
+    let mut start = 0;
+    for (index, pair) in arguments.windows(2).enumerate() {
+        let [noun, particle] = pair else { continue };
+        if noun.head != Some(governor) || !dasu_case_link(noun, particle) {
+            continue;
+        }
+        let slot = match (noun.deprel.as_str(), particle.surface.as_str()) {
+            ("nsubj", "は" | "が") => &mut subject,
+            ("obj", "を") => &mut object,
+            ("obl", "に" | "へ") => &mut destination,
+            _ => return None,
+        };
+        if slot.replace(arguments.get(start..=index)?).is_some() {
+            return None;
+        }
+        start = index + 2;
+    }
+    if start != arguments.len() {
+        return None;
+    }
+    Some(TransferRoles {
+        subject,
+        object: object?,
+        destination: destination?,
+    })
+}
+
+fn long_cable(object: &[Atom]) -> bool {
+    matches!(object, [length, cable]
+        if length.upos == Some(Upos::Adj)
+            && like(length, &["長い"])
+            && length.deprel == "amod"
+            && length.head == cable.doc_tok_idx
+            && length.span.end_char == cable.span.start_char)
+}
+
 pub(super) fn render_transfer(
     source: &[Atom],
     doc: &Document,
@@ -682,7 +729,6 @@ pub(super) fn render_transfer(
     if !like(verb, &["入れる", "投函する", "インストールする", "置く"]) {
         return None;
     }
-    let governor = verb.doc_tok_idx?;
     let ending = &source[predicate + 1..];
     if ending.iter().any(|atom| atom.upos != Some(Upos::Aux)) {
         return None;
@@ -693,31 +739,13 @@ pub(super) fn render_transfer(
         "" | "ます" => "",
         _ => return None,
     };
-    let mut subject = None;
-    let mut object = None;
-    let mut destination = None;
-    let mut start = 0;
-    for (index, pair) in source[..predicate].windows(2).enumerate() {
-        let [noun, particle] = pair else { continue };
-        if noun.head != Some(governor) || !dasu_case_link(noun, particle) {
-            continue;
-        }
-        let slot = match (noun.deprel.as_str(), particle.surface.as_str()) {
-            ("nsubj", "は" | "が") => &mut subject,
-            ("obj", "を") => &mut object,
-            ("obl", "に" | "へ") => &mut destination,
-            _ => return None,
-        };
-        if slot.replace((source.get(start..=index)?, noun)).is_some() {
-            return None;
-        }
-        start = index + 2;
-    }
-    if start != predicate {
-        return None;
-    }
-    let (object, item) = object?;
-    let (destination, place) = destination?;
+    let TransferRoles {
+        subject,
+        object,
+        destination,
+    } = transfer_roles(&source[..predicate], verb)?;
+    let item = object.last()?;
+    let place = destination.last()?;
     let item_reading = render(&item.surface, item.lemma.as_deref());
     let place_reading = render(&place.surface, place.lemma.as_deref());
     let install = item_reading == Some("軟體")
@@ -730,17 +758,12 @@ pub(super) fn render_transfer(
     let noun_phrase =
         |atoms| nominal_possession::noun_phrase(atoms, doc, sentence, TargetVariant::ZhHant);
     let subject = match subject {
-        Some((subject, _)) => noun_phrase(subject)?,
+        Some(subject) => noun_phrase(subject)?,
         None => String::new(),
     };
     let item = if lay
         && item_reading == Some("纜線")
-        && let [length, cable] = object
-        && length.upos == Some(Upos::Adj)
-        && like(length, &["長い"])
-        && length.deprel == "amod"
-        && length.head == cable.doc_tok_idx
-        && length.span.end_char == cable.span.start_char
+        && long_cable(object)
         && !super::ordinary_quote::sentence_touches_quote(chars, doc, sentence)
     {
         "長纜線".to_owned()
@@ -760,6 +783,94 @@ pub(super) fn render_transfer(
         _ => return None,
     };
     Some(format!("{subject}把{item}{action}{aspect}{place}"))
+}
+
+pub(super) fn render_locked_cable_placement<'doc>(
+    chars: &[char],
+    analysis: &Document,
+    sentence: usize,
+    clauses: &[(usize, Span)],
+    locks: &SpanLockTable,
+    unhinted: &dyn Fn() -> Option<&'doc Document>,
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let [(_, span)] = clauses else { return None };
+    if locks.is_empty()
+        || analysis.segmentation.sentences.get(sentence)?.span != *span
+        || !chars
+            .get(span.start_char..span.end_char)?
+            .windows(4)
+            .any(|word| word == ['ケ', 'ー', 'ブ', 'ル'])
+    {
+        return None;
+    }
+    let terms: Vec<_> = locks
+        .locks
+        .iter()
+        .filter(|term| {
+            term.source_span.start_char < span.end_char
+                && span.start_char < term.source_span.end_char
+        })
+        .collect();
+    if !(1..=2).contains(&terms.len()) || terms.iter().any(|term| !term.mandatory) {
+        return None;
+    }
+
+    // Prove both roles on the source before rendering either caller term.
+    let doc = unhinted().unwrap_or(analysis);
+    let empty = SpanLockTable::new();
+    let mut atoms = unlocked_sentence_atoms(doc, chars, sentence, *span)?;
+    verified_source_sentence(&atoms, doc, sentence, &empty, chars)?;
+    bind(&mut atoms, doc, chars, &empty, None, false);
+    let (body, punctuation) = sentence_body(&atoms)?;
+    let predicate = body.iter().position(|atom| atom.deprel == "root")?;
+    let verb = &body[predicate];
+    if !like(verb, &["置く"]) {
+        return None;
+    }
+    let aspect = finite_affirmative(verb, &body[predicate + 1..])?;
+    let TransferRoles {
+        subject,
+        object,
+        destination,
+    } = transfer_roles(&body[..predicate], verb)?;
+    let [place] = destination else { return None };
+    let cable = object.last()?;
+    let long = long_cable(object);
+    if !like(place, &["床", "机"])
+        || render(&cable.surface, cable.lemma.as_deref()) != Some("纜線")
+        || (object.len() != 1 && !long)
+    {
+        return None;
+    }
+    let object_span = Span {
+        start_char: object.first()?.span.start_char,
+        end_char: cable.span.end_char,
+    };
+    let subject = match subject {
+        Some(subject) => noun_phrase(subject, doc, sentence)?,
+        None => String::new(),
+    };
+    let mut item = if long { "長纜線" } else { "纜線" }.to_owned();
+    let mut location = noun_phrase(destination, doc, sentence)?;
+    for term in terms {
+        let LockOrigin::Glossary { kind, .. } = &term.origin else {
+            return None;
+        };
+        match kind {
+            GlossaryKind::Object if term.source_span == object_span => {
+                item.clone_from(&term.placeholder);
+            }
+            GlossaryKind::Object if long && term.source_span == cable.span => {
+                item = format!("長的{}", term.placeholder);
+            }
+            GlossaryKind::Place if term.source_span == place.span => {
+                location.clone_from(&term.placeholder);
+            }
+            _ => return None,
+        }
+    }
+    let text = format!("{subject}把{item}放在{location}上{aspect}{punctuation}");
+    render_clause_parts(analysis, sentence, [(*span, text)])
 }
 
 pub(super) fn render_locked_mailing<'doc>(
@@ -2185,6 +2296,47 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    #[test]
+    fn locked_cable_and_floor_keep_the_placement_roles() {
+        let term = |source: &str, target: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(term("ケーブル", "指定線材"));
+        glossary.places.push(term("床", "指定地板"));
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let translate = |source| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap()
+        };
+
+        let placed = translate("長いケーブルを床に置きました。");
+        assert_eq!(placed.target_text, "把長的指定線材放在指定地板上了。");
+        let span = |start_char, end_char| Span {
+            start_char,
+            end_char,
+        };
+        let [object, place] = placed.glossary_hits.as_slice() else {
+            panic!("expected the cable and floor glossary hits");
+        };
+        assert_eq!(object.kind, GlossaryKind::Object);
+        assert_eq!(object.source_span, span(2, 6));
+        assert_eq!(object.target_span, span(3, 7));
+        assert_eq!(place.kind, GlossaryKind::Place);
+        assert_eq!(place.source_span, span(7, 8));
+        assert_eq!(place.target_span, span(9, 13));
+
+        let riding = translate("山のケーブルに乗って展望台へ行きました。");
+        assert_eq!(riding.target_text, "搭乘到山的指定線材，往展望臺去了。");
+        let [hit] = riding.glossary_hits.as_slice() else {
+            panic!("expected the caller glossary hit for ケーブル");
+        };
+        assert_eq!(hit.source_span, span(2, 6));
+        assert_eq!(hit.target_span, span(5, 9));
+    }
 
     #[test]
     fn named_composer_subject_is_not_an_ordinary_list() {

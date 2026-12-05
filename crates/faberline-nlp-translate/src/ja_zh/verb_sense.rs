@@ -1019,7 +1019,7 @@ pub(super) fn unlocked_sentence_atoms(
     ))
 }
 
-pub(super) fn render_locked_spent_time<'doc>(
+pub(super) fn render_locked_kakeru<'doc>(
     source: &[char],
     analysis: &Document,
     sentence: usize,
@@ -1030,28 +1030,21 @@ pub(super) fn render_locked_spent_time<'doc>(
     let [(_, span)] = doc_clauses else {
         return None;
     };
+    let text = source.get(span.start_char..span.end_char)?;
     if locks.is_empty()
-        || !source
-            .get(span.start_char..span.end_char)?
-            .windows(2)
-            .any(|word| word == ['点', '検'])
+        || !(text.contains(&'竿') || text.windows(2).any(|word| word == ['点', '検']))
     {
         return None;
     }
-    let mut terms = locks.locks.iter().filter(|term| {
-        term.source_span.start_char < span.end_char && span.start_char < term.source_span.end_char
-    });
-    let term = terms.next()?;
-    if terms.next().is_some()
-        || !term.mandatory
-        || !matches!(
-            term.origin,
-            LockOrigin::Glossary {
-                kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
-                ..
-            }
-        )
-    {
+    let terms: Vec<_> = locks
+        .locks
+        .iter()
+        .filter(|term| {
+            term.source_span.start_char < span.end_char
+                && span.start_char < term.source_span.end_char
+        })
+        .collect();
+    if !(1..=2).contains(&terms.len()) || terms.iter().any(|term| !term.mandatory) {
         return None;
     }
 
@@ -1070,7 +1063,7 @@ pub(super) fn render_locked_spent_time<'doc>(
         .enumerate()
         .find(|(_, atom)| atom.upos == Some(Upos::Verb) && hanging_call::is_predicate(atom))?;
     let aspect = aspect(verb, &finite[index + 1..])?;
-    let mut text = hanging_call::render_locked_spent_time(&finite[..index], verb, aspect, term)?;
+    let mut text = hanging_call::render_locked(&finite[..index], verb, aspect, &terms)?;
     text.push_str(&localize_punct(&punct.surface));
     render_clause_parts(analysis, sentence, [(*span, text)])
 }

@@ -4,7 +4,12 @@ use super::{
     Aspect, Atom, Nominal, RenderedFrame, Span, Upos, adjacent, dasu_case_link, linked,
     read_nominal,
 };
-use crate::{ja_zh::elapsed_number, lock::LockedSpan, opaque::to_zh_numeral};
+use crate::{
+    GlossaryKind,
+    ja_zh::elapsed_number,
+    lock::{LockOrigin, LockedSpan},
+    opaque::to_zh_numeral,
+};
 
 pub(super) fn is_predicate(atom: &Atom) -> bool {
     atom.deprel == "root" && matches!(atom.lemma.as_deref(), Some("掛ける" | "かける"))
@@ -70,7 +75,13 @@ fn clothes_line<'a>(words: &'a [Atom], ni: &Atom, verb: &Atom) -> Option<Option<
     }
 }
 
-fn hanging(subject: &[Atom], subject_case: &Atom, words: &[Atom], verb: &Atom) -> Option<String> {
+fn hanging(
+    subject: &[Atom],
+    subject_case: &Atom,
+    words: &[Atom],
+    verb: &Atom,
+    terms: &[&LockedSpan],
+) -> Option<String> {
     let (garment, wo, rest) = split_case(words, &["を"])?;
     let (ni, support) = rest.split_last()?;
     if ni.surface != "に" {
@@ -94,7 +105,7 @@ fn hanging(subject: &[Atom], subject_case: &Atom, words: &[Atom], verb: &Atom) -
     {
         return None;
     }
-    let coat = match coat.surface.as_str() {
+    let coat_name = match coat.surface.as_str() {
         "上着" | "コート" => "外套",
         "シャツ" => "襯衫",
         _ => return None,
@@ -106,7 +117,50 @@ fn hanging(subject: &[Atom], subject_case: &Atom, words: &[Atom], verb: &Atom) -
     {
         return None;
     }
-    Some(format!("{}把濕{coat}掛在曬衣桿上", actor_text(actor)))
+    let garment_span = Span {
+        start_char: wet.span.start_char,
+        end_char: coat.span.end_char,
+    };
+    let support_span = Span {
+        start_char: support.first()?.span.start_char,
+        end_char: support.last()?.span.end_char,
+    };
+    let (mut wet_prefix, mut garment_text) = ("濕", coat_name);
+    let (mut support_text, mut location_suffix) = ("曬衣桿", "上");
+    for term in terms {
+        let LockOrigin::Glossary { kind, .. } = &term.origin else {
+            return None;
+        };
+        match kind {
+            GlossaryKind::Object | GlossaryKind::DomainTerm if term.source_span == garment_span => {
+                wet_prefix = "";
+                garment_text = &term.placeholder;
+            }
+            GlossaryKind::Object | GlossaryKind::DomainTerm if term.source_span == coat.span => {
+                let text = term.replacement.trim_start();
+                wet_prefix = if text.starts_with("濕的")
+                    || text.starts_with("潮濕的")
+                    || text.strip_prefix('濕') == Some(coat_name)
+                {
+                    ""
+                } else {
+                    "濕的"
+                };
+                garment_text = &term.placeholder;
+            }
+            GlossaryKind::Place | GlossaryKind::DomainTerm if term.source_span == support_span => {
+                support_text = &term.placeholder;
+                if term.replacement.trim_end().ends_with('上') {
+                    location_suffix = "";
+                }
+            }
+            _ => return None,
+        }
+    }
+    Some(format!(
+        "{}把{wet_prefix}{garment_text}掛在{support_text}{location_suffix}",
+        actor_text(actor)
+    ))
 }
 
 fn reading_before(words: &[Atom], verb: &Atom) -> Option<&'static str> {
@@ -225,16 +279,29 @@ fn spent_time(
     Some(format!("{actor}花了{count}小時{action}"))
 }
 
-pub(super) fn render_locked_spent_time(
+pub(super) fn render_locked(
     prefix: &[Atom],
     verb: &Atom,
     aspect: Aspect,
-    term: &LockedSpan,
+    terms: &[&LockedSpan],
 ) -> Option<String> {
     if aspect != Aspect::Past {
         return None;
     }
     let (subject, case, words) = split_case(prefix, &["は", "が"])?;
+    if let Some(text) = hanging(subject, case, words, verb, terms) {
+        return Some(text);
+    }
+    let [term] = terms else { return None };
+    if !matches!(
+        term.origin,
+        LockOrigin::Glossary {
+            kind: GlossaryKind::Object | GlossaryKind::DomainTerm,
+            ..
+        }
+    ) {
+        return None;
+    }
     let actor = actor_text(argument(subject, case, verb, "nsubj")?);
     spent_time(words, verb, &actor, Some(term))
 }
@@ -253,7 +320,7 @@ pub(super) fn render(prefix: &[Atom], verb: &Atom, aspect: Aspect) -> Option<Ren
         return glasses(timing, words, &actor, verb);
     }
     let (subject, case, words) = split_case(prefix, &["は", "が"])?;
-    let text = hanging(subject, case, words, verb).or_else(|| {
+    let text = hanging(subject, case, words, verb, &[]).or_else(|| {
         let actor = actor_text(argument(subject, case, verb, "nsubj")?);
         call(words, verb, &actor).or_else(|| spent_time(words, verb, &actor, None))
     })?;
@@ -270,6 +337,62 @@ mod tests {
     };
     use faberline_nlp::doc::model::Backend;
     use serde_json::Value;
+
+    #[test]
+    fn hanging_glossary_keeps_the_wet_garment_and_its_support() {
+        let source = "作業員は濡れた上着を物干し竿に掛けた。";
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let entry = |source: &str, target: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(entry("上着", "指定外套"));
+        glossary.places.push(entry("物干し竿", "指定晾衣桿上"));
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(
+            result.target_text,
+            "工作人員把濕的指定外套掛在指定晾衣桿上。"
+        );
+        let [coat, support] = result.glossary_hits.as_slice() else {
+            panic!("expected the two physical hanging glossary hits");
+        };
+        assert_eq!(coat.kind, GlossaryKind::Object);
+        assert_eq!(
+            (coat.source_span.start_char, coat.source_span.end_char),
+            (7, 9)
+        );
+        assert_eq!(
+            (coat.target_span.start_char, coat.target_span.end_char),
+            (7, 11)
+        );
+        assert_eq!(support.kind, GlossaryKind::Place);
+        assert_eq!(
+            (support.source_span.start_char, support.source_span.end_char),
+            (10, 14)
+        );
+        assert_eq!(
+            (support.target_span.start_char, support.target_span.end_char),
+            (13, 19)
+        );
+
+        glossary.places.clear();
+        let quoted = analyze_and_translate(
+            &format!("「{source}」"),
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            quoted.target_text,
+            "「作業員給曬乾的竿物掛上了濕潤的指定外套。」"
+        );
+    }
 
     #[test]
     fn inspection_glossary_keeps_the_job_and_its_elapsed_time() {

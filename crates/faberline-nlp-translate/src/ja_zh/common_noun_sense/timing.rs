@@ -56,7 +56,7 @@ fn return_trip_action(atoms: &[Atom]) -> Option<String> {
         return Some(format!("{time}路上買{aspect}{item}"));
     }
     if like(verb, &["数える"]) && like(object, &["数"]) {
-        return Some(format!("{time}時數{aspect}數量"));
+        return Some(format!("{time}時數{aspect}數"));
     }
     None
 }

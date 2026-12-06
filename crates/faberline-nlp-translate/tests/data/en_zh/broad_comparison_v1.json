@@ -1,0 +1,664 @@
+{
+  "id": "en-zh-hant-broad-comparison-v1",
+  "status": "independently_adopted",
+  "split": "public_dev_comparison",
+  "target": "zh-Hant-TW",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "japanese_comparison": "https://github.com/faberline/nlp/issues/981#issuecomment-7460428243",
+  "public_release": {
+    "version": "v0.1.10",
+    "commit": "a23034ba0cbf8b8a198e68410cc9abd58592074f"
+  },
+  "draft_part_sha256": {
+    "negation-time-dates-revised.json": "17a63c43bd82c4c3d77ab64fe55cfe2daf9877d7a2e50296c1e44f3b5f0bb503",
+    "roles-cause-revised.json": "58566384fa5d58a5d9d213ffd4bfe7e466b61c89e2fc5dd6e19bbd133130d63e",
+    "links-questions-reporting-revised.json": "d568771840434f26cfd3fa0c5066c8fbf389e09eecc08da6d8c8e2f3444d92a4"
+  },
+  "cases": [
+    {
+      "id": "GEN-MOD-01",
+      "groups": [
+        "negation and requirements"
+      ],
+      "source_text": "Pets are not permitted on park trails or in off-trail areas.",
+      "source_url": "https://www.nps.gov/mora/planyourvisit/upload/Pets-in-the-Park-Dec18.pdf",
+      "location": "Page 1, Pets in the Park, first rule bullet; use this single prohibitive sentence only.",
+      "first_party_credit": "National Park Service, Mount Rainier National Park.",
+      "license": "Public domain: NPS-created material is generally public domain unless otherwise noted. Text only; exclude NPS marks and graphics.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "不得攜帶寵物進入公園步道或步道以外區域。",
+      "allowed_wording_zh_Hant": [
+        "不得帶寵物進入園區步道，也不得帶到步道以外區域。",
+        "公園步道及步道以外區域均不准帶寵物進入。"
+      ],
+      "meaning_checks": [
+        "Keep pets as the prohibited subject.",
+        "The prohibition covers park trails and off-trail areas.",
+        "Do not add a ban on roads, parking lots, campgrounds, or picnic areas."
+      ]
+    },
+    {
+      "id": "GEN-MOD-02",
+      "groups": [
+        "negation and requirements"
+      ],
+      "source_text": "Can I Drive My Car On The Beach? Only authorized government and emergency vehicles may be driven on the beach.",
+      "source_url": "https://www.nps.gov/cana/faqs.htm?fullweb=1",
+      "location": "Canaveral National Seashore FAQ, the question “Can I Drive My Car On The Beach?” and its answer, page lines 61–62 / rendered lines 61–62.",
+      "first_party_credit": "National Park Service, Canaveral National Seashore.",
+      "license": "Public domain: NPS-created material is generally public domain unless otherwise noted. Text only; exclude NPS marks and graphics.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "我可以開車到海灘上嗎？只有獲授權的政府車輛和緊急車輛可以在海灘上行駛。",
+      "allowed_wording_zh_Hant": [
+        "我可以開車上沙灘嗎？只有獲准的政府車輛和緊急車輛能在沙灘上行駛。",
+        "我能把車開到海灘上嗎？僅獲授權的政府車輛及緊急車輛可以駛上沙灘。"
+      ],
+      "meaning_checks": [
+        "Keep the first-person question about driving a car onto the beach.",
+        "Preserve the answer's only-authorized restriction and both vehicle categories.",
+        "Keep passive permission: the permitted vehicles may be driven there.",
+        "Do not imply that all government vehicles qualify without authorization."
+      ]
+    },
+    {
+      "id": "NARA-REQ-PHONE",
+      "groups": [
+        "negation and requirements"
+      ],
+      "source_text": "Phone calls are not allowed in the Research Rooms.",
+      "source_url": "https://www.archives.gov/research/research-room-rules",
+      "location": "Research Room Rules, Research Rooms - General Rules, item 20, first sentence.",
+      "first_party_credit": "National Archives and Records Administration.",
+      "license": "Public domain and CC0 1.0 Universal for NARA-produced works. Text only; this sentence is agency-authored, not archival holdings.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html#copyright-restrictions-and-permissions-notice",
+      "runtime_reference_zh_Hant": "研究閱覽室內不准打電話。",
+      "allowed_wording_zh_Hant": [
+        "研究室內禁止打電話。",
+        "不得在研究閱覽室裡打電話。"
+      ],
+      "meaning_checks": [
+        "Keep the prohibition inside the Research Rooms.",
+        "Do not extend it to the designated areas outside the rooms; the next source sentence allows calls there."
+      ]
+    },
+    {
+      "id": "NARA-REQ-RETURN",
+      "groups": [
+        "negation and requirements"
+      ],
+      "source_text": "Researchers must return all records at least five minutes prior to closing.",
+      "source_url": "https://www.archives.gov/research/research-room-rules",
+      "location": "Research Room Rules, Research Rooms - General Rules, item 30.",
+      "first_party_credit": "National Archives and Records Administration.",
+      "license": "Public domain and CC0 1.0 Universal for NARA-produced works. Text only; this sentence is agency-authored, not archival holdings.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html#copyright-restrictions-and-permissions-notice",
+      "runtime_reference_zh_Hant": "研究者必須至少在閉館前五分鐘交還所有檔案。",
+      "allowed_wording_zh_Hant": [
+        "研究者須在閉館前至少五分鐘交還全部檔案。",
+        "研究者必須在閉館前至少五分鐘交還所有檔案。"
+      ],
+      "meaning_checks": [
+        "Preserve must as an obligation, and all records as its object.",
+        "The return deadline is no later than five minutes before closing; earlier return is allowed.",
+        "Do not turn the minimum lead time into an exact return time."
+      ]
+    },
+    {
+      "id": "GEN-TIME-01",
+      "groups": [
+        "time and aspect",
+        "dates and numbers"
+      ],
+      "source_text": "Routine processing takes 4-6 weeks.\nExpedited processing takes 2-3 weeks.",
+      "source_url": "https://travel.state.gov/en/passports/apply/help/processing-time.html",
+      "location": "Get Your Processing Time, Current processing times; two consecutive bullets, as displayed on 2026-12-07.",
+      "first_party_credit": "U.S. Department of State, Bureau of Consular Affairs.",
+      "license": "Public domain unless copyright is indicated for Consular Affairs information. The selected text has no third-party or copyright notice; exclude page graphics.",
+      "rights_url": "https://travel.state.gov/content/travel/en/copyright-disclaimer.html",
+      "runtime_reference_zh_Hant": "一般件處理需時 4 至 6 週。\n急件處理需時 2 至 3 週。",
+      "allowed_wording_zh_Hant": [
+        "一般處理需要四到六週，急件處理需要兩到三週。",
+        "一般件的處理時間為4至6週，急件為2至3週。"
+      ],
+      "meaning_checks": [
+        "Keep routine processing at 4-6 weeks and expedited processing at 2-3 weeks.",
+        "Compare processing duration only; the source page separates mailing time from processing time.",
+        "These ranges reflect the first-party page as checked on 2026-12-07 and may later change."
+      ],
+      "source_extraction": "The visible text of two consecutive bullets under Current processing times. One line break represents the bullet boundary. Leading and trailing HTML whitespace is omitted. Both sentences keep the source words and punctuation. HTML nonbreaking spaces within each sentence are normalized to regular spaces."
+    },
+    {
+      "id": "CENSUS-TIME-END",
+      "groups": [
+        "time and aspect",
+        "dates and numbers"
+      ],
+      "source_text": "The 2020 Census ended on October 15, 2020.",
+      "source_url": "https://www.census.gov/newsroom/facts-for-features/2022/1950-census-records.html#data-collection-and-processing",
+      "location": "Special Edition 1950 Census Records Release, Data Collection and Processing, final sentence of the paragraph describing the extension of 2020 data collection.",
+      "first_party_credit": "U.S. Census Bureau, U.S. Department of Commerce.",
+      "license": "Public domain in the United States as a Census Bureau employee work; retain Census Bureau attribution.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "runtime_reference_zh_Hant": "2020 年人口普查於 2020 年 10 月 15 日結束。",
+      "allowed_wording_zh_Hant": [
+        "2020年人口普查在2020年10月15日結束。",
+        "2020年人口普查已於2020年10月15日結束。"
+      ],
+      "meaning_checks": [
+        "Preserve the named event, the complete date, and the completed end state.",
+        "The end date refers to data collection; processing continued afterward.",
+        "Do not interpret this as the date the final results were delivered."
+      ]
+    },
+    {
+      "id": "GEN-TIME-03",
+      "groups": [
+        "time and aspect"
+      ],
+      "source_text": "You may not stay consecutive nights at campsite 113 or at any shelter.",
+      "source_url": "https://home.nps.gov/grsm/planyourvisit/backcountry-camping.htm",
+      "location": "General Backcountry Regulations, item 2, second sentence.",
+      "first_party_credit": "National Park Service, Great Smoky Mountains National Park.",
+      "license": "Public domain: NPS-created material is generally public domain unless otherwise noted. Text only; exclude NPS marks and graphics.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "不得在第113號營地或任何一座避難小屋連住。",
+      "allowed_wording_zh_Hant": [
+        "不得在113號營地或任何避難小屋連續過夜。",
+        "不得連續多晚住在第113號營地或任何一座避難小屋。"
+      ],
+      "meaning_checks": [
+        "Keep the prohibition on consecutive nights at campsite 113 and at any shelter.",
+        "Do not invent a longer numerical stay limit.",
+        "This is a duration restriction, not a rule against a single overnight stay."
+      ],
+      "classification_note": "A constraint on the sequence of overnight stays. Evaluate the time relation and its scope, including the prohibition."
+    },
+    {
+      "id": "CENSUS-TIME-ONGOING",
+      "groups": [
+        "time and aspect"
+      ],
+      "source_text": "The 2020 Census is underway and more households across America are responding every day.",
+      "source_url": "https://www.census.gov/newsroom/press-releases/2020/statement-covid-19-2020.html",
+      "location": "April 13, 2020 press release, first paragraph, first sentence after the dateline.",
+      "first_party_credit": "Statement by U.S. Department of Commerce Secretary Wilbur Ross and U.S. Census Bureau Director Steven Dillingham.",
+      "license": "Public domain in the United States as an official U.S. Government work; retain Census Bureau attribution.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "runtime_reference_zh_Hant": "2020 年人口普查正在進行，全美每天都有更多家庭回覆。",
+      "allowed_wording_zh_Hant": [
+        "2020年人口普查仍在進行，全美每天有更多家庭作答。",
+        "2020年人口普查正在進行，全美各地每天都有更多家庭回覆。"
+      ],
+      "meaning_checks": [
+        "Keep the census ongoing at the statement date, April 13, 2020.",
+        "The responding households are the subject of the ongoing action.",
+        "Do not present the historical statement as current."
+      ]
+    },
+    {
+      "id": "CENSUS-DATE-CANVASS",
+      "groups": [
+        "dates and numbers"
+      ],
+      "source_text": "Census enumerators began canvassing the Nation on April 15, 1910.",
+      "source_url": "https://www.census.gov/programs-surveys/decennial-census/decade/decennial-publications.1910.html",
+      "location": "Decennial Census Official Publications, Information about the 1910 Census, sentence 1. Exclude the superscript footnote marker, which is an editorial footnote reference outside the sentence.",
+      "first_party_credit": "U.S. Census Bureau, U.S. Department of Commerce.",
+      "license": "Public domain in the United States as a Census Bureau employee work; retain Census Bureau attribution.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "runtime_reference_zh_Hant": "人口普查員於 1910 年 4 月 15 日開始在全國各地進行訪查。",
+      "allowed_wording_zh_Hant": [
+        "普查員於1910年4月15日開始在全國各地進行訪查。",
+        "1910年4月15日，人口普查員開始在全國各地訪查。"
+      ],
+      "meaning_checks": [
+        "Keep census enumerators as the actors, canvassing as field collection, and April 15, 1910 as its start date.",
+        "Do not use the superscript footnote number as part of the sentence.",
+        "Do not confuse the fieldwork start date with the earlier change to the census reference day described in the footnote."
+      ]
+    },
+    {
+      "id": "DATE-QUANTITY-01",
+      "groups": [
+        "dates and numbers"
+      ],
+      "source_text": "The law entitles you to one free copy of your credit report from each of the three nationwide credit reporting companies every 12 months.",
+      "source_url": "https://consumer.ftc.gov/media/79865",
+      "location": "Transcript for Your Source for a Truly Free Credit Report?, paragraph 2, second sentence.",
+      "first_party_credit": "Federal Trade Commission, Consumer Advice transcript.",
+      "license": "Public domain as FTC-created government material; retain FTC attribution. Exclude third-party items if any.",
+      "rights_url": "https://search.ftc.gov/policy-notices/website-policy",
+      "runtime_reference_zh_Hant": "法律保障你每 12 個月可從三家全國性信用報告公司各免費取得一份信用報告。",
+      "allowed_wording_zh_Hant": [
+        "法律賦予你每12個月可向三家全國性信用報告公司各免費索取一份信用報告的權利。",
+        "你依法每12個月可從這三家全國性信用報告公司各免費取得一份信用報告。"
+      ],
+      "meaning_checks": [
+        "Preserve one free report from each company every 12 months.",
+        "The frequency applies separately to each of the three companies.",
+        "Do not claim this is an annual maximum on other voluntary services."
+      ]
+    },
+    {
+      "id": "NTSB-ROLE-01",
+      "groups": [
+        "participant roles"
+      ],
+      "source_text": "The pilot and passenger both reported a partial loss of engine RPM just prior to lift-off from the water.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/3029/pdf#page=1",
+      "location": "Final report, page 1, Analysis",
+      "first_party_credit": "National Transportation Safety Board",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "runtime_reference_zh_Hant": "飛行員和乘客都報告，飛機即將離開水面前，引擎轉速部分下降。",
+      "allowed_wording_zh_Hant": [
+        "飛行員和乘客都報告，飛機即將離開水面前，引擎轉速部分下降。"
+      ],
+      "meaning_checks": [
+        "飛行員與乘客都是報告者。",
+        "轉速部分下降發生於離開水面之前。"
+      ]
+    },
+    {
+      "id": "NTSB-ROLE-02",
+      "groups": [
+        "participant roles"
+      ],
+      "source_text": "The pilot aborted the takeoff because he thought the passenger’s door was open.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/105928/pdf#page=1",
+      "location": "Final report, page 1, Analysis",
+      "first_party_credit": "National Transportation Safety Board",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "runtime_reference_zh_Hant": "飛行員中止起飛，因為他以為乘客側的門開著。",
+      "allowed_wording_zh_Hant": [
+        "飛行員中止起飛，因為他以為乘客側的門開著。"
+      ],
+      "meaning_checks": [
+        "中止起飛與認為門開著的人都是飛行員。",
+        "開門是飛行員的想法，不可當成已確定的事實。"
+      ]
+    },
+    {
+      "id": "ROLE-18F-COMPENSATE",
+      "groups": [
+        "participant roles"
+      ],
+      "source_text": "We’ll compensate you for joining us for the session.",
+      "source_url": "https://guides.18f.org/ux-guide/participant-agreement/#with-participant-compensation",
+      "location": "With participant compensation, compensation paragraph",
+      "first_party_credit": "18F, U.S. General Services Administration",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "你參加這次研究活動，我們會給你報酬。",
+      "allowed_wording_zh_Hant": [
+        "我們會支付報酬，感謝你參加這場研究。"
+      ],
+      "meaning_checks": [
+        "我們提供報酬，受領人是參與者。",
+        "報酬是為了參加這次活動。"
+      ]
+    },
+    {
+      "id": "ROLE-18F-RECEIVE",
+      "groups": [
+        "participant roles"
+      ],
+      "source_text": "You’d still receive compensation if you end the session early.",
+      "source_url": "https://guides.18f.org/ux-guide/participant-agreement/#with-participant-compensation",
+      "location": "With participant compensation, recording consent paragraph",
+      "first_party_credit": "18F, U.S. General Services Administration",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "即使你提早結束這次研究活動，仍會收到報酬。",
+      "allowed_wording_zh_Hant": [
+        "如果你提早結束這場研究，還是會收到報酬。"
+      ],
+      "meaning_checks": [
+        "提早結束及收到報酬的都是參與者。",
+        "保留條件與仍可收到報酬；付款方在本句未明示。"
+      ]
+    },
+    {
+      "id": "NTSB-CAUSE-01",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "The pilot stated that he selected a field for a forced landing because no airport was within gliding distance.",
+      "source_url": "https://web.ntsb.gov/investigations/?ntsbnumber=ERA19LA029",
+      "location": "What Happened, second sentence",
+      "first_party_credit": "National Transportation Safety Board",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "runtime_reference_zh_Hant": "飛行員表示，因為滑翔距離內沒有機場，他選了一塊空地迫降。",
+      "allowed_wording_zh_Hant": [
+        "飛行員表示，因為滑翔距離內沒有機場，他選了一塊空地迫降。"
+      ],
+      "meaning_checks": [
+        "因果關係屬於飛行員的陳述。",
+        "沒有機場在滑翔距離內是選擇空地的原因。"
+      ]
+    },
+    {
+      "id": "18F-COND-NOTETAKERS",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "If there are two notetakers available for a session, consider having one person take verbatim notes, and the other take interaction notes.",
+      "source_url": "https://guides.18f.org/ux-guide/research/do/#taking-notes",
+      "location": "Taking notes, first sentence after the Note label",
+      "first_party_credit": "18F, U.S. General Services Administration",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "如果這場研究有兩位筆記人員，可以考慮由一位做逐字紀錄，另一位記錄互動過程。",
+      "allowed_wording_zh_Hant": [
+        "如果一場研究有兩人可以做筆記，不妨由一人逐字記錄，另一人記錄互動情形。"
+      ],
+      "meaning_checks": [
+        "只有這場活動有兩位可做筆記的人時，才提出這項安排。",
+        "逐字紀錄與互動紀錄分給兩人；保留建議語氣。"
+      ]
+    },
+    {
+      "id": "DOE-COND-BASEMENT",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "If you have an unconditioned basement or crawlspace, your contractor should fully install insulation between the floor joists and against the floor above.",
+      "source_url": "https://www.energy.gov/sites/default/files/2013/11/f5/hescore_engaged_homeowner.pdf#page=1",
+      "location": "Page 1, Insulate your attic, basement and crawlspace",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.energy.gov/web-policies",
+      "runtime_reference_zh_Hant": "如果地下室或地板下的低矮空間沒有暖氣或冷氣，你的承包商應在地板托梁之間填滿隔熱材料，並使材料貼緊上方地板的底面。",
+      "allowed_wording_zh_Hant": [
+        "如果地下室或地板下的低矮空間未供暖、也未降溫，承包商應將隔熱材料填滿地板托梁之間，讓材料貼緊上方地板的底面。"
+      ],
+      "meaning_checks": [
+        "條件是地下室或地板下的低矮空間沒有供暖或降溫。",
+        "承包商應完整安裝隔熱材料，使其填滿地板托梁間並貼緊上方地板底面。"
+      ]
+    },
+    {
+      "id": "NWS-CAUSE-FORECAST",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "Therefore, forecasting for weather that is not severe can often be more difficult, but is overlooked because the weather remains benign and low impact.",
+      "source_url": "https://www.weather.gov/media/sgx/documents/The_Weather_Guide.pdf#page=30",
+      "location": "Page 30 of PDF, regional forecast discussion",
+      "first_party_credit": "National Weather Service, San Diego; forecaster Miguel Miller",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "runtime_reference_zh_Hant": "因此，預報非劇烈天氣往往可能更困難，但由於天氣仍然溫和、影響小，這類預報容易被忽視。",
+      "allowed_wording_zh_Hant": [
+        "因此，預報非劇烈天氣往往可能更困難，但由於天氣仍然溫和、影響小，這類預報容易被忽視。"
+      ],
+      "meaning_checks": [
+        "溫和且影響小是預報被忽視的原因，不是預報困難的原因。",
+        "保留「可能」與困難但被忽視的轉折。",
+        "「因此」接續原文前段談模型改善有限的脈絡；句內不另加此背景。"
+      ]
+    },
+    {
+      "id": "18F-LINK-RELATIVES",
+      "groups": [
+        "links between clauses"
+      ],
+      "source_text": "We have amazing designers and strategists who are skilled in fulfilling the needs of the people who will use your product or service.",
+      "source_url": "https://guides.18f.org/engineering/#putting-user-experience-first",
+      "location": "Putting user experience first, opening paragraph, sentence 1",
+      "first_party_credit": "18F states on the guide page that 18F engineers wrote the guide. The selected sentence is the guide's own prose; no third-party credit appears on it.",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "我們有很棒的設計師和策略師，他們擅長滿足將使用你產品或服務的人的需求。",
+      "allowed_wording_zh_Hant": [
+        "我們有優秀的設計師和策略師，他們擅長滿足將使用你產品或服務之人的需求。",
+        "我們有很棒的設計師和策略師，善於滿足未來會使用你的產品或服務的人所需。"
+      ],
+      "meaning_checks": [
+        "The first who-clause modifies designers and strategists.",
+        "The second who-clause modifies people, not designers or strategists.",
+        "The people are the users of your product or service."
+      ]
+    },
+    {
+      "id": "SC-CLAUSE-01",
+      "groups": [
+        "links between clauses"
+      ],
+      "source_text": "The Arizona Supreme Court denied relief after concluding that Lynch was not a “significant change in the law.”",
+      "source_url": "https://www.supremecourt.gov/opinions/22pdf/21-846_lkgn.pdf#page=5",
+      "location": "Opinion of the Court, paragraph beginning “The Arizona Supreme Court denied relief,” PDF page 5 (printed opinion page 2)",
+      "first_party_credit": "Official opinion of the Supreme Court of the United States, delivered by Justice Sonia Sotomayor. The opinion narrates the Arizona court’s decision and retains quotation marks around the legal standard it applied.",
+      "license": "Public domain under 17 U.S.C. § 105 (federal judicial work in official duties)",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "runtime_reference_zh_Hant": "亞利桑那州最高法院在認定 Lynch 案不構成「法律上的重大變更」後，駁回了救濟請求。",
+      "allowed_wording_zh_Hant": [
+        "亞利桑那州最高法院認定 Lynch 案不屬於「法律上的重大變更」，因此駁回救濟請求。"
+      ],
+      "meaning_checks": [
+        "The Court denied relief.",
+        "The conclusion after which it denied relief was that Lynch was not a significant change in the law.",
+        "Do not attach the subordinate conclusion to the Supreme Court as if the Court itself were the change in law."
+      ]
+    },
+    {
+      "id": "NWS-LINK-THEN",
+      "groups": [
+        "links between clauses"
+      ],
+      "source_text": "Pull off to the side of the road, THEN investigate the weather situation and plan your course of action.",
+      "source_url": "https://www.weather.gov/spotterguide/safetyfirst",
+      "location": "Safety First, driver paragraph, final sentence",
+      "first_party_credit": "The National Weather Service publishes the field guide as its own safety text. The selected sentence is agency prose, not an image caption or third-party passage.",
+      "license": "Public domain",
+      "rights_url": "https://www.weather.gov/index.php/disclaimer",
+      "runtime_reference_zh_Hant": "先把車停到路邊，再查看天氣情況並規劃接下來的行動。",
+      "allowed_wording_zh_Hant": [
+        "把車開到路邊停好，然後查看天氣情況並規劃行動。",
+        "先靠路邊停車，再查看天氣並規劃接下來的行動。"
+      ],
+      "meaning_checks": [
+        "Pulling off to the side happens before investigating and planning.",
+        "Then scopes to the second instruction; it does not introduce an alternative route or condition.",
+        "Keep the addressee as the person driving."
+      ]
+    },
+    {
+      "id": "18F-LINK-BUT",
+      "groups": [
+        "links between clauses"
+      ],
+      "source_text": "As we mentioned earlier, your voice is a constant, but your tone is a variable.",
+      "source_url": "https://guides.18f.org/content-guide/our-style/voice-and-tone/#choosing-a-tone",
+      "location": "Voice and tone, Choosing a tone, opening paragraph",
+      "first_party_credit": "18F identifies itself as the guide author. This is the guide's editorial prose and has no third-party credit.",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "如前所述，文風是一致的，但語氣會隨情境變化。",
+      "allowed_wording_zh_Hant": [
+        "如前面提過，寫作風格保持一致，但語氣會變化。",
+        "如前所述，聲音風格是固定的，語調則會改變。"
+      ],
+      "meaning_checks": [
+        "Voice means the organization's stable writing personality in this guide.",
+        "Tone means the attitude or emotional context that can vary.",
+        "But marks a contrast between voice and tone, not a correction that voice itself changes."
+      ]
+    },
+    {
+      "id": "NOAA-QA-SCHOOL-01",
+      "groups": [
+        "statements and questions"
+      ],
+      "source_text": "Can I interview a NOAA scientist for my school project? NOAA receives many requests for experts to answer student questions.",
+      "source_url": "https://www.noaa.gov/office-education/outreach-communication/faq",
+      "location": "NOAA Education and Outreach FAQ, Using NOAA content, Q&A “Can I interview a NOAA scientist for my school project?”, first answer sentence",
+      "first_party_credit": "NOAA Office of Education says the FAQ represents NOAA and NOAA Office of Education, and the selected answer is its own prose.",
+      "license": "Public domain",
+      "rights_url": "https://www.noaa.gov/office-education/outreach-communication/faq",
+      "runtime_reference_zh_Hant": "我可以為學校專題訪問 NOAA 的科學家嗎？NOAA 收到許多請專家回答學生問題的請求。",
+      "allowed_wording_zh_Hant": [
+        "我能為學校專題訪問 NOAA 的科學家嗎？NOAA 常有人來請專家回答學生的問題。"
+      ],
+      "meaning_checks": [
+        "Keep the first sentence as a question.",
+        "The second sentence is a factual answer about receiving requests, not an affirmative promise that NOAA will grant this interview.",
+        "Do not translate NOAA as an unnamed generic agency.",
+        "The requests are for experts to answer students’ questions and do not all have to be interview requests."
+      ]
+    },
+    {
+      "id": "GEN-Q-02",
+      "groups": [
+        "statements and questions"
+      ],
+      "source_text": "Can I renew at an acceptance facility? No. If you are renewing your passport with Form DS-82, acceptance facilities will not take your application.",
+      "source_url": "https://travel.state.gov/content/travel/en/passports/have-passport/renew.online.html",
+      "location": "FAQs, Q&A “Can I renew at an acceptance facility?”, lines 310–313; source_text ends after the first DS-82 limitation sentence",
+      "first_party_credit": "The Department of State publishes this passport FAQ. The selected text is Consular Affairs prose; no third-party credit appears in the FAQ passage.",
+      "license": "Public domain; Consular Affairs permits copying uncopyrighted web information",
+      "rights_url": "https://travel.state.gov/content/travel/en/copyright-disclaimer.html",
+      "runtime_reference_zh_Hant": "我可以在護照受理據點辦理換發嗎？不行。如果你使用 DS-82 表格換發護照，受理據點不會收你的申請。",
+      "allowed_wording_zh_Hant": [
+        "我能在護照受理機構辦理換發嗎？不可以。使用 DS-82 表格換發護照時，受理據點不會收件。"
+      ],
+      "meaning_checks": [
+        "The answer No applies to renewal at an acceptance facility.",
+        "The following restriction is specifically conditional on renewing with Form DS-82.",
+        "Do not generalize the restriction to every passport form or imply that the entire passport application is refused."
+      ]
+    },
+    {
+      "id": "GEN-REQ-01",
+      "groups": [
+        "statements and questions"
+      ],
+      "source_text": "Who can get Medicare Part D? Anyone who has Original Medicare (Part A or Part B) is eligible for Medicare prescription drug coverage (Part D).",
+      "source_url": "https://www.ssa.gov/pubs/EN-05-10024.pdf#page=24",
+      "location": "Understanding the Benefits, 2026 edition, PDF page 24 (printed page 21), heading Who can get Medicare Part D? and first answer sentence",
+      "first_party_credit": "The Social Security Administration prepared the publication. The selected passage is SSA text; no third-party credit appears here.",
+      "license": "Public domain; SSA says its staff-prepared publications are federal employee works",
+      "rights_url": "https://www.ssa.gov/policy/accessibility.html",
+      "runtime_reference_zh_Hant": "誰符合 Medicare Part D 的資格？凡有 Original Medicare（Part A 或 Part B）的人，都符合 Medicare 處方藥保險（Part D）的資格。",
+      "allowed_wording_zh_Hant": [
+        "哪些人可以參加 Medicare Part D？擁有 Original Medicare（Part A 或 Part B）的人都符合 Medicare 處方藥承保資格。"
+      ],
+      "meaning_checks": [
+        "Keep the question and answer boundaries.",
+        "Either Part A or Part B is sufficient; the source does not require both.",
+        "Do not turn eligibility into mandatory enrollment."
+      ]
+    },
+    {
+      "id": "NASA-QUESTION-MISSION",
+      "groups": [
+        "statements and questions"
+      ],
+      "source_text": "What is NASA's mission?",
+      "source_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "location": "NTRS record abstract, list of presentation questions; presentation titled “Launching to the Moon, Mars, and Beyond”",
+      "first_party_credit": "NASA NTRS identifies author C. Herbert Shivers as a NASA Marshall Space Flight Center author. The record explicitly marks the item as a U.S. government work with public use permitted.",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "runtime_reference_zh_Hant": "NASA 的任務是什麼？",
+      "allowed_wording_zh_Hant": [
+        "NASA 的使命是什麼？"
+      ],
+      "meaning_checks": [
+        "This is an open question about NASA's mission.",
+        "Preserve the question mark.",
+        "Do not infer a specific mission objective from the presentation title."
+      ]
+    },
+    {
+      "id": "NASA-REPORT-DIRECT-01",
+      "groups": [
+        "register and reporting"
+      ],
+      "source_text": "“With the launch of Perseverance, we begin another historic mission of exploration,” said NASA Administrator Jim Bridenstine.",
+      "source_url": "https://www.nasa.gov/news-release/nasa-ula-launch-mars-2020-perseverance-rover-mission-to-red-planet/",
+      "location": "NASA news release 20-077, sentence attributed to NASA Administrator Jim Bridenstine, following the launch paragraph",
+      "first_party_credit": "NASA publishes this release and attributes the quoted statement to its Administrator speaking in his official role. The selected words are not the later quotation from a commercial partner.",
+      "license": "Public domain under 17 U.S.C. § 105 (official federal work)",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "runtime_reference_zh_Hant": "NASA 局長 Jim Bridenstine 說：「隨著毅力號升空，我們展開了另一項具有歷史意義的探索任務。」",
+      "allowed_wording_zh_Hant": [
+        "NASA 局長 Jim Bridenstine 說：「毅力號升空之際，我們又展開了一項具有歷史意義的探索任務。」"
+      ],
+      "meaning_checks": [
+        "Quotation marks delimit the administrator's own words.",
+        "The post-quote said clause attributes the quote to Jim Bridenstine, NASA Administrator.",
+        "Keep first-person we inside the quotation and do not make the reporter the speaker."
+      ]
+    },
+    {
+      "id": "USGS-REPORT-DROEGE",
+      "groups": [
+        "register and reporting"
+      ],
+      "source_text": "“I can’t say enough good things about this program,” said Droege.",
+      "source_url": "https://www.usgs.gov/news/featured-story/a-grand-slam-students-schools-and-science",
+      "location": "Section “Decoding the information contained in hundreds of thousands of bird bands,” closing sentence of the paragraph; the preceding sentence identifies USGS scientist Sam Droege",
+      "first_party_credit": "USGS Office of Communications authored the story. The article identifies Sam Droege as a USGS scientist and attributes this quote to him. The page marks its information as public domain; exclude its separately credited photos.",
+      "license": "Public domain",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted?qt-news_science_products=0",
+      "runtime_reference_zh_Hant": "Droege 說：「我對這個計畫有說不完的好話。」",
+      "allowed_wording_zh_Hant": [
+        "Droege 說：「我非常肯定這個計畫。」",
+        "Droege 表示：「這個計畫有很多值得稱讚的地方。」"
+      ],
+      "meaning_checks": [
+        "The quoted words are Droege's direct speech, not the article narrator's statement.",
+        "Droege refers to Sam Droege, identified as a USGS scientist immediately before the quote in the source.",
+        "The idiom expresses emphatic praise, not a literal inability to speak."
+      ]
+    },
+    {
+      "id": "NOAA-REPORT-DIRECT-01",
+      "groups": [
+        "register and reporting"
+      ],
+      "source_text": "“I’m excited to welcome Sarah back to NOAA in this important capacity,” said NOAA Administrator Rick Spinrad, Ph.D.",
+      "source_url": "https://www.noaa.gov/news-release/sarah-kapnick-named-noaa-chief-scientist",
+      "location": "Sentence attributed to NOAA Administrator Rick Spinrad in the Sarah Kapnick appointment release",
+      "first_party_credit": "NOAA publishes the appointment release and directly attributes the statement to its Administrator speaking in his official role. No third-party credit appears on the sentence.",
+      "license": "Public domain; NOAA content is generally reusable unless specifically credited otherwise",
+      "rights_url": "https://www.noaa.gov/office-education/outreach-communication/faq",
+      "runtime_reference_zh_Hant": "NOAA 局長 Rick Spinrad 博士說：「我很高興歡迎 Sarah 回到 NOAA，擔任這個重要職務。」",
+      "allowed_wording_zh_Hant": [
+        "NOAA 局長 Rick Spinrad 博士說：「我很高興能迎接 Sarah 回到 NOAA，出任這項重要職務。」"
+      ],
+      "meaning_checks": [
+        "Quotation marks delimit Rick Spinrad's own words.",
+        "The said clause names Rick Spinrad as speaker and NOAA Administrator as his role.",
+        "Keep Sarah as the name used in the quote; do not add her surname inside the quote.",
+        "Rick Spinrad expresses his own excitement at welcoming Sarah back."
+      ]
+    },
+    {
+      "id": "EIA-REPORT-INDIRECT",
+      "groups": [
+        "register and reporting"
+      ],
+      "source_text": "The Senator said that it is important to pass the legislation in this session.",
+      "source_url": "https://www.eia.gov/about/styleguide2015.pdf#page=98",
+      "location": "EIA Writing Style Guide, PDF page 98 (printed page 94), § 931, third example under “Using quotation marks with direct quotes”",
+      "first_party_credit": "The U.S. Energy Information Administration authored the style guide and explicitly states on its title page that U.S. government publications are not subject to copyright.",
+      "license": "Public domain",
+      "rights_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "runtime_reference_zh_Hant": "參議員表示，本會期通過這項法案很重要。",
+      "allowed_wording_zh_Hant": [
+        "參議員說，在本會期通過這項法案很重要。"
+      ],
+      "meaning_checks": [
+        "This is indirect reported speech; the senator's proposition has no quotation marks.",
+        "The Senator is the reporter's source, not the person receiving the statement.",
+        "Preserve the claim as important to pass the legislation during this session; do not convert it to a direct quote or an order."
+      ]
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/981#issuecomment-7462415730",
+  "adopted_draft_sha256": "0da46aba13b99b0775598d58bcdcd6feb7d994c18e8e81a4da9bbeeabf3d3d38"
+}

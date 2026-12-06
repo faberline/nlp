@@ -97,6 +97,9 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let clause_links: Pilot = serde_json::from_str(include_str!("data/en_zh/clause_links_v1.json"))
+        .expect("valid adopted clause links");
+    pilot.cases.extend(clause_links.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +153,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (56, 31));
 }
 
 #[test]
@@ -990,4 +993,35 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         output.target_text,
         "「I can’t say enough good things about this program,」 said Someone."
     );
+}
+
+#[test]
+fn english_clause_links_require_complete_actions_and_preserve_button_labels() {
+    let glossary = TranslationGlossary::new();
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    options.localize_quotes = false;
+    let translate = |source| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("CPU clause-link translation")
+    };
+    let known = "Select a value, THEN click the \"Save Changes\" button.";
+    assert_eq!(
+        translate(known).target_text,
+        "先選擇一個值，再按一下\"Save Changes\"按鈕。"
+    );
+    let not_a_button = "Select a value, then click the next button.";
+    let incomplete_sequence =
+        "Read the contract carefully, then sign and date the affidavit and leave.";
+    let incomplete_contrast = "The force equation remains the same, but something else changes.";
+    let ambiguous_voice = "Your voice remains the same, but your tone changes.";
+    for unsupported in [
+        not_a_button,
+        incomplete_sequence,
+        incomplete_contrast,
+        ambiguous_voice,
+    ] {
+        let output = translate(unsupported);
+        assert_eq!(output.target_text, unsupported);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
 }

@@ -30,7 +30,7 @@ use crate::conditioning::{
     build_sentence_conditioning, format_control_prefix, partition_clause_windows,
 };
 use crate::glossary::{CompiledGlossary, format_entity_for_target};
-use crate::lock::{LockOrigin, SpanLockTable};
+use crate::lock::{LockOrigin, RestoreReport, SpanLockTable};
 use crate::model::{Seq2SeqModel, VerifiedSeq2Seq, load_verified_seq2seq, verify_seq2seq};
 use crate::opaque::{
     classify_opaque_policy, is_block_opaque, render_heading, unwrap_heading, unwrap_list_item,
@@ -449,7 +449,7 @@ fn translate_document_inner(
                     &tokens_by_sent[si],
                     &sent_inline_opaques,
                     hinted_term,
-                    permission.map(|part| part.text),
+                    permission.map(|part| part.report),
                     options,
                     glossary,
                     &compiled_glossary,
@@ -828,12 +828,12 @@ fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
 }
 
 struct PermissionTranslation {
-    text: String,
+    report: RestoreReport,
     joins_previous: bool,
 }
 
-// Only plan a complete exchange. A lock or an unsupported answer anywhere in
-// it leaves every sentence on its normal route.
+// Plan the complete exchange before using any part of it. Every part must
+// support its locks, and every lock must restore without an issue.
 fn plan_english_permission(
     chars: &[char],
     doc: &Document,
@@ -885,7 +885,9 @@ fn plan_english_permission(
         let Some(translated) = en_zh::permission::translate_exchange(&source) else {
             continue;
         };
-        for (offset, raw_sent) in originals.iter().enumerate() {
+        debug_assert_eq!(translated.len(), originals.len());
+        let mut reports = Vec::with_capacity(originals.len());
+        for (offset, (raw_sent, part)) in originals.iter().zip(translated).enumerate() {
             let index = first + offset;
             let span = sentences[index].span;
             let locks = build_sentence_locks(
@@ -898,16 +900,23 @@ fn plan_english_permission(
                 compiled_glossary,
                 written_quotes.get(index).map_or(&[], Vec::as_slice),
             );
-            if is_unsupported_sentence(doc, span) || !locks.is_empty() {
+            if is_unsupported_sentence(doc, span) {
                 continue 'question;
             }
+            let Some(text) = part.render(span, &locks) else {
+                continue 'question;
+            };
+            let report = locks.restore(&text);
+            if !report.issues.is_empty() {
+                continue 'question;
+            }
+            reports.push(report);
         }
-        debug_assert_eq!(translated.len(), originals.len());
-        for (offset, text) in translated.into_iter().enumerate() {
+        for (offset, report) in reports.into_iter().enumerate() {
             planned.insert(
                 first + offset,
                 PermissionTranslation {
-                    text,
+                    report,
                     joins_previous: offset != 0,
                 },
             );
@@ -1000,7 +1009,7 @@ fn translate_single_sentence(
     sent_tokens: &[&Token],
     sent_inline_opaques: &[&Opaque],
     hinted_term: Option<HintedJapaneseTerm>,
-    permission: Option<String>,
+    permission: Option<RestoreReport>,
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     compiled_glossary: &CompiledGlossary,
@@ -1563,54 +1572,68 @@ fn translate_single_sentence(
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
-        let translated = if lock_table.is_empty() {
-            permission
-                .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
-                .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
-                .or_else(|| {
-                    en_zh::participant_roles::translate_past_event(
-                        &raw_sent,
-                        sent_span,
-                        &lock_table,
-                    )
-                })
-                .or_else(|| {
-                    en_zh::calendar_dates::translate_calendar_date(
-                        &raw_sent,
-                        sent_span,
-                        &doc.entities,
-                    )
-                })
-                .or_else(|| {
-                    en_zh::initial_condition::translate_initial_condition(
-                        &raw_sent,
-                        sent_span,
-                        &doc.relations,
-                    )
-                })
-                .or_else(|| {
-                    en_zh::duration_range::translate_duration_range(
-                        &raw_sent,
-                        sent_span,
-                        &doc.entities,
-                    )
-                })
-                .or_else(|| en_zh::locative_prohibition::translate_locative_prohibition(&raw_sent))
-                .or_else(|| {
-                    en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
-                })
-        } else {
-            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
-                en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)
-            })
-        };
-        if let Some(translated) = translated {
+        let report = permission.or_else(|| {
+            let translated = if lock_table.is_empty() {
+                en_zh::translate_plain_instruction(&raw_sent)
+                    .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
+                    .or_else(|| {
+                        en_zh::participant_roles::translate_past_event(
+                            &raw_sent,
+                            sent_span,
+                            &lock_table,
+                        )
+                    })
+                    .or_else(|| {
+                        en_zh::calendar_dates::translate_calendar_date(
+                            &raw_sent,
+                            sent_span,
+                            &doc.entities,
+                        )
+                    })
+                    .or_else(|| {
+                        en_zh::initial_condition::translate_initial_condition(
+                            &raw_sent,
+                            sent_span,
+                            &doc.relations,
+                        )
+                    })
+                    .or_else(|| {
+                        en_zh::duration_range::translate_duration_range(
+                            &raw_sent,
+                            sent_span,
+                            &doc.entities,
+                        )
+                    })
+                    .or_else(|| {
+                        en_zh::locative_prohibition::translate_locative_prohibition(&raw_sent)
+                    })
+                    .or_else(|| {
+                        en_zh::direct_speech::translate_direct_speech(
+                            &raw_sent,
+                            sent_span,
+                            sent_tokens,
+                        )
+                    })
+            } else {
+                en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(
+                    || {
+                        en_zh::participant_roles::translate_past_event(
+                            &raw_sent,
+                            sent_span,
+                            &lock_table,
+                        )
+                    },
+                )
+            };
+            translated.map(|text| lock_table.restore(&text))
+        });
+        if let Some(report) = report {
             return finalize_sentence_outcome(
                 sentence_idx,
                 chars,
                 doc,
                 sent_span,
-                lock_table.restore(&translated),
+                report,
                 TranslationTrack::VariantRule,
                 None,
                 conditioning,

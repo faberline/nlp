@@ -463,10 +463,131 @@ fn permission_rules_keep_answers_in_their_paragraph_and_respect_follow_up_locks(
     let locked = translate(source, &glossary);
     assert_eq!(
         locked.target_text,
-        source.replace("special use permit", "指定許可")
+        "園區可以舉辦婚禮嗎？可以，但有限制，並須取得指定許可。"
     );
-    assert_eq!(locked.track, TranslationTrack::Passthrough);
+    assert_eq!(locked.track, TranslationTrack::VariantRule);
     assert_eq!(locked.glossary_hits.len(), 1);
+    assert_eq!(
+        locked.glossary_hits[0].source_span,
+        Span {
+            start_char: 71,
+            end_char: 89
+        }
+    );
+    assert_eq!(
+        locked.glossary_hits[0].target_span,
+        Span {
+            start_char: 22,
+            end_char: 26
+        }
+    );
+}
+
+#[test]
+fn public_required_permit_names_use_only_the_verified_answer_slot() {
+    #[derive(Deserialize)]
+    struct Fixture {
+        cases: Vec<PermitCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct PermitCase {
+        id: String,
+        source_text: String,
+        configurations: Vec<Configuration>,
+    }
+
+    #[derive(Deserialize)]
+    struct Configuration {
+        id: String,
+        terms: Vec<Term>,
+        #[serde(rename = "runtime_reference_zh_Hant")]
+        reference: Option<String>,
+        target_span: Option<[usize; 2]>,
+    }
+
+    #[derive(Deserialize)]
+    struct Term {
+        kind: String,
+        surface: String,
+        target: String,
+        source_spans: Vec<[usize; 2]>,
+    }
+
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/permit_name_glossary_v1.json"))
+            .expect("adopted permit glossary fixture");
+    for case in fixture.cases {
+        for config in case.configurations {
+            let label = format!("{}/{}", case.id, config.id);
+            let mut glossary = TranslationGlossary::new();
+            for term in &config.terms {
+                let entries = match term.kind.as_str() {
+                    "domain_term" => &mut glossary.domain_terms,
+                    "object" => &mut glossary.objects,
+                    "place" => &mut glossary.places,
+                    kind => panic!("unknown glossary kind {kind}"),
+                };
+                entries.push(GlossaryEntry {
+                    canonical: term.surface.clone(),
+                    surfaces: vec![term.surface.clone()],
+                    targets: [(TargetVariant::ZhHant, term.target.clone())].into(),
+                    ..GlossaryEntry::default()
+                });
+            }
+
+            for source_hint in [None, Some(TargetVariant::EnUs)] {
+                let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+                options.source_hint = source_hint;
+                let output = analyze_and_translate(
+                    &case.source_text,
+                    &options,
+                    &glossary,
+                    None,
+                    Backend::Onnx,
+                )
+                .expect("translate public permit answer");
+                let expected_count: usize = config
+                    .terms
+                    .iter()
+                    .map(|term| term.source_spans.len())
+                    .sum();
+                assert_eq!(output.glossary_hits.len(), expected_count, "{label}");
+                if let Some(reference) = &config.reference {
+                    assert_eq!(&output.target_text, reference, "{label}");
+                    assert_eq!(output.track, TranslationTrack::VariantRule, "{label}");
+                    assert!(output.unknown.is_empty(), "{label}");
+                    if let Some([start_char, end_char]) = config.target_span {
+                        assert_eq!(
+                            output.glossary_hits[0].target_span,
+                            Span {
+                                start_char,
+                                end_char
+                            },
+                            "{label}"
+                        );
+                        let term = &config.terms[0];
+                        let [start_char, end_char] = term.source_spans[0];
+                        assert_eq!(
+                            output.glossary_hits[0].source_span,
+                            Span {
+                                start_char,
+                                end_char
+                            },
+                            "{label}"
+                        );
+                    }
+                } else {
+                    let mut expected = case.source_text.clone();
+                    for term in &config.terms {
+                        expected = expected.replace(&term.surface, &term.target);
+                    }
+                    assert_eq!(output.target_text, expected, "{label}");
+                    assert_eq!(output.track, TranslationTrack::Passthrough, "{label}");
+                }
+            }
+        }
+    }
 }
 
 #[test]

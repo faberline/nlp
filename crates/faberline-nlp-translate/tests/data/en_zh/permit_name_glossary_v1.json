@@ -1,0 +1,263 @@
+{
+  "id": "en-zh-hant-permit-name-glossary-v1",
+  "status": "independently_adopted",
+  "issue": "https://github.com/faberline/nlp/issues/1029",
+  "cases": [
+    {
+      "id": "PERMIT-NAME-01",
+      "source_text": "Can I get married in Natural Bridges? Yes, though a special use permit is required.",
+      "source_sha256": "225c76a636569031ce448fa094ac41ff9d5b5a1966abe2cbd9b0b4f7e59c3a20",
+      "source_url": "https://www.nps.gov/nabr/faqs.htm",
+      "location": "Natural Bridges National Monument frequently asked questions, the marriage question and its complete answer. The question-answer separator is normalized to one space.",
+      "first_party_credit": "U.S. National Park Service, Natural Bridges National Monument, first-party FAQ.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Keep this a first-person question about marrying at Natural Bridges.",
+        "The answer is affirmative with a required special use permit. Preserve the contrast and the permit requirement."
+      ],
+      "configurations": [
+        {
+          "id": "exact_term",
+          "role": "positive",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "special use permit",
+              "target": "指定活動許可",
+              "source_spans": [
+                [
+                  52,
+                  70
+                ]
+              ]
+            }
+          ],
+          "runtime_reference_zh_Hant": "我可以在天然橋國家紀念區結婚嗎？可以，但須取得指定活動許可。",
+          "target_span": [
+            23,
+            29
+          ]
+        },
+        {
+          "id": "plain",
+          "role": "positive",
+          "terms": [],
+          "runtime_reference_zh_Hant": "我可以在天然橋國家紀念區結婚嗎？可以，但須取得特別使用許可證。"
+        },
+        {
+          "id": "partial_term",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "use permit",
+              "target": "指定許可",
+              "source_spans": [
+                [
+                  60,
+                  70
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wrong_kind",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "object",
+              "surface": "special use permit",
+              "target": "指定活動許可",
+              "source_spans": [
+                [
+                  52,
+                  70
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "question_lock",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "Natural Bridges",
+              "target": "指定園區",
+              "source_spans": [
+                [
+                  21,
+                  36
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "two_locks",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "Natural Bridges",
+              "target": "指定園區",
+              "source_spans": [
+                [
+                  21,
+                  36
+                ]
+              ]
+            },
+            {
+              "kind": "domain_term",
+              "surface": "special use permit",
+              "target": "指定活動許可",
+              "source_spans": [
+                [
+                  52,
+                  70
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PERMIT-NAME-02",
+      "source_text": "Can I scatter ashes at Canyonlands? Yes. You will need a memorialization permit.",
+      "source_sha256": "4eafeab7f9ee9fc84b7f7ee410bd64ecce3a2d5c2508cae3c82b7ed4923b0558",
+      "source_url": "https://www.nps.gov/cany/faqs.htm",
+      "location": "Canyonlands National Park frequently asked questions, Permits & Regulations section, scattering-ashes question and its complete two-sentence answer. The question-answer separator is normalized to one space.",
+      "first_party_credit": "U.S. National Park Service, Canyonlands National Park, first-party FAQ.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Keep the first-person question and Canyonlands venue.",
+        "Keep the affirmative answer and the requirement for a memorialization permit. The permit is required for scattering ashes, and no further restrictions are stated."
+      ],
+      "configurations": [
+        {
+          "id": "exact_term",
+          "role": "positive",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "memorialization permit",
+              "target": "指定紀念許可",
+              "source_spans": [
+                [
+                  57,
+                  79
+                ]
+              ]
+            }
+          ],
+          "runtime_reference_zh_Hant": "我可以在峽谷地國家公園撒放骨灰嗎？可以。須取得指定紀念許可。",
+          "target_span": [
+            23,
+            29
+          ]
+        },
+        {
+          "id": "plain",
+          "role": "positive",
+          "terms": [],
+          "runtime_reference_zh_Hant": "我可以在峽谷地國家公園撒放骨灰嗎？可以。須取得紀念活動許可證。"
+        },
+        {
+          "id": "partial_term",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "permit",
+              "target": "指定許可",
+              "source_spans": [
+                [
+                  73,
+                  79
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PERMIT-CONTROL-01",
+      "source_text": "Is a permit required for harvesting forest products on BLM lands in Utah? Yes, a permit is required for personal or commercial use.",
+      "source_sha256": "849a91445bffb19b7f15fe90a763b9c67939bf26b71f9c3385ac358ea0831e85",
+      "source_url": "https://www.blm.gov/programs/natural-resources/forests-and-woodlands/forest-product-permits",
+      "location": "Forest Product Permits, Utah FAQ, question about harvesting forest products on BLM lands in Utah and first sentence of its answer. The question-answer separator is normalized to one space.",
+      "first_party_credit": "U.S. Bureau of Land Management, Utah, first-party FAQ.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.blm.gov/info/notices/drctp-policy",
+      "meaning_checks": [
+        "The permit is generic, and its requirement applies to personal or commercial use in the stated location.",
+        "This exchange is outside the typed permit-name route. Preserve its previous behavior with both term hits."
+      ],
+      "configurations": [
+        {
+          "id": "generic_name_twice",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "permit",
+              "target": "指定許可",
+              "source_spans": [
+                [
+                  5,
+                  11
+                ],
+                [
+                  81,
+                  87
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PERMIT-CONTROL-02",
+      "source_text": "Yes, you may request and the National Park Service may issue a permit even when one is not required.",
+      "source_sha256": "3f883429e02865f42a89d98e430a08c355f62115a3a19960cf2cf86bfca8b0d3",
+      "source_url": "https://www.nps.gov/glca/getinvolved/sup.htm",
+      "location": "Glen Canyon National Recreation Area, Filming and Photography Questions, full answer to the question about requesting a permit when one is not required.",
+      "first_party_credit": "U.S. National Park Service, Glen Canyon National Recreation Area, first-party FAQ.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "The source permits a request and discretionary issue. Neither action is mandatory.",
+        "Keep the prior path when a caller supplies a term for the optional permit."
+      ],
+      "configurations": [
+        {
+          "id": "optional_permit",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "domain_term",
+              "surface": "permit",
+              "target": "指定許可",
+              "source_spans": [
+                [
+                  63,
+                  69
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "58f2d25b6ecca6b5f8814b8c3b2fff1f7520e30c54b8c3b4d51475b0677ea0e7",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1029#issuecomment-7467077485"
+}

@@ -85,6 +85,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/dated_event_boundaries_v1.json"))
             .expect("valid adopted dated event examples");
     pilot.cases.extend(dated_events.cases);
+    let dated_canvass: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/dated_canvass_v1.json"))
+            .expect("valid adopted dated canvassing examples");
+    pilot.cases.extend(dated_canvass.cases);
     let duration_ranges: Pilot =
         serde_json::from_str(include_str!("data/en_zh/closed_duration_ranges_v1.json"))
             .expect("valid adopted closed duration ranges");
@@ -150,7 +154,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (53, 31));
 }
 
 #[test]

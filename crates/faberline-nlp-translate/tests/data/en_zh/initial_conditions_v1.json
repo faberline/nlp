@@ -1,0 +1,127 @@
+{
+  "id": "en-zh-hant-initial-if-conditional-dev-v2",
+  "status": "independently_adopted",
+  "scope": "Three public positive examples of an initial conditional clause and a complete main clause. Two separate controls must retain the fallback. This public development fixture is disjoint from the broad comparison.",
+  "target_locale": "zh-Hant-TW",
+  "source_page_quote_limits": {
+    "Commodity Futures Trading Commission Web Policy": "8 words total",
+    "MonoGame.Extended Contributing": "19 words total",
+    "18F Choosing a web app architecture": "10 words total",
+    "Digital.gov Write for the reader": "12 words total",
+    "Digital.gov How to conduct an interview": "12 words total"
+  },
+  "cases": [
+    {
+      "id": "COND-CFTC-01",
+      "role": "positive",
+      "source_text": "If you have any questions, please contact us.",
+      "source_url": "https://www.cftc.gov/WebPolicy/index.htm",
+      "location": "Web Policy, opening paragraph, final sentence; ‘contact us’ is a linked phrase.",
+      "first_party_credit": "Commodity Futures Trading Commission (CFTC), an independent U.S. government agency.",
+      "license": "The CFTC states that government information on its website is public domain and may be freely distributed and copied. The page warns that some contributed or licensed materials may remain protected; this row uses the CFTC-authored opening text only.",
+      "rights_url": "https://www.cftc.gov/WebPolicy/index.htm#copyright",
+      "allowed_wording_zh_Hant": [
+        "如果你有任何疑問，請與我們聯絡。"
+      ],
+      "meaning_checks": [
+        "Having any questions is the condition.",
+        "The main clause makes a polite request to contact the CFTC.",
+        "Do not add a contact channel or imply that contact is mandatory."
+      ],
+      "runtime_reference_zh_Hant": "如果你有任何問題，請聯絡我們。"
+    },
+    {
+      "id": "COND-DIGITAL-INTERVIEW-01",
+      "role": "positive",
+      "source_text": "If you have any questions as we go along, just ask them.",
+      "source_url": "https://digital.gov/resources/how-conduct-interview/",
+      "location": "How to conduct an interview, Introduction, opening sentence of the paragraph that notes the moderator may not answer immediately.",
+      "first_party_credit": "Digital.gov, an official U.S. General Services Administration website.",
+      "license": "Most text on Digital.gov is free of copyright and may be copied and distributed without permission; no separate credit or restriction is shown for this sentence.",
+      "rights_url": "https://digital.gov/policies/",
+      "allowed_wording_zh_Hant": [
+        "如果進行過程中有任何問題，請直接提出。"
+      ],
+      "meaning_checks": [
+        "Having questions during the session is the condition.",
+        "The main clause invites the reader to ask those questions as they arise.",
+        "Preserve the timely invitation; do not imply the moderator will answer every question immediately."
+      ],
+      "runtime_reference_zh_Hant": "如果過程中有任何問題，請直接提出。"
+    },
+    {
+      "id": "COND-MGE-01",
+      "role": "positive",
+      "source_text": "If you are looking for ways to contribute, you should start by looking at the open issues on GitHub.",
+      "source_url": "https://www.monogameextended.net/docs/about/contributing/",
+      "location": "Contributing, ‘How To Contribute,’ paragraph below the review-process description.",
+      "first_party_credit": "MonoGame.Extended project documentation, maintained by the project team.",
+      "license": "The project's contributing page states that the project is under the MIT License unless a portion is explicitly stated otherwise. The repository README links the same MIT license; the selected documentation page is part of the project docs.",
+      "rights_url": "https://github.com/MonoGame-Extended/Monogame-Extended#license",
+      "allowed_wording_zh_Hant": [
+        "如果你正在尋找貢獻方式，應先查看 GitHub 上尚未關閉的議題。"
+      ],
+      "meaning_checks": [
+        "Looking for a way to contribute is the condition.",
+        "The main clause recommends that the reader begin by looking at the project's open issues.",
+        "Preserve should as a recommendation, not a requirement.",
+        "Open issues may already be under discussion or in progress. Do not limit them to issues nobody has addressed."
+      ],
+      "license_notice": {
+        "copyright": "Copyright (c) 2015-2024: Dylan Wilson, Lucas Girouard-Stranks and Christopher Whitley.",
+        "license": "MIT",
+        "url": "https://github.com/MonoGame-Extended/Monogame-Extended/blob/develop/LICENSE",
+        "git_blob_sha": "10558664ad03b3de862c4ad4189e4f4916ae6d37"
+      },
+      "runtime_reference_zh_Hant": "如果你想找貢獻方式，應該先查看 GitHub 上尚未關閉的議題。"
+    },
+    {
+      "id": "CTRL-18F-ELLIPTICAL-01",
+      "role": "fallback_control",
+      "control_type": "negative polarity with an elliptical condition that depends on the preceding recommendation",
+      "source_text": "If you can’t, it should probably be a server-rendered app.",
+      "source_url": "https://guides.18f.org/engineering/tools/web-architecture/",
+      "location": "Choosing a web app architecture, ‘How to choose an approach’ bullet list; follows the static-site recommendation.",
+      "first_party_credit": "18F Guides, a U.S. General Services Administration project.",
+      "license": "Worldwide public domain; CC0 1.0 Universal dedication.",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "allowed_wording_zh_Hant": [
+        "如果做不到，可能就應該採用伺服器端產生的應用程式。"
+      ],
+      "meaning_checks": [
+        "This is deliberately a fallback control, not an independent complete positive: ‘can’t’ refers to the prior static-site choice.",
+        "Preserve negative polarity and the hedge probably.",
+        "Keep this row out of the positive initial-if score."
+      ],
+      "control_context_translation_zh_Hant": "如果無法這麼做，可能就應該採用伺服器端產生的應用程式。"
+    },
+    {
+      "id": "CTRL-DIGITAL-WHEN-01",
+      "role": "fallback_control",
+      "control_type": "question with an embedded temporal when-clause, not an initial if-condition",
+      "source_text": "What do people ask when they email you or contact your office?",
+      "source_url": "https://digital.gov/guides/plain-language/principles/write-for-reader/",
+      "location": "‘Learn about your users’ bullet list.",
+      "first_party_credit": "Digital.gov, an official U.S. General Services Administration website.",
+      "license": "Most material on Digital.gov is free of copyright and may be copied and distributed without permission; no separate credit or restriction is shown for this sentence.",
+      "rights_url": "https://digital.gov/policies/",
+      "allowed_wording_zh_Hant": [
+        "人們寄電子郵件給你或聯絡你的辦公室時，會問些什麼？"
+      ],
+      "meaning_checks": [
+        "This asks a question about common user questions.",
+        "The when-clause gives the time of asking; it is not an if-condition.",
+        "Keep this row out of the positive initial-if score."
+      ],
+      "control_context_translation_zh_Hant": "大家寄電子郵件給你或聯絡你的辦公室時，都會問些什麼？"
+    }
+  ],
+  "exclusion_check": {
+    "method": "Checked the available English pilot source notes, pilot fixture source text, and the 30-slot broad-pool assembly for exact source paths and quoted sentence overlap.",
+    "result": "No exact source-page or sentence overlap was found for the three positive rows. The controls are separate fallback examples. The 18F architecture, Digital.gov reader page, CFTC Web Policy, Digital.gov interview guide, and MonoGame.Extended contributing guide are distinct from the inspected broad-benchmark sources and main pilot source pages.",
+    "caveat": "This check covers the available English source notes, draft fixtures, and pool assembly, not every artifact in the workspace."
+  },
+  "adoption_review": "https://github.com/faberline/nlp/issues/998#issuecomment-7462654658",
+  "issue": "https://github.com/faberline/nlp/issues/998",
+  "adopted_draft_sha256": "b24a213aabcfd2e538492e1ce0d3a097edfa88a4a7146cb69aed0ce3a68efa24"
+}

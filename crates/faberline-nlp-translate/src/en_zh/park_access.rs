@@ -58,10 +58,10 @@ fn translate_restricted_driving(source: &str) -> Option<(String, DrivePlace)> {
     let restriction = body.strip_prefix("only authorized ")?;
     let (vehicles, place) = restriction.split_once(" may be driven ")?;
     let vehicles = match vehicles {
-        "government and emergency vehicles" => "政府車輛和緊急車輛",
-        "government vehicles" => "政府車輛",
-        "emergency vehicles" => "緊急車輛",
-        "vehicles" => "車輛",
+        "government and emergency vehicles" => "獲准的政府車輛和獲准的緊急車輛",
+        "government vehicles" => "獲准的政府車輛",
+        "emergency vehicles" => "獲准的緊急車輛",
+        "vehicles" => "獲准的車輛",
         _ => return None,
     };
     let (action, place) = match place {
@@ -72,7 +72,7 @@ fn translate_restricted_driving(source: &str) -> Option<(String, DrivePlace)> {
         "into the park" => ("駛入園區", DrivePlace::Park),
         _ => return None,
     };
-    Some((format!("只有獲准的{vehicles}可以{action}{stop}"), place))
+    Some((format!("只有{vehicles}可以{action}{stop}"), place))
 }
 
 fn permit_holders(body: &str) -> Option<&'static str> {

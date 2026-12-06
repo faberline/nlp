@@ -1,0 +1,316 @@
+{
+  "id": "en-zh-hant-protected-participant-roles-v1",
+  "status": "independently_adopted",
+  "split": "public_development_proposal",
+  "target": "zh-Hant-TW",
+  "scope": "Protect an explicitly named actor and affected object in short finite active and passive clauses. The source excerpts are exact contiguous clauses taken from published sentences. Each excerpt ends before an adjunct or the sentence end; no punctuation was added. The examples do not describe one event and are not presented as a voice transformation pair.",
+  "license_policy": "Use only prose from USGS-authored federal reports. USGS says most of its information is public domain and may be reused without restriction, and requests source credit. Avoid third-party figures, photos, and other marked material.",
+  "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+  "rights_basis": "USGS states that most USGS information resides in the public domain and may be used without restriction; it asks users to credit the source. Each selected excerpt is prose in a USGS publication.",
+  "cases": [
+    {
+      "id": "USGS-ROLE-ACTIVE-01",
+      "role": "positive",
+      "case_role": "active_actor_object_clause",
+      "groups": [
+        "Participant roles"
+      ],
+      "source_text": "The USGS collected water samples",
+      "source_url": "https://pubs.usgs.gov/fs/2004/3120/pdf/FS2004-3120.pdf#page=5",
+      "location": "USGS Fact Sheet 2004-3120, page 4, section 'How Were the Sample Data Collected and Evaluated?', first sentence. The selected clause ends before the source sentence's location and prior-analysis adjuncts.",
+      "first_party_credit": "U.S. Geological Survey",
+      "license": "U.S. public-domain federal agency-authored prose; credit USGS and the cited fact sheet.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "source_context_summary": "The complete source sentence continues by describing the county-wide sampling sites and their prior analyses.",
+      "canonical_roles": {
+        "actor": {
+          "canonical": "USGS",
+          "surface": "USGS",
+          "source_span_scalar": [
+            4,
+            8
+          ],
+          "reference_surface_zh_Hant": "美國地質調查局",
+          "reference_span_scalar_zh_Hant": [
+            0,
+            7
+          ],
+          "caller_replacement_zh_Hant": "地調局",
+          "caller_replacement_span_scalar_zh_Hant": [
+            0,
+            3
+          ]
+        },
+        "object": {
+          "canonical": "water samples",
+          "surface": "water samples",
+          "source_span_scalar": [
+            19,
+            32
+          ],
+          "reference_surface_zh_Hant": "水樣",
+          "reference_span_scalar_zh_Hant": [
+            10,
+            12
+          ],
+          "caller_replacement_zh_Hant": "水體樣品",
+          "caller_replacement_span_scalar_zh_Hant": [
+            6,
+            10
+          ]
+        }
+      },
+      "runtime_reference_zh_Hant": "美國地質調查局採集了水樣",
+      "overlay_expectations": {
+        "actor_only": {
+          "active_roles": [
+            "actor"
+          ],
+          "installed_hits": {
+            "actor": {
+              "source_span_scalar": [
+                4,
+                8
+              ],
+              "target": "地調局",
+              "target_span_scalar_zh_Hant": [
+                0,
+                3
+              ]
+            }
+          },
+          "expected_zh_Hant": "地調局採集了水樣"
+        },
+        "object_only": {
+          "active_roles": [
+            "object"
+          ],
+          "installed_hits": {
+            "object": {
+              "source_span_scalar": [
+                19,
+                32
+              ],
+              "target": "水體樣品",
+              "target_span_scalar_zh_Hant": [
+                10,
+                14
+              ]
+            }
+          },
+          "expected_zh_Hant": "美國地質調查局採集了水體樣品"
+        },
+        "actor_and_object": {
+          "active_roles": [
+            "actor",
+            "object"
+          ],
+          "installed_hits": {
+            "actor": {
+              "source_span_scalar": [
+                4,
+                8
+              ],
+              "target": "地調局",
+              "target_span_scalar_zh_Hant": [
+                0,
+                3
+              ]
+            },
+            "object": {
+              "source_span_scalar": [
+                19,
+                32
+              ],
+              "target": "水體樣品",
+              "target_span_scalar_zh_Hant": [
+                6,
+                10
+              ]
+            }
+          },
+          "expected_zh_Hant": "地調局採集了水體樣品"
+        }
+      },
+      "meaning_checks": [
+        "USGS is the actor that collected the samples.",
+        "Water samples are the affected object of collected.",
+        "Keep the active-voice relation; do not make the water samples the actor.",
+        "The caller labels are invented overlay values and are not source translations."
+      ]
+    },
+    {
+      "id": "USGS-ROLE-PASSIVE-01",
+      "role": "positive",
+      "case_role": "passive_agent_object_clause",
+      "groups": [
+        "Participant roles"
+      ],
+      "source_text": "Samples were collected by USGS personnel",
+      "source_url": "https://pubs.usgs.gov/wri/2002/4084/wrir20024084.pdf#page=16",
+      "location": "USGS Water-Resources Investigations Report 02-4084, page 8, 'Sample Collection' paragraph. The selected clause ends before the following method adjunct.",
+      "first_party_credit": "U.S. Geological Survey",
+      "license": "U.S. public-domain federal agency-authored prose; credit USGS and the cited report.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "source_context_summary": "The full source sentence says the samples were collected under USGS protocols before treatment of the water.",
+      "canonical_roles": {
+        "actor": {
+          "canonical": "USGS personnel",
+          "surface": "USGS personnel",
+          "source_span_scalar": [
+            26,
+            40
+          ],
+          "reference_surface_zh_Hant": "美國地質調查局人員",
+          "reference_span_scalar_zh_Hant": [
+            3,
+            12
+          ],
+          "caller_replacement_zh_Hant": "地調局人員",
+          "caller_replacement_span_scalar_zh_Hant": [
+            3,
+            8
+          ]
+        },
+        "object": {
+          "canonical": "samples",
+          "surface": "Samples",
+          "source_span_scalar": [
+            0,
+            7
+          ],
+          "reference_surface_zh_Hant": "樣本",
+          "reference_span_scalar_zh_Hant": [
+            0,
+            2
+          ],
+          "caller_replacement_zh_Hant": "樣品",
+          "caller_replacement_span_scalar_zh_Hant": [
+            0,
+            2
+          ]
+        }
+      },
+      "runtime_reference_zh_Hant": "樣本由美國地質調查局人員採集",
+      "overlay_expectations": {
+        "actor_only": {
+          "active_roles": [
+            "actor"
+          ],
+          "installed_hits": {
+            "actor": {
+              "source_span_scalar": [
+                26,
+                40
+              ],
+              "target": "地調局人員",
+              "target_span_scalar_zh_Hant": [
+                3,
+                8
+              ]
+            }
+          },
+          "expected_zh_Hant": "樣本由地調局人員採集"
+        },
+        "object_only": {
+          "active_roles": [
+            "object"
+          ],
+          "installed_hits": {
+            "object": {
+              "source_span_scalar": [
+                0,
+                7
+              ],
+              "target": "樣品",
+              "target_span_scalar_zh_Hant": [
+                0,
+                2
+              ]
+            }
+          },
+          "expected_zh_Hant": "樣品由美國地質調查局人員採集"
+        },
+        "actor_and_object": {
+          "active_roles": [
+            "actor",
+            "object"
+          ],
+          "installed_hits": {
+            "actor": {
+              "source_span_scalar": [
+                26,
+                40
+              ],
+              "target": "地調局人員",
+              "target_span_scalar_zh_Hant": [
+                3,
+                8
+              ]
+            },
+            "object": {
+              "source_span_scalar": [
+                0,
+                7
+              ],
+              "target": "樣品",
+              "target_span_scalar_zh_Hant": [
+                0,
+                2
+              ]
+            }
+          },
+          "expected_zh_Hant": "樣品由地調局人員採集"
+        }
+      },
+      "meaning_checks": [
+        "USGS personnel are the agent of collected, expressed in a by-phrase.",
+        "Samples are the affected object of collected.",
+        "Keep the passive relation and explicit agent; do not turn personnel into the object.",
+        "The source excerpt is a finite clause from a longer sentence; do not infer the omitted method adjunct.",
+        "The caller labels are invented overlay values and are not source translations."
+      ]
+    },
+    {
+      "id": "USGS-ROLE-INSTRUMENT-CONTROL",
+      "role": "fallback_control",
+      "case_role": "instrument_by_phrase_not_agent",
+      "groups": [
+        "Participant roles"
+      ],
+      "source_text": "All samples were collected by hand",
+      "source_url": "https://pubs.usgs.gov/of/1976/0729/report.pdf#page=28",
+      "location": "USGS Open-File Report 76-729, 'Sample Collection and Preparation'. Exact opening clause; source continues with an alternative shovel instrument and a source-location phrase.",
+      "first_party_credit": "U.S. Geological Survey",
+      "license": "U.S. public-domain federal agency-authored prose; credit USGS and the cited report.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "source_context_summary": "The source contrasts collection by hand with collection using a shovel. Here, by hand describes the collection method, not a human agent.",
+      "meaning_checks": [
+        "Do not treat by hand as an Actor name or a person/organization agent.",
+        "This is an intentional fallback control; no target reference or translation variants are supplied."
+      ]
+    },
+    {
+      "id": "USGS-ROLE-NO-AGENT-CONTROL",
+      "role": "fallback_control",
+      "case_role": "agent_not_expressed",
+      "groups": [
+        "Participant roles"
+      ],
+      "source_text": "Water samples were collected after each well was purged.",
+      "source_url": "https://pubs.usgs.gov/of/1990/0394/report.pdf#page=7",
+      "location": "USGS Open-File Report 90-394, 'Sample Collection', opening paragraph; complete sentence.",
+      "first_party_credit": "U.S. Geological Survey",
+      "license": "U.S. public-domain federal agency-authored prose; credit USGS and the cited report.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "meaning_checks": [
+        "The passive clause does not state who collected the water samples.",
+        "Do not infer a USGS collector from the publisher or surrounding report context.",
+        "This is an intentional fallback control; no target reference or translation variants are supplied."
+      ]
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/1009#issuecomment-7464163752",
+  "adopted_draft_sha256": "4864c956fca2796d8e8ce6642fbe90574e4e8614abdd49b0a15c83a8cb881792",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

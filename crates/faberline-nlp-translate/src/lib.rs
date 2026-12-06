@@ -305,6 +305,22 @@ fn translate_document_inner(
         }
     }
 
+    let mut permission_translations = if seq2seq.is_none()
+        && options.target == TargetVariant::ZhHant
+        && options.source_hint.is_none_or(TargetVariant::is_en)
+    {
+        plan_english_permission(
+            &chars,
+            doc,
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+        )
+    } else {
+        HashMap::new()
+    };
+
     let mut target_text = String::with_capacity(text.len() + 32);
     let mut target_char_pos = 0usize;
     let mut cursor = 0usize;
@@ -324,6 +340,10 @@ fn translate_document_inner(
     let mut honorifics = ja_zh::HonorificContext::default();
 
     for (span, item) in items {
+        let permission = match item {
+            TopItem::Sentence(index) => permission_translations.remove(&index),
+            TopItem::BlockOpaque(_) => None,
+        };
         if span.start_char > cursor {
             let mut gap_start = cursor;
             if skip_single_leading_newline && chars.get(gap_start) == Some(&'\n') {
@@ -331,10 +351,14 @@ fn translate_document_inner(
             }
             skip_single_leading_newline = false;
             if gap_start < span.start_char {
-                for &ch in &chars[gap_start..span.start_char] {
-                    target_text.push(ch);
+                let gap = &chars[gap_start..span.start_char];
+                let joins_permission_answer =
+                    permission.as_ref().is_some_and(|part| part.joins_previous)
+                        && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
+                if !joins_permission_answer {
+                    target_text.extend(gap);
+                    target_char_pos += gap.len();
                 }
-                target_char_pos += span.start_char - gap_start;
             }
         } else {
             skip_single_leading_newline = false;
@@ -425,6 +449,7 @@ fn translate_document_inner(
                     &tokens_by_sent[si],
                     &sent_inline_opaques,
                     hinted_term,
+                    permission.map(|part| part.text),
                     options,
                     glossary,
                     &compiled_glossary,
@@ -802,6 +827,95 @@ fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
         .eq([doc.segmentation.sentences[index].span])
 }
 
+struct PermissionTranslation {
+    text: String,
+    joins_previous: bool,
+}
+
+// Only plan a complete exchange. A lock or an unsupported answer anywhere in
+// it leaves every sentence on its normal route.
+fn plan_english_permission(
+    chars: &[char],
+    doc: &Document,
+    inline_opaques: &[&Opaque],
+    options: &TranslateOptions,
+    compiled_glossary: &CompiledGlossary,
+    written_quotes: &[Vec<quote_source::WrittenForm>],
+) -> HashMap<usize, PermissionTranslation> {
+    let sentences = &doc.segmentation.sentences;
+    let mut planned = HashMap::new();
+    'question: for (first, question) in sentences.iter().enumerate() {
+        if question.lang != Lang::En || question.span.end_char <= question.span.start_char {
+            continue;
+        }
+        if chars.get(question.span.end_char - 1) != Some(&'?') {
+            continue;
+        }
+
+        let mut end = first + 1;
+        let mut previous_end = question.span.end_char;
+        while let Some(answer) = sentences.get(end) {
+            if answer.paragraph != question.paragraph
+                || (answer.span.end_char > answer.span.start_char
+                    && chars.get(answer.span.end_char - 1) == Some(&'?'))
+            {
+                break;
+            }
+            if end - first == 3
+                || answer.lang != Lang::En
+                || !chars
+                    .get(previous_end..answer.span.start_char)
+                    .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
+            {
+                continue 'question;
+            }
+            previous_end = answer.span.end_char;
+            end += 1;
+        }
+
+        let originals: Vec<String> = sentences[first..end]
+            .iter()
+            .map(|sentence| {
+                chars[sentence.span.start_char..sentence.span.end_char]
+                    .iter()
+                    .collect()
+            })
+            .collect();
+        let source: Vec<&str> = originals.iter().map(String::as_str).collect();
+        let Some(translated) = en_zh::permission::translate_exchange(&source) else {
+            continue;
+        };
+        for (offset, raw_sent) in originals.iter().enumerate() {
+            let index = first + offset;
+            let span = sentences[index].span;
+            let locks = build_sentence_locks(
+                index,
+                chars,
+                doc,
+                &sentence_opaques(inline_opaques, span),
+                raw_sent,
+                options,
+                compiled_glossary,
+                written_quotes.get(index).map_or(&[], Vec::as_slice),
+            );
+            if is_unsupported_sentence(doc, span) || !locks.is_empty() {
+                continue 'question;
+            }
+        }
+        debug_assert_eq!(translated.len(), originals.len());
+        for (offset, text) in translated.into_iter().enumerate() {
+            planned.insert(
+                first + offset,
+                PermissionTranslation {
+                    text,
+                    joins_previous: offset != 0,
+                },
+            );
+        }
+    }
+    planned
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_sentence_locks(
     sentence_idx: usize,
@@ -886,6 +1000,7 @@ fn translate_single_sentence(
     sent_tokens: &[&Token],
     sent_inline_opaques: &[&Opaque],
     hinted_term: Option<HintedJapaneseTerm>,
+    permission: Option<String>,
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     compiled_glossary: &CompiledGlossary,
@@ -1448,7 +1563,8 @@ fn translate_single_sentence(
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
         && lock_table.is_empty()
-        && let Some(translated) = en_zh::translate_plain_instruction(&raw_sent)
+        && let Some(translated) = permission
+            .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
             .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
     {
         return finalize_sentence_outcome(

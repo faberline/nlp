@@ -18,7 +18,7 @@ struct Case {
     id: String,
     #[serde(alias = "source_text")]
     text: String,
-    #[serde(alias = "zh_hant_reference")]
+    #[serde(alias = "zh_hant_reference", alias = "runtime_reference_zh_Hant")]
     reference: Option<String>,
     role: Option<String>,
 }
@@ -343,4 +343,100 @@ fn event_start_times_keep_a_written_zone_and_sentence_geometry() {
         .expect("keep a non-start notice");
     assert_eq!(fallback.target_text, unsupported);
     assert_eq!(fallback.track, TranslationTrack::Passthrough);
+}
+
+#[test]
+fn public_permission_exchanges_keep_the_conditions_and_sentence_spans() {
+    let permission: Pilot = serde_json::from_str(include_str!("data/en_zh/permission_v1.json"))
+        .expect("valid adopted permission exchanges");
+    let glossary = TranslationGlossary::new();
+
+    assert_eq!(permission.cases.len(), 6);
+    for (case, count) in permission.cases.into_iter().zip([2, 3, 3, 2, 4, 1]) {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("auto-detect English");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("use explicit English");
+        assert_eq!(output, explicit, "{}", case.id);
+        assert_eq!(output.source_sha256, sha256_hex(&case.text), "{}", case.id);
+        assert_eq!(output.sentences.len(), count, "{}", case.id);
+
+        if let Some(reference) = case.reference {
+            assert_eq!(output.target_text, reference, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule, "{}", case.id);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+
+            let source: Vec<_> = case.text.chars().collect();
+            let target: Vec<_> = reference.chars().collect();
+            let mut source_end = 0;
+            let mut target_end = 0;
+            for sentence in output.sentences {
+                let from = sentence.source_span;
+                let to = sentence.target_span;
+                assert!(from.start_char < from.end_char, "{}", case.id);
+                assert!(
+                    source[source_end..from.start_char]
+                        .iter()
+                        .all(|ch| ch.is_whitespace()),
+                    "{}",
+                    case.id
+                );
+                assert_eq!(to.start_char, target_end, "{}", case.id);
+                assert_eq!(
+                    target[to.start_char..to.end_char]
+                        .iter()
+                        .collect::<String>(),
+                    sentence.target_text,
+                    "{}",
+                    case.id
+                );
+                assert_eq!(sentence.track, TranslationTrack::VariantRule, "{}", case.id);
+                source_end = from.end_char;
+                target_end = to.end_char;
+            }
+            assert_eq!(source_end, source.len(), "{}", case.id);
+            assert_eq!(target_end, target.len(), "{}", case.id);
+        } else {
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough, "{}", case.id);
+            assert_eq!(output.unknown.len(), count, "{}", case.id);
+        }
+    }
+}
+
+#[test]
+fn permission_rules_keep_answers_in_their_paragraph_and_respect_follow_up_locks() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut glossary = TranslationGlossary::new();
+    let translate = |source: &str, glossary: &TranslationGlossary| {
+        analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+            .expect("translate an English permission exchange")
+    };
+    let recombined = translate("Can I feed the wildlife? Yes.", &glossary);
+    assert_eq!(recombined.target_text, "我可以餵野生動物嗎？可以。");
+    assert!(recombined.unknown.is_empty());
+
+    for source in [
+        "Do you allow snorkeling at the beach?\n\nYes.",
+        "Do you allow snorkeling at the beach? Yes. The beach is closed on Fridays.",
+    ] {
+        assert_eq!(translate(source, &glossary).target_text, source);
+    }
+
+    let source = "Are wedding ceremonies allowed in the park? Yes, on a limited basis. A special use permit is required.";
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "special use permit".into(),
+        surfaces: vec!["special use permit".into()],
+        targets: [(TargetVariant::ZhHant, "指定許可".into())].into(),
+        ..GlossaryEntry::default()
+    });
+    let locked = translate(source, &glossary);
+    assert_eq!(
+        locked.target_text,
+        source.replace("special use permit", "指定許可")
+    );
+    assert_eq!(locked.track, TranslationTrack::Passthrough);
+    assert_eq!(locked.glossary_hits.len(), 1);
 }

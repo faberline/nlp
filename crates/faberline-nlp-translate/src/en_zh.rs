@@ -10,6 +10,7 @@ pub(super) mod initial_condition;
 pub(super) mod locative_prohibition;
 pub(super) mod participant_roles;
 pub(super) mod permission;
+pub(super) mod recurring_entitlement;
 
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Entity, EntityKind};

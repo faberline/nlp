@@ -3,6 +3,8 @@
 //! Unrecognised constructions return `None`, so the caller can preserve the
 //! existing fallback. Objects are complete noun phrases, not substring matches.
 
+pub(super) mod permission;
+
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Entity, EntityKind};
 

@@ -1589,6 +1589,7 @@ fn translate_single_sentence(
                         &doc.entities,
                     )
                 })
+                .or_else(|| en_zh::locative_prohibition::translate_locative_prohibition(&raw_sent))
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
         };

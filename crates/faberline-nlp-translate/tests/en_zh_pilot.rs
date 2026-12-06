@@ -89,6 +89,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/closed_duration_ranges_v1.json"))
             .expect("valid adopted closed duration ranges");
     pilot.cases.extend(duration_ranges.cases);
+    let locative_prohibitions: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/locative_prohibitions_v1.json"))
+            .expect("valid adopted locative prohibitions");
+    pilot.cases.extend(locative_prohibitions.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -142,7 +146,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (46, 25));
+    assert_eq!((translation_cases, fallback_cases), (49, 27));
 }
 
 #[test]

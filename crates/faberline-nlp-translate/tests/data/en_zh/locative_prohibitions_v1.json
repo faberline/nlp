@@ -1,0 +1,137 @@
+{
+  "id": "en-zh-hant-locative-prohibitions-v1",
+  "status": "independently_adopted",
+  "purpose": "Small English-to-Taiwan-Traditional-Chinese source proposal for place-scoped prohibitions and permission exceptions.",
+  "scope_links": {
+    "existing_comparison_ids": [
+      "GEN-MOD-01",
+      "NARA-REQ-PHONE"
+    ],
+    "note": "These are coverage links only. Neither adopted comparison input is reused as a development example. The proposal checks whether a restriction applies at a stated place and whether an explicit exception or limited permission changes that scope."
+  },
+  "license_policy": "Use only identified U.S. federal agency-authored web text that the responsible agency describes as public domain unless otherwise marked. Credit the agency and source page. Do not include page images, logos, or third-party material.",
+  "rights_sources": [
+    {
+      "agency": "National Park Service",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "basis": "NPS says material it created and presents on its website is generally public domain unless otherwise indicated; it appreciates source acknowledgement. The quoted passages are prose on NPS pages without a separate copyright marker."
+    },
+    {
+      "agency": "National Archives and Records Administration",
+      "rights_url": "https://www.archives.gov/files/about/policies/nara0807.pdf#page=25",
+      "basis": "NARA policy states website content is public domain unless otherwise noted and NARA-employee-authored content is NARA-owned content. The quoted visitor-rule text appears on an official NARA page without a separate copyright notice."
+    },
+    {
+      "agency": "National Archives and Records Administration",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "basis": "NARA privacy and use policy says materials produced by federal agencies are generally public domain and may be reproduced without permission."
+    }
+  ],
+  "cases": [
+    {
+      "id": "LOC-PROHIBIT-01",
+      "role": "positive",
+      "source_text": "Pets are not allowed in visitor centers.",
+      "source_url": "https://www.nps.gov/places/pets-at-the-park.htm",
+      "location": "Pictured Rocks National Lakeshore page, Pets at the Park, 'Also, remember the following' list; visible page lines 44-50.",
+      "first_party_credit": "National Park Service, Pictured Rocks National Lakeshore.",
+      "license": "U.S. public domain agency-authored text; NPS reuse policy linked above. Credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "allowed_wording_zh_Hant": [
+        "寵物不得進入遊客中心。",
+        "遊客中心不准帶寵物進入。"
+      ],
+      "meaning_checks": [
+        "Descriptive case purpose: single place prohibition.",
+        "The prohibition applies inside visitor centers.",
+        "Keep pets as the restricted subject; do not generalize to service animals.",
+        "Do not extend the restriction to other park locations."
+      ],
+      "case_role": "single_place_prohibition",
+      "runtime_reference_zh_Hant": "寵物不得進入遊客中心。"
+    },
+    {
+      "id": "LOC-PROHIBIT-02",
+      "role": "positive",
+      "source_text": "Eating, drinking, and smoking are not permitted in the Research Room.",
+      "source_url": "https://www.archives.gov/kansas-city/plan-your-visit",
+      "location": "Inside the Research Room list, exact bullet at page lines 93-99 (sentence at line 98).",
+      "first_party_credit": "National Archives and Records Administration, Kansas City.",
+      "license": "U.S. public domain agency-authored text; NARA web-content policy linked above. Credit NARA and the source page.",
+      "rights_url": "https://www.archives.gov/files/about/policies/nara0807.pdf#page=25",
+      "allowed_wording_zh_Hant": [
+        "研究室內不得飲食或吸菸。",
+        "不得在研究室內飲食及吸菸。"
+      ],
+      "meaning_checks": [
+        "Descriptive case purpose: multiple activities at one place.",
+        "All three activities—eating, drinking, and smoking—are prohibited.",
+        "The location is the Research Room, not all NARA rooms or the whole facility.",
+        "Keep the conjunction scope: the rule covers each listed activity."
+      ],
+      "case_role": "multiple_activities_at_one_place",
+      "runtime_reference_zh_Hant": "研究室內不得飲食或吸菸。"
+    },
+    {
+      "id": "LOC-PROHIBIT-03",
+      "role": "positive",
+      "source_text": "Pets are not permitted in public buildings, on most trails, or in campgrounds.",
+      "source_url": "https://www.nps.gov/pore/planyourvisit/parkregulations.htm",
+      "location": "Pets section; exact sentence in the official Park Regulations page.",
+      "first_party_credit": "National Park Service, Point Reyes National Seashore.",
+      "license": "U.S. public domain agency-authored text; NPS reuse policy linked above. Credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "allowed_wording_zh_Hant": [
+        "寵物不得進入公共建築、大多數步道或露營區。",
+        "寵物不得進入公共建築、不得走大多數步道，也不得進入露營區。"
+      ],
+      "meaning_checks": [
+        "Descriptive case purpose: coordinated places with qualified member.",
+        "The three coordinated locations are public buildings, most trails, and campgrounds.",
+        "'Most' qualifies trails only; do not change this to all trails.",
+        "The repeated source prepositions express one coordinated place list, not separate events.",
+        "Do not turn the rule into a ban on pets throughout the Seashore."
+      ],
+      "case_role": "coordinated_places_with_qualified_member",
+      "runtime_reference_zh_Hant": "寵物不得進入公共建築、大多數步道或露營區。"
+    },
+    {
+      "id": "LOC-PERMIT-01",
+      "role": "fallback_control",
+      "source_text": "Bicycles are only permitted on roads and the Sleeping Bear Heritage Trail.",
+      "source_url": "https://www.nps.gov/slbe/planyourvisit/trails.htm",
+      "location": "Regulations for Mainland Trails list; exact bullet at page line 30.",
+      "first_party_credit": "National Park Service, Sleeping Bear Dunes National Lakeshore.",
+      "license": "U.S. public domain agency-authored text; NPS reuse policy linked above. Credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Descriptive case purpose: affirmative permission limited by place.",
+        "This is restricted permission, not a prohibition at the listed places.",
+        "Only the roads and the named trail are allowed locations.",
+        "Do not translate 'only' as a prohibition of bicycles generally."
+      ],
+      "case_role": "affirmative_permission_limited_by_place"
+    },
+    {
+      "id": "LOC-PROHIBIT-EXCEPTION-01",
+      "role": "fallback_control",
+      "source_text": "Pets are not allowed on hiking trails, except for the Oasis of Mara trail.",
+      "source_url": "https://www.nps.gov/jotr/faqs.htm",
+      "location": "FAQ 'Where can I hike with my pet?' exact answer sentence.",
+      "first_party_credit": "National Park Service, Joshua Tree National Park.",
+      "license": "U.S. public domain agency-authored text; NPS reuse policy linked above. Credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Descriptive case purpose: prohibition with explicit place exception.",
+        "The exception is the Oasis of Mara trail only.",
+        "The restriction still applies to other hiking trails.",
+        "Do not interpret 'except for' as adding another prohibited location.",
+        "Preserve the proper trail name; the Chinese rendering may retain the English name."
+      ],
+      "case_role": "prohibition_with_explicit_place_exception"
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/1007#issuecomment-7463921227",
+  "adopted_draft_sha256": "7e1b07a2a81757ff51f0deca572a77f78eb3191a979a3cff88cd19313d56c8c6",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

@@ -1,0 +1,128 @@
+{
+  "id": "en-zh-hant-clause-links-v1",
+  "status": "independently_adopted",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "summary": "Public examples of ordered instructions and complete contrasting clauses.",
+  "cases": [
+    {
+      "id": "LINK-SEQ-01",
+      "role": "positive",
+      "source_text": "Select the location where you want to save the file, and then left-click the Extract button.",
+      "source_url": "https://www.archives.gov/era/records-mgmt/packaging-tool.html",
+      "location": "Packaging Tool Download Tutorial, Download Instructions, second paragraph, third sentence.",
+      "first_party_credit": "National Archives and Records Administration, first-party tutorial text.",
+      "license": "CC0-1.0",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "meaning_checks": [
+        "Choose the file's save location first.",
+        "Then left-click the button labeled Extract. Preserve the distinct actions and the UI label."
+      ],
+      "runtime_reference_zh_Hant": "先選擇要儲存檔案的位置，再用滑鼠左鍵按一下「Extract」按鈕。",
+      "allowed_wording_zh_Hant": [
+        "先選好檔案的儲存位置，再用滑鼠左鍵點一下「Extract」按鈕。"
+      ]
+    },
+    {
+      "id": "LINK-SEQ-02",
+      "role": "positive",
+      "source_text": "Select a value, and then click the \"Submit\" button.",
+      "source_url": "https://www.archives.gov/publications/prologue/2006/spring/aad-ww2.html",
+      "location": "Using AAD, paragraph beginning Another common search strategy, last sentence.",
+      "first_party_credit": "National Archives and Records Administration, Prologue article by NARA employee Theodore J. Hull.",
+      "license": "CC0-1.0",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "meaning_checks": [
+        "The user selects a value first.",
+        "Click the button labeled Submit afterward. Preserve the English UI label."
+      ],
+      "runtime_reference_zh_Hant": "先選擇一個值，再按一下「Submit」按鈕。",
+      "allowed_wording_zh_Hant": [
+        "先選一個值，再點一下「Submit」按鈕。"
+      ]
+    },
+    {
+      "id": "LINK-BUT-01",
+      "role": "positive",
+      "source_text": "Cameras may be used to photograph documents, but flash photography is prohibited.",
+      "source_url": "https://www.archives.gov/kansas-city/plan-your-visit",
+      "location": "Rules and Regulations, Inside the Research Room, bullet about cameras and flash.",
+      "first_party_credit": "National Archives and Records Administration, National Archives at Kansas City, first-party visitor guidance.",
+      "license": "CC0-1.0",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "meaning_checks": [
+        "A camera may be used to photograph documents.",
+        "The prohibition is only on flash photography. Do not make photography mandatory or ban all photography."
+      ],
+      "runtime_reference_zh_Hant": "可以用相機拍攝文件，但禁止使用閃光燈拍照。",
+      "allowed_wording_zh_Hant": [
+        "可以用相機拍文件，但不能使用閃光燈。"
+      ]
+    },
+    {
+      "id": "LINK-BUT-02",
+      "role": "positive",
+      "source_text": "The force equation remains the same, but the net force is not equal to zero.",
+      "source_url": "https://www.grc.nasa.gov/www/k-12/airplane/equilib.html",
+      "location": "Equilibrium of Forces, paragraph beginning In Example 2, we have increased the magnitude of Force #1.",
+      "first_party_credit": "NASA Glenn Research Center, first-party educational text with NASA page official.",
+      "license": "Public domain under 17 U.S.C. § 105 (first-party NASA work). Text only, excluding third-party content.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "meaning_checks": [
+        "The force equation remains unchanged.",
+        "The net force is nonzero. Keep the subjects separate and keep the negation on equality to zero."
+      ],
+      "runtime_reference_zh_Hant": "力的方程式不變，但合力不等於零。",
+      "allowed_wording_zh_Hant": [
+        "力的方程式維持不變，但合力不為零。"
+      ]
+    },
+    {
+      "id": "LINK-CONTROL-IF",
+      "role": "fallback_control",
+      "source_text": "If your weather safety plan has well-defined action criteria, then activating the plan should be easy.",
+      "source_url": "https://www.weather.gov/media/iwx/wxwatcher/Weather%20Watcher%20Guide.pdf#page=4",
+      "location": "National Weather Service Weather Watcher Guide, Planning for your Event, Which weather hazards could impact your event?, paragraph about well-defined action criteria.",
+      "first_party_credit": "National Weather Service, first-party Weather Watcher Guide instructional prose.",
+      "license": "Public domain: first-party National Weather Service material.",
+      "rights_url": "https://www.weather.gov/index.php/disclaimer",
+      "meaning_checks": [
+        "This is a conditional claim. The THEN clause is not an independent imperative.",
+        "The clause-link batch should preserve the baseline fallback."
+      ]
+    },
+    {
+      "id": "LINK-CONTROL-BUT-ALSO",
+      "role": "fallback_control",
+      "source_text": "He knew not only the Vice President but also the President.",
+      "source_url": "https://www.cbo.gov/sites/default/files/cbofiles/attachments/44975-StyleGuide.pdf#page=50",
+      "location": "CBO’s Guide to Style and Usage (2013), printed page 46, not only … but also, corrected example.",
+      "first_party_credit": "Congressional Budget Office, employee-authored style-guide example.",
+      "license": "Public domain: first-party Congressional Budget Office work.",
+      "rights_url": "https://www.cbo.gov/about/privacy",
+      "meaning_checks": [
+        "Both titles are objects of knew. This is not a contrast between two clauses.",
+        "Preserve baseline fallback."
+      ]
+    },
+    {
+      "id": "LINK-SEQ-03",
+      "role": "positive",
+      "source_text": "Read the contract carefully, then sign and date the affidavit.",
+      "source_url": "https://www.uscis.gov/sites/default/files/document/forms/i-864instr.pdf#page=12",
+      "location": "Form I-864 instructions, August 24, 2026 edition, page 12, Part 8, first sentence.",
+      "first_party_credit": "U.S. Department of Homeland Security, U.S. Citizenship and Immigration Services, authored official form instructions. Text only.",
+      "license": "Public domain under 17 U.S.C. § 105 (official federal work).",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "meaning_checks": [
+        "Read the contract carefully first.",
+        "Then sign and enter the date on the affidavit. Treat the contract and affidavit as distinct source roles."
+      ],
+      "runtime_reference_zh_Hant": "先仔細閱讀合約，再在宣誓書上簽名並填寫日期。",
+      "allowed_wording_zh_Hant": [
+        "先詳閱合約，再在宣誓書上簽名並註明日期。"
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "ce26315a3b7f8ad5822b83e0f3fe721caa34ff12b187c4fac76aaa023491b1e9",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1025#issuecomment-7466532417"
+}

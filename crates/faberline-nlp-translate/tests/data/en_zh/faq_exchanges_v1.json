@@ -1,0 +1,134 @@
+{
+  "id": "en-zh-hant-faq-exchanges-v1",
+  "status": "independently_adopted",
+  "purpose": "Scratch proposal for English FAQ question-and-answer linkage, short answers, and eligibility wording.",
+  "lookup_date": "2026-12-07",
+  "scope": [
+    "Keep each question linked to its own adjacent answer.",
+    "Preserve question person, answer polarity, uncertainty, and eligibility scope.",
+    "Treat the public-policy wording as a dated source snapshot, not a current-use promise."
+  ],
+  "paragraph_layout": {
+    "encoding": "Use one LF newline between each question and answer, with no blank line and no indentation.",
+    "expected_input_paragraph_behavior": "Under docs/doc-v1.md paragraph rules, a Latin-only line break without a blank line or indentation remains inside one input paragraph. The newline records the web page's heading/body separation; it does not claim that the source page renders the two lines as one HTML paragraph.",
+    "verification_limit": "This is based on the documented paragraph rules. No translator or engine was run for this draft."
+  },
+  "rights_sources": [
+    {
+      "agency": "National Park Service",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "basis": "NPS says material it created and presents on its website is generally public domain unless otherwise indicated. NPS asks users to acknowledge the source. This draft uses page text only and excludes images, logos, and any marked third-party content."
+    },
+    {
+      "agency": "U.S. Geological Survey",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "basis": "USGS says USGS-authored information is public domain and asks that USGS be acknowledged. Exclude any separately marked third-party content."
+    }
+  ],
+  "cases": [
+    {
+      "id": "FAQ-EXCHANGE-01",
+      "role": "positive",
+      "case_role": "can_i_affirmative_help",
+      "source_text": "Can I bring my students to the battlefield?\nYes, park rangers can help you plan a field trip.",
+      "source_url": "https://www.nps.gov/anti/faqs.htm",
+      "location": "Antietam National Battlefield FAQ; question heading and its immediately following answer, visible lines 30-31. The answer contains a link on 'plan a field trip'; the linked text is part of the exact source sentence.",
+      "first_party_credit": "National Park Service, Antietam National Battlefield.",
+      "license": "U.S. public-domain NPS-authored page text; credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "我可以帶我的學生到戰場嗎？\n可以，園區巡守員可以協助你規劃校外教學。",
+      "allowed_wording_zh_Hant": [
+        "我可以帶我的學生到戰場嗎？\n可以，公園管理員可以協助你規劃校外教學。",
+        "我可以帶學生去戰場嗎？\n可以，巡守員可以幫你規劃校外教學。"
+      ],
+      "meaning_checks": [
+        "Keep the first-person question: the speaker asks whether they can bring their students.",
+        "The answer is affirmative and says park rangers can help the questioner plan a field trip.",
+        "Do not say that rangers will lead or accompany the field trip.",
+        "Keep the students and battlefield as the trip's participants and destination; do not add a place name absent from the sentence."
+      ],
+      "source_status_note": "The page showed a last-updated date of August 5, 2026, at lookup. This is a source snapshot, not a promise that park services or page wording remain current."
+    },
+    {
+      "id": "FAQ-EXCHANGE-02",
+      "role": "positive",
+      "case_role": "can_i_negative_with_exclusive_method",
+      "source_text": "Can I get a walk-up permit over the phone?\nNo. Walk-up permits can only be obtained in-person.",
+      "source_url": "https://www.nps.gov/grte/planyourvisit/backcountry-faqs.htm",
+      "location": "Grand Teton National Park Backcountry Camping FAQs, Walk-up Permits section; question heading and immediately following answer at visible lines 135-137.",
+      "first_party_credit": "National Park Service, Grand Teton National Park.",
+      "license": "U.S. public-domain NPS-authored page text; credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "我可以打電話申請現場許可嗎？\n不行。這類許可只能到現場辦理。",
+      "allowed_wording_zh_Hant": [
+        "我可以透過電話取得現場許可嗎？\n不行。這類許可只能到現場取得。",
+        "我可以打電話申請即到即辦的許可嗎？\n不行。這類許可只能在現場辦理。"
+      ],
+      "meaning_checks": [
+        "Keep the questioner's first-person request and phone channel.",
+        "The answer is negative for phone issuance.",
+        "Only in-person issuance is allowed for this walk-up permit type.",
+        "Do not extend this answer to advance reservations or every type of permit.",
+        "Use an in-person-location phrase; do not add a requirement that the applicant personally perform the action."
+      ],
+      "source_status_note": "The selected Q/A was visible at lookup on 2026-12-07. Other sections of this page contain dated reservation details. Treat this as a dated source snapshot and recheck before any current visitor guidance."
+    },
+    {
+      "id": "FAQ-EXCHANGE-03",
+      "role": "positive",
+      "case_role": "who_question_with_or_eligibility",
+      "source_text": "Who qualifies for the Senior Pass?\nU.S. citizens or residents who are 62 years or older.",
+      "source_url": "https://store.usgs.gov/frequent-questions",
+      "location": "USGS Store Frequently Asked Questions, 'Who qualifies for the Senior Pass?' entry; question and first complete answer sentence. The next parenthetical says the buyer must have turned 62 before purchase; that parenthetical is not included in this source_text.",
+      "first_party_credit": "U.S. Geological Survey, USGS Store.",
+      "license": "USGS-authored information is U.S. public domain; credit USGS and the source page.",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "runtime_reference_zh_Hant": "誰符合 Senior Pass 的資格？\n年滿 62 歲的美國公民或美國居民。",
+      "allowed_wording_zh_Hant": [
+        "誰符合 Senior Pass 的資格？\n美國公民或美國居民年滿 62 歲即可符合資格。",
+        "Senior Pass 的申請資格是什麼？\n年滿 62 歲的美國公民或美國居民符合資格。"
+      ],
+      "meaning_checks": [
+        "Preserve both alternatives joined by 'or': U.S. citizens and U.S. residents.",
+        "The age requirement applies to both alternatives: 62 years or older.",
+        "Keep the program name Senior Pass; do not add an unstated price or benefit.",
+        "The source's next parenthetical says the buyer must have turned 62 before purchase. It is context only and is deliberately excluded from this source_text and reference."
+      ],
+      "source_status_note": "The USGS first-party page was indexed on 2026-12-07 with the exact question and answer shown here. The browser page opener returned an internal error, so this draft relies on the first-party search result and the official USGS rights policy. Eligibility may change; this is not a claim that the rule remains current."
+    },
+    {
+      "id": "FAQ-EXCHANGE-CONTROL-01",
+      "role": "fallback_control",
+      "case_role": "separate_negative_faq_item",
+      "source_text": "Can we ride horses in the park?\nNo.",
+      "source_url": "https://www.nps.gov/prwi/faqs.htm",
+      "location": "Prince William Forest Park FAQ, Things To Do In The Park section; question heading and its answer at visible lines 63-65. This is a separate FAQ item, not an answer to another row.",
+      "first_party_credit": "National Park Service, Prince William Forest Park.",
+      "license": "U.S. public-domain NPS-authored page text; credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback only: no runtime reference or allowed translation is supplied.",
+        "Keep this separate negative answer attached only to its horse-riding question."
+      ]
+    },
+    {
+      "id": "FAQ-EXCHANGE-CONTROL-02",
+      "role": "fallback_control",
+      "case_role": "separate_uncertain_faq_item",
+      "source_text": "Will I see a bear?\nPossibly.",
+      "source_url": "https://www.nps.gov/blri/faqs.htm",
+      "location": "Blue Ridge Parkway FAQ, Things to Do section; question heading and its immediately following one-word answer at visible lines 89-90.",
+      "first_party_credit": "National Park Service, Blue Ridge Parkway.",
+      "license": "U.S. public-domain NPS-authored page text; credit NPS and the source page.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback only: no runtime reference or allowed translation is supplied.",
+        "Keep the answer uncertain; do not turn 'Possibly' into a definite yes or no."
+      ]
+    }
+  ],
+  "split": "public_development",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1013#issuecomment-7464713586",
+  "adopted_draft_sha256": "c9a1dbb13d91554c478b0bf051da8db7f816939da7334b70a3203a4228e4fe4f",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

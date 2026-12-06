@@ -991,3 +991,45 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         "「I can’t say enough good things about this program,」 said Someone."
     );
 }
+
+#[test]
+fn english_faq_exchanges_keep_each_question_and_answer_in_place() {
+    let fixture: Pilot = serde_json::from_str(include_str!("data/en_zh/faq_exchanges_v1.json"))
+        .expect("valid adopted FAQ exchanges");
+    let glossary = TranslationGlossary::new();
+    let mut translated = 0;
+    let mut controls = 0;
+    for case in fixture.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("automatic English FAQ translation");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("explicit English FAQ translation");
+        assert_eq!(output, explicit, "{}", case.id);
+        assert_eq!(output.paragraphs.len(), 1, "{}", case.id);
+        assert_eq!(output.sentences.len(), 2, "{}", case.id);
+
+        if let Some(reference) = case.reference {
+            translated += 1;
+            assert_eq!(output.target_text, reference, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+            for sentence in &output.sentences {
+                assert_eq!(sentence.track, TranslationTrack::VariantRule, "{}", case.id);
+            }
+
+            // The same words in two separate paragraphs cannot form this FAQ.
+            let separate = case.text.replacen('\n', "\n\n", 1);
+            let output = analyze_and_translate(&separate, &options, &glossary, None, Backend::Onnx)
+                .expect("do not join an FAQ across paragraphs");
+            assert_eq!(output.target_text, separate, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough);
+        } else {
+            controls += 1;
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough);
+        }
+    }
+    assert_eq!((translated, controls), (3, 2));
+}

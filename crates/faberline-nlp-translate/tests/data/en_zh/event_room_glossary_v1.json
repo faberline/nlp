@@ -1,0 +1,235 @@
+{
+  "id": "en-zh-hant-event-room-glossary-v1",
+  "status": "independently_adopted",
+  "issue": "https://github.com/faberline/nlp/issues/1027",
+  "cases": [
+    {
+      "id": "PLACE-START-01",
+      "source_text": "The meeting starts at 9:30 a.m. in the BLM Conference Room, 355 Hemsted Drive, Redding, CA.",
+      "source_sha256": "9abc1563ea54aaf708d758d723352ada6e3189345e3e97f5b87ecca65c4285ed",
+      "source_url": "https://www.govinfo.gov/content/pkg/FR-2001-06-14/pdf/01-15025.pdf#page=1",
+      "location": "Federal Register, June 14, 2001, page 32314, USDA Forest Service notice for the Northwest Sacramento Province Advisory Committee, SUMMARY, second sentence.",
+      "first_party_credit": "USDA Forest Service, first-party notice of meeting.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "meaning_checks": [
+        "The meeting starts at 9:30 in the morning.",
+        "BLM Conference Room is the venue. The number 355 begins the postal address. Keep the whole address as written, and do not infer a room number or time zone."
+      ],
+      "configurations": [
+        {
+          "id": "exact_place",
+          "role": "positive",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "BLM Conference Room",
+              "target": "指定會議室",
+              "source_span": [
+                39,
+                58
+              ]
+            }
+          ],
+          "runtime_reference_zh_Hant": "會議於上午九點半在指定會議室（355 Hemsted Drive, Redding, CA）開始。",
+          "target_span": [
+            9,
+            14
+          ]
+        },
+        {
+          "id": "plain",
+          "role": "baseline_control",
+          "terms": []
+        },
+        {
+          "id": "part_of_room",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "Conference Room",
+              "target": "會議室",
+              "source_span": [
+                43,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "id": "wrong_kind",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "object",
+              "surface": "BLM Conference Room",
+              "target": "指定會議室",
+              "source_span": [
+                39,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "id": "street_as_place",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "355 Hemsted Drive",
+              "target": "指定地址",
+              "source_span": [
+                60,
+                77
+              ]
+            }
+          ]
+        },
+        {
+          "id": "room_and_address",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "BLM Conference Room",
+              "target": "指定會議室",
+              "source_span": [
+                39,
+                58
+              ]
+            },
+            {
+              "kind": "place",
+              "surface": "Redding",
+              "target": "指定城市",
+              "source_span": [
+                79,
+                86
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PLACE-START-02",
+      "source_text": "The meeting will start at 9 a.m. in the Kingman Resource Area Conference Room, 2475 Beverly Avenue, Kingman, Arizona 86401.",
+      "source_sha256": "ab0a28a4748af3720dbb5b3d917ed3847234b1fd45a751e5300e6baa3067f4bc",
+      "source_url": "https://www.govinfo.gov/content/pkg/FR-1990-02-01/pdf/FR-1990-02-01.pdf#page=113",
+      "location": "Federal Register, February 1, 1990, page 3489, Meeting, Kingman Resource Area Grazing Advisory Board, SUMMARY, second sentence.",
+      "first_party_credit": "U.S. Department of the Interior, Bureau of Land Management, first-party notice of meeting.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "meaning_checks": [
+        "The meeting will start at nine in the morning.",
+        "The caller's term may replace the full room name only. Keep street, city, state and ZIP as written. The street number is not the room number."
+      ],
+      "configurations": [
+        {
+          "id": "exact_place",
+          "role": "positive",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "Kingman Resource Area Conference Room",
+              "target": "資源區會議室",
+              "source_span": [
+                40,
+                77
+              ]
+            }
+          ],
+          "runtime_reference_zh_Hant": "會議將於上午九點在資源區會議室（2475 Beverly Avenue, Kingman, Arizona 86401）開始。",
+          "target_span": [
+            9,
+            15
+          ]
+        },
+        {
+          "id": "plain",
+          "role": "baseline_control",
+          "terms": []
+        },
+        {
+          "id": "postal_code",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "86401",
+              "target": "指定郵遞區號",
+              "source_span": [
+                117,
+                122
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PLACE-CONTROL-01",
+      "source_text": "At 10:00 a.m. work groups of the Council will adjourn to assigned conference rooms.",
+      "source_sha256": "81035009db9cfab22e2110c36c984aed8df3d2d24f12132cf4aa6c6498f48299",
+      "source_url": "https://www.govinfo.gov/content/pkg/FR-1976-06-23/pdf/FR-1976-06-23.pdf#page=56",
+      "location": "Federal Register, June 23, 1976, page 25922, Advisory Council on Environmental Education public meeting, sentence immediately after the July 22 opening time.",
+      "first_party_credit": "U.S. Office of Education, signed first-party notice by Walter J. Bogan, Jr.",
+      "license": "Public domain: first-party U.S. federal work under 17 U.S.C. § 105.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "meaning_checks": [
+        "This is the later move to assigned rooms, not the opening time or venue of the meeting."
+      ],
+      "configurations": [
+        {
+          "id": "later_location",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "assigned conference rooms",
+              "target": "指定分組會議室",
+              "source_span": [
+                57,
+                82
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PLACE-CONTROL-02",
+      "source_text": "The BRIDG meeting will run from 10:00 a.m. to 12:00 p.m. in the McGowan Theater (basement level).",
+      "source_sha256": "aeaf5039e50bdfd59b81554dade9c68f19acecba9dfa62526ba38e50ac1a89c8",
+      "source_url": "https://www.archives.gov/records-mgmt/memos/ac16-2017",
+      "location": "NARA memo AC 16.2017, schedule paragraph immediately after the list of dates, second sentence. Published nonbreaking spaces are normalized to spaces.",
+      "first_party_credit": "National Archives and Records Administration, signed memo by Laurence Brewer and David M. Weinberg.",
+      "license": "CC0-1.0",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "meaning_checks": [
+        "The text is a duration with start and end clocks and a basement venue. A start-time-only rule must not consume it or drop the end or floor."
+      ],
+      "configurations": [
+        {
+          "id": "time_range",
+          "role": "baseline_control",
+          "terms": [
+            {
+              "kind": "place",
+              "surface": "McGowan Theater",
+              "target": "指定劇院",
+              "source_span": [
+                64,
+                79
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "0d15d7e407a89fb311e2733dbcbe4e7f4ee14d304e3d10be846f644afcb62d82",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1027#issuecomment-7466830754"
+}

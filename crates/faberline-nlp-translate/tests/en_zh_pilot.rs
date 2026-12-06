@@ -69,6 +69,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/event_start_time_v1.json"))
             .expect("valid adopted event start time fixtures");
     pilot.cases.extend(event_times.cases);
+    let participant_roles: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/participant_roles_v1.json"))
+            .expect("valid adopted participant roles");
+    pilot.cases.extend(participant_roles.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -122,7 +126,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (28, 15));
+    assert_eq!((translation_cases, fallback_cases), (34, 15));
 }
 
 #[test]
@@ -439,4 +443,38 @@ fn permission_rules_keep_answers_in_their_paragraph_and_respect_follow_up_locks(
     );
     assert_eq!(locked.track, TranslationTrack::Passthrough);
     assert_eq!(locked.glossary_hits.len(), 1);
+}
+
+#[test]
+fn english_past_event_roles_follow_voice_and_leave_states_on_their_prior_route() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let translate = |source| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("translate a past event")
+    };
+    for (source, expected) in [
+        ("We polluted the lake.", "我們污染了湖泊。"),
+        ("The lake was polluted by us.", "湖泊被我們污染了。"),
+    ] {
+        let translated = translate(source);
+        assert_eq!(translated.target_text, expected);
+        assert!(translated.unknown.is_empty());
+    }
+
+    for source in [
+        "The lake was polluted.",
+        "The lake was calm.",
+        "The company did not pollute the lake.",
+        "The lake was polluted by the cat.",
+        "The lake were polluted by the company.",
+        "The lake was polluted by we.",
+        "The cat was eating the mouse.",
+        "The mouse was eaten near the cat.",
+        "New regulations were proposed by a committee.",
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
 }

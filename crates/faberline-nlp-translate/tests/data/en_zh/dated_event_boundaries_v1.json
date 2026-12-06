@@ -1,0 +1,174 @@
+{
+  "id": "en-zh-hant-dated-event-boundaries-v1",
+  "cases": [
+    {
+      "id": "EVT-DATE-AMBIGUOUS-TRIAL-CTRL-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "The trial began on December 4, 1972.",
+      "source_url": "https://www.archives.gov/files/kansas-city/press/newsletter/2015-july.pdf#page=4",
+      "location": "The National Archives at Kansas City newsletter, July 2015, Hidden Treasures from the Stacks, 'A Lucky Jump', PDF page 4; sentence after McNally's arrest. Exact source text is one sentence only.",
+      "first_party_credit": "National Archives and Records Administration (NARA), Kansas City regional newsletter.",
+      "license": "Public domain / CC0 1.0. NARA states that works produced by NARA may be copied and distributed without permission under CC0 1.0. This is NARA newsletter prose; the quoted span is not a reproduced archival record, image, or third-party quotation.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "allowed_wording_zh_Hant": [
+        "審判在 1972 年 12 月 4 日開始。",
+        "審判於 1972 年 12 月 4 日開庭。"
+      ],
+      "meaning_checks": [
+        "Fallback ambiguity control only; do not count this row as a positive or require a preferred translation.",
+        "In the source paragraph, the surrounding words establish that this is a court trial, but the standalone sentence The trial began on December 4, 1972 is ambiguous between legal proceedings and other kinds of trial.",
+        "Do not infer legal proceedings from the noun trial alone when the sample is evaluated without its surrounding paragraph."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "審判於 1972 年 12 月 4 日開始。"
+    },
+    {
+      "id": "EVT-DATE-BEGIN-CENSUS-1950-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "Enumeration for the 1950 Census of Population began on April 1, 1950.",
+      "source_url": "https://www2.census.gov/library/publications/decennial/1950/population-volume-1/vol-01-02.pdf#page=1",
+      "location": "U.S. Census Bureau, 1950 Census of Population: Volume 1, Number of Inhabitants, Introduction, paragraph under “Date of enumeration”, PDF page 1. Exact sentence follows the explanation of why April 1 was selected.",
+      "first_party_credit": "U.S. Census Bureau, Number of Inhabitants volume for the 1950 Census.",
+      "license": "Public domain as U.S. Census Bureau-authored federal work under 17 U.S.C. § 105. The quoted text is in an official Census Bureau publication; no third-party notice applies to the sentence.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2021-title17/html/USCODE-2021-title17-chap1-sec105.htm",
+      "allowed_wording_zh_Hant": [
+        "1950 年人口普查的清查工作在 1950 年 4 月 1 日開始。"
+      ],
+      "meaning_checks": [
+        "Keep the 1950 population enumeration as the event that began.",
+        "Preserve April 1, 1950 as its start date.",
+        "Do not imply that all census planning or preparation began on that date."
+      ],
+      "role": "positive",
+      "runtime_reference_zh_Hant": "1950年人口普查的清查工作於1950年4月1日開始。"
+    },
+    {
+      "id": "EVT-DATE-PARENTHETICAL-INTERVIEW-CTRL-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "The personal visit interview (including nonresponse conversion) ended on September 3, 1998.",
+      "source_url": "https://www2.census.gov/library/publications/decennial/2000/phc/phc-r-v1.pdf#page=103",
+      "location": "U.S. Census Bureau, History: 2000 Census of Population and Housing, Volume 1, Chapter 2, paragraph beginning “In Menominee, as in Sacramento”; sentence immediately before the response-rate sentence.",
+      "first_party_credit": "U.S. Census Bureau. The title page credits Census Bureau History Staff and names the chapter authors.",
+      "license": "Public domain as U.S. Census Bureau-authored federal work under 17 U.S.C. § 105. The report credits Census Bureau employees as authors; the quoted passage contains no third-party attribution.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2021-title17/html/USCODE-2021-title17-chap1-sec105.htm",
+      "allowed_wording_zh_Hant": [
+        "包含追訪未回覆者在內的面訪作業，於 1998 年 9 月 3 日結束。"
+      ],
+      "meaning_checks": [
+        "Fallback control only; this parenthetical wording is outside the initial simple event-date scope.",
+        "If interpreted, preserve the end date for the personal visit interview, including nonresponse conversion.",
+        "Do not confuse this actual completion date with the scheduled end date of September 4, 1998 for Sacramento."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "面訪（包括勸請原先未回覆者參與）於 1998 年 9 月 3 日結束。"
+    },
+    {
+      "id": "EVT-DATE-END-CENSUS-HPS-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "Phase 3.2 ended on October 11, 2021.",
+      "source_url": "https://www2.census.gov/programs-surveys/demo/technical-documentation/hhp/Phase3-3_Source_and_Accuracy_Week41.pdf#page=2",
+      "location": "Census Bureau, Source of the Data and Accuracy of the Estimates for the Household Pulse Survey, Phase 3.3, PDF page 2. Paragraph covering the chronology for phases 3 to 3.3.",
+      "first_party_credit": "U.S. Census Bureau; the document identifies the HPS as an interagency survey and lists Census and 16 other federal agencies as partners.",
+      "license": "Public domain as a U.S. government interagency document under 17 U.S.C. § 105. The cited passage is federal-agency-authored text; no third-party copyright notice is shown for this passage.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2021-title17/html/USCODE-2021-title17-chap1-sec105.htm",
+      "allowed_wording_zh_Hant": [
+        "第 3.2 階段在 2021 年 10 月 11 日結束。"
+      ],
+      "meaning_checks": [
+        "Preserve Phase 3.2 as the phase that ended on October 11, 2021.",
+        "Do not say the entire Household Pulse Survey ended; the same document says Phase 3.3 continued data collection.",
+        "Keep the year because the source states it."
+      ],
+      "role": "positive",
+      "runtime_reference_zh_Hant": "第3.2階段於2021年10月11日結束。"
+    },
+    {
+      "id": "EVT-DATE-END-CENSUS-YEARLESS-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "Data collection ended on October 15.",
+      "source_url": "https://www.census.gov/content/dam/Census/newsroom/press-kits/2020/nrfu-deadline-completion-rates-faq.pdf#page=1",
+      "location": "2020 Census Completion Rates: Frequently Asked Questions, page 1, footnote 1 attached to the October 16 response-count note. The footnote states this complete yearless sentence.",
+      "first_party_credit": "U.S. Census Bureau.",
+      "license": "Public domain as U.S. Census Bureau-produced federal information under 17 U.S.C. § 105. The quoted fact is Census-produced text; no third-party notice appears for it.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2021-title17/html/USCODE-2021-title17-chap1-sec105.htm",
+      "allowed_wording_zh_Hant": [
+        "資料蒐集在 10 月 15 日結束。"
+      ],
+      "meaning_checks": [
+        "Positive yearless-date example: keep the written month and day without adding a year.",
+        "The footnote explains that October 16 counts include additional responses processed after collection ended.",
+        "The sentence itself does not state a year; do not add one to the source or reference.",
+        "The event is the 2020 Census data-collection end, but the quoted wording is a different first-party source and omits the year."
+      ],
+      "role": "positive",
+      "runtime_reference_zh_Hant": "資料蒐集於10月15日結束。"
+    },
+    {
+      "id": "EVT-DATE-MULTI-USGS-CTRL-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "Operation of the bioremediation system began on January 9, 1997, and ended on September 29, 1997.",
+      "source_url": "https://pubs.usgs.gov/wri/1998/4046/report.pdf#page=21",
+      "location": "USGS Water-Resources Investigations Report 98-4046, p. 14, 'Injection Rates and Pressures'. The paragraph's next sentence adds a weekday operating schedule; only the quoted 16-word sentence is the sample input, and the schedule is context metadata.",
+      "first_party_credit": "U.S. Geological Survey; report authored by P.B. McMahon, K.F. Dennehy, and B.W. Bruce and published as a USGS report in cooperation with the Town of Julesburg, Colorado.",
+      "license": "Public domain. USGS states that USGS-authored or produced information is public domain. The sample is report text, not third-party imagery or graphics.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "allowed_wording_zh_Hant": [
+        "生物整治系統在 1997 年 1 月 9 日開始運作，並於 1997 年 9 月 29 日結束。"
+      ],
+      "meaning_checks": [
+        "Fallback control: do not require one newly preferred output for this two-date sentence.",
+        "If the sentence is interpreted, preserve both endpoints and keep them attached to the same operation.",
+        "The paragraph's following schedule describes which weekdays the system operated; it does not replace or change the start and end dates."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "生物整治系統於 1997 年 1 月 9 日開始運作，並於 1997 年 9 月 29 日結束。"
+    },
+    {
+      "id": "EVT-DATE-UNTIL-NARA-CTRL-01",
+      "groups": [
+        "Time and aspect",
+        "Dates and quantities"
+      ],
+      "source_text": "For some reason Harry's mother, Martha Ellen Truman, didn't send him to school until October 17.",
+      "source_url": "https://www.archives.gov/publications/prologue/2004/fall/truman-school",
+      "location": "NARA Prologue article 'A Boy Who Would Be President: Harry Truman at School, 1892–1901', paragraph on the 1892–1893 school year, sentence immediately after the year-start date.",
+      "first_party_credit": "National Archives and Records Administration (NARA), Prologue Magazine; article by Raymond H. Geselbracht.",
+      "license": "Public domain / CC0 1.0 for NARA-produced work. NARA states its works may be copied and distributed under CC0 1.0. This is article prose, not an archival record or third-party image.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "allowed_wording_zh_Hant": [
+        "不知為什麼，哈利的母親瑪莎・艾倫・杜魯門直到 10 月 17 日才送他去上學。"
+      ],
+      "meaning_checks": [
+        "Fallback control only: preserve the negative-until meaning rather than converting it to a generic event start.",
+        "The date is the first day his mother sent him to school, not the school-year start date mentioned in the preceding sentence.",
+        "The sentence itself gives no year; do not add one.",
+        "The reason that Harry was not sent to school earlier is not known in the source."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "不知為什麼，哈利的母親瑪莎・艾倫・杜魯門直到 10 月 17 日才送他去上學。"
+    }
+  ],
+  "status": "independently_adopted",
+  "scope": "Complete published statements with one event and one final American calendar date. Multiple dates, non-date suffixes, ambiguous trial subjects, and negative until statements remain separate controls.",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1003#issuecomment-7463433544",
+  "adopted_draft_sha256": "3bdb8bc6c67da3d5dc58154b503894c878c3a90902ea7570027800c3f4bf13f9",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

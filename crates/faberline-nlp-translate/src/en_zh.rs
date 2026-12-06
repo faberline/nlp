@@ -22,6 +22,30 @@ enum Object {
     Jargon,
 }
 
+// These noun phrases are only enabled in a complete coordinated instruction.
+fn writing_noun_phrase(phrase: &str) -> Option<&'static str> {
+    match phrase {
+        "plain language" => Some("淺白的文字"),
+        "simple sentences" => Some("簡單的句子"),
+        "short sentences" => Some("簡短的句子"),
+        "short paragraphs" => Some("簡短的段落"),
+        "headings" => Some("標題"),
+        "subheadings" => Some("子標題"),
+        "lists" => Some("清單"),
+        "tables" => Some("表格"),
+        "simple words" => Some("簡單的用字"),
+        _ => None,
+    }
+}
+
+fn coordinated_instruction(body: &str) -> Option<String> {
+    let objects = body.strip_prefix("use ")?;
+    let (first, second) = objects.split_once(" and ")?;
+    let first = writing_noun_phrase(first)?;
+    let second = writing_noun_phrase(second)?;
+    Some(format!("使用{first}和{second}"))
+}
+
 pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
     // Only one optional ASCII full stop is supported. Do not silently discard
     // whitespace, punctuation, clauses, or other source material.
@@ -33,6 +57,12 @@ pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
         None => (sentence, false),
     };
     let lower = body.to_ascii_lowercase();
+    if let Some(mut translated) = coordinated_instruction(&lower) {
+        if period {
+            translated.push('。');
+        }
+        return Some(translated);
+    }
     let mut words = lower.split(' ');
     let verb = match words.next()? {
         "use" => Verb::Use,

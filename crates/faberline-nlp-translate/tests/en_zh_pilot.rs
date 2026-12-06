@@ -29,8 +29,27 @@ fn whole_span(text: &str) -> Span {
 
 #[test]
 fn public_writing_instructions_translate_or_keep_their_fallback() {
-    let pilot: Pilot = serde_json::from_str(include_str!("data/en_zh/plain_writing_v1.json"))
-        .expect("valid public pilot fixture");
+    let mut pilot: Pilot = serde_json::from_str(include_str!("data/en_zh/plain_writing_v1.json"))
+        .expect("valid first public pilot fixture");
+    let coordinated: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/coordinated_writing_v1.json"))
+            .expect("valid coordinated-writing fixture");
+
+    // ENP-C04 has a reference in the new fixture. Keep the historical fallback fixture intact.
+    let prior = pilot
+        .cases
+        .iter()
+        .find(|case| case.id == "ENP-C04")
+        .unwrap();
+    let adopted = coordinated
+        .cases
+        .iter()
+        .find(|case| case.id == prior.id)
+        .unwrap();
+    assert_eq!(prior.text, adopted.text);
+    assert!(prior.reference.is_none() && adopted.reference.is_some());
+    pilot.cases.retain(|case| case.id != "ENP-C04");
+    pilot.cases.extend(coordinated.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -81,7 +100,7 @@ fn public_writing_instructions_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (11, 6));
+    assert_eq!((translation_cases, fallback_cases), (17, 9));
 }
 
 #[test]
@@ -163,6 +182,72 @@ fn translated_and_fallback_sentences_keep_document_spans() {
                 .iter()
                 .collect::<String>(),
             sentence.target_text
+        );
+    }
+}
+
+#[test]
+fn coordinated_use_preserves_order_and_requires_two_complete_objects() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let translate = |source| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("CPU translation")
+    };
+    let output = translate("USE TABLES AND HEADINGS.");
+    assert_eq!(output.target_text, "使用表格和標題。");
+    assert!(output.unknown.is_empty());
+
+    for source in [
+        "Use headings or subheadings.",
+        "Use headings and subheadings?",
+        "Do not use headings and subheadings.",
+        "Use headings and subheadings and tables.",
+        "Use headings and subheadings sparingly.",
+        "Use headings and read tables.",
+        "Use simple sentences.",
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
+}
+
+#[test]
+fn coordinated_use_respects_a_glossary_lock_on_either_object() {
+    let source = "Use plain language and simple sentences.";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+
+    for (object, from, to, expected) in [
+        ("plain language", 4, 18, "Use 指定詞 and simple sentences."),
+        ("simple sentences", 23, 39, "Use plain language and 指定詞."),
+    ] {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: object.into(),
+            surfaces: vec![object.into()],
+            targets: [(TargetVariant::ZhHant, "指定詞".into())].into(),
+            ..GlossaryEntry::default()
+        });
+        let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("CPU translation with a protected object");
+        assert_eq!(output.target_text, expected);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+        assert_eq!(output.glossary_hits.len(), 1);
+        let hit = &output.glossary_hits[0];
+        assert_eq!(
+            hit.source_span,
+            Span {
+                start_char: from,
+                end_char: to
+            }
+        );
+        assert_eq!(
+            hit.target_span,
+            Span {
+                start_char: from,
+                end_char: from + 3
+            }
         );
     }
 }

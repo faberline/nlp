@@ -1,0 +1,157 @@
+{
+  "id": "en-zh-hant-coordinated-writing-v1",
+  "split": "public_dev",
+  "target": "zh-Hant",
+  "retrieved": "2026-12-06",
+  "reference_license": "MIT",
+  "sources": {
+    "guide_approach": {
+      "credit": "18F, U.S. General Services Administration",
+      "title": "Our approach",
+      "url": "https://guides.18f.org/content-guide/our-approach/",
+      "rights": "CC0-1.0",
+      "rights_url": "https://guides.18f.org/content-guide/"
+    },
+    "cdc_clear_writing": {
+      "credit": "Centers for Disease Control and Prevention, NCEH/ATSDR",
+      "title": "Clear Writing Tools",
+      "url": "https://www.cdc.gov/nceh/clearwriting/docs/clear_writing_tools.pdf#page=6",
+      "rights": "Public domain agency text. The original is available from CDC at no charge. Use of this excerpt and the project-authored reference does not imply endorsement by CDC, ATSDR, HHS, or the U.S. Government.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html"
+    },
+    "nara_style": {
+      "credit": "National Archives and Records Administration",
+      "title": "NARA Writing Style Guide, December 2024 revision",
+      "url": "https://www.archives.gov/files/open/plain-writing/style-guide.pdf#page=30",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+    },
+    "federal_guidelines": {
+      "credit": "Plain Language Action and Information Network. Copy hosted by the U.S. Election Assistance Commission.",
+      "title": "Federal Plain Language Guidelines, May 2011 revision",
+      "url": "https://www.eac.gov/sites/default/files/eac_assets/1/6/FederalPLGuidelines.pdf#page=103",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.copyright.gov/title17/92chap1.html#105"
+    },
+    "doj_ada": {
+      "credit": "U.S. Department of Justice, Civil Rights Division",
+      "title": "Communicating with People Who Are Deaf or Hard of Hearing",
+      "url": "https://www.ada.gov/resources/law-enforcement-guide/",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.justice.gov/legalpolicies"
+    },
+    "bia_content": {
+      "credit": "Bureau of Indian Affairs, U.S. Department of the Interior",
+      "title": "Content Principles",
+      "url": "https://www.bia.gov/web-guidance/content/content-principles",
+      "rights": "U.S. government text, public domain. BIA requests source credit.",
+      "rights_url": "https://www.bia.gov/disclaimer"
+    },
+    "nara_checklist": {
+      "credit": "National Archives and Records Administration",
+      "title": "Plain Writing Checklist",
+      "url": "https://www.archives.gov/open/plain-writing/checklist.html",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+    },
+    "dol_quick_guide": {
+      "credit": "U.S. Department of Labor",
+      "title": "Plain Language Quick Reference Guide, September 2020 revision",
+      "url": "https://www.dol.gov/sites/dolgov/files/general/Plain-Language-Quick-Reference-Guide.pdf#page=1",
+      "rights": "U.S. government text, public domain. No affiliation or endorsement is implied.",
+      "rights_url": "https://beta.dol.gov/about/notices/website-content-and-publication-practices/public-domain-copyright-trademarks-patents"
+    },
+    "doe_social": {
+      "credit": "U.S. Department of Energy, Office of Critical Minerals and Energy Innovation",
+      "title": "Social Media Guidance and Best Practices",
+      "url": "https://www.energy.gov/cmei/communicationstandards/social-media-guidance-and-best-practices",
+      "rights": "U.S. government text, public domain. DOE requests source credit.",
+      "rights_url": "https://www.energy.gov/web-policies"
+    },
+    "nara_top_ten": {
+      "credit": "National Archives and Records Administration",
+      "title": "Top 10 Principles for Plain Language",
+      "url": "https://www.archives.gov/open/plain-writing/10-principles.html",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+    }
+  },
+  "cases": [
+    {
+      "id": "ENP-C04",
+      "source_id": "guide_approach",
+      "location": "Do the hard work to make it simple, first sentence",
+      "text": "Use plain language and simple sentences.",
+      "reference": "使用淺白的文字和簡單的句子。",
+      "check": "Keep clear language and simple sentences as separate objects. Simple describes sentence structure, not length."
+    },
+    {
+      "id": "EN2-01",
+      "source_id": "cdc_clear_writing",
+      "location": "A Note about Clear Writing, second checklist item, PDF page 6",
+      "text": "Use short sentences and short paragraphs.",
+      "reference": "使用簡短的句子和簡短的段落。",
+      "check": "Keep the two writing units and the brevity of both."
+    },
+    {
+      "id": "EN2-02",
+      "source_id": "nara_style",
+      "location": "Section 2.2.1 heading, PDF page 30",
+      "text": "Use headings and subheadings.",
+      "reference": "使用標題和子標題。",
+      "check": "Preserve the distinction between headings and lower-level headings."
+    },
+    {
+      "id": "EN2-03",
+      "source_id": "federal_guidelines",
+      "location": "Use plain-language techniques on the web, USE list on printed page 97",
+      "text": "Use lists and tables",
+      "reference": "使用清單和表格",
+      "check": "Keep both document structures. The source item has no final punctuation."
+    },
+    {
+      "id": "EN2-04",
+      "source_id": "doj_ada",
+      "location": "Practical Suggestions for Communicating Effectively, bullet after Only one person should speak at a time",
+      "text": "Use short sentences and simple words.",
+      "reference": "使用簡短的句子和簡單的用字。",
+      "check": "Keep short sentences and simple words as distinct objects of the same verb."
+    },
+    {
+      "id": "EN2-05",
+      "source_id": "bia_content",
+      "location": "Do the Hard Work to Make it Simple, first sentence",
+      "text": "Use plain language and short sentences.",
+      "reference": "使用淺白的文字和簡短的句子。",
+      "check": "Keep clear language and short sentence length. Keep the sentence-length distinction from ENP-C04."
+    },
+    {
+      "id": "EN2-C01",
+      "source_id": "nara_checklist",
+      "location": "Are ideas organized logically, headings checklist item",
+      "text": "Use headings and subheadings consistently?",
+      "check": "Keep the existing fallback for a question with a qualifier."
+    },
+    {
+      "id": "EN2-C02",
+      "source_id": "dol_quick_guide",
+      "location": "Write clearly, third bullet",
+      "text": "Use short sentences and paragraphs.",
+      "check": "Keep the existing fallback where the source does not repeat the adjective."
+    },
+    {
+      "id": "EN2-C03",
+      "source_id": "doe_social",
+      "location": "The Body, opening sentence on plain language and skimmable text",
+      "text": "Use plain language, and keep the body content brief and skimmable.",
+      "check": "Keep the existing fallback for two coordinated actions."
+    },
+    {
+      "id": "EN2-C04",
+      "source_id": "nara_top_ten",
+      "location": "Principle 9",
+      "text": "Use headings, lists, and tables to make reading easier.",
+      "check": "Keep the existing fallback for a three-item list with a purpose."
+    }
+  ]
+}

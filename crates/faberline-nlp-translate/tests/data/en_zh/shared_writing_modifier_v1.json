@@ -1,0 +1,107 @@
+{
+  "id": "en-zh-hant-shared-writing-modifier-v1",
+  "split": "public_dev",
+  "target": "zh-Hant",
+  "retrieved": "2026-12-06",
+  "reference_license": "MIT",
+  "sources": {
+    "dol_quick_guide": {
+      "credit": "U.S. Department of Labor",
+      "title": "Plain Language Quick Reference Guide, September 2020 revision",
+      "url": "https://www.dol.gov/sites/dolgov/files/general/Plain-Language-Quick-Reference-Guide.pdf#page=1",
+      "rights": "U.S. government text, public domain. No affiliation or endorsement is implied.",
+      "rights_url": "https://beta.dol.gov/about/notices/website-content-and-publication-practices/public-domain-copyright-trademarks-patents"
+    },
+    "fhwa_learning": {
+      "credit": "Federal Highway Administration, National Highway Institute, U.S. Department of Transportation",
+      "title": "The Circle of Learning, FHWA-NHI-21-017",
+      "url": "https://highways.dot.gov/nhi/Circle_of_Learning#page=33",
+      "rights": "U.S. government text, public domain. The introduction credits NHI instructional designers and trainers. Only agency text is used.",
+      "rights_url": "https://www.fhwa.dot.gov/publications/research/general/15058/004.cfm"
+    },
+    "digital_websites": {
+      "credit": "Digital.gov, U.S. General Services Administration",
+      "title": "How to manage a federal website",
+      "url": "https://digital.gov/2023/02/02/how-to-manage-a-federal-website/",
+      "rights": "U.S. government text, public domain. Digital.gov requests source credit and a link.",
+      "rights_url": "https://digital.gov/policies/"
+    },
+    "cdc_content_structure": {
+      "credit": "Centers for Disease Control and Prevention, Office of Public Health Data, Surveillance, and Technology",
+      "title": "Considerations for Generative Engine Optimization",
+      "url": "https://www.cdc.gov/si/resources/geo.html",
+      "rights": "Public domain agency text. The original is available from CDC at no charge. Use of this excerpt and the project-authored reference does not imply endorsement by CDC, ATSDR, HHS, or the U.S. Government.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html"
+    },
+    "bia_correspondence": {
+      "credit": "Bureau of Indian Affairs, U.S. Department of the Interior",
+      "title": "Bureau Correspondence Handbook, 15 BIAM Supplement 1",
+      "url": "https://www.bia.gov/sites/default/files/dup/assets/public/raca/pdf/idc010055.pdf#page=144",
+      "rights": "U.S. government text, public domain. BIA requests source credit.",
+      "rights_url": "https://www.bia.gov/disclaimer"
+    },
+    "opm_plain": {
+      "credit": "U.S. Office of Personnel Management",
+      "title": "Plain Language",
+      "url": "https://www.opm.gov/information-management/plain-language",
+      "rights": "U.S. government text, public domain.",
+      "rights_url": "https://www.copyright.gov/title17/92chap1.html#105"
+    }
+  },
+  "cases": [
+    {
+      "id": "EN2-C02",
+      "source_id": "dol_quick_guide",
+      "location": "Write clearly, third bullet",
+      "text": "Use short sentences and paragraphs.",
+      "reference": "句子和段落都要簡短。",
+      "check": "Apply short to both sentences and paragraphs. Keep the two writing units distinct.",
+      "scope_evidence_url": "https://www.epa.gov/web-policies-and-procedures/web-standard-writing-web"
+    },
+    {
+      "id": "EN3-01",
+      "source_id": "fhwa_learning",
+      "location": "III.P Language and Communication in a Multicultural Learning Environment, Possible Solutions, first sentence of the first bullet, PDF page 33",
+      "text": "Use short words and sentences.",
+      "reference": "字詞和句子都要簡短。",
+      "check": "Apply short to word length and sentence length. Keep both levels of writing."
+    },
+    {
+      "id": "EN3-02",
+      "source_id": "digital_websites",
+      "location": "Writing guidance under Use plain language, second bullet",
+      "text": "Use simple words and phrases.",
+      "reference": "字詞和片語都要簡單易懂。",
+      "check": "Apply simple to both words and phrases. Simplicity in this guide is ease of understanding."
+    },
+    {
+      "id": "EN3-03",
+      "source_id": "cdc_content_structure",
+      "location": "Organize information clearly, What to do, first bullet",
+      "text": "Use descriptive headings and subheadings.",
+      "reference": "標題和子標題都要能說明內容。",
+      "check": "Both heading levels must communicate what the content covers."
+    },
+    {
+      "id": "EN3-C01",
+      "source_id": "bia_correspondence",
+      "location": "Conduct and Control of Correspondence, B. Style Guidelines, (3)(b), PDF page 144",
+      "text": "Use short words, short sentences, and short paragraphs.",
+      "check": "Keep the existing fallback for three objects with explicit modifiers."
+    },
+    {
+      "id": "EN3-C02",
+      "source_id": "opm_plain",
+      "location": "Display Material Correctly, Organization bullet",
+      "text": "Strong, logical organization includes an introduction followed by short sentences and paragraphs.",
+      "check": "Keep the existing fallback for a declarative sentence containing the same adjective and noun pair."
+    },
+    {
+      "id": "EN3-C03",
+      "source_id": "fhwa_learning",
+      "location": "III.P Language and Communication in a Multicultural Learning Environment, Possible Solutions, first sentence of the second bullet, PDF page 33",
+      "text": "Use active verbs and concrete nouns.",
+      "check": "Keep the existing fallback for these two different modifiers and unrecognized objects."
+    }
+  ]
+}

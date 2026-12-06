@@ -41,9 +41,40 @@ fn writing_noun_phrase(phrase: &str) -> Option<&'static str> {
 fn coordinated_instruction(body: &str) -> Option<String> {
     let objects = body.strip_prefix("use ")?;
     let (first, second) = objects.split_once(" and ")?;
-    let first = writing_noun_phrase(first)?;
-    let second = writing_noun_phrase(second)?;
-    Some(format!("使用{first}和{second}"))
+    match (writing_noun_phrase(first), writing_noun_phrase(second)) {
+        (Some(first), Some(second)) => Some(format!("使用{first}和{second}")),
+        _ => shared_modifier_instruction(first, second),
+    }
+}
+
+// Only pairs with established shared-modifier meanings are accepted.
+fn shared_modifier_instruction(first: &str, second: &str) -> Option<String> {
+    let (modifier, first) = first.split_once(' ')?;
+    let predicate = match (modifier, first, second) {
+        ("short", "sentences", "paragraphs")
+        | ("short", "paragraphs", "sentences")
+        | ("short", "words", "sentences")
+        | ("short", "sentences", "words") => "簡短",
+        ("simple", "words", "phrases") | ("simple", "phrases", "words") => "簡單易懂",
+        ("descriptive", "headings", "subheadings") | ("descriptive", "subheadings", "headings") => {
+            "能說明內容"
+        }
+        _ => return None,
+    };
+    let noun = |word| match word {
+        "sentences" => Some("句子"),
+        "paragraphs" => Some("段落"),
+        "words" => Some("字詞"),
+        "phrases" => Some("片語"),
+        "headings" => Some("標題"),
+        "subheadings" => Some("子標題"),
+        _ => None,
+    };
+    Some(format!(
+        "{}和{}都要{predicate}",
+        noun(first)?,
+        noun(second)?
+    ))
 }
 
 pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {

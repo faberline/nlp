@@ -1,0 +1,205 @@
+{
+  "draft_id": "ENP-TIME-START-01",
+  "status": "independently_adopted",
+  "scope": "English event or meeting begins/starts at a stated clock time",
+  "cases": [
+    {
+      "id": "ENP-TS-01",
+      "role": "positive",
+      "source": {
+        "title": "Freedom of Information Act Advisory Committee Binder - June 24, 2014",
+        "publisher": "National Archives and Records Administration, Office of Government Information Services",
+        "url": "https://www.archives.gov/files/ogis/assets/foia-binder-24-june-2014.pdf#page=73",
+        "location": "PDF page 73, Logistics, Location paragraph.",
+        "verbatim_excerpt": "The public meeting begins at 10 a.m. in the Archivist’s Reception Room, Room 105.",
+        "rights_url": "https://www.archives.gov/research/still-pictures/permissions",
+        "rights_basis": "NARA states that materials created by federal agencies or federal employees in official duties are not eligible for U.S. copyright. This is an agency-produced meeting binder."
+      },
+      "source_text": "The public meeting begins at 10 a.m. in the Archivist’s Reception Room, Room 105.",
+      "zh_hant_reference": "公開會議上午十點在 Archivist’s Reception Room（105 室）開始。",
+      "time_decision": {
+        "clock_time": "10:00",
+        "time_of_day": "morning; preserve as 上午",
+        "timezone": "not stated; do not add or infer a zone",
+        "do_not": [
+          "Do not convert the time",
+          "Do not add a date to the translated sentence"
+        ]
+      },
+      "semantic_checks": [
+        "An event is a public meeting",
+        "The meeting begins at 10 a.m.",
+        "The named room is Archivist’s Reception Room, Room 105",
+        "The room number is 105 and the location label is preserved"
+      ],
+      "unknowns": [
+        "The source gives no timezone",
+        "The source sentence does not name an individual who begins the meeting"
+      ]
+    },
+    {
+      "id": "ENP-TS-02",
+      "role": "positive",
+      "source": {
+        "title": "ISCAP Mandatory Declassification Review Forum",
+        "publisher": "National Archives and Records Administration",
+        "url": "https://www.archives.gov/files/declassification/iscap/2019-11-18-iscap-presentation.pdf#page=1",
+        "location": "PDF page 1, welcome slide; accessible text lines 0-5",
+        "verbatim_excerpt": "Program begins at 1 p.m. EST",
+        "rights_url": "https://www.archives.gov/research/still-pictures/permissions",
+        "rights_basis": "NARA-created presentation; federal agency work under NARA’s stated public-domain policy."
+      },
+      "source_text": "Program begins at 1 p.m. EST",
+      "zh_hant_reference": "節目於美東標準時間下午一點開始。",
+      "time_decision": {
+        "clock_time": "13:00",
+        "time_of_day": "afternoon; preserve as 下午",
+        "timezone": "EST, explicitly stated; retain the label 美東標準時間 and do not convert",
+        "do_not": [
+          "Do not replace EST with EDT",
+          "Do not convert to Taiwan time"
+        ]
+      },
+      "semantic_checks": [
+        "The source says the program begins at the stated hour",
+        "The reference translates program as 節目 without adding a forum or title",
+        "EST remains attached to the time"
+      ],
+      "unknowns": [
+        "No end time is stated in the excerpt"
+      ]
+    },
+    {
+      "id": "ENP-TS-03",
+      "role": "positive",
+      "source": {
+        "title": "Code Girls: What’s in a name?",
+        "publisher": "National Archives and Records Administration, Know Your Records Program",
+        "url": "https://www.archives.gov/files/calendar/know-your-records/handouts-presentations/2020-03-11-presentation.pdf#page=1",
+        "location": "PDF page 1, welcome slide; accessible text lines 0-5",
+        "verbatim_excerpt": "Program begins at 2 p.m. EST",
+        "rights_url": "https://www.archives.gov/research/still-pictures/permissions",
+        "rights_basis": "NARA-created presentation; federal agency work under NARA’s stated public-domain policy."
+      },
+      "source_text": "Program begins at 2 p.m. EST",
+      "zh_hant_reference": "節目於美東標準時間下午兩點開始。",
+      "time_decision": {
+        "clock_time": "14:00",
+        "time_of_day": "afternoon; preserve as 下午",
+        "timezone": "EST, explicitly stated; retain the label 美東標準時間 and do not convert",
+        "do_not": [
+          "Do not replace EST with EDT",
+          "Do not convert to Taiwan time"
+        ]
+      },
+      "semantic_checks": [
+        "The source says the program begins at the stated hour",
+        "The reference translates program as 節目 without adding a forum or title",
+        "EST remains attached to the time"
+      ],
+      "unknowns": [
+        "The excerpt does not state an end time"
+      ]
+    },
+    {
+      "id": "ENP-TS-04",
+      "role": "positive",
+      "source": {
+        "title": "April Sloan Canyon NCA Speaker Series",
+        "publisher": "U.S. Department of the Interior, Bureau of Land Management",
+        "url": "https://www.blm.gov/announcement/april-sloan-canyon-nca-speaker-series",
+        "location": "Event Description, page paragraph at lines 276-280; the event title and date are listed above at lines 244 and 258-264",
+        "verbatim_excerpt": "The event starts at 10:30 a.m.",
+        "rights_url": "https://www.blm.gov/info/notices/drctp-policy",
+        "rights_basis": "Agency-authored notice. BLM states that its public-domain material is freely usable and that it marks the limited use of third-party content. The quoted notice sentence has no such mark."
+      },
+      "source_text": "The event starts at 10:30 a.m.",
+      "context": "The page title names the April Sloan Canyon NCA Speaker Series. The event listing gives April 25, 2024, and West Henderson Library in Henderson, Nevada. The sentence itself gives no timezone.",
+      "zh_hant_reference": "活動上午十點半開始。",
+      "time_decision": {
+        "clock_time": "10:30",
+        "time_of_day": "morning; preserve as 上午",
+        "timezone": "not stated; do not add or infer a zone",
+        "do_not": [
+          "Do not omit the half hour",
+          "Do not add the venue or event name to this sentence",
+          "Do not add a timezone"
+        ]
+      },
+      "semantic_checks": [
+        "The event starts at 10:30 a.m.",
+        "The half hour is preserved",
+        "No timezone or additional event identity is inserted into the sentence"
+      ],
+      "unknowns": [
+        "The start sentence does not itself name which event; the event title is provided in the page heading",
+        "The source gives no timezone"
+      ]
+    },
+    {
+      "id": "ENP-TS-C01",
+      "role": "control_deadline_not_event_start",
+      "source": {
+        "title": "Freedom of Information Act Advisory Committee Binder - June 24, 2014",
+        "publisher": "National Archives and Records Administration, Office of Government Information Services",
+        "url": "https://www.archives.gov/files/ogis/assets/foia-binder-24-june-2014.pdf#page=73",
+        "location": "PDF page 73, Logistics, Arrival paragraph. Line break at pre-meeting joined.",
+        "verbatim_excerpt": "Because this is the Committee’s first meeting, please arrive by 9 a.m. for a pre-meeting briefing in the Charters Café.",
+        "rights_url": "https://www.archives.gov/research/still-pictures/permissions",
+        "rights_basis": "Same agency-produced public meeting binder as ENP-TS-01."
+      },
+      "source_text": "Because this is the Committee’s first meeting, please arrive by 9 a.m. for a pre-meeting briefing in the Charters Café.",
+      "zh_hant_reference": "這是委員會第一次開會，請最晚在上午九點抵達 Charters Café，參加會前簡報。",
+      "time_decision": {
+        "clock_time": "09:00",
+        "function": "arrival deadline, not the meeting's start time",
+        "timezone": "not stated; do not add or infer a zone",
+        "do_not": [
+          "Do not translate the deadline as the meeting start",
+          "Do not collapse this with the 10 a.m. meeting start in ENP-TS-01"
+        ]
+      },
+      "semantic_checks": [
+        "Arriving by 9 a.m. is requested",
+        "The time is a deadline for arrival",
+        "It is distinct from the meeting start at 10 a.m.",
+        "The pre-meeting briefing is in the Charters Café."
+      ]
+    },
+    {
+      "id": "ENP-TS-C02",
+      "role": "control_different_event_action",
+      "source": {
+        "title": "National Archives Public Programs in August",
+        "publisher": "National Archives and Records Administration",
+        "url": "https://www.archives.gov/press/press-releases/2022/nr22-45",
+        "location": "Press release, Sunday Concert Series paragraph; accessible text lines 51-57",
+        "verbatim_excerpt": "Doors open at 1:30 p.m., and the music begins at 2 p.m. unless otherwise noted.",
+        "rights_url": "https://www.archives.gov/research/still-pictures/permissions",
+        "rights_basis": "NARA-created press release; federal agency work under NARA’s stated public-domain policy."
+      },
+      "source_text": "Doors open at 1:30 p.m., and the music begins at 2 p.m. unless otherwise noted.",
+      "zh_hant_reference": "除非另有說明，下午一點半開放入場，下午兩點開始演奏。",
+      "time_decision": {
+        "door_time": "13:30; door opening, not concert or music start",
+        "event_start": "14:00; the music begins",
+        "timezone": "PT is stated in the preceding heading for this concert series, but not in the selected source sentence; keep it as provenance context only and do not add it to this sentence reference",
+        "do_not": [
+          "Do not treat door opening as the music start",
+          "Do not omit the half hour",
+          "Do not convert PT"
+        ]
+      },
+      "semantic_checks": [
+        "Doors open at 1:30 p.m.",
+        "Music begins at 2 p.m.",
+        "The two clock times describe different actions",
+        "The selected source sentence does not itself state a timezone",
+        "The source makes an exception for other stated arrangements."
+      ]
+    }
+  ],
+  "reviewed_proposal_sha256": "768b23d9ed67482b963f89829a5e51aa5bd5fb3dba940951b6a0f3835d4c7702",
+  "provenance": "https://github.com/faberline/nlp/issues/985#issuecomment-7460598652",
+  "adoption_review": "https://github.com/faberline/nlp/issues/985#issuecomment-7460598972"
+}

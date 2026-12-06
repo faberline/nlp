@@ -1,0 +1,206 @@
+{
+  "id": "en-zh-negative-prerequisite-v1-proposal",
+  "split": "public_dev_proposal",
+  "target": "zh-Hant",
+  "status": "independently_adopted",
+  "retrieved": "2026-12-06",
+  "reference_license": "MIT",
+  "scope": "Negative inability on action A unless prerequisite P is met. The three reference targets are ENP-C05 sign-in, FEMA authorization, and USCIS red-alert submission. The original ENP-C05 fallback fixture row stays in the earlier fixture.",
+  "sources": {
+    "eighteenf_technical_interface": {
+      "credit": "18F, U.S. General Services Administration",
+      "title": "Technical and interface writing",
+      "url": "https://guides.18f.org/content-guide/our-style/technical-and-interface-writing/",
+      "rights": "The 18F Content Guide states that the federal work is public domain in the United States and is dedicated worldwide under CC0 1.0.",
+      "rights_url": "https://guides.18f.org/content-guide/",
+      "location": "Direct the reader; negative-language example and positive rewrite"
+    },
+    "fema_mitigation_faq": {
+      "credit": "Federal Emergency Management Agency, U.S. Department of Homeland Security",
+      "title": "Frequently Asked Questions, FEMA Mitigation e-Grants system",
+      "url": "https://portal.fema.gov/FEMAMitigation/fma_help/bottom/faq.html",
+      "rights": "Federal agency text; public domain under 17 U.S.C. § 105. The excerpt is agency text only.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "location": "FAQ answer to 'What happens after I register?'"
+    },
+    "uscis_online_filing_webinar": {
+      "credit": "U.S. Citizenship and Immigration Services, Department of Homeland Security",
+      "title": "USCIS Online Filing Webinar: Form I-821D, Consideration of Deferred Action for Childhood Arrivals",
+      "url": "https://www.uscis.gov/sites/default/files/document/outreach-engagements/USCIS_Online_Filing_Webinar-Form_I-821D-Consideration_of_Deferred_Action_for_Childhood_Arrivals.pdf#page=21",
+      "rights": "Federal agency text; public domain under 17 U.S.C. § 105. Only the transcript text is used; USCIS-owned images are excluded.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "location": "Page 21, Review and Submit narration"
+    },
+    "irs_refund_status": {
+      "credit": "Internal Revenue Service, U.S. Department of the Treasury",
+      "title": "Tax return filed: Here are ways to check the status of a tax refund",
+      "url": "https://www.irs.gov/newsroom/tax-return-filed-here-are-ways-to-check-the-status-of-a-tax-refund",
+      "rights": "Federal agency text; public domain under 17 U.S.C. § 105. The excerpt is agency text only.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "location": "IRS Tax Tip 2026-33, paragraph below the opening"
+    },
+    "login_gov_contact": {
+      "credit": "General Services Administration, Login.gov",
+      "title": "Contact us",
+      "url": "https://www.login.gov/contact/",
+      "rights": "Federal agency text; public domain under 17 U.S.C. § 105. The excerpt is agency text only.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "location": "Contact us, account-support limitation"
+    }
+  },
+  "cases": [
+    {
+      "id": "ENP-C05",
+      "kind": "planned_reference_target",
+      "source_id": "eighteenf_technical_interface",
+      "text": "You cannot continue without signing in.",
+      "reference": "未登入就無法繼續。",
+      "accepted_variants": [
+        "沒有登入就無法繼續。",
+        "必須先登入，才能繼續。"
+      ],
+      "reference_component_spans": {
+        "action": {
+          "source": [
+            4,
+            19
+          ],
+          "reference": [
+            4,
+            8
+          ]
+        },
+        "prerequisite": {
+          "source": [
+            20,
+            38
+          ],
+          "reference": [
+            0,
+            3
+          ]
+        }
+      },
+      "semantics": {
+        "actor": "you / the reader",
+        "action": "continue",
+        "prerequisite": "sign in",
+        "polarity": "negative necessity: continuing is unavailable while not signed in",
+        "necessary": true,
+        "sufficient": false,
+        "ambiguity": "Signing in removes this stated barrier; it does not guarantee that every other condition for continuation is met."
+      },
+      "check": "This new fixture proposes promoting ENP-C05 to a reference target. The old fixture row remains untouched. Its expected fallback changes only after engine acceptance."
+    },
+    {
+      "id": "EN-REQ-01",
+      "kind": "proposed_reference_target",
+      "source_id": "fema_mitigation_faq",
+      "text": "You cannot proceed without authorization.",
+      "reference": "未取得授權就無法繼續。",
+      "accepted_variants": [
+        "沒有獲得授權就無法繼續。",
+        "未經授權便無法進行。"
+      ],
+      "reference_component_spans": {
+        "action": {
+          "source": [
+            4,
+            18
+          ],
+          "reference": [
+            6,
+            10
+          ]
+        },
+        "prerequisite": {
+          "source": [
+            19,
+            40
+          ],
+          "reference": [
+            0,
+            5
+          ]
+        }
+      },
+      "semantics": {
+        "actor": "the registered applicant (you), from the preceding registration question",
+        "action": "proceed after registration",
+        "prerequisite": "authorization after registration is processed",
+        "polarity": "negative necessity",
+        "necessary": true,
+        "sufficient": false,
+        "ambiguity": "Authorization is a gate for proceeding. The text does not say it alone guarantees application access or grant approval."
+      },
+      "check": "Use a permission reading of authorization; do not translate it as signing in or as approval of the grant application."
+    },
+    {
+      "id": "EN-REQ-02",
+      "kind": "proposed_reference_target",
+      "source_id": "uscis_online_filing_webinar",
+      "text": "You cannot submit your request without addressing these issues.",
+      "reference": "未處理這些問題，就無法送出申請。",
+      "accepted_variants": [
+        "沒有先處理這些問題，就無法送出申請。",
+        "必須先處理這些問題，才能送出申請。"
+      ],
+      "reference_component_spans": {
+        "action": {
+          "source": [
+            4,
+            30
+          ],
+          "reference": [
+            9,
+            15
+          ]
+        },
+        "prerequisite": {
+          "source": [
+            31,
+            62
+          ],
+          "reference": [
+            0,
+            7
+          ]
+        }
+      },
+      "semantics": {
+        "actor": "the online-form applicant",
+        "action": "submit the request",
+        "prerequisite": "address the blocking issues identified by a red alert",
+        "polarity": "negative necessity",
+        "necessary": true,
+        "sufficient": false,
+        "ambiguity": "Nearby narration defines red alerts as hard stops and says yellow alerts do not stop submission. Do not generalize this to every alert or missing detail."
+      },
+      "check": "Retain the hard-stop relation and reference to the blocking issues. Use the natural Taiwan interface wording '送出申請'. Do not broaden this to a general request to review the form."
+    },
+    {
+      "id": "EN-REQ-C01",
+      "kind": "expected_fallback",
+      "source_id": "eighteenf_technical_interface",
+      "location": "Positive rewrite paired directly with ENP-C05",
+      "text": "Sign in to continue.",
+      "check": "Positive purpose construction. The adopted negative anchor does not adopt this positive pair for this batch. Do not turn it into a negative inability statement."
+    },
+    {
+      "id": "EN-REQ-C02",
+      "kind": "expected_fallback",
+      "source_id": "irs_refund_status",
+      "text": "Taxpayers still have the option to check their refund status without signing in with Where’s my Refund?",
+      "check": "Ordinary without: checking is possible without signing in. This is not a blocked action or a prerequisite. Keep the tool name attached to the available option."
+    },
+    {
+      "id": "EN-REQ-C03",
+      "kind": "expected_fallback",
+      "source_id": "login_gov_contact",
+      "text": "Login.gov cannot sign in, create, delete or manage your account on your behalf.",
+      "check": "Bare capability limitation. It states no prerequisite relation. Do not invent one."
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/982#issuecomment-7460139106",
+  "reviewed_proposal_sha256": "451ab456309c65896ef6c3d8b5d358cdf57cce8edbaba658d363034d125426e6"
+}

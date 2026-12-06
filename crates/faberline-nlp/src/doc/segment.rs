@@ -814,6 +814,12 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         }
         return (Some((k, k)), k);
     }
+    if k == j
+        && matches!(lower.as_str(), "a.m" | "p.m")
+        && est_continues_clock(c, paragraph, word_start, j)
+    {
+        return (None, j);
+    }
     let cont_abbrev = matches!(lower.as_str(), "etc" | "al")
         || CONT_ABBREVIATIONS.contains(&lower.as_str())
         || (first_upper && CONT_CAP_ABBREVIATIONS.contains(&lower.as_str()));
@@ -821,6 +827,61 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         return (None, j);
     }
     (Some((k, k)), k)
+}
+
+// A written zone can belong to the clock before the a.m./p.m. dot.
+// Keep this exception on the same line and require a complete numeric time.
+fn est_continues_clock(
+    c: &[char],
+    paragraph: Span,
+    marker_start: usize,
+    marker_end: usize,
+) -> bool {
+    let bound = paragraph.start_char;
+    let end = paragraph.end_char;
+    let horizontal_space = |ch| matches!(ch, ' ' | '\t');
+    let mut clock_end = marker_start;
+    while clock_end > bound && horizontal_space(c[clock_end - 1]) {
+        clock_end -= 1;
+    }
+    let mut clock_start = clock_end;
+    while clock_start > bound && (c[clock_start - 1].is_ascii_digit() || c[clock_start - 1] == ':')
+    {
+        clock_start -= 1;
+    }
+    if !(1..=5).contains(&(clock_end - clock_start))
+        || (clock_start > bound && !horizontal_space(c[clock_start - 1]))
+    {
+        return false;
+    }
+    let clock: String = c[clock_start..clock_end].iter().collect();
+    let (hour, minute) = clock
+        .split_once(':')
+        .map_or((clock.as_str(), None), |(h, m)| (h, Some(m)));
+    if !hour
+        .parse::<u8>()
+        .is_ok_and(|hour| (1..=12).contains(&hour))
+        || minute
+            .is_some_and(|minute| minute.len() != 2 || !minute.parse::<u8>().is_ok_and(|m| m < 60))
+    {
+        return false;
+    }
+
+    let zone_start = run_end(c, marker_end, end, horizontal_space);
+    if zone_start == marker_end || !starts_with_str(&c[zone_start..end], "EST") {
+        return false;
+    }
+    let after_zone = zone_start + 3;
+    if after_zone < end
+        && !(horizontal_space(c[after_zone])
+            || matches!(c[after_zone], '.' | '!' | '?' | '\r' | '\n'))
+    {
+        return false;
+    }
+    match next_nonspace_same_line(c, after_zone, end) {
+        None | Some('.' | '!' | '?') => true,
+        _ => next_word_same_line(c, after_zone, end).as_deref() == Some("in"),
+    }
 }
 
 fn is_tight_cjk_dot(c: &[char], bound: usize, i: usize, k: usize, end: usize) -> bool {

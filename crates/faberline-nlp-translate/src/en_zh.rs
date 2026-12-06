@@ -1,7 +1,12 @@
-//! Grammar for supported English writing instructions and prerequisites.
+//! Grammar for supported English writing instructions, prerequisites, and event notices.
 //!
 //! Unrecognised constructions return `None`, so the caller can preserve the
 //! existing fallback. Objects are complete noun phrases, not substring matches.
+
+use faberline_nlp::Span;
+use faberline_nlp::doc::{Entity, EntityKind};
+
+use crate::opaque::to_zh_numeral;
 
 #[derive(Clone, Copy)]
 enum Verb {
@@ -151,4 +156,100 @@ pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
         result.push('。');
     }
     Some(result)
+}
+
+pub(super) fn translate_event_start(
+    sentence: &str,
+    span: Span,
+    entities: &[Entity],
+) -> Option<String> {
+    let lower = sentence.to_ascii_lowercase();
+    let (event, connector) = [" begins at ", " starts at "]
+        .into_iter()
+        .find_map(|connector| {
+            lower
+                .split_once(connector)
+                .map(|(event, _)| (event, connector))
+        })?;
+    let subject = match event.strip_prefix("the ").unwrap_or(event) {
+        "public meeting" => "公開會議",
+        "meeting" => "會議",
+        "program" => "節目",
+        "event" => "活動",
+        _ => return None,
+    };
+
+    // The recognized prefix and clock use ASCII, so the time's byte and
+    // character offsets agree. Preserve the original spelling of a room.
+    let clock_start = event.len() + connector.len();
+    let clock = entities.iter().find(|entity| {
+        entity.kind == EntityKind::Time
+            && entity.span.start_char == span.start_char + clock_start
+            && entity.span.end_char <= span.end_char
+    })?;
+    let clock_end = clock.span.end_char.checked_sub(span.start_char)?;
+    let clock_source = lower.get(clock_start..clock_end)?;
+    if !clock_source.is_ascii()
+        || !["a.m.", "p.m.", "am", "pm"]
+            .iter()
+            .any(|marker| clock_source.ends_with(marker))
+        || clock_source.bytes().filter(|&byte| byte == b':').count() > 1
+    {
+        return None;
+    }
+    let time = render_clock(clock.value.as_deref()?)?;
+
+    let tail = sentence.get(clock_end..)?;
+    let tail = tail.strip_suffix('.').unwrap_or(tail);
+    let (zone, location) = tail
+        .strip_prefix(" EST")
+        .map_or(("", tail), |location| ("於美東標準時間", location));
+    let location = if location.is_empty() {
+        String::new()
+    } else {
+        render_event_room(location)?
+    };
+    Some(format!("{subject}{zone}{time}{location}開始。"))
+}
+
+fn render_event_room(location: &str) -> Option<String> {
+    let prefix = " in the ";
+    let lower = location.to_ascii_lowercase();
+    let (name, number) = lower.strip_prefix(prefix)?.rsplit_once(", room ")?;
+    let original_name = location.get(prefix.len()..prefix.len() + name.len())?;
+    if !original_name.starts_with(|ch: char| ch.is_ascii_uppercase())
+        || !original_name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ' ' | '-' | '\u{27}' | '’'))
+        || number.is_empty()
+        || !number.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return None;
+    }
+    Some(format!("在 {original_name}（{number} 室）"))
+}
+
+fn render_clock(normalized: &str) -> Option<String> {
+    let (hour, minute) = normalized.split_once(':')?;
+    let hour = hour.parse::<u32>().ok()?;
+    let minute = minute.parse::<u32>().ok()?;
+    let (period, hour) = match hour {
+        0 => ("凌晨", 0),
+        1..=11 => ("上午", hour),
+        12 => ("中午", hour),
+        13..=23 => ("下午", hour - 12),
+        _ => return None,
+    };
+    let hour = if hour == 2 {
+        "兩".to_owned()
+    } else {
+        to_zh_numeral(hour)
+    };
+    let minute = match minute {
+        0 => String::new(),
+        30 => "半".to_owned(),
+        1..=59 => format!("{}分", to_zh_numeral(minute)),
+        _ => return None,
+    };
+    Some(format!("{period}{hour}點{minute}"))
 }

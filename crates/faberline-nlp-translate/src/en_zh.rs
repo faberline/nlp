@@ -4,6 +4,7 @@
 //! existing fallback. Objects are complete noun phrases, not substring matches.
 
 pub(super) mod calendar_dates;
+pub(super) mod compensation;
 pub(super) mod direct_speech;
 pub(super) mod duration_range;
 pub(super) mod initial_condition;

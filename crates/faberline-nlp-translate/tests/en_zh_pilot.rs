@@ -97,6 +97,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let compensation: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/participant_compensation_v1.json"))
+            .expect("valid adopted participant compensation");
+    pilot.cases.extend(compensation.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +154,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (54, 31));
 }
 
 #[test]

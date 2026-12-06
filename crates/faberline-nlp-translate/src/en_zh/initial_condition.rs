@@ -50,6 +50,17 @@ pub(crate) fn translate_initial_condition(
     sentence: Span,
     relations: &[Relation],
 ) -> Option<String> {
+    let (condition, main_clause) = split_verified_condition(source, sentence, relations)?;
+    let condition = Condition::parse(&condition.to_ascii_lowercase())?;
+    let main_clause = consequence(&main_clause.to_ascii_lowercase(), condition)?;
+    Some(format!("如果{}，{main_clause}。", condition.render()))
+}
+
+pub(super) fn split_verified_condition<'a>(
+    source: &'a str,
+    sentence: Span,
+    relations: &[Relation],
+) -> Option<(&'a str, &'a str)> {
     // These phrases are ASCII. Their byte offsets also index source characters.
     if !source.is_ascii() {
         return None;
@@ -69,10 +80,5 @@ pub(crate) fn translate_initial_condition(
             && relation.arg2.start_char == comma + 2
             && relation.arg2.end_char == sentence.end_char
     });
-    if !proven_boundary {
-        return None;
-    }
-    let condition = Condition::parse(&condition.to_ascii_lowercase())?;
-    let main_clause = consequence(&main_clause.to_ascii_lowercase(), condition)?;
-    Some(format!("如果{}，{main_clause}。", condition.render()))
+    proven_boundary.then_some((condition, main_clause))
 }

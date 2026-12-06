@@ -1,0 +1,141 @@
+{
+  "id": "en-zh-hant-participant-compensation-v1",
+  "status": "independently_adopted",
+  "purpose": "Scratch source set for participant compensation, partial payment after early stopping, and payment-recipient scope.",
+  "lookup_date": "2026-12-07",
+  "scope": [
+    "Preserve who receives compensation and what participation condition applies.",
+    "Keep may, will, and not compensated distinct.",
+    "Treat these consent forms as examples from named federal sources, not current promises about a study."
+  ],
+  "rights_sources": [
+    {
+      "agency": "National Institute of Environmental Health Sciences",
+      "rights_url": "https://www.niehs.nih.gov/health/kids/about/web-policies",
+      "basis": "NIEHS says much of its information is public domain and that text on its pages was prepared by federal employees or under contracts that placed it in the public domain. It requests source credit. The quoted consent-form sentence is agency-hosted text without a separate copyright notice."
+    },
+    {
+      "agency": "National Institute on Aging, National Institutes of Health",
+      "rights_url": "https://www.nih.gov/about-nih/frequently-asked-questions",
+      "basis": "NIH says most information on its official sites is public domain unless otherwise noted, while some licensed third-party material is restricted. The cited consent form identifies NIH/NIA and an NIA consent template and has no separate copyright notice on the quoted text. Credit NIA/NIH and the exact PDF."
+    },
+    {
+      "agency": "National Institute of Mental Health, National Institutes of Health",
+      "rights_url": "https://www.nimh.nih.gov/site-info/policies",
+      "basis": "NIMH says its information and materials are public domain unless otherwise indicated. The cited consent form is an NIH form, identifies NIMH and an NIH IRB protocol, and has no separate copyright notice on the quoted text. Credit NIMH/NIH and the exact PDF."
+    },
+    {
+      "agency": "NIH Clinical Center",
+      "rights_url": "https://www.cc.nih.gov/disclaimers",
+      "basis": "The Clinical Center says most information on its site is public domain, while warning that some co-sponsored documents may retain third-party rights. The selected FAQ text is first-party NIH Clinical Center web text."
+    }
+  ],
+  "cases": [
+    {
+      "id": "COMPENSATION-01",
+      "role": "positive",
+      "case_role": "compensation_depends_on_participation_activities",
+      "source_text": "For your time and effort, you will be compensated depending on the number and type of samples collected.",
+      "source_url": "https://portal.niehs.nih.gov/dr2/unmanaged/files/12463_infocon_508.pdf#page=5",
+      "location": "NIEHS RAPIDD Informed Consent Form, page 5, answer to 'Will I be paid for participating?'; visible PDF text lines 182-187.",
+      "first_party_credit": "National Institute of Environmental Health Sciences, U.S. Department of Health and Human Services.",
+      "license": "NIEHS-authored federal consent-form text; cite NIEHS and the source PDF. The form has no separate copyright notice on this sentence.",
+      "rights_url": "https://www.niehs.nih.gov/health/kids/about/web-policies",
+      "runtime_reference_zh_Hant": "為回報你投入的時間與心力，你會依採集樣本的數量與種類獲得補償。",
+      "allowed_wording_zh_Hant": [
+        "為回報你投入的時間與心力，你會依採集樣本的種類和數量獲得補償。",
+        "就你投入的時間與心力，你會依採集樣本的數量和種類獲得補償。"
+      ],
+      "meaning_checks": [
+        "Keep 'you' as the study participant receiving compensation.",
+        "Preserve the dependence expressed by 'depending on'.",
+        "Do not infer whether sample number and type change the amount, eligibility, or both; the source does not specify which.",
+        "Keep time and effort as the stated reason. Do not add a payment amount."
+      ],
+      "source_context_note": "This sentence appears in an NIEHS RAPIDD consent-form example with protocol and approval-date placeholders. Treat it as an authentic federal consent-text example, not as a claim about an active study or current payment terms. The excerpt contains no participant identity."
+    },
+    {
+      "id": "COMPENSATION-02",
+      "role": "positive",
+      "case_role": "possible_partial_payment_if_unable_to_finish",
+      "source_text": "If you are unable to finish the study, you may receive a portion of the payment for the parts you completed.",
+      "source_url": "https://handls.nih.gov/pdf/2024-09-16-09AGN248_W7_HANDLS_ExamConsent.pdf#page=10",
+      "location": "NIA HANDLS Wave 7 NIH consent form, version date 2024-09-16, PDF page 10 / form page 9 of 13, visible lines 352-354.",
+      "first_party_credit": "National Institute on Aging, National Institutes of Health.",
+      "license": "NIA/NIH federal consent-form text; cite NIA/NIH and the source PDF. The quoted text has no separate copyright notice.",
+      "rights_url": "https://www.nih.gov/about-nih/frequently-asked-questions",
+      "runtime_reference_zh_Hant": "如果你無法完成研究，你仍可能依已完成的部分領取部分款項。",
+      "allowed_wording_zh_Hant": [
+        "若你無法完成研究，你可能仍可按已完成的部分領取部分款項。",
+        "如果你不能完成研究，你仍可能依已完成的部分取得部分補償。"
+      ],
+      "meaning_checks": [
+        "Keep the condition: the participant is unable to finish the study.",
+        "Keep 'may receive' as possible, not guaranteed payment.",
+        "The possible payment is only a portion and relates to parts already completed.",
+        "Do not imply that the participant chose to withdraw; the source says unable to finish.",
+        "Do not change partial payment into full payment."
+      ],
+      "source_context_note": "This is a dated NIH/NIA consent-form statement. The source also contains information about other sub-studies and named academic collaborators; this excerpt concerns only the general early-finish payment clause. It contains no participant identity."
+    },
+    {
+      "id": "COMPENSATION-03",
+      "role": "positive",
+      "case_role": "definite_payment_for_completed_parts_in_specific_consent",
+      "source_text": "If you are unable to finish the study, you will receive compensation for the parts you completed.",
+      "source_url": "https://clinicalstudies.info.nih.gov/MRD/protocol_consents/consents/NIMH/06-M-0065.3.Adult.220914.pdf#page=6",
+      "location": "NIMH NIH Clinical Research Study consent, Protocol 06-M-0065.3 Adult, version date 2022-09-06, PDF page 6 / consent page 6 of 9, visible lines 254-263.",
+      "first_party_credit": "National Institute of Mental Health, National Institutes of Health.",
+      "license": "NIH/NIMH federal consent-form text; cite NIMH/NIH and the source PDF. No separate copyright notice appears on the quoted text.",
+      "rights_url": "https://www.nimh.nih.gov/site-info/policies",
+      "runtime_reference_zh_Hant": "如果你無法完成研究，你會獲得已完成部分的補償。",
+      "allowed_wording_zh_Hant": [
+        "若你不能完成研究，你仍會獲得已完成部分的補償。",
+        "如果你無法做完研究，你會收到已完成部分的補償。"
+      ],
+      "meaning_checks": [
+        "Keep the definite 'will receive' modality; do not weaken it to merely possible.",
+        "Keep payment limited to parts completed; do not imply full payment.",
+        "The same consent identifies healthy volunteers as potentially compensated and patients as not compensated. Do not generalize this sentence to all participant categories.",
+        "This is a study-specific consent statement, not a universal NIH payment rule."
+      ],
+      "source_context_note": "The compensation section immediately distinguishes healthy volunteers, who may be compensated under the listed rates, from patients, who are not compensated. The following early-finish sentence states that the participant will receive compensation for completed parts. Keep this role context with the case. No participant identity is present in the quoted passage."
+    },
+    {
+      "id": "COMPENSATION-CONTROL-01",
+      "role": "fallback_control",
+      "case_role": "agency_level_discretionary_payment",
+      "source_text": "The NIH may compensate study participants for their time and, in some instances, for the inconvenience of a procedure.",
+      "source_url": "https://www.cc.nih.gov/recruit/faq-about-clinical-studies",
+      "location": "NIH Clinical Center FAQ, answer to 'Will I be compensated for participating in a clinical study?', visible lines 42-46.",
+      "first_party_credit": "NIH Clinical Center.",
+      "license": "First-party NIH Clinical Center web text; cite NIH Clinical Center and the page.",
+      "rights_url": "https://www.cc.nih.gov/disclaimers",
+      "meaning_checks": [
+        "Fallback only; no runtime reference or allowed wording is supplied.",
+        "Preserve 'may' and 'in some instances' as discretionary, not guaranteed payment.",
+        "The NIH is the actor that may pay; study participants are the possible recipients."
+      ]
+    },
+    {
+      "id": "COMPENSATION-CONTROL-02",
+      "role": "fallback_control",
+      "case_role": "participant_category_not_compensated",
+      "source_text": "Patients will not be compensated.",
+      "source_url": "https://clinicalstudies.info.nih.gov/MRD/protocol_consents/consents/NIMH/06-M-0065.3.Adult.220914.pdf#page=6",
+      "location": "NIMH NIH Clinical Research Study consent, same compensation section as COMPENSATION-03, PDF page 6 / form page 6 of 9, visible lines 233-263.",
+      "first_party_credit": "National Institute of Mental Health, National Institutes of Health.",
+      "license": "NIH/NIMH federal consent-form text; cite NIMH/NIH and the source PDF. No separate copyright notice appears on the quoted text.",
+      "rights_url": "https://www.nimh.nih.gov/site-info/policies",
+      "meaning_checks": [
+        "Fallback only; no runtime reference or allowed wording is supplied.",
+        "The negative applies to patients in this specific study, not to all participants or all NIH studies.",
+        "Keep the recipient category 'patients'; do not change it to study participants generally."
+      ]
+    }
+  ],
+  "split": "public_development",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1015#issuecomment-7464893982",
+  "adopted_draft_sha256": "867db11c8a692de74a7163ae5d2524b6a55fa7cb9bea35ef04b84a89beac2715",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

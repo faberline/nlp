@@ -50,6 +50,18 @@ flowchart LR
 
 ---
 
+### CPU English to Taiwan Traditional Chinese pilot
+
+The CPU path can translate short, plain-text writing instructions with one verb and one direct object. It uses the `variant_rule` track for these English-to-`zh-Hant` sentences. An English source hint is optional. Sentences outside this grammar and sentences with protected spans keep the existing fallback. A loaded translation model keeps its existing route.
+
+```sh
+printf '%s' 'Use active voice.' | nlp translate --target zh-Hant --format text
+```
+
+The public development fixture lists each excerpt, its source and reuse terms, and the expected translation or fallback check. Run `cargo test --locked -p faberline-nlp-translate --test en_zh_pilot` to replay it. The [baseline record](https://github.com/faberline/nlp/issues/969#issuecomment-7452313713) used the released v0.1.7 CPU binary before the engine changed.
+
+---
+
 ## 2. Coordinate, Cryptographic & Opaque Invariants
 
 1. **Bidirectional half-open Unicode scalar offsets (`Span`)**:

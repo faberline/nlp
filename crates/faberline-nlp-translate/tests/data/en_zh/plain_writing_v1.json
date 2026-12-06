@@ -1,0 +1,197 @@
+{
+  "id": "en-zh-hant-plain-writing-v1",
+  "split": "public_dev",
+  "target": "zh-Hant",
+  "retrieved": "2026-12-06",
+  "reference_license": "MIT",
+  "sources": {
+    "nara_clear_writing": {
+      "credit": "National Archives and Records Administration, Office of the Federal Register",
+      "title": "Principles of Clear Writing",
+      "url": "https://www.archives.gov/federal-register/write/legal-docs/clear-writing.html",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+    },
+    "nara_top_ten": {
+      "credit": "National Archives and Records Administration",
+      "title": "Top 10 Principles for Plain Language",
+      "url": "https://www.archives.gov/open/plain-writing/10-principles.html",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+    },
+    "guide_plain": {
+      "credit": "18F, U.S. General Services Administration",
+      "title": "Use plain language",
+      "url": "https://guides.18f.org/content-guide/our-approach/plain-language/",
+      "rights": "CC0-1.0",
+      "rights_url": "https://guides.18f.org/content-guide/"
+    },
+    "guide_approach": {
+      "credit": "18F, U.S. General Services Administration",
+      "title": "Our approach",
+      "url": "https://guides.18f.org/content-guide/our-approach/",
+      "rights": "CC0-1.0",
+      "rights_url": "https://guides.18f.org/content-guide/"
+    },
+    "guide_technical": {
+      "credit": "18F, U.S. General Services Administration",
+      "title": "Technical and interface writing",
+      "url": "https://guides.18f.org/content-guide/our-style/technical-and-interface-writing/",
+      "rights": "CC0-1.0",
+      "rights_url": "https://guides.18f.org/content-guide/"
+    },
+    "digital_short": {
+      "credit": "Digital.gov, U.S. General Services Administration",
+      "title": "Short and simple",
+      "url": "https://digital.gov/guides/plain-language/principles/short-simple/",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://digital.gov/policies/"
+    },
+    "digital_jargon": {
+      "credit": "Digital.gov, U.S. General Services Administration",
+      "title": "Avoid jargon",
+      "url": "https://digital.gov/guides/plain-language/principles/avoid-jargon/",
+      "rights": "U.S. government text, public domain",
+      "rights_url": "https://digital.gov/policies/"
+    },
+    "cpsc_principles": {
+      "credit": "U.S. Consumer Product Safety Commission",
+      "title": "Plain Language Principles",
+      "url": "https://www.cpsc.gov/About-CPSC/Policies-Statements-and-Directives/plain-language-principles",
+      "rights": "U.S. government text, public domain. CPSC requests credit and prohibits implied endorsement.",
+      "rights_url": "https://www.cpsc.gov/About-CPSC/Policies-Statements-and-Directives/Privacy-Policy"
+    }
+  },
+  "cases": [
+    {
+      "id": "ENP-01",
+      "source_id": "nara_clear_writing",
+      "location": "Write short sentences, heading",
+      "text": "Write short sentences.",
+      "reference": "句子要寫得簡短。",
+      "check": "Tell the reader to write brief sentences. Short means brief in length."
+    },
+    {
+      "id": "ENP-02",
+      "source_id": "nara_clear_writing",
+      "location": "Use short paragraphs, heading",
+      "text": "Use short paragraphs.",
+      "reference": "段落要簡短。",
+      "check": "Recommend brief paragraphs. Paragraphs are larger than individual sentences."
+    },
+    {
+      "id": "ENP-03",
+      "source_id": "nara_clear_writing",
+      "location": "Omit needless words, heading",
+      "text": "Omit needless words.",
+      "reference": "刪掉多餘的字詞。",
+      "check": "Tell the reader to remove words that are not needed. Keep the modifier on words."
+    },
+    {
+      "id": "ENP-04",
+      "source_id": "nara_top_ten",
+      "location": "Principle 6, first sentence",
+      "text": "Use everyday words.",
+      "reference": "使用日常用語。",
+      "check": "Recommend familiar words. Everyday describes the words and gives no schedule."
+    },
+    {
+      "id": "ENP-05",
+      "source_id": "nara_top_ten",
+      "location": "Principle 7",
+      "text": "Omit unneeded words.",
+      "reference": "刪掉多餘的字詞。",
+      "check": "Tell the reader to remove words that are not needed."
+    },
+    {
+      "id": "ENP-06",
+      "source_id": "guide_plain",
+      "location": "Page heading",
+      "text": "Use plain language",
+      "reference": "使用淺白的文字",
+      "check": "Tell the reader to write in clear, easy-to-understand language. Keep the heading without a full stop."
+    },
+    {
+      "id": "ENP-07",
+      "source_id": "digital_short",
+      "location": "Avoid unnecessary words, section heading",
+      "text": "Avoid unnecessary words",
+      "reference": "避免使用多餘的字詞",
+      "check": "Advise against using needless words. Keep the heading without a full stop."
+    },
+    {
+      "id": "ENP-08",
+      "source_id": "digital_jargon",
+      "location": "Avoid jargon, section heading",
+      "text": "Avoid jargon",
+      "reference": "避免使用行話",
+      "check": "Advise against jargon in general. Keep the heading without a full stop."
+    },
+    {
+      "id": "ENP-09",
+      "source_id": "cpsc_principles",
+      "location": "WORDS, first bullet",
+      "text": "Use active voice.",
+      "reference": "使用主動語態。",
+      "check": "Voice is grammatical voice. Active describes the syntax."
+    },
+    {
+      "id": "ENP-10",
+      "source_id": "cpsc_principles",
+      "location": "PARAGRAPHS, third bullet",
+      "text": "Write short paragraphs.",
+      "reference": "段落要寫得簡短。",
+      "check": "Tell the reader to write brief paragraphs."
+    },
+    {
+      "id": "ENP-11",
+      "source_id": "cpsc_principles",
+      "location": "WORDS, eighth bullet",
+      "text": "Omit unnecessary words.",
+      "reference": "刪掉多餘的字詞。",
+      "check": "Tell the reader to remove unnecessary words."
+    },
+    {
+      "id": "ENP-C01",
+      "source_id": "nara_clear_writing",
+      "location": "Write in the active voice, heading",
+      "text": "Write in the active voice.",
+      "check": "Keep the fallback for the prepositional frame."
+    },
+    {
+      "id": "ENP-C02",
+      "source_id": "nara_top_ten",
+      "location": "Principle 5",
+      "text": "Use short sentences as much as possible.",
+      "check": "Keep the fallback for the qualifier after the object."
+    },
+    {
+      "id": "ENP-C03",
+      "source_id": "nara_top_ten",
+      "location": "Principle 4, second sentence",
+      "text": "Use the passive voice only in rare cases.",
+      "check": "Keep the fallback for a different grammatical voice and an exception qualifier."
+    },
+    {
+      "id": "ENP-C04",
+      "source_id": "guide_approach",
+      "location": "Do the hard work to make it simple, first sentence",
+      "text": "Use plain language and simple sentences.",
+      "check": "Keep the fallback for two coordinated objects."
+    },
+    {
+      "id": "ENP-C05",
+      "source_id": "guide_technical",
+      "location": "Direct the reader, first blockquote after the positive-language note",
+      "text": "You cannot continue without signing in.",
+      "check": "Keep the fallback for a clause with a subject, negation, and a prerequisite."
+    },
+    {
+      "id": "ENP-C06",
+      "source_id": "guide_technical",
+      "location": "Code, first blockquote. Backticks preserve the source HTML's inline code markup.",
+      "text": "Use the `legend` element to offer a label within each form element.",
+      "check": "Keep the fallback and preserve the inline code span."
+    }
+  ]
+}

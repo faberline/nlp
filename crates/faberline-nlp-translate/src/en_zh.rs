@@ -14,7 +14,7 @@ pub(super) mod permission;
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Entity, EntityKind};
 
-use crate::lock::{LockOrigin, SpanLockTable};
+use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::opaque::to_zh_numeral;
 use crate::schema::GlossaryKind;
 
@@ -213,15 +213,39 @@ pub(super) fn translate_event_start(
     sentence: &str,
     span: Span,
     entities: &[Entity],
+    locks: &SpanLockTable,
 ) -> Option<String> {
+    let room_lock = match locks.locks.as_slice() {
+        [] => None,
+        [lock]
+            if matches!(
+                lock.origin,
+                LockOrigin::Glossary {
+                    kind: GlossaryKind::Place,
+                    ..
+                }
+            ) =>
+        {
+            Some(lock)
+        }
+        _ => return None,
+    };
     let lower = sentence.to_ascii_lowercase();
-    let (event, connector) = [" begins at ", " starts at "]
-        .into_iter()
-        .find_map(|connector| {
-            lower
-                .split_once(connector)
-                .map(|(event, _)| (event, connector))
-        })?;
+    let (event, connector, future) = [
+        (" begins at ", false),
+        (" starts at ", false),
+        (" will begin at ", true),
+        (" will start at ", true),
+    ]
+    .into_iter()
+    .find_map(|(connector, future)| {
+        lower
+            .split_once(connector)
+            .map(|(event, _)| (event, connector, future))
+    })?;
+    if future && room_lock.is_none() {
+        return None;
+    }
     let subject = match event.strip_prefix("the ").unwrap_or(event) {
         "public meeting" => "公開會議",
         "meeting" => "會議",
@@ -231,7 +255,7 @@ pub(super) fn translate_event_start(
     };
 
     // The recognized prefix and clock use ASCII, so the time's byte and
-    // character offsets agree. Preserve the original spelling of a room.
+    // character offsets agree. A room name can contain non-ASCII characters.
     let clock_start = event.len() + connector.len();
     let clock = entities.iter().find(|entity| {
         entity.kind == EntityKind::Time
@@ -255,29 +279,108 @@ pub(super) fn translate_event_start(
     let (zone, location) = tail
         .strip_prefix(" EST")
         .map_or(("", tail), |location| ("於美東標準時間", location));
-    let location = if location.is_empty() {
-        String::new()
+    let (location, has_address) = if location.is_empty() && room_lock.is_none() {
+        (String::new(), false)
     } else {
-        render_event_room(location)?
+        let location_start = span.start_char + clock_end + (tail.len() - location.len());
+        render_event_room(location, location_start, room_lock)?
     };
-    Some(format!("{subject}{zone}{time}{location}開始。"))
+    let tense = if future { "將" } else { "" };
+    let time_link = if zone.is_empty() && (future || has_address) {
+        "於"
+    } else {
+        ""
+    };
+    Some(format!(
+        "{subject}{tense}{time_link}{zone}{time}{location}開始。"
+    ))
 }
 
-fn render_event_room(location: &str) -> Option<String> {
+fn render_event_room(
+    location: &str,
+    location_start: usize,
+    room_lock: Option<&LockedSpan>,
+) -> Option<(String, bool)> {
     let prefix = " in the ";
-    let lower = location.to_ascii_lowercase();
-    let (name, number) = lower.strip_prefix(prefix)?.rsplit_once(", room ")?;
-    let original_name = location.get(prefix.len()..prefix.len() + name.len())?;
-    if !original_name.starts_with(|ch: char| ch.is_ascii_uppercase())
-        || !original_name
+    let (original_prefix, rest) = location.split_at_checked(prefix.len())?;
+    if !original_prefix.eq_ignore_ascii_case(prefix) {
+        return None;
+    }
+    let (name, detail) = rest.split_once(", ")?;
+    if !name.starts_with(|ch: char| ch.is_ascii_uppercase())
+        || !name
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ' ' | '-' | '\u{27}' | '’'))
-        || number.is_empty()
-        || !number.bytes().all(|byte| byte.is_ascii_digit())
     {
         return None;
     }
-    Some(format!("在 {original_name}（{number} 室）"))
+    let (room, spacing) = match room_lock {
+        Some(lock) => {
+            let start_char = location_start + prefix.len();
+            if lock.source_span
+                != (Span {
+                    start_char,
+                    end_char: start_char + name.chars().count(),
+                })
+            {
+                return None;
+            }
+            (lock.placeholder.as_str(), "")
+        }
+        None => (name, " "),
+    };
+
+    if let Some((label, number)) = detail.split_once(' ')
+        && label.eq_ignore_ascii_case("room")
+        && !number.is_empty()
+        && number.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Some((format!("在{spacing}{room}（{number} 室）"), false));
+    }
+    // Keep the postal address as a separate literal when an exact caller
+    // Place lock names the room. The address cannot supply a room number.
+    if room_lock.is_some()
+        && name.to_ascii_lowercase().ends_with(" room")
+        && room_postal_address(detail).is_some()
+    {
+        return Some((format!("在{room}（{detail}）"), true));
+    }
+    None
+}
+
+fn room_postal_address(detail: &str) -> Option<()> {
+    let (street, locality) = detail.split_once(", ")?;
+    let (city, region) = locality.split_once(", ")?;
+    let (number, road) = street.split_once(' ')?;
+    let (road_name, road_type) = road.rsplit_once(' ')?;
+    if number.is_empty()
+        || !number.bytes().all(|byte| byte.is_ascii_digit())
+        || road_name.is_empty()
+        || !road_name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b' ' | b'-'))
+        || !matches!(
+            road_type,
+            "Street" | "Road" | "Avenue" | "Drive" | "Boulevard" | "Lane" | "Court"
+        )
+        || !city.starts_with(|ch: char| ch.is_ascii_uppercase())
+        || !city
+            .bytes()
+            .all(|byte| byte.is_ascii_alphabetic() || matches!(byte, b' ' | b'-'))
+    {
+        return None;
+    }
+    if region.len() == 2 && region.bytes().all(|byte| byte.is_ascii_uppercase()) {
+        return Some(());
+    }
+    let (state, zip) = region.rsplit_once(' ')?;
+    (state.starts_with(|ch: char| ch.is_ascii_uppercase())
+        && state
+            .bytes()
+            .all(|byte| byte.is_ascii_alphabetic() || byte == b' ')
+        && zip.len() == 5
+        && zip.bytes().all(|byte| byte.is_ascii_digit()))
+    .then_some(())
 }
 
 fn render_clock(normalized: &str) -> Option<String> {

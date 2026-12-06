@@ -991,3 +991,115 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         "「I can’t say enough good things about this program,」 said Someone."
     );
 }
+
+#[test]
+fn english_meeting_place_glossaries_keep_the_time_and_postal_address() {
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/event_room_glossary_v1.json"))
+            .expect("valid adopted meeting Place requests");
+    let read_span = |value: &serde_json::Value| Span {
+        start_char: value[0].as_u64().unwrap() as usize,
+        end_char: value[1].as_u64().unwrap() as usize,
+    };
+    let mut counts = (0, 0);
+    for case in data["cases"].as_array().unwrap() {
+        let source = case["source_text"].as_str().unwrap();
+        for config in case["configurations"].as_array().unwrap() {
+            let mut glossary = TranslationGlossary::new();
+            let terms = config["terms"].as_array().unwrap();
+            for term in terms {
+                let surface = term["surface"].as_str().unwrap();
+                let entry = GlossaryEntry {
+                    canonical: surface.to_owned(),
+                    surfaces: vec![surface.to_owned()],
+                    targets: [(
+                        TargetVariant::ZhHant,
+                        term["target"].as_str().unwrap().to_owned(),
+                    )]
+                    .into(),
+                    ..GlossaryEntry::default()
+                };
+                match term["kind"].as_str().unwrap() {
+                    "place" => glossary.places.push(entry),
+                    "object" => glossary.objects.push(entry),
+                    kind => panic!("unsupported glossary type {kind}"),
+                }
+            }
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .expect("automatic English with meeting Place terms");
+            options.source_hint = Some(TargetVariant::EnUs);
+            let explicit = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .expect("explicit English with meeting Place terms");
+            assert_eq!(output, explicit, "{} {}", case["id"], config["id"]);
+            assert_eq!(output.glossary_hits.len(), terms.len());
+            for (hit, term) in output.glossary_hits.iter().zip(terms) {
+                assert_eq!(hit.source_span, read_span(&term["source_span"]));
+                let replaced: String = output
+                    .target_text
+                    .chars()
+                    .skip(hit.target_span.start_char)
+                    .take(hit.target_span.end_char - hit.target_span.start_char)
+                    .collect();
+                assert_eq!(replaced, term["target"].as_str().unwrap());
+            }
+            if let Some(target) = config["runtime_reference_zh_Hant"].as_str() {
+                counts.0 += 1;
+                assert_eq!(output.target_text, target);
+                assert_eq!(output.track, TranslationTrack::VariantRule);
+                assert!(output.unknown.is_empty());
+                let [hit] = output.glossary_hits.as_slice() else {
+                    panic!("missing Place hit");
+                };
+                assert_eq!(hit.target_span, read_span(&config["target_span"]));
+            } else {
+                counts.1 += 1;
+                assert_eq!(output.track, TranslationTrack::Passthrough);
+            }
+        }
+    }
+    assert_eq!(counts, (2, 9));
+}
+
+#[test]
+fn english_meeting_place_uses_absolute_scalar_spans_for_numbered_rooms() {
+    let before = "Use short sentences.\n";
+    let source = format!(
+        "{before}The meeting starts at 2 p.m. EST in the Archivist’s Reception Room, Room 105."
+    );
+    let room = "Archivist’s Reception Room";
+    let mut glossary = TranslationGlossary::new();
+    glossary.places.push(GlossaryEntry {
+        canonical: room.to_owned(),
+        surfaces: vec![room.to_owned()],
+        targets: [(TargetVariant::ZhHant, "指定接待室".to_owned())].into(),
+        ..GlossaryEntry::default()
+    });
+    let output = analyze_and_translate(
+        &source,
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .expect("English with a document-wide Place term");
+    assert_eq!(
+        output.target_text,
+        "句子要簡短。\n會議於美東標準時間下午兩點在指定接待室（105 室）開始。"
+    );
+    let [hit] = output.glossary_hits.as_slice() else {
+        panic!("missing Place hit");
+    };
+    let start_char = source.split_once(room).unwrap().0.chars().count();
+    assert_eq!(
+        hit.source_span,
+        Span {
+            start_char,
+            end_char: start_char + room.chars().count()
+        }
+    );
+    assert_eq!(
+        output.sentences[1].source_span.start_char,
+        before.chars().count()
+    );
+}

@@ -1,0 +1,187 @@
+{
+  "id": "en-zh-permission-questions-v1-proposal",
+  "split": "public_dev_proposal",
+  "target": "zh-Hant",
+  "status": "independently_adopted",
+  "retrieved": "2026-12-07",
+  "runtime_reference_status": "four_adopted_reference_targets",
+  "runtime_reference_note": "Four approved target strings are copied to runtime_reference_zh_Hant. Both expected_fallback controls retain illustrative text only.",
+  "comparator_metadata": {
+    "language": "ja",
+    "case_ids": [
+      "N4X-05",
+      "N4X-06"
+    ],
+    "purpose": "Compare a short permission question with a direct prohibition. Japanese case text and translations are intentionally not copied into this English draft."
+  },
+  "sources": {
+    "nps_canaveral_snorkeling": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Frequently Asked Questions — Canaveral National Seashore",
+      "url": "https://www.nps.gov/cana/faqs.htm?fullweb=1",
+      "location": "FAQ question: Do You Allow Snorkeling At The Beach?; answer: Yes.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Do You Allow Snorkeling At The Beach? Yes.",
+      "rights": "NPS states that material it created for its website is generally public domain unless another notice applies. This excerpt is agency-authored page text. Do not reuse images, marks, or linked third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    },
+    "nps_canaveral_wedding": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Frequently Asked Questions — Canaveral National Seashore",
+      "url": "https://www.nps.gov/cana/faqs.htm?fullweb=1",
+      "location": "FAQ question: Are Wedding Ceremonies Allowed In The Park?; answer and permit condition.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Are Wedding Ceremonies Allowed In The Park? Yes, on a limited basis. A special use permit is required.",
+      "rights": "NPS states that material it created for its website is generally public domain unless another notice applies. This excerpt is agency-authored page text. Do not reuse images, marks, or linked third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    },
+    "usfs_lincoln_tree_permit": {
+      "credit": "U.S. Department of Agriculture, Forest Service, Lincoln National Forest",
+      "title": "Lincoln National Forest Christmas Tree Cutting Guidelines & Safety Tips",
+      "url": "https://www.fs.usda.gov/media/258097#page=1",
+      "location": "First page, FAQ: May I dig up a tree with this permit?",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "May I dig up a tree with this permit? Yes. You may dig up a tree if you fill in the hole by caving in the sides and scraping in material from the surrounding area.",
+      "rights": "This is text in a U.S. federal agency guide. U.S. government works made by federal employees in their official duties are outside U.S. copyright under 17 U.S.C. section 105. Use the Forest Service text only; do not reuse the guide's maps or graphics.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "license": "public_domain_us_government_work"
+    },
+    "nps_canaveral_wildlife": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Frequently Asked Questions — Canaveral National Seashore",
+      "url": "https://www.nps.gov/cana/faqs.htm?fullweb=1",
+      "location": "FAQ question: Can we feed the wildlife?; exact selected answer ends after the prohibition sentence. Later explanations are excluded.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Can we feed the wildlife? No. Feeding of wildlife, including birds and animals, is strictly prohibited.",
+      "rights": "NPS states that material it created for its website is generally public domain unless another notice applies. This excerpt is agency-authored page text. Do not reuse images, marks, or linked third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    },
+    "nps_muirwoods_vehicle_access": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Frequently Asked Questions — Muir Woods National Monument",
+      "url": "https://www.nps.gov/muwo/faqs.htm",
+      "location": "Muir Woods FAQ, “Can I drive my RV, bus, or trailer to Muir Woods?” Selected answer sentences end at the Highway 1 vehicle length limit. The next sentence about parking is outside this excerpt.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Can I drive my RV, bus, or trailer to Muir Woods? Your large vehicle, like a bus, RV, or trailer, may be able to access the park, but restrictions apply. The roads to Muir Woods are very narrow and winding. The California Highway Patrol limits vehicles to no longer than 35 feet on Highway 1.",
+      "rights": "NPS states that material it created for its website is generally public domain unless another notice applies. This excerpt is agency-authored page text. Do not reuse images, marks, or linked third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    },
+    "nps_muirwoods_closed_area": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Frequently Asked Questions — Muir Woods National Monument",
+      "url": "https://www.nps.gov/muwo/faqs.htm",
+      "location": "Wedding section, sentence after the wedding permit limits.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "No foot or vehicle access into any closed area is allowed unless accompanied by NPS staff.",
+      "rights": "NPS states that material it created for its website is generally public domain unless another notice applies. This excerpt is agency-authored page text. Do not reuse images, marks, or linked third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    }
+  },
+  "cases": [
+    {
+      "id": "EN-PERM-P01",
+      "kind": "planned_reference_target",
+      "source_id": "nps_canaveral_snorkeling",
+      "intent": [
+        "permission_question",
+        "positive_answer"
+      ],
+      "source_text": "Do You Allow Snorkeling At The Beach? Yes.",
+      "illustrative_zh_Hant": "海灘可以浮潛嗎？可以。",
+      "runtime_reference_zh_Hant": "海灘可以浮潛嗎？可以。",
+      "meaning_check": "The park answers yes to snorkeling at the beach. Do not add a permit, time, or location limit.",
+      "use_intent": "Positive permission target. This is the clearest question-to-yes case."
+    },
+    {
+      "id": "EN-PERM-P02",
+      "kind": "planned_reference_target",
+      "source_id": "nps_canaveral_wedding",
+      "intent": [
+        "permission_question",
+        "limited_permission",
+        "permit_requirement"
+      ],
+      "source_text": "Are Wedding Ceremonies Allowed In The Park? Yes, on a limited basis. A special use permit is required.",
+      "illustrative_zh_Hant": "園區可以舉辦婚禮嗎？可以，但有限制，並須取得特別使用許可證。",
+      "runtime_reference_zh_Hant": "園區可以舉辦婚禮嗎？可以，但有限制，並須取得特別使用許可證。",
+      "meaning_check": "The answer grants limited permission and requires a special-use permit. Do not translate this as unrestricted permission.",
+      "use_intent": "Positive permission target with a condition. Keep the condition attached to holding the ceremony."
+    },
+    {
+      "id": "EN-PERM-P03",
+      "kind": "planned_reference_target",
+      "source_id": "usfs_lincoln_tree_permit",
+      "intent": [
+        "permission_question",
+        "permit_scope",
+        "required_follow_up_action"
+      ],
+      "source_text": "May I dig up a tree with this permit? Yes. You may dig up a tree if you fill in the hole by caving in the sides and scraping in material from the surrounding area.",
+      "illustrative_zh_Hant": "我可以持這張許可證挖起一棵樹嗎？可以，但必須把坑壁推塌，並把周圍的土刮回坑裡填好。",
+      "runtime_reference_zh_Hant": "我可以持這張許可證挖起一棵樹嗎？可以，但必須把坑壁推塌，並把周圍的土刮回坑裡填好。",
+      "meaning_check": "The permit allows digging up a tree and the answer also gives a hole-filling duty. Do not imply that filling the hole must happen before digging.",
+      "use_intent": "Positive permission target and second public-service genre. Preserve the permit scope and the follow-up duty."
+    },
+    {
+      "id": "EN-PERM-P04",
+      "kind": "planned_reference_target",
+      "source_id": "nps_canaveral_wildlife",
+      "intent": [
+        "permission_question",
+        "direct_prohibition",
+        "negative_answer"
+      ],
+      "source_text": "Can we feed the wildlife? No. Feeding of wildlife, including birds and animals, is strictly prohibited.",
+      "illustrative_zh_Hant": "我們可以餵野生動物嗎？不可以。嚴禁餵食野生動物，包括鳥類和其他動物。",
+      "runtime_reference_zh_Hant": "我們可以餵野生動物嗎？不可以。嚴禁餵食野生動物，包括鳥類和其他動物。",
+      "meaning_check": "The answer is no. The next sentence states a general ban on feeding wildlife, including birds and animals. Do not weaken the ban to advice.",
+      "use_intent": "Direct prohibition target. This is a functional contrast with the positive permission questions, not a minimal lexical pair."
+    },
+    {
+      "id": "EN-PERM-C01",
+      "kind": "expected_fallback",
+      "source_id": "nps_muirwoods_vehicle_access",
+      "intent": [
+        "ability_not_permission",
+        "near_control",
+        "qualified_access"
+      ],
+      "source_text": "Can I drive my RV, bus, or trailer to Muir Woods? Your large vehicle, like a bus, RV, or trailer, may be able to access the park, but restrictions apply. The roads to Muir Woods are very narrow and winding. The California Highway Patrol limits vehicles to no longer than 35 feet on Highway 1.",
+      "illustrative_zh_Hant": "我可以開休旅車、巴士或拖車到穆爾森林嗎？大型車輛（例如巴士、休旅車或拖車）有可能開進公園，但會受到限制。通往穆爾森林的道路非常狹窄且彎曲。例如，加州公路巡警規定，在 1 號公路上行駛的車輛長度不得超過 35 英尺。",
+      "runtime_reference_zh_Hant": null,
+      "expected_behavior": "source_echo",
+      "meaning_check": "“May be able to access” describes possible physical access subject to restrictions. It does not grant permission to every large vehicle. Preserve the named agency and 35-foot limit.",
+      "use_intent": "Near control for ability versus permission. Exclude from the narrow permission target score."
+    },
+    {
+      "id": "EN-PERM-C02",
+      "kind": "expected_fallback",
+      "source_id": "nps_muirwoods_closed_area",
+      "intent": [
+        "prohibition_with_exception",
+        "role_condition",
+        "near_control"
+      ],
+      "source_text": "No foot or vehicle access into any closed area is allowed unless accompanied by NPS staff.",
+      "illustrative_zh_Hant": "除非有 NPS 工作人員陪同，否則不得步行或開車進入任何封閉區域。",
+      "runtime_reference_zh_Hant": null,
+      "expected_behavior": "source_echo",
+      "meaning_check": "Entry is forbidden unless NPS staff accompany the person. Preserve both modes of entry and the exception. Do not remove the exception or expand it to all areas.",
+      "use_intent": "Near control for a broader policy clause with a role-based exception. Exclude from the simple prohibition score."
+    }
+  ],
+  "scope_notes": [
+    "This proposal has three positive permission targets, one direct prohibition target, and two expected-fallback controls.",
+    "The six source IDs are unique. Two cases share the Canaveral FAQ URL and two share the Muir Woods FAQ URL. Keep this page-level source concentration visible.",
+    "The target cases and controls are not a minimal pair. The source topics and question wording differ.",
+    "The NPS targets come from agency-authored FAQ text. The Forest Service target comes from an official visitor guide. Exclude images, agency marks, and any third-party content.",
+    "The illustrative Chinese strings are not runtime references. An independent bilingual reviewer must approve the source scope and write or accept runtime references before any measurement."
+  ],
+  "reviewed_proposal_sha256": "b94ab9a82725179f591984eecad2d2d3f2466cb8d9ee788440fae0a3bf2ff52f",
+  "adoption_review": "https://github.com/faberline/nlp/issues/988#issuecomment-7461043171"
+}

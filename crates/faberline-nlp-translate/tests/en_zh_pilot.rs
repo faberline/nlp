@@ -81,6 +81,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/initial_conditions_v1.json"))
             .expect("valid adopted initial condition examples");
     pilot.cases.extend(initial_conditions.cases);
+    let dated_events: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/dated_event_boundaries_v1.json"))
+            .expect("valid adopted dated event examples");
+    pilot.cases.extend(dated_events.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -134,7 +138,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (41, 19));
+    assert_eq!((translation_cases, fallback_cases), (44, 23));
 }
 
 #[test]
@@ -715,4 +719,35 @@ fn english_writing_requires_one_glossary_lock_on_the_whole_object() {
     assert_eq!(output.track, TranslationTrack::Passthrough);
     assert_eq!(output.target_text, "指定動作指定語態.");
     assert_eq!(output.glossary_hits.len(), 2);
+}
+
+#[test]
+fn english_event_dates_keep_title_year_separate_and_require_a_valid_calendar_date() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let translate = |source: &str| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("CPU English calendar translation")
+    };
+    for (source, reference) in [
+        (
+            "The 2020 Census ended on October 15.",
+            "2020年人口普查於10月15日結束。",
+        ),
+        (
+            "The 2020 Census ended on February 29, 2024.",
+            "2020年人口普查於2024年2月29日結束。",
+        ),
+    ] {
+        assert_eq!(translate(source).target_text, reference);
+    }
+    for source in [
+        "The 2020 Census ended on February 29, 2021.",
+        "The 2020 Census ended on October 15, 2020, with a press conference.",
+        "Data collection ended on October 15 or October 16.",
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
 }

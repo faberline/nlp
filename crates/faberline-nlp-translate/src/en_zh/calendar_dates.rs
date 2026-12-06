@@ -41,6 +41,17 @@ pub(crate) fn translate_calendar_date(
     let frame = frame.to_ascii_lowercase();
     let result = if frame == "census day was " {
         format!("{date}是人口普查基準日")
+    } else if let Some((event, boundary)) = dated_event(&frame) {
+        // For a start or end statement, require one date in the sentence.
+        let dates = entities.iter().filter(|entity| {
+            entity.kind == EntityKind::Date
+                && entity.span.start_char >= span.start_char
+                && entity.span.end_char <= span.end_char
+        });
+        if dates.take(2).count() != 1 {
+            return None;
+        }
+        format!("{event}於{date}{boundary}")
     } else {
         let name = frame.strip_prefix("we celebrate ")?.strip_suffix(" on ")?;
         let event = match name {
@@ -51,4 +62,42 @@ pub(crate) fn translate_calendar_date(
         format!("我們在{date}慶祝{event}")
     };
     Some(result + punctuation)
+}
+
+fn dated_event(frame: &str) -> Option<(String, &'static str)> {
+    let (event, boundary) = frame.strip_suffix(" on ")?.rsplit_once(' ')?;
+    let boundary = match boundary {
+        "began" => "開始",
+        "ended" => "結束",
+        _ => return None,
+    };
+    let event = if event == "data collection" {
+        "資料蒐集".into()
+    } else if let Some(phase) = event.strip_prefix("phase ") {
+        let valid = match phase.split_once('.') {
+            Some((major, minor)) => ascii_digits(major) && ascii_digits(minor),
+            None => ascii_digits(phase),
+        };
+        if !valid {
+            return None;
+        }
+        format!("第{phase}階段")
+    } else {
+        let (title, ending, activity) = match event.strip_prefix("enumeration for ") {
+            Some(title) => (title, " census of population", "的清查工作"),
+            None => (event, " census", ""),
+        };
+        let year = title.strip_prefix("the ")?.strip_suffix(ending)?;
+        if year.len() != 4 || !ascii_digits(year) {
+            return None;
+        }
+        // The title year identifies the event. The analyzer's date supplies
+        // the date fields independently and can omit its own year.
+        format!("{year}年人口普查{activity}")
+    };
+    Some((event, boundary))
+}
+
+fn ascii_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }

@@ -1,4 +1,4 @@
-//! A deliberately small grammar for English plain-writing instructions.
+//! Grammar for supported English writing instructions and prerequisites.
 //!
 //! Unrecognised constructions return `None`, so the caller can preserve the
 //! existing fallback. Objects are complete noun phrases, not substring matches.
@@ -36,6 +36,23 @@ fn writing_noun_phrase(phrase: &str) -> Option<&'static str> {
         "simple words" => Some("簡單的用字"),
         _ => None,
     }
+}
+
+fn negative_prerequisite_instruction(body: &str) -> Option<String> {
+    let blocked = body.strip_prefix("you cannot ")?;
+    let (action, prerequisite) = blocked.split_once(" without ")?;
+    let action = match action {
+        "continue" | "proceed" => "繼續",
+        "submit your request" => "送出申請",
+        _ => return None,
+    };
+    let (prerequisite, pause) = match prerequisite {
+        "signing in" => ("登入", ""),
+        "authorization" => ("取得授權", ""),
+        "addressing these issues" => ("處理這些問題", "，"),
+        _ => return None,
+    };
+    Some(format!("未{prerequisite}{pause}就無法{action}"))
 }
 
 fn coordinated_instruction(body: &str) -> Option<String> {
@@ -88,7 +105,9 @@ pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
         None => (sentence, false),
     };
     let lower = body.to_ascii_lowercase();
-    if let Some(mut translated) = coordinated_instruction(&lower) {
+    if let Some(mut translated) =
+        coordinated_instruction(&lower).or_else(|| negative_prerequisite_instruction(&lower))
+    {
         if period {
             translated.push('。');
         }

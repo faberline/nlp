@@ -28,7 +28,7 @@ fn whole_span(text: &str) -> Span {
 }
 
 #[test]
-fn public_writing_instructions_translate_or_keep_their_fallback() {
+fn public_english_cases_translate_or_keep_their_fallback() {
     let mut pilot: Pilot = serde_json::from_str(include_str!("data/en_zh/plain_writing_v1.json"))
         .expect("valid first public pilot fixture");
     for (fixture, promoted_id) in [
@@ -39,6 +39,10 @@ fn public_writing_instructions_translate_or_keep_their_fallback() {
         (
             include_str!("data/en_zh/shared_writing_modifier_v1.json"),
             "EN2-C02",
+        ),
+        (
+            include_str!("data/en_zh/negative_prerequisite_v1.json"),
+            "ENP-C05",
         ),
     ] {
         let adopted: Pilot = serde_json::from_str(fixture).expect("valid public pilot fixture");
@@ -108,7 +112,7 @@ fn public_writing_instructions_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (21, 11));
+    assert_eq!((translation_cases, fallback_cases), (24, 13));
 }
 
 #[test]
@@ -160,7 +164,7 @@ fn compatible_sentence_rules_respect_target_source_hint_and_glossary() {
 
 #[test]
 fn translated_and_fallback_sentences_keep_document_spans() {
-    let source = "USE SHORT SENTENCES. You cannot continue without signing in.";
+    let source = "USE SHORT SENTENCES. Write in the active voice.";
     let output = analyze_and_translate(
         source,
         &TranslateOptions::new(TargetVariant::ZhHant),
@@ -177,7 +181,7 @@ fn translated_and_fallback_sentences_keep_document_spans() {
     assert_eq!(output.sentences[0].target_text, "句子要簡短。");
     assert_eq!(
         output.sentences[1].target_text,
-        "You cannot continue without signing in."
+        "Write in the active voice."
     );
     assert_eq!(output.unknown.len(), 1);
     assert_eq!(output.unknown[0].sentence, Some(1));
@@ -279,5 +283,31 @@ fn coordinated_use_respects_a_glossary_lock_on_either_object() {
                 end_char: from + 3
             }
         );
+    }
+}
+
+#[test]
+fn prerequisites_compose_and_respect_sentence_boundaries() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let translate = |source| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("run a CPU English prerequisite request")
+    };
+
+    let translated = translate("YOU CANNOT SUBMIT YOUR REQUEST WITHOUT SIGNING IN");
+    assert_eq!(translated.target_text, "未登入就無法送出申請");
+    assert_eq!(translated.track, TranslationTrack::VariantRule);
+    assert!(translated.unknown.is_empty());
+
+    for source in [
+        "You can continue without signing in.",
+        "You cannot continue without signing in?",
+        "You cannot continue without signing in or paying.",
+        "You cannot proceed until you get authorization.",
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
     }
 }

@@ -1,0 +1,102 @@
+{
+  "id": "en-zh-hant-closed-duration-ranges-v1",
+  "cases": [
+    {
+      "id": "DUR-RANGE-STATE-01",
+      "case_role": "positive_duration_range",
+      "groups": [
+        "Time and aspect"
+      ],
+      "source_text": "Currently, the process takes 6-8 weeks.",
+      "source_url": "https://2021-2025.state.gov/reports/2023-investment-climate-statements/france-and-monaco/",
+      "location": "2023 Investment Climate Statements: France and Monaco; Special Section on Monaco > Investment Regime of Monaco; paragraph following the sentence about changes to approval terms.",
+      "first_party_credit": "U.S. Department of State, 2023 Investment Climate Statements, France and Monaco; report from the U.S. Embassy in Monaco.",
+      "license": "The State Department archive says its site information is public domain unless a copyright is indicated. The 2023 Investment Climate Statement paragraph has no separate copyright credit.",
+      "rights_url": "https://2021-2025.state.gov/copyright-information/",
+      "allowed_wording_zh_Hant": [
+        "目前這項程序需要 6 到 8 週。"
+      ],
+      "meaning_checks": [
+        "Preserve the stated 6-to-8-week duration as an inclusive range.",
+        "Translate the generic process without adding a process type that is not written in the input.",
+        "Currently refers to the time of the archived 2023 report."
+      ],
+      "role": "positive",
+      "runtime_reference_zh_Hant": "目前，這項流程需時6至8週。"
+    },
+    {
+      "id": "DUR-RANGE-NPS-01",
+      "case_role": "positive_duration_range_estimate",
+      "groups": [
+        "Time and aspect"
+      ],
+      "source_text": "This work is expected to take about 4 to 6 weeks to complete",
+      "source_url": "https://www.nps.gov/pevi/learn/news/perrys-memorial-to-undergo-cleaning-and-repairs-this-summer.htm",
+      "location": "NPS archived April 10, 2017 release, interior tile paragraph. Verbatim excerpt from the sentence start through the end of the first complete clause, before “and will use tile”. No period occurs in that excerpt.",
+      "first_party_credit": "Perry's Victory and International Peace Memorial, National Park Service, U.S. Department of the Interior.",
+      "license": "The NPS disclaimer says NPS-created website material is generally public domain unless otherwise indicated. This report sentence has no separate third-party credit or copyright notice.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "allowed_wording_zh_Hant": [
+        "這項工程預計約需 4 到 6 週才能完成"
+      ],
+      "meaning_checks": [
+        "Preserve the forecast and the approximation and both bounds in weeks.",
+        "The time is to complete the work. Preserve the generic activity with no added completion date.",
+        "This is the exact first clause as a standalone request. Keep its absence of a final period."
+      ],
+      "role": "positive",
+      "runtime_reference_zh_Hant": "這項作業預計約需4至6週才能完成"
+    },
+    {
+      "id": "DUR-RANGE-USGS-CONTROL-01",
+      "case_role": "fallback_control",
+      "groups": [
+        "Time and aspect"
+      ],
+      "source_text": "A normal activation takes 2 to 3 weeks to complete, with all related expenses the responsibility of the PM’s home agency.",
+      "source_url": "https://pubs.usgs.gov/gip/131/",
+      "location": "U.S. Geological Survey General Information Product 131, Introduction; PDF page 1: https://pubs.usgs.gov/gip/131/pdf/GIP-131.pdf#page=1",
+      "first_party_credit": "Brenda Jones, U.S. Geological Survey, General Information Product 131 (2011).",
+      "license": "U.S. government work; public domain in the United States. USGS states that U.S. government works are public domain and requests attribution.",
+      "rights_url": "https://www.usgs.gov/data-management/data-licensing",
+      "allowed_wording_zh_Hant": [
+        "一般啟動作業需要 2 到 3 週才能完成，所有相關費用由專案經理所屬機關負責。"
+      ],
+      "meaning_checks": [
+        "Fallback control only; do not include this row in positive duration-range measurements.",
+        "If used for a later contrast, preserve both completion and the responsible agency for expenses.",
+        "This is historical USGS training material about disaster-response activation, not current operational guidance."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "一般啟動作業需要 2 到 3 週才能完成，所有相關費用由專案經理所屬機關負責。"
+    },
+    {
+      "id": "DUR-RANGE-NPS-DEADLINE-CONTROL-01",
+      "case_role": "fallback_deadline_control",
+      "groups": [
+        "Time and aspect"
+      ],
+      "source_text": "Applications for a Permit must be submitted at least 60 business days before field activities are proposed to begin.",
+      "source_url": "https://www.nps.gov/articles/permits_information-for-applicants.htm",
+      "location": "Section “Submitting a Permit Application,” first paragraph.",
+      "first_party_credit": "National Park Service, U.S. Department of the Interior.",
+      "license": "The NPS disclaimer says NPS-created website material is generally public domain unless otherwise indicated. This sentence has no separate third-party credit or copyright notice.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "allowed_wording_zh_Hant": [
+        "許可申請必須在預定開始田野工作至少 60 個工作日前提出。"
+      ],
+      "meaning_checks": [
+        "Fallback deadline control only; do not include it in duration-range measurements.",
+        "Treat 60 business days as the minimum lead time before a proposed activity, not as processing duration.",
+        "Preserve must, at least, the business-day unit, and the event-relative anchor."
+      ],
+      "role": "fallback_control",
+      "control_context_translation_zh_Hant": "許可證申請必須在預定開始田野活動至少 60 個工作日前提出。"
+    }
+  ],
+  "status": "independently_adopted",
+  "scope": "Two exact published finite duration clauses with closed ranges in weeks. The State example is a full sentence. The NPS estimate is an exact independent clause excerpt with no added terminal punctuation. The full administrative deadline and compound cost sentence are fallback controls.",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1005#issuecomment-7463689056",
+  "adopted_draft_sha256": "19c137babf4e2b8c294025d1cb76ca47fac006eccdc1615d30ec846b6bdaac84",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

@@ -40,14 +40,15 @@
       "license": "Most text on Digital.gov is free of copyright and may be copied and distributed without permission; no separate credit or restriction is shown for this sentence.",
       "rights_url": "https://digital.gov/policies/",
       "allowed_wording_zh_Hant": [
-        "如果進行過程中有任何問題，請直接提出。"
+        "如果進行過程中有任何問題，請直接問。"
       ],
       "meaning_checks": [
         "Having questions during the session is the condition.",
-        "The main clause invites the reader to ask those questions as they arise.",
+        "The main clause invites the reader to ask. Preserve the invitation without assigning an antecedent to the pronoun.",
         "Preserve the timely invitation; do not imply the moderator will answer every question immediately."
       ],
-      "runtime_reference_zh_Hant": "如果過程中有任何問題，請直接提出。"
+      "runtime_reference_zh_Hant": "如果過程中有任何問題，直接問就好。",
+      "wording_review": "https://github.com/faberline/nlp/issues/998#issuecomment-7462734275"
     },
     {
       "id": "COND-MGE-01",

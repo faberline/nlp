@@ -83,6 +83,14 @@ pub(crate) fn translate_exchange(source: &[&str]) -> Option<Vec<String>> {
     let [question, first_answer, rest @ ..] = source else {
         return None;
     };
+    // A complete driving question and a complete restriction also have
+    // standalone routes. Join them only when both name the same location.
+    if rest.is_empty()
+        && let Some(exchange) =
+            super::park_access::translate_driving_exchange(question, first_answer)
+    {
+        return Some(exchange);
+    }
     let question = Question::parse(question.trim())?;
     let first_answer = normalize(first_answer);
     let mut parts = vec![question.render()];

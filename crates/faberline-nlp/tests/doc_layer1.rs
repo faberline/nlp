@@ -812,6 +812,36 @@ fn zh_en_quoted_attribution_ellipsis_and_abbreviations() {
 }
 
 #[test]
+fn english_time_keeps_an_explicit_est_suffix() {
+    let source = "Program begins at 1 p.m. EST";
+    let output = analyze(source);
+    assert_eq!(sentence_texts(source, &output), [source]);
+
+    let followed = "The event starts at 10:30 a.m. EST. Then we leave.";
+    let output = analyze(followed);
+    assert_eq!(
+        sentence_texts(followed, &output),
+        ["The event starts at 10:30 a.m. EST.", "Then we leave."]
+    );
+
+    let cases = [
+        (
+            "We met at 9 a.m. EST2 begins.",
+            "We met at 9 a.m.",
+            "EST2 begins.",
+        ),
+        (
+            "We met at 9 a.m. EST issued a statement.",
+            "We met at 9 a.m.",
+            "EST issued a statement.",
+        ),
+    ];
+    for (source, first, second) in cases {
+        assert_eq!(sentence_texts(source, &analyze(source)), [first, second]);
+    }
+}
+
+#[test]
 fn real_world_corpora_fixes() {
     // 1. Japanese STEM/NLP academic fullwidth period `．` (U+FF0E) and decimal guard.
     let ja_stem = "本研究では，新しい手法を提案する．実験の結果は良好であった．";

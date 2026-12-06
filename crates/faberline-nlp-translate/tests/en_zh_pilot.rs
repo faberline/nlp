@@ -16,8 +16,11 @@ struct Pilot {
 #[derive(Deserialize)]
 struct Case {
     id: String,
+    #[serde(alias = "source_text")]
     text: String,
+    #[serde(alias = "zh_hant_reference")]
     reference: Option<String>,
+    role: Option<String>,
 }
 
 fn whole_span(text: &str) -> Span {
@@ -62,6 +65,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         pilot.cases.retain(|case| case.id != promoted_id);
         pilot.cases.extend(adopted.cases);
     }
+    let event_times: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/event_start_time_v1.json"))
+            .expect("valid adopted event start time fixtures");
+    pilot.cases.extend(event_times.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -87,7 +94,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         );
         assert_eq!(sentence.target_text, output.target_text, "{}", case.id);
 
-        if let Some(reference) = case.reference {
+        let reference = case
+            .reference
+            .filter(|_| case.role.as_deref().is_none_or(|role| role == "positive"));
+        if let Some(reference) = reference {
             translation_cases += 1;
             assert_eq!(output.target_text, reference, "{}", case.id);
             assert_eq!(output.target_sha256, sha256_hex(&reference), "{}", case.id);
@@ -112,7 +122,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (24, 13));
+    assert_eq!((translation_cases, fallback_cases), (28, 15));
 }
 
 #[test]
@@ -310,4 +320,27 @@ fn prerequisites_compose_and_respect_sentence_boundaries() {
         assert_eq!(output.target_text, source);
         assert_eq!(output.track, TranslationTrack::Passthrough);
     }
+}
+
+#[test]
+fn event_start_times_keep_a_written_zone_and_sentence_geometry() {
+    let source = "The meeting begins at 7:30 p.m. EST.";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+        .expect("translate an event start notice");
+    let [sentence] = output.sentences.as_slice() else {
+        panic!("expected the time and its zone in one sentence");
+    };
+    assert_eq!(sentence.source_span, whole_span(source));
+    assert_eq!(sentence.target_text, "會議於美東標準時間下午七點半開始。");
+    assert_eq!(sentence.target_span, whole_span(&sentence.target_text));
+    assert_eq!(output.track, TranslationTrack::VariantRule);
+    assert!(output.unknown.is_empty());
+
+    let unsupported = "The meeting ends at 7:30 p.m. EST.";
+    let fallback = analyze_and_translate(unsupported, &options, &glossary, None, Backend::Onnx)
+        .expect("keep a non-start notice");
+    assert_eq!(fallback.target_text, unsupported);
+    assert_eq!(fallback.track, TranslationTrack::Passthrough);
 }

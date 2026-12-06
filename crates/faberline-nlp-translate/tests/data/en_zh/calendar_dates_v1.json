@@ -1,0 +1,256 @@
+{
+  "id": "en-zh-hant-calendar-dates-v1",
+  "split": "public_dev",
+  "target": "zh-Hant-TW",
+  "status": "independently_adopted",
+  "retrieved": "2026-12-07",
+  "runtime_reference_status": "independently_adopted",
+  "runtime_reference_note": "The four positive cases have independently adopted references. The two fallback controls have no Chinese runtime reference.",
+  "scope": "Preserve explicit written month/day and optional year in short named-event or public-information statements. The four positive cases use no date conversion or inference. Fallbacks contrast recurring weekday rules and conditional filing extensions.",
+  "sources": {
+    "census_1790": {
+      "credit": "U.S. Census Bureau, Decennial Census",
+      "title": "Decennial Census of Population and Housing by Decades: 1790",
+      "url": "https://www.census.gov/programs-surveys/decennial-census/decade.1790.html",
+      "location": "1790 section, immediately below the heading '1790'.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Census Day was August 2, 1790.",
+      "rights": "This is first-party Census Bureau page text. U.S. government works made by federal employees in official duties are not copyright-protected in the United States under 17 U.S.C. § 105. Census Bureau research-transparency policy states that works created by Census Bureau employees generally are not copyright-protected in the United States. Reuse this text only; do not reuse logos or other page assets.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "license": "public_domain_us_government_work"
+    },
+    "nps_anniversaries": {
+      "credit": "National Park Service, U.S. Department of the Interior",
+      "title": "Anniversaries — NPS Commemorations and Celebrations",
+      "url": "https://www.nps.gov/subjects/npscelebrates/anniversaries.htm",
+      "location": "Opening paragraph, first sentence.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "We celebrate the National Park Service birthday on August 25.",
+      "rights": "NPS states that material it created for its website is generally public domain unless otherwise indicated. This is first-party text in an NPS commemorations page. Credit NPS as the source. Do not reuse the linked image, NPS marks, or third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "public_domain_us_government_work"
+    },
+    "uscis_washington_monument": {
+      "credit": "U.S. Citizenship and Immigration Services, Office of Citizenship",
+      "title": "A More Perfect Union: The USCIS Civics Test Guide to the Monuments and Memorials on the National Mall — The Washington Monument",
+      "url": "https://www.uscis.gov/sites/default/files/document/guides/The_Washington_Monument.pdf#page=3",
+      "location": "PDF page 3, section 'National U.S. Holidays'; sentence between the Independence Day statement and question 100.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "We celebrate Independence Day on July 4.",
+      "rights": "This sentence is first-party instructional text in a USCIS-authored civics guide hosted by USCIS. The sentence has no third-party credit or copyright notice. U.S. government works made by federal employees in official duties are not copyright-protected in the United States under 17 U.S.C. § 105. The page also contains third-party visual material; this proposal reuses text only and excludes all images, graphics, seals, and marks. Do not infer that those visual assets are reusable.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "license": "public_domain_us_government_work",
+      "rights_review_note": "The official agency and authorship are visible on the guide, and the selected text is not separately attributed. USCIS website policies warn that some images are licensed and not public domain. This proposal excludes them. If adoption requires an agency-specific blanket reuse notice for text, request one before adoption."
+    },
+    "dol_labor_day_ordinal_control": {
+      "credit": "U.S. Department of Labor",
+      "title": "History of Labor Day",
+      "url": "https://www.dol.gov/general/laborday/history",
+      "location": "Opening paragraph, first sentence.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Observed the first Monday in September, Labor Day is an annual celebration of the social and economic achievements of American workers.",
+      "rights": "DOL states that federally created materials are generally public domain unless third-party material is identified. The selected text is first-party opening prose; nearby image captions and image credits are excluded. Cite the Department of Labor as the source.",
+      "rights_url": "https://www.dol.gov/general/aboutdol/copyright",
+      "license": "public_domain_us_government_work"
+    },
+    "irs_filing_extension_control": {
+      "credit": "Internal Revenue Service",
+      "title": "Publication 17 (2025), Your Federal Income Tax",
+      "url": "https://www.irs.gov/publications/p17#en_US_2025_publink100025231",
+      "location": "Chapter 1, 'Extensions of Time To File' → 'Automatic Extension' → Example.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "If your return is due on April 15, 2026, you will have until October 15, 2026, to file.",
+      "rights": "IRS states that content created or maintained by federal employees in their duties may be freely copied and asks for credit. The selected example is IRS publication text, not linked third-party material. Cite the IRS and do not reuse IRS seals or marks.",
+      "rights_url": "https://www.irs.gov/about-irs/use-of-content-from-irsgov",
+      "license": "public_domain_us_government_work"
+    },
+    "census_2020_decades": {
+      "credit": "U.S. Census Bureau",
+      "title": "Decennial Census of Population and Housing by Decades",
+      "url": "https://www.census.gov/programs-surveys/decennial-census/decade.2020.html",
+      "location": "The 2020 heading, immediately before Population.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Census Day was April 1, 2020",
+      "rights": "The selected text is the Bureau's first-party description of its 2020 census. The Census Bureau's research transparency and public access policy states the copyright status of works created by its employees in the United States. No third-party material is used.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "license": "public_domain_us_government_work"
+    }
+  },
+  "cases": [
+    {
+      "id": "EN-DATE-P01",
+      "pair_id": "EN-DATE-HISTORICAL-CENSUS",
+      "kind": "reference_target",
+      "source_id": "census_1790",
+      "event": "Census Day in 1790",
+      "year": "1790",
+      "month": "August",
+      "day": "2",
+      "source_text": "Census Day was August 2, 1790.",
+      "allowed_wording_zh_Hant": [
+        "1790年8月2日是人口普查基準日。",
+        "人口普查基準日為1790年8月2日。"
+      ],
+      "meaning_check": "Preserve the year 1790, month August, day 2, and the named event Census Day. Do not omit or change any date component. Do not add a current or recurring date.",
+      "punctuation_check": "Keep the source sentence-final period as a sentence boundary.",
+      "use_intent": "Historical, year-specific event date.",
+      "runtime_reference_zh_Hant": "1790年8月2日是人口普查基準日。"
+    },
+    {
+      "id": "EN-DATE-P02",
+      "pair_id": "EN-DATE-HISTORICAL-CENSUS",
+      "kind": "reference_target",
+      "source_id": "census_2020_decades",
+      "event": "Census Day in 2020",
+      "year": "2020",
+      "month": "April",
+      "day": "1",
+      "source_text": "Census Day was April 1, 2020",
+      "allowed_wording_zh_Hant": [
+        "2020年4月1日是人口普查基準日",
+        "人口普查基準日為2020年4月1日"
+      ],
+      "meaning_check": "Preserve the event and each part of its written date, April 1, 2020. Do not interpret this as a date without a year.",
+      "punctuation_check": "The source line has no full stop. Preserve that in the target.",
+      "use_intent": "Historical, year-specific event date paired with the 1790 Census Day.",
+      "runtime_reference_zh_Hant": "2020年4月1日是人口普查基準日"
+    },
+    {
+      "id": "EN-DATE-P03",
+      "pair_id": "EN-DATE-ANNUAL-ANNIVERSARIES",
+      "kind": "reference_target",
+      "source_id": "nps_anniversaries",
+      "event": "National Park Service birthday",
+      "year": null,
+      "month": "August",
+      "day": "25",
+      "source_text": "We celebrate the National Park Service birthday on August 25.",
+      "allowed_wording_zh_Hant": [
+        "我們在8月25日慶祝國家公園管理局的成立紀念日。",
+        "我們於8月25日慶祝國家公園管理局的成立紀念日。"
+      ],
+      "meaning_check": "Preserve the named organization anniversary and August 25. The source gives no year. Do not add a year or turn the annual anniversary into a one-time date.",
+      "punctuation_check": "Keep the source sentence-final period as a sentence boundary.",
+      "use_intent": "Annual anniversary date without a year.",
+      "runtime_reference_zh_Hant": "我們在8月25日慶祝國家公園管理局的成立紀念日。"
+    },
+    {
+      "id": "EN-DATE-P04",
+      "pair_id": "EN-DATE-ANNUAL-ANNIVERSARIES",
+      "kind": "reference_target",
+      "source_id": "uscis_washington_monument",
+      "event": "Independence Day",
+      "year": null,
+      "month": "July",
+      "day": "4",
+      "source_text": "We celebrate Independence Day on July 4.",
+      "allowed_wording_zh_Hant": [
+        "我們在7月4日慶祝獨立紀念日。",
+        "我們於7月4日慶祝獨立紀念日。"
+      ],
+      "meaning_check": "Preserve the named holiday and July 4. The source gives no year. Do not add a year or change this annual holiday into a one-time event.",
+      "punctuation_check": "Keep the source sentence-final period as a sentence boundary.",
+      "use_intent": "Annual holiday date without a year.",
+      "runtime_reference_zh_Hant": "我們在7月4日慶祝獨立紀念日。"
+    },
+    {
+      "id": "EN-DATE-C01",
+      "kind": "expected_fallback",
+      "source_id": "dol_labor_day_ordinal_control",
+      "intent": [
+        "weekday_ordinal_rule",
+        "recurring_calendar_rule",
+        "negative_control"
+      ],
+      "source_text": "Observed the first Monday in September, Labor Day is an annual celebration of the social and economic achievements of American workers.",
+      "runtime_reference_zh_Hant": null,
+      "expected_behavior": "source_echo",
+      "scope_metadata": {
+        "rule": "Labor Day is observed on the first Monday in September.",
+        "calendar_condition": "A weekday ordinal rule, not a fixed month/day.",
+        "date_components": {
+          "month": "September",
+          "weekday": "Monday",
+          "ordinal": "first"
+        },
+        "explanation": "This checks that the narrow fixed written month/day slice does not invent a numeric day for a recurring ordinal weekday rule."
+      },
+      "meaning_check": "Keep Labor Day as a recurring holiday defined by the first Monday in September. Do not convert it to one fixed numeric day or add a year."
+    },
+    {
+      "id": "EN-DATE-C02",
+      "kind": "expected_fallback",
+      "source_id": "irs_filing_extension_control",
+      "intent": [
+        "conditional_date",
+        "two_distinct_dates",
+        "deadline_extension",
+        "negative_control"
+      ],
+      "source_text": "If your return is due on April 15, 2026, you will have until October 15, 2026, to file.",
+      "runtime_reference_zh_Hant": null,
+      "expected_behavior": "source_echo",
+      "scope_metadata": {
+        "condition": "This six-month filing extension applies if the 2025 return is due on April 15, 2026 and cannot be filed by its due date.",
+        "dates": [
+          {
+            "role": "original filing due date",
+            "month": "April",
+            "day": "15",
+            "year": "2026"
+          },
+          {
+            "role": "extended filing deadline",
+            "month": "October",
+            "day": "15",
+            "year": "2026"
+          }
+        ],
+        "context_only": "The preceding IRS text says a person who cannot file the 2025 return by the due date may be able to get an automatic six-month extension. The immediately following warning says that tax not paid by the regular due date can still accrue interest and penalties.",
+        "explanation": "This is conditional two-date deadline logic, not a compact named-event date. Do not use it as a target or score it in the narrow date-preservation slice."
+      },
+      "meaning_check": "Preserve the if-condition, both dates, the filing-only deadline, and the 2026 year. Do not imply that tax payment is also postponed."
+    }
+  ],
+  "pairs": [
+    {
+      "id": "EN-DATE-HISTORICAL-CENSUS",
+      "case_ids": [
+        "EN-DATE-P01",
+        "EN-DATE-P02"
+      ],
+      "reference_relative_checks": [
+        "Both refer to Census Day, but the written year and date differ.",
+        "1790 Census Day is August 2, 1790.",
+        "2020 Census Day is April 1, 2020.",
+        "Keep year, month, and day values attached to the correct event."
+      ]
+    },
+    {
+      "id": "EN-DATE-ANNUAL-ANNIVERSARIES",
+      "case_ids": [
+        "EN-DATE-P03",
+        "EN-DATE-P04"
+      ],
+      "reference_relative_checks": [
+        "National Park Service birthday is August 25.",
+        "Independence Day is July 4.",
+        "Neither source states a year; neither reference may add one.",
+        "Keep each date attached to its own named event."
+      ]
+    }
+  ],
+  "scope_notes": [
+    "Only four cases are reference targets. They test explicit month/day values, optional written years, named-event attachment, and source punctuation.",
+    "The two Census cases are year-specific and use different month/day values. The NPS anniversary and USCIS holiday are annual references with no year.",
+    "No target requires calendar calculation, relative-date resolution, a deadline condition, weekday-ordinal conversion, or date normalization.",
+    "Two fallbacks have source text and scope metadata but no Traditional Chinese or runtime reference. Do not measure them as targets.",
+    "The NPS and USCIS examples are authored by the named agencies. Third-party image and visual rights are excluded.",
+    "The USCIS guide contains visual assets outside this proposal. Only its unattributed agency-authored sentence is selected; do not reuse images, seals, or marks.",
+    "Use the event labels present in the input. Avoid inferring a country from a calendar date or a source page that the engine cannot see."
+  ],
+  "provenance": {
+    "review": "https://github.com/faberline/nlp/issues/994#issuecomment-7461911948",
+    "reviewed_proposal_sha256": "18048a372301c4585e81131fc9ecdc692df0b471175bbf5768cdaee7fa9659cf"
+  }
+}

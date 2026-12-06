@@ -1,0 +1,188 @@
+{
+  "id": "en-zh-hant-participant-roles-v1",
+  "split": "public_dev",
+  "target": "zh-Hant-TW",
+  "status": "independently_adopted",
+  "retrieved": "2026-12-07",
+  "runtime_reference_status": "independently_adopted",
+  "runtime_reference_note": "Each reference preserves the source event and the actor and object information stated in the source.",
+  "sources": {
+    "digital_gov_writing_for_understanding": {
+      "credit": "Digital.gov, U.S. General Services Administration",
+      "title": "Writing for understanding",
+      "url": "https://digital.gov/guides/plain-language/writing#use-the-active-voice",
+      "location": "Use the active voice; Examples of active and passive voice, first two rows.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "The company polluted the lake. The lake was polluted by the company. We proposed new regulations. New regulations were proposed.",
+      "rights": "Digital.gov's reuse policy says most material on the site is free of copyright and may be copied and distributed without permission. The selected examples are first-party text in the guide and have no third-party credit on the page. Reuse text only and cite Digital.gov.",
+      "rights_url": "https://digital.gov/policies/#reuse-and-copyright",
+      "license": "public_domain_us_government_work"
+    },
+    "usaf_tongue_and_quill": {
+      "credit": "U.S. Air Force, Air Force Handbook 33-337 team",
+      "title": "The Tongue and Quill, AFH 33-337",
+      "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D301-PURL-gpo58255/pdf/GOVPUB-D301-PURL-gpo58255.pdf#page=82",
+      "location": "Printed page 74; PDF page 82; active/passive examples in the 'Symptoms of Passive Voice and Three Cures' section.",
+      "retrieved": "2026-12-07",
+      "exact_source_text": "Passive: The mouse was eaten by the cat. Active: The cat ate the mouse.",
+      "rights": "The official GovInfo record identifies this as Air Force Handbook 33-337. The handbook says it was compiled by a team of uniformed and civilian Airmen, is issued by order of the Secretary of the Air Force, and has no releasability restrictions. This excerpt is a handbook-authored grammar example with no separate credit shown. U.S. government works made by federal officers or employees in their official duties are public domain under 17 U.S.C. § 105. Reuse only this text; do not reuse page graphics or other handbook content.",
+      "rights_url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title17-section105&num=0&edition=prelim",
+      "license": "public_domain_us_government_work"
+    }
+  },
+  "cases": [
+    {
+      "id": "EN-ROLE-01A",
+      "pair_id": "EN-ROLE-01",
+      "kind": "planned_reference_target",
+      "source_id": "digital_gov_writing_for_understanding",
+      "voice": "active",
+      "agent_visibility": "explicit_subject",
+      "affected_object": "the lake",
+      "source_text": "The company polluted the lake.",
+      "allowed_wording_zh_Hant": [
+        "這家公司污染了湖泊。",
+        "該公司污染了湖泊。"
+      ],
+      "meaning_check": "The company is the actor; the lake is the affected object; the pollution event is completed. Do not change the actor, object, or event polarity.",
+      "use_intent": "Active half of a same-actor, same-object voice pair.",
+      "runtime_reference_zh_Hant": "這家公司污染了湖泊。"
+    },
+    {
+      "id": "EN-ROLE-01P",
+      "pair_id": "EN-ROLE-01",
+      "kind": "planned_reference_target",
+      "source_id": "digital_gov_writing_for_understanding",
+      "voice": "passive",
+      "agent_visibility": "explicit_by_phrase",
+      "affected_object": "the lake",
+      "source_text": "The lake was polluted by the company.",
+      "allowed_wording_zh_Hant": [
+        "湖泊被這家公司污染了。",
+        "這家公司污染了湖泊。"
+      ],
+      "meaning_check": "The company remains the explicit actor despite passive voice; the lake remains the affected object; the pollution event is completed. A natural active Chinese rendering is allowed if both roles stay clear.",
+      "use_intent": "Passive half of a same-actor, same-object voice pair.",
+      "runtime_reference_zh_Hant": "湖泊被這家公司污染了。"
+    },
+    {
+      "id": "EN-ROLE-02A",
+      "pair_id": "EN-ROLE-02",
+      "kind": "planned_reference_target",
+      "source_id": "digital_gov_writing_for_understanding",
+      "voice": "active",
+      "agent_visibility": "explicit_subject",
+      "affected_object": "new regulations",
+      "source_text": "We proposed new regulations.",
+      "allowed_wording_zh_Hant": [
+        "我們提出了新規定。",
+        "我們提議制定新規定。"
+      ],
+      "meaning_check": "The speaker group 'we' proposed the new regulations. The source says proposed, not enacted or implemented.",
+      "use_intent": "Active reference for a separate omitted-agent check.",
+      "runtime_reference_zh_Hant": "我們提出了新規定。"
+    },
+    {
+      "id": "EN-ROLE-02P",
+      "pair_id": "EN-ROLE-02",
+      "kind": "planned_reference_target",
+      "source_id": "digital_gov_writing_for_understanding",
+      "voice": "passive",
+      "agent_visibility": "omitted",
+      "affected_object": "new regulations",
+      "source_text": "New regulations were proposed.",
+      "allowed_wording_zh_Hant": [
+        "提出了新規定。"
+      ],
+      "meaning_check": "A proposal event occurred, but the source does not name its actor. Keep the agent unstated. Do not add 'we', an organization, or an overt generic actor. Do not imply that the regulations took effect.",
+      "use_intent": "Passive reference and explicit omitted-agent check.",
+      "runtime_reference_zh_Hant": "提出了新規定。"
+    },
+    {
+      "id": "EN-ROLE-03P",
+      "pair_id": "EN-ROLE-03",
+      "kind": "planned_reference_target",
+      "source_id": "usaf_tongue_and_quill",
+      "voice": "passive",
+      "agent_visibility": "explicit_by_phrase",
+      "affected_object": "the mouse",
+      "source_text": "The mouse was eaten by the cat.",
+      "allowed_wording_zh_Hant": [
+        "老鼠被貓吃掉了。",
+        "老鼠遭貓吃掉了。"
+      ],
+      "meaning_check": "The cat is the explicit actor; the mouse is the affected object; eating is completed. Preserve the same roles and event in the paired active sentence.",
+      "use_intent": "Passive half of a second-source same-actor, same-object voice pair.",
+      "runtime_reference_zh_Hant": "老鼠被貓吃掉了。"
+    },
+    {
+      "id": "EN-ROLE-03A",
+      "pair_id": "EN-ROLE-03",
+      "kind": "planned_reference_target",
+      "source_id": "usaf_tongue_and_quill",
+      "voice": "active",
+      "agent_visibility": "explicit_subject",
+      "affected_object": "the mouse",
+      "source_text": "The cat ate the mouse.",
+      "allowed_wording_zh_Hant": [
+        "貓把老鼠吃掉了。",
+        "貓吃掉了老鼠。"
+      ],
+      "meaning_check": "The cat is the explicit actor; the mouse is the affected object; eating is completed. Preserve the same roles and event in the paired passive sentence.",
+      "use_intent": "Active half of a second-source same-actor, same-object voice pair.",
+      "runtime_reference_zh_Hant": "貓把老鼠吃掉了。"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "EN-ROLE-01",
+      "case_ids": [
+        "EN-ROLE-01A",
+        "EN-ROLE-01P"
+      ],
+      "reference_relative_checks": [
+        "Actor is the same company in both cases.",
+        "Affected object is the same lake in both cases.",
+        "The completed pollution event is retained.",
+        "The passive by-phrase must not be dropped or reassigned."
+      ]
+    },
+    {
+      "id": "EN-ROLE-02",
+      "case_ids": [
+        "EN-ROLE-02A",
+        "EN-ROLE-02P"
+      ],
+      "reference_relative_checks": [
+        "Affected object is new regulations in both cases.",
+        "The active case names the actor as we; the passive case leaves the actor unstated.",
+        "Do not infer that the unnamed passive actor is we.",
+        "Both cases describe a proposal, not adoption, enactment, or implementation."
+      ]
+    },
+    {
+      "id": "EN-ROLE-03",
+      "case_ids": [
+        "EN-ROLE-03P",
+        "EN-ROLE-03A"
+      ],
+      "reference_relative_checks": [
+        "Actor is the same cat in both cases.",
+        "Affected object is the same mouse in both cases.",
+        "The completed eating event is retained.",
+        "The passive by-phrase must not be dropped or reassigned."
+      ]
+    }
+  ],
+  "scope_notes": [
+    "The fixture contains three active/passive pairs: two from Digital.gov and one from a separate U.S. Air Force handbook.",
+    "Pair 02 checks omitted-agent handling separately from the explicit-agent pairs.",
+    "All three pairs keep the affected object fixed. Pair 01 and Pair 03 name the same actor on both sides; Pair 02 names an actor only in the active sentence.",
+    "Do not add tense, aspect, polarity, or adoption-status meaning that the English source does not support.",
+    "The separate 18F compensation examples are intentionally excluded."
+  ],
+  "provenance": {
+    "review": "https://github.com/faberline/nlp/issues/991#issuecomment-7461467351",
+    "reviewed_proposal_sha256": "62cd723f407e89210b62cd1ea414bb3fd740a78a43e96ec2f265dc08119460c0"
+  }
+}

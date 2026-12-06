@@ -4,6 +4,7 @@
 
 pub mod batch;
 pub mod conditioning;
+mod en_zh;
 pub mod glossary;
 pub mod ja_zh;
 pub mod lock;
@@ -1439,6 +1440,27 @@ fn translate_single_sentence(
             conditioning,
             options,
             extra_unknown,
+            Vec::new(),
+        );
+    }
+
+    if sent.lang == Lang::En
+        && options.target == TargetVariant::ZhHant
+        && options.source_hint.is_none_or(TargetVariant::is_en)
+        && lock_table.is_empty()
+        && let Some(translated) = en_zh::translate_plain_instruction(&raw_sent)
+    {
+        return finalize_sentence_outcome(
+            sentence_idx,
+            chars,
+            doc,
+            sent_span,
+            lock_table.restore(&translated),
+            TranslationTrack::VariantRule,
+            None,
+            conditioning,
+            options,
+            Vec::new(),
             Vec::new(),
         );
     }

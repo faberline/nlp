@@ -1570,6 +1570,13 @@ fn translate_single_sentence(
             .or_else(|| {
                 en_zh::calendar_dates::translate_calendar_date(&raw_sent, sent_span, &doc.entities)
             })
+            .or_else(|| {
+                en_zh::initial_condition::translate_initial_condition(
+                    &raw_sent,
+                    sent_span,
+                    &doc.relations,
+                )
+            })
     {
         return finalize_sentence_outcome(
             sentence_idx,

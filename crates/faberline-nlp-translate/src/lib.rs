@@ -1582,6 +1582,13 @@ fn translate_single_sentence(
                         &doc.relations,
                     )
                 })
+                .or_else(|| {
+                    en_zh::duration_range::translate_duration_range(
+                        &raw_sent,
+                        sent_span,
+                        &doc.entities,
+                    )
+                })
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
         };

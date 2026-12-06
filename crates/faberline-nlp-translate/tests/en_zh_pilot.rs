@@ -85,6 +85,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/dated_event_boundaries_v1.json"))
             .expect("valid adopted dated event examples");
     pilot.cases.extend(dated_events.cases);
+    let duration_ranges: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/closed_duration_ranges_v1.json"))
+            .expect("valid adopted closed duration ranges");
+    pilot.cases.extend(duration_ranges.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -138,7 +142,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (44, 23));
+    assert_eq!((translation_cases, fallback_cases), (46, 25));
 }
 
 #[test]
@@ -747,6 +751,51 @@ fn english_event_dates_keep_title_year_separate_and_require_a_valid_calendar_dat
         "Data collection ended on October 15 or October 16.",
     ] {
         let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
+}
+
+#[test]
+fn english_duration_ranges_keep_line_breaks_and_absolute_character_spans() {
+    let source =
+        "Note: café.\n\nRoutine processing takes 4-6 weeks.\nExpedited processing takes 2-3 weeks.";
+    let target = "Note: café.\n\n一般件處理需時4至6週。\n急件處理需時2至3週。";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+        .expect("translate two supported duration ranges");
+    assert_eq!(output.target_text, target);
+    assert_eq!(output.sentences.len(), 3);
+    for (sentence, (source_start, source_end, target_start, target_end)) in output.sentences[1..]
+        .iter()
+        .zip([(13, 48, 13, 25), (49, 86, 26, 37)])
+    {
+        assert_eq!(sentence.track, TranslationTrack::VariantRule);
+        assert_eq!(
+            sentence.source_span,
+            Span {
+                start_char: source_start,
+                end_char: source_end,
+            }
+        );
+        assert_eq!(
+            sentence.target_span,
+            Span {
+                start_char: target_start,
+                end_char: target_end,
+            }
+        );
+    }
+
+    for source in [
+        "Routine processing takes 6-4 weeks.",
+        "Routine processing takes up to 6 weeks.",
+        "Routine processing takes 4-6 days.",
+        "Routine processing takes 4-6 weeks, including mailing.",
+    ] {
+        let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("keep unsupported duration statements");
         assert_eq!(output.target_text, source);
         assert_eq!(output.track, TranslationTrack::Passthrough);
     }

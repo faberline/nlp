@@ -919,3 +919,75 @@ fn english_past_event_protection_requires_the_complete_role_and_matching_kind() 
         assert!(output.target_text.starts_with("Samples were collected by "));
     }
 }
+
+#[test]
+fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
+    let fixture: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/direct_reported_speech_v1.json"))
+            .expect("valid adopted direct reported speech");
+    let glossary = TranslationGlossary::new();
+    let mut translated = 0;
+    let mut controls = 0;
+    for case in fixture.cases {
+        for localization in [true, false] {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.localize_quotes = localization;
+            let output =
+                analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+                    .expect("automatic English direct speech");
+            options.source_hint = Some(TargetVariant::EnUs);
+            let explicit =
+                analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+                    .expect("explicit English direct speech");
+            assert_eq!(output, explicit, "{}", case.id);
+            let [sentence] = output.sentences.as_slice() else {
+                panic!("expected one source sentence for {}", case.id);
+            };
+            assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+            assert_eq!(
+                sentence.target_span,
+                whole_span(&output.target_text),
+                "{}",
+                case.id
+            );
+            if let Some(reference) = &case.reference {
+                translated += 1;
+                let expected = if localization {
+                    reference.clone()
+                } else {
+                    reference.replace('「', "“").replace('」', "”")
+                };
+                assert_eq!(output.target_text, expected, "{}", case.id);
+                assert_eq!(output.track, TranslationTrack::VariantRule);
+                assert!(output.unknown.is_empty(), "{}", case.id);
+            } else {
+                controls += 1;
+                let prior = if localization {
+                    case.text.replace('“', "「").replace('”', "」")
+                } else {
+                    case.text.clone()
+                };
+                assert_eq!(output.target_text, prior, "{}", case.id);
+                assert_eq!(output.track, TranslationTrack::Passthrough);
+                assert_eq!(output.unknown.len(), 1, "{}", case.id);
+                assert_eq!(output.unknown[0].kind, TranslateUnknownKind::NoModel);
+            }
+        }
+    }
+    assert_eq!((translated, controls), (6, 4));
+
+    let ambiguous = "“I can’t say enough good things about this program,” said Someone.";
+    let output = analyze_and_translate(
+        ambiguous,
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .expect("fall back for an attribution that gives no named speaker");
+    assert_eq!(output.track, TranslationTrack::Passthrough);
+    assert_eq!(
+        output.target_text,
+        "「I can’t say enough good things about this program,」 said Someone."
+    );
+}

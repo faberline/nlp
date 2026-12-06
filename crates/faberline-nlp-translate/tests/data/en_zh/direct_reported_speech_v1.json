@@ -1,0 +1,109 @@
+{
+  "id": "en-zh-hant-direct-reported-speech-v1",
+  "status": "independently_adopted",
+  "split": "public_development",
+  "target": "zh-Hant-TW",
+  "scope": "Short federal press-release quotations with an explicit said attribution, contrasted with indirect reported speech and a directly quoted sentence whose own sentence has no explicit speech verb.",
+  "cases": [
+    {
+      "id": "NARA-QUOTE-01",
+      "role": "positive",
+      "case_role": "direct_quote_with_postposed_named_speaker",
+      "source_text": "“The National Archives is extremely fortunate that Dr. Shogan has joined us to lead the agency,” said Deputy Archivist Debra Steidel Wall.",
+      "source_url": "https://www.archives.gov/press/press-releases/2023/nr23-33",
+      "location": "NARA press release 'Shogan Assumes Office as 11th Archivist of the United States', paragraph 6, exact quotation and attribution.",
+      "first_party_credit": "National Archives and Records Administration (NARA). Quoted speaker: Deputy Archivist Debra Steidel Wall.",
+      "license": "U.S. public-domain federal agency-authored press-release text; cite NARA. NARA policy says site content is public domain unless otherwise noted and employee-authored content is public domain.",
+      "rights_url": "https://www.archives.gov/files/about/policies/nara0807.pdf#page=25",
+      "runtime_reference_zh_Hant": "「Shogan 博士加入我們並領導本署，國家檔案暨文件署實在很幸運。」副檔案管理官 Debra Steidel Wall 說。",
+      "allowed_wording_zh_Hant": [
+        "「Shogan 博士加入我們並帶領本署，國家檔案暨文件署非常幸運。」副檔案管理官 Debra Steidel Wall 說。",
+        "副檔案管理官 Debra Steidel Wall 說：「Shogan 博士加入我們，帶領國家檔案暨文件署，讓本署深感幸運。」"
+      ],
+      "meaning_checks": [
+        "Keep the quoted speaker's first-person plural us; it refers to NARA.",
+        "Keep Dr. Shogan as the person who joined and leads the agency.",
+        "Keep Debra Steidel Wall as the named speaker and preserve her Deputy Archivist title.",
+        "Do not infer that Dr. Shogan is speaking; Wall is the speaker."
+      ]
+    },
+    {
+      "id": "NPS-QUOTE-01",
+      "role": "positive",
+      "case_role": "first_person_quote_with_postposed_named_speaker",
+      "source_text": "“It is an honor to return to the Selma and Tuskegee sites to serve the community,” said Superintendent Robert Stewart.",
+      "source_url": "https://www.nps.gov/semo/learn/news/2026-09-22-new-supt.htm",
+      "location": "NPS news release 'Selma to Montgomery National Historic Trail and Tuskegee National Historic Sites Welcome New Superintendent', paragraph 4, first quotation and attribution.",
+      "first_party_credit": "National Park Service (NPS), Southeast Region. Quoted speaker: Superintendent Robert Stewart.",
+      "license": "U.S. public-domain NPS-authored news-release text. NPS states material it created and presents on its site is generally public domain unless otherwise indicated; cite NPS and exclude the accompanying photograph.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "「我很榮幸能回到塞爾瑪與塔斯基吉的園區，為當地社群服務。」園區主管 Robert Stewart 說。",
+      "allowed_wording_zh_Hant": [
+        "園區主管 Robert Stewart 說：「能回到塞爾瑪與塔斯基吉的園區，為當地社群服務，我深感榮幸。」",
+        "「我很榮幸能回到塞爾瑪與塔斯基吉的園區，為當地社群服務。」園區主管 Robert Stewart 表示。"
+      ],
+      "meaning_checks": [
+        "Keep first person: Stewart himself feels honored.",
+        "Keep the return to both Selma and Tuskegee sites and service to the community.",
+        "Keep Robert Stewart as the named speaker and preserve his superintendent title.",
+        "Do not add claims about the community or the reasons he returned."
+      ]
+    },
+    {
+      "id": "USGS-QUOTE-01",
+      "role": "positive",
+      "case_role": "factual_quote_with_postposed_named_speaker",
+      "source_text": "“USGS assessments of energy resources are about the future,” said Sarah Ryker, acting director of the USGS.",
+      "source_url": "https://www.usgs.gov/news/national-news-release/enhanced-geothermal-systems-great-basin-could-supply-10-us-electricity",
+      "location": "USGS national news release 'Enhanced geothermal systems in the Great Basin could supply 10% of U.S. electricity', quotation and attribution under the report opening.",
+      "first_party_credit": "U.S. Geological Survey (USGS). Quoted speaker: Sarah Ryker, acting director of the USGS.",
+      "license": "U.S. public-domain USGS-authored press-release text; USGS states most of its information is public domain and may be used without restriction, with credit requested.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs",
+      "runtime_reference_zh_Hant": "「美國地質調查局對能源資源的評估著眼於未來。」美國地質調查局代理局長 Sarah Ryker 說。",
+      "allowed_wording_zh_Hant": [
+        "美國地質調查局代理局長 Sarah Ryker 說：「美國地質調查局對能源資源的評估著眼於未來。」",
+        "「美國地質調查局評估能源資源時，關注的是未來。」美國地質調查局代理局長 Sarah Ryker 表示。"
+      ],
+      "meaning_checks": [
+        "Keep USGS as the agency whose assessments are described.",
+        "Keep the statement about the future without adding a specific prediction or result.",
+        "Keep Sarah Ryker as the named speaker and preserve acting director as an acting role."
+      ]
+    },
+    {
+      "id": "NPS-INDIRECT-QUOTE-CONTROL",
+      "role": "fallback_control",
+      "case_role": "indirect_reported_speech_without_quotation_marks",
+      "source_text": "NPS Alaska Regional Director Sue Masica said that Striker's accomplishments over more than 15 years with the Service position him well for the Denali job.",
+      "source_url": "https://www.nps.gov/dena/learn/news/new-supt.htm",
+      "location": "Archived NPS news release 'Don Striker Named New Superintendent of Denali National Park and Preserve', paragraph 3. NPS marks the page as archived and not updated.",
+      "first_party_credit": "National Park Service, Denali National Park and Preserve. Reported speaker: Alaska Regional Director Sue Masica.",
+      "license": "U.S. public-domain NPS-authored news-release text; NPS states material it created and presents on its site is generally public domain unless otherwise indicated; cite NPS.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "This is indirect reported speech: the sentence reports what Masica said without quoting her words.",
+        "Do not convert this control into direct quotation or add a Chinese reference.",
+        "The NPS page is historical and marked archived; do not treat its content as a current personnel statement."
+      ]
+    },
+    {
+      "id": "NARA-QUOTE-ATTRIBUTION-CONTROL",
+      "role": "fallback_control",
+      "case_role": "quoted_utterance_introduced_by_was_not_said",
+      "source_text": "“Not this week.”",
+      "source_url": "https://www.archives.gov/press/press-releases/2008/nr08-150",
+      "location": "NARA press release “NARA Announces Death of Legendary Archivist John Taylor,” paragraph 3. The source says this was John Taylor’s standard answer when asked when he would retire; the quotation has no speech verb or named postposed attribution.",
+      "first_party_credit": "National Archives and Records Administration (NARA). Quoted speaker in context: archivist John E. Taylor.",
+      "license": "U.S. public-domain NARA-authored press-release text; NARA policy says site content is public domain unless otherwise noted and employee-authored content is public domain; cite NARA.",
+      "rights_url": "https://www.archives.gov/files/about/policies/nara0807.pdf#page=25",
+      "meaning_checks": [
+        "The source presents this as John E. Taylor’s standard answer when people asked when he would retire.",
+        "The quotation is present, but there is no local said/reporting verb or named attribution after it.",
+        "Intentional fallback control: no runtime reference or allowed translation variants are supplied."
+      ]
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/1011#issuecomment-7464391411",
+  "adopted_draft_sha256": "8b00a3c1b838cbe53f82d2636fe6fa960448ee16595361122011982a3ec2b4e4",
+  "benchmark": "https://github.com/faberline/nlp/issues/981"
+}

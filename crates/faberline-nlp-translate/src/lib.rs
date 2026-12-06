@@ -1596,6 +1596,9 @@ fn translate_single_sentence(
                     )
                 })
                 .or_else(|| en_zh::locative_prohibition::translate_locative_prohibition(&raw_sent))
+                .or_else(|| {
+                    en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
+                })
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
                 en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)

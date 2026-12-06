@@ -73,6 +73,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/participant_roles_v1.json"))
             .expect("valid adopted participant roles");
     pilot.cases.extend(participant_roles.cases);
+    let calendar_dates: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/calendar_dates_v1.json"))
+            .expect("valid adopted calendar dates");
+    pilot.cases.extend(calendar_dates.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -126,7 +130,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (34, 15));
+    assert_eq!((translation_cases, fallback_cases), (38, 17));
 }
 
 #[test]
@@ -472,6 +476,52 @@ fn english_past_event_roles_follow_voice_and_leave_states_on_their_prior_route()
         "The cat was eating the mouse.",
         "The mouse was eaten near the cat.",
         "New regulations were proposed by a committee.",
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, source);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
+}
+
+#[test]
+fn english_calendar_dates_use_their_exact_span_and_keep_unknown_forms() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let glossary = TranslationGlossary::new();
+    let translate = |source: &str| {
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("translate a calendar statement")
+    };
+
+    let prefix = "Use active voice. ";
+    let statement = "Census Day was February 29, 2000.";
+    let source = format!("{prefix}{statement}");
+    let output = translate(&source);
+    assert_eq!(output.sentences.len(), 2);
+    let date = &output.sentences[1];
+    assert_eq!(
+        date.source_span,
+        Span {
+            start_char: prefix.chars().count(),
+            end_char: source.chars().count(),
+        }
+    );
+    assert_eq!(date.target_text, "2000年2月29日是人口普查基準日。");
+    let target: Vec<_> = output.target_text.chars().collect();
+    assert_eq!(
+        target[date.target_span.start_char..date.target_span.end_char]
+            .iter()
+            .collect::<String>(),
+        date.target_text
+    );
+    assert!(output.unknown.is_empty());
+
+    for source in [
+        "Census Day was February 29, 1900.",
+        "Census Day was April 31, 2020.",
+        "Census Day was April 1, 2020, at noon.",
+        "Census Day was April 1,",
+        "We celebrate Independence Day on the first Monday in July.",
+        "We celebrate Independence Day on July 2026.",
     ] {
         let output = translate(source);
         assert_eq!(output.target_text, source);

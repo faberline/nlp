@@ -1567,6 +1567,9 @@ fn translate_single_sentence(
             .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
             .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
             .or_else(|| en_zh::participant_roles::translate_past_event(&raw_sent))
+            .or_else(|| {
+                en_zh::calendar_dates::translate_calendar_date(&raw_sent, sent_span, &doc.entities)
+            })
     {
         return finalize_sentence_outcome(
             sentence_idx,

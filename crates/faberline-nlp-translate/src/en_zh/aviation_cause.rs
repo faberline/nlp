@@ -210,7 +210,7 @@ impl Belief {
         match self {
             Self::TooFast => "他認為速度太快",
             Self::TooHigh => "他認為當時飛得太高",
-            Self::DoorOpen => "他以為乘客側的門開著",
+            Self::DoorOpen => "他以為乘客座旁的艙門開著",
         }
     }
 }

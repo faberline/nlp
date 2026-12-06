@@ -3,6 +3,7 @@
 //! Unrecognised constructions return `None`, so the caller can preserve the
 //! existing fallback. Objects are complete noun phrases, not substring matches.
 
+pub(super) mod aviation_cause;
 pub(super) mod calendar_dates;
 pub(super) mod direct_speech;
 pub(super) mod duration_range;

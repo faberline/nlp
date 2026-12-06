@@ -1,0 +1,137 @@
+{
+  "id": "en-zh-hant-aviation-cause-v1",
+  "status": "independently_adopted",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "summary": "Public aviation investigation sentences with an explicit action and its reason. Retain what the pilot believed, who relayed it, and the action or entity to which the reason applies.",
+  "cases": [
+    {
+      "id": "AVI-CAUSE-01",
+      "role": "positive",
+      "case_role": "student_attribution_and_subjective_cause",
+      "source_text": "According to the student, he made two balked landing go-arounds because he thought he was too fast.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/50599/pdf#page=3",
+      "location": "MIA01LA024 Aviation Investigation Final Report, PDF page 3, Factual Information, second paragraph.",
+      "first_party_credit": "National Transportation Safety Board, MIA01LA024 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "runtime_reference_zh_Hant": "據這名學員所述，他兩次中止降落並重飛，因為他認為速度太快。",
+      "allowed_wording_zh_Hant": [
+        "據這名學員所述，他認為速度太快，因此兩次中止降落並重飛。"
+      ],
+      "meaning_checks": [
+        "The student is the source of the account. Preserve the original pronouns in the account instead of converting them to named roles.",
+        "There were two go-arounds after discontinuing landing attempts. Do not count either as a completed landing.",
+        "The student thought the speed was too high; the sentence does not independently establish that it was."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-02",
+      "role": "positive",
+      "case_role": "inspector_relays_pilot_statement_and_pilot_belief",
+      "source_text": "According to the inspector, the pilot stated that he pushed the nose down during the landing flare because he thought he was too high.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/58830/pdf#page=3",
+      "location": "ANC04LA028 Aviation Investigation Final Report, PDF page 3, Factual Information, paragraph about the February 19 telephone conversation.",
+      "first_party_credit": "National Transportation Safety Board, ANC04LA028 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "runtime_reference_zh_Hant": "據檢查員轉述，飛行員表示，他在降落拉平時壓低機頭，因為他認為當時飛得太高。",
+      "allowed_wording_zh_Hant": [
+        "檢查員轉述，飛行員表示，他認為當時飛得太高，因此在降落拉平時壓低機頭。"
+      ],
+      "meaning_checks": [
+        "The inspector relays the account. The pilot makes the statement and performs the action.",
+        "The action is lowering the aircraft nose during the landing flare.",
+        "Excessive height is the pilot's belief and reason. Do not state it as an investigator's independent finding."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-03",
+      "role": "positive",
+      "case_role": "stated_cause_for_ordered_action_with_two_entities",
+      "source_text": "The pilot then switched from the left-wing fuel tank to the right-wing fuel tank because it contained the most fuel.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/99463/pdf#page=3",
+      "location": "CEN19LA147 Aviation Investigation Final Report, PDF page 3, Factual Information, paragraph following the description of manual gear extension.",
+      "first_party_credit": "National Transportation Safety Board, CEN19LA147 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "runtime_reference_zh_Hant": "飛行員接著把供油來源從左翼油箱切換到右翼油箱，因為該油箱的燃油最多。",
+      "allowed_wording_zh_Hant": [
+        "飛行員接著從左翼油箱切換到右翼油箱供油，因為那個油箱的油最多。"
+      ],
+      "meaning_checks": [
+        "The pilot switched from left to right, in that order, as a later action.",
+        "The cause clause uses a pronoun for the tank with the most fuel. Preserve that reference without naming the tank from information outside the selected sentence."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-04",
+      "role": "positive",
+      "case_role": "aborted_takeoff_location_and_observed_reason",
+      "source_text": "The pilot aborted the takeoff, near the end of the runway, due to a lack of airspeed.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/76745/pdf#page=1",
+      "location": "ERA10LA375 Aviation Investigation Final Report, PDF page 1, Analysis, sentence before the description of the airplane continuing past the runway.",
+      "first_party_credit": "National Transportation Safety Board, ERA10LA375 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "runtime_reference_zh_Hant": "飛行員因空速不足，在跑道末端附近中止起飛。",
+      "allowed_wording_zh_Hant": [
+        "飛行員在靠近跑道末端時中止起飛，因為空速不足。"
+      ],
+      "meaning_checks": [
+        "The pilot is the actor. The action was an aborted takeoff, not an aborted landing.",
+        "The action took place near the end of the runway. Lack of airspeed is the reason."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-05",
+      "role": "positive",
+      "case_role": "reported_choice_with_absence_of_reachable_airports",
+      "source_text": "He reported that with no airports within gliding distance, he elected to land in a farmer's field.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/59399/pdf#page=3",
+      "location": "CHI04LA144 Aviation Investigation Final Report, PDF page 3, Factual Information, sentence before the damage description.",
+      "first_party_credit": "National Transportation Safety Board, CHI04LA144 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "runtime_reference_zh_Hant": "他表示，因為滑翔距離內沒有機場，他選擇降落在一塊農田。",
+      "allowed_wording_zh_Hant": [
+        "他表示，滑翔距離內沒有機場，因此選擇降落在一塊農田。"
+      ],
+      "meaning_checks": [
+        "Keep the choice and the negative circumstance within the account attributed to him.",
+        "There was no airport within gliding range. The speaker chose to land in a farmer's field. This sentence reports the choice and does not assert a completed landing."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-CONTROL-01",
+      "role": "fallback_control",
+      "case_role": "negated_main_action_with_unintroduced_pronoun_and_belief",
+      "source_text": "He was not monitoring the fuel quantity in the left and right fuel tanks, because he thought the fuel selector was positioned to both tanks.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/84555/pdf#page=1",
+      "location": "WPR12CA340 Aviation Investigation Final Report, PDF page 1, Analysis, second sentence.",
+      "first_party_credit": "National Transportation Safety Board, WPR12CA340 staff narrative.",
+      "license": "Public domain, United States Government work. NTSB staff narrative outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "meaning_checks": [
+        "Keep prior full output. This is a fallback control and has no target reference.",
+        "The source has an unintroduced pronoun and a negated main action. It reports what the pilot thought about the selector. Keep the whole source instead of stating a confirmed selector setting."
+      ]
+    },
+    {
+      "id": "AVI-CAUSE-CONTROL-02",
+      "role": "fallback_control",
+      "case_role": "loss_of_power_without_a_determined_reason",
+      "source_text": "A loss of engine power for reasons that could not be determined based on the available information.",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/192519/pdf#page=1",
+      "location": "WPR23LA249 Aviation Investigation Final Report, PDF page 1, Probable Cause and Findings, complete standalone finding.",
+      "first_party_credit": "National Transportation Safety Board, WPR23LA249 staff finding.",
+      "license": "Public domain, United States Government work. NTSB staff finding outside third-party quotations.",
+      "rights_url": "https://www.ntsb.gov/about/Pages/website-policies.aspx",
+      "meaning_checks": [
+        "Keep prior full output. This is a fallback control and has no target reference.",
+        "The text identifies loss of engine power but leaves its cause unknown. Do not add a cause or an actor."
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "83459b10610cc40259344f404054cb07447e2b153973a6e073b31e779f2382e9",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1019#issuecomment-7465643877"
+}

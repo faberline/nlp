@@ -31,25 +31,33 @@ fn whole_span(text: &str) -> Span {
 fn public_writing_instructions_translate_or_keep_their_fallback() {
     let mut pilot: Pilot = serde_json::from_str(include_str!("data/en_zh/plain_writing_v1.json"))
         .expect("valid first public pilot fixture");
-    let coordinated: Pilot =
-        serde_json::from_str(include_str!("data/en_zh/coordinated_writing_v1.json"))
-            .expect("valid coordinated-writing fixture");
-
-    // ENP-C04 has a reference in the new fixture. Keep the historical fallback fixture intact.
-    let prior = pilot
-        .cases
-        .iter()
-        .find(|case| case.id == "ENP-C04")
-        .unwrap();
-    let adopted = coordinated
-        .cases
-        .iter()
-        .find(|case| case.id == prior.id)
-        .unwrap();
-    assert_eq!(prior.text, adopted.text);
-    assert!(prior.reference.is_none() && adopted.reference.is_some());
-    pilot.cases.retain(|case| case.id != "ENP-C04");
-    pilot.cases.extend(coordinated.cases);
+    for (fixture, promoted_id) in [
+        (
+            include_str!("data/en_zh/coordinated_writing_v1.json"),
+            "ENP-C04",
+        ),
+        (
+            include_str!("data/en_zh/shared_writing_modifier_v1.json"),
+            "EN2-C02",
+        ),
+    ] {
+        let adopted: Pilot = serde_json::from_str(fixture).expect("valid public pilot fixture");
+        // Keep earlier fixtures intact. The next fixture can add a reference to the same source.
+        let prior = pilot
+            .cases
+            .iter()
+            .find(|case| case.id == promoted_id)
+            .unwrap();
+        let replacement = adopted
+            .cases
+            .iter()
+            .find(|case| case.id == promoted_id)
+            .unwrap();
+        assert_eq!(prior.text, replacement.text);
+        assert!(prior.reference.is_none() && replacement.reference.is_some());
+        pilot.cases.retain(|case| case.id != promoted_id);
+        pilot.cases.extend(adopted.cases);
+    }
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -100,7 +108,7 @@ fn public_writing_instructions_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (17, 9));
+    assert_eq!((translation_cases, fallback_cases), (21, 11));
 }
 
 #[test]
@@ -187,16 +195,30 @@ fn translated_and_fallback_sentences_keep_document_spans() {
 }
 
 #[test]
-fn coordinated_use_preserves_order_and_requires_two_complete_objects() {
+fn coordinated_use_preserves_order_and_modifier_scope() {
     let options = TranslateOptions::new(TargetVariant::ZhHant);
     let glossary = TranslationGlossary::new();
     let translate = |source| {
         analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
             .expect("CPU translation")
     };
-    let output = translate("USE TABLES AND HEADINGS.");
-    assert_eq!(output.target_text, "使用表格和標題。");
-    assert!(output.unknown.is_empty());
+    for (source, expected) in [
+        ("USE TABLES AND HEADINGS.", "使用表格和標題。"),
+        (
+            "USE SHORT PARAGRAPHS AND SENTENCES.",
+            "段落和句子都要簡短。",
+        ),
+        (
+            "Use descriptive subheadings and headings",
+            "子標題和標題都要能說明內容",
+        ),
+        ("Use short sentences and tables.", "使用簡短的句子和表格。"),
+        ("Use simple words and tables.", "使用簡單的用字和表格。"),
+    ] {
+        let output = translate(source);
+        assert_eq!(output.target_text, expected);
+        assert!(output.unknown.is_empty());
+    }
 
     for source in [
         "Use headings or subheadings.",
@@ -206,6 +228,14 @@ fn coordinated_use_preserves_order_and_requires_two_complete_objects() {
         "Use headings and subheadings sparingly.",
         "Use headings and read tables.",
         "Use simple sentences.",
+        "Use short sentences and paragraphs?",
+        "Use short sentences and paragraphs and headings.",
+        "Use short sentences or paragraphs.",
+        "Do not use short sentences and paragraphs.",
+        "Use short sentences and paragraphs when possible.",
+        "Use overlong sentences and paragraphs.",
+        "Use short sentences and  paragraphs.",
+        "Use descriptive headings and lists.",
     ] {
         let output = translate(source);
         assert_eq!(output.target_text, source);

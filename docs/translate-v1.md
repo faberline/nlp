@@ -52,15 +52,15 @@ flowchart LR
 
 ### CPU English to Taiwan Traditional Chinese pilot
 
-The CPU path can translate a small set of short, plain-text writing instructions. It covers the original single-object rules and affirmative instructions with `Use` and two recognized writing objects joined by `and`. Each object must be complete. These sentences use the `variant_rule` track with target `zh-Hant`.
+The CPU path translates a small set of short writing instructions. It covers single-object instructions and affirmative `Use` instructions with two recognized writing objects joined by `and`. For the supported pairs, one adjective can describe both nouns. The Taiwanese output marks that shared scope with `都`. These sentences use the `variant_rule` track with target `zh-Hant`.
 
 An English source hint is optional. Other constructions and sentences with protected spans keep the existing fallback. A loaded translation model keeps its existing route.
 
 ```sh
-printf '%s' 'Use plain language and simple sentences.' | nlp translate --target zh-Hant --format text
+printf '%s' 'Use short sentences and paragraphs.' | nlp translate --target zh-Hant --format text
 ```
 
-The public development fixtures record each excerpt, its source and reuse terms, and the expected output. Run `cargo test --locked -p faberline-nlp-translate --test en_zh_pilot` to replay them. [v0.1.7 first-batch baseline](https://github.com/faberline/nlp/issues/969#issuecomment-7452313713) · [v0.1.8 second-batch baseline](https://github.com/faberline/nlp/issues/973#issuecomment-7456182611)
+The public development fixtures record each excerpt, its source and reuse terms, and the expected output. Run `cargo test --locked -p faberline-nlp-translate --test en_zh_pilot` to replay them. [First-batch baseline](https://github.com/faberline/nlp/issues/969#issuecomment-7452313713) · [Second-batch baseline](https://github.com/faberline/nlp/issues/973#issuecomment-7456182611) · [Third-batch baseline](https://github.com/faberline/nlp/issues/977#issuecomment-7457918338)
 
 ---
 

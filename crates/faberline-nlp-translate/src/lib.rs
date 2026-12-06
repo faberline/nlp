@@ -1562,35 +1562,44 @@ fn translate_single_sentence(
     if sent.lang == Lang::En
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
-        && lock_table.is_empty()
-        && let Some(translated) = permission
-            .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
-            .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
-            .or_else(|| en_zh::participant_roles::translate_past_event(&raw_sent))
-            .or_else(|| {
-                en_zh::calendar_dates::translate_calendar_date(&raw_sent, sent_span, &doc.entities)
-            })
-            .or_else(|| {
-                en_zh::initial_condition::translate_initial_condition(
-                    &raw_sent,
-                    sent_span,
-                    &doc.relations,
-                )
-            })
     {
-        return finalize_sentence_outcome(
-            sentence_idx,
-            chars,
-            doc,
-            sent_span,
-            lock_table.restore(&translated),
-            TranslationTrack::VariantRule,
-            None,
-            conditioning,
-            options,
-            Vec::new(),
-            Vec::new(),
-        );
+        let translated = if lock_table.is_empty() {
+            permission
+                .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
+                .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
+                .or_else(|| en_zh::participant_roles::translate_past_event(&raw_sent))
+                .or_else(|| {
+                    en_zh::calendar_dates::translate_calendar_date(
+                        &raw_sent,
+                        sent_span,
+                        &doc.entities,
+                    )
+                })
+                .or_else(|| {
+                    en_zh::initial_condition::translate_initial_condition(
+                        &raw_sent,
+                        sent_span,
+                        &doc.relations,
+                    )
+                })
+        } else {
+            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
+        };
+        if let Some(translated) = translated {
+            return finalize_sentence_outcome(
+                sentence_idx,
+                chars,
+                doc,
+                sent_span,
+                lock_table.restore(&translated),
+                TranslationTrack::VariantRule,
+                None,
+                conditioning,
+                options,
+                Vec::new(),
+                Vec::new(),
+            );
+        }
     }
 
     // No neural model provided (`seq2seq.is_none()`): preserve all locked opaques & glossary

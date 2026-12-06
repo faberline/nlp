@@ -1,0 +1,186 @@
+{
+  "id": "en-zh-hant-writing-instruction-locks-v1",
+  "status": "independently_adopted",
+  "split": "public_dev_overlay_proposal",
+  "target": "zh-Hant-TW",
+  "source_commit": "3186ffb53d4bc0cff33cc88a3bbd37571792e581",
+  "scope": "Adopted caller-glossary comparisons on fixed public English writing instructions. Three positive rows cover an exact DomainTerm in a direct object. Two control rows preserve wrong-kind fallback and inline-code protection.",
+  "cases": [
+    {
+      "id": "ENP-09",
+      "fixture_case_id": "ENP-09",
+      "fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+      "source_id": "cpsc_principles",
+      "source_text": "Use active voice.",
+      "source_location": "WORDS, first bullet",
+      "source_credit": "U.S. Consumer Product Safety Commission",
+      "rights": "U.S. government text, public domain; CPSC requests credit and prohibits implied endorsement.",
+      "rights_url": "https://www.cpsc.gov/About-CPSC/Policies-Statements-and-Directives/Privacy-Policy",
+      "source_text_sha256": "a88ed3f5cc29a9bde205d20bb6a5fdd8fa54878accba3d20ba418b459a5dbe40",
+      "adopted_reference_zh_Hant": "使用主動語態。",
+      "meaning_check": "Use active voice as grammatical voice; “active” describes syntax, not vocal sound.",
+      "overlay": {
+        "kind": "domain_term",
+        "canonical": "active voice",
+        "surface": "active voice",
+        "source_scalar_span": [
+          4,
+          16
+        ],
+        "target_zh_Hant": "指定語態",
+        "target_scalar_span": [
+          2,
+          6
+        ],
+        "expected_zh_Hant": "使用指定語態。",
+        "expected_track": "variant_rule"
+      }
+    },
+    {
+      "id": "ENP-04",
+      "fixture_case_id": "ENP-04",
+      "fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+      "source_id": "nara_top_ten",
+      "source_text": "Use everyday words.",
+      "source_location": "Principle 6, first sentence",
+      "source_credit": "National Archives and Records Administration",
+      "rights": "U.S. government text, public domain.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_text_sha256": "faac70b62b9f8874756f7876d75ba226c41a8dc15d7af8b69bed24d6eb50f2a4",
+      "adopted_reference_zh_Hant": "使用日常用語。",
+      "meaning_check": "Recommend familiar, commonly used words; “everyday” describes the words and gives no schedule.",
+      "overlay": {
+        "kind": "domain_term",
+        "canonical": "everyday words",
+        "surface": "everyday words",
+        "source_scalar_span": [
+          4,
+          18
+        ],
+        "target_zh_Hant": "日常詞彙",
+        "target_scalar_span": [
+          2,
+          6
+        ],
+        "expected_zh_Hant": "使用日常詞彙。",
+        "expected_track": "variant_rule"
+      }
+    },
+    {
+      "id": "ENP-08",
+      "fixture_case_id": "ENP-08",
+      "fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+      "source_id": "digital_jargon",
+      "source_text": "Avoid jargon",
+      "source_location": "Avoid jargon, section heading",
+      "source_credit": "Digital.gov, U.S. General Services Administration",
+      "rights": "Digital.gov says most material is free of copyright and may be copied and distributed without permission. It warns that some photos or graphics are licensed or restricted and need permission. This selected text excerpt has no separate copyright notice. Cite Digital.gov and do not imply endorsement.",
+      "rights_url": "https://digital.gov/policies/",
+      "source_text_sha256": "131a44b02e076a169db5bbd47ddac19bcdbb0e00c854918f2450f6bcb196eeaa",
+      "adopted_reference_zh_Hant": "避免使用行話",
+      "meaning_check": "Advise against jargon in general; preserve the negative advice and the term slot.",
+      "overlay": {
+        "kind": "domain_term",
+        "canonical": "jargon",
+        "surface": "jargon",
+        "source_scalar_span": [
+          6,
+          12
+        ],
+        "target_zh_Hant": "行內用語",
+        "target_scalar_span": [
+          4,
+          8
+        ],
+        "expected_zh_Hant": "避免使用行內用語",
+        "expected_track": "variant_rule",
+        "meaning_check": "Advise against jargon in general; preserve the negative advice and the caller-supplied term. Keep the source heading without a full stop."
+      },
+      "source_url": "https://digital.gov/guides/plain-language/principles/avoid-jargon/"
+    },
+    {
+      "id": "ENP-09-WRONG-KIND-CONTROL",
+      "fixture_case_id": "ENP-09",
+      "fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+      "source_id": "cpsc_principles",
+      "source_text": "Use active voice.",
+      "source_location": "WORDS, first bullet",
+      "source_credit": "U.S. Consumer Product Safety Commission",
+      "rights": "U.S. government text, public domain; CPSC requests credit and prohibits implied endorsement.",
+      "rights_url": "https://www.cpsc.gov/About-CPSC/Policies-Statements-and-Directives/Privacy-Policy",
+      "source_text_sha256": "a88ed3f5cc29a9bde205d20bb6a5fdd8fa54878accba3d20ba418b459a5dbe40",
+      "case_kind": "proposed_wrong_kind_fallback_control",
+      "overlay": {
+        "kind": "object",
+        "canonical": "active voice",
+        "surface": "active voice",
+        "source_scalar_span": [
+          4,
+          16
+        ],
+        "target_zh_Hant": "指定語態",
+        "expected_zh_Hant": "Use 指定語態.",
+        "expected_track": "passthrough",
+        "expected_hit_target_scalar_span": [
+          4,
+          8
+        ],
+        "expected_hit_kind": "object",
+        "meaning_check": "If the same surface is supplied as Object rather than DomainTerm, do not activate the grammatical-instruction rule. Preserve the existing source-language fallback and render the caller lock."
+      },
+      "evidence_status": "The separately adopted Object overlay keeps the fallback and correct hit on both fixed native baselines."
+    },
+    {
+      "id": "ENP-C06-OPAQUE-OVERLAP-CONTROL",
+      "fixture_case_id": "ENP-C06",
+      "fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+      "source_id": "guide_technical",
+      "source_text": "Use the `legend` element to offer a label within each form element.",
+      "source_location": "Code, first blockquote after the positive-language note; backticks preserve source HTML inline-code markup.",
+      "source_credit": "18F, U.S. General Services Administration",
+      "rights": "CC0-1.0.",
+      "rights_url": "https://guides.18f.org/content-guide/",
+      "source_text_sha256": "ad4f7a64804a0a71a90ea0cf99c628ebe2472e8f2769ef6388593ef7e9b9d2a6",
+      "case_kind": "proposed_opaque_overlap_fallback_control",
+      "opaque_span": {
+        "kind": "code",
+        "source_scalar_span": [
+          8,
+          16
+        ],
+        "verbatim_text": "`legend`",
+        "protected_content_span": [
+          9,
+          15
+        ]
+      },
+      "overlay": {
+        "kind": "domain_term",
+        "canonical": "legend",
+        "surface": "legend",
+        "would_match_source_scalar_span_if_unblocked": [
+          9,
+          15
+        ],
+        "target_zh_Hant": "圖例",
+        "expected_zh_Hant": "Use the `legend` element to offer a label within each form element.",
+        "expected_track": "passthrough",
+        "expected_glossary_hits": [],
+        "meaning_check": "Keep the complete adopted source echo, byte-exact inline code, and no glossary hit for the overlapping term."
+      },
+      "existing_without_overlay_evidence": "The adopted ENP-C06 row has no glossary overlay and requires the complete source echo with inline code preserved.",
+      "evidence_status": "The separately adopted overlap control preserves the same source echo and inline code on both fixed native baselines."
+    }
+  ],
+  "provenance": {
+    "fixed_source_commit": "3186ffb53d4bc0cff33cc88a3bbd37571792e581",
+    "source_fixture": "crates/faberline-nlp-translate/tests/data/en_zh/plain_writing_v1.json",
+    "fixture_review": "https://github.com/faberline/nlp/issues/969#issuecomment-7452313713",
+    "overlay_schema_anchor": "https://github.com/faberline/nlp/issues/981#issuecomment-7462604256",
+    "status": "The five caller configurations received independent adoption before native measurement.",
+    "git_show_check": "The adopted source strings, case IDs, and punctuation were checked against this fixed Git commit."
+  },
+  "adoption_review": "https://github.com/faberline/nlp/issues/1001#issuecomment-7463002680",
+  "adopted_draft_sha256": "1172fdf02475b79ed250e16ee044568374ef6051cc470cb26b010f62f2f576b6",
+  "baseline_review": "https://github.com/faberline/nlp/issues/1001#issuecomment-7463032216"
+}

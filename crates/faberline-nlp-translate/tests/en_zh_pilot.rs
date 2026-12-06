@@ -77,6 +77,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/calendar_dates_v1.json"))
             .expect("valid adopted calendar dates");
     pilot.cases.extend(calendar_dates.cases);
+    let initial_conditions: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/initial_conditions_v1.json"))
+            .expect("valid adopted initial condition examples");
+    pilot.cases.extend(initial_conditions.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -130,7 +134,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (38, 17));
+    assert_eq!((translation_cases, fallback_cases), (41, 19));
 }
 
 #[test]
@@ -527,4 +531,62 @@ fn english_calendar_dates_use_their_exact_span_and_keep_unknown_forms() {
         assert_eq!(output.target_text, source);
         assert_eq!(output.track, TranslationTrack::Passthrough);
     }
+}
+
+#[test]
+fn english_conditions_require_complete_clauses_and_respect_glossary_locks() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let empty = TranslationGlossary::new();
+    let translate = |source, glossary| {
+        analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+            .expect("translate in the CPU path")
+    };
+
+    let combined = translate(
+        "Use active voice. If you have any questions, please contact us.",
+        &empty,
+    );
+    assert_eq!(
+        combined.sentences[1].target_text,
+        "如果你有任何問題，請聯絡我們。"
+    );
+
+    let earlier = "工作人員就在這裡。";
+    let condition = "If you have any questions as we go along, just ask them.";
+    let document = format!("{earlier}\n\n{condition}");
+    let contextual = translate(&document, &empty);
+    let sentence = &contextual.sentences[1];
+    assert_eq!(sentence.target_text, "如果過程中有任何問題，直接問就好。");
+    let start = earlier.chars().count() + 2;
+    assert_eq!(sentence.source_span.start_char, start);
+    assert_eq!(sentence.source_span.end_char, start + condition.len());
+
+    let code = "If you have any questions, please contact `us`.";
+    let protected = translate(code, &empty);
+    assert_eq!(protected.target_text, code);
+    assert_eq!(protected.opaque_spans.len(), 1);
+
+    for source in [
+        "If you are looking for ways to contribute, just ask them.",
+        "If you have any questions, please contact us, and we will help.",
+        "If you do not have any questions, please contact us.",
+        "Please contact us if you have any questions.",
+    ] {
+        assert_eq!(translate(source, &empty).target_text, source);
+    }
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "questions".into(),
+        surfaces: vec!["questions".into()],
+        targets: [(TargetVariant::ZhHant, "指定問題".into())].into(),
+        ..GlossaryEntry::default()
+    });
+    let locked = translate("If you have any questions, please contact us.", &glossary);
+    assert_eq!(locked.track, TranslationTrack::Passthrough);
+    assert_eq!(
+        locked.target_text,
+        "If you have any 指定問題, please contact us."
+    );
+    assert_eq!(locked.glossary_hits.len(), 1);
 }

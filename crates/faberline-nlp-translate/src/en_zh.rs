@@ -11,7 +11,9 @@ pub(super) mod permission;
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Entity, EntityKind};
 
+use crate::lock::{LockOrigin, SpanLockTable};
 use crate::opaque::to_zh_numeral;
+use crate::schema::GlossaryKind;
 
 #[derive(Clone, Copy)]
 enum Verb {
@@ -104,26 +106,20 @@ fn shared_modifier_instruction(first: &str, second: &str) -> Option<String> {
     ))
 }
 
-pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
-    // Only one optional ASCII full stop is supported. Do not silently discard
-    // whitespace, punctuation, clauses, or other source material.
+fn instruction_body(sentence: &str) -> Option<(&str, &str)> {
+    // The sentence rules support ASCII and one optional full stop.
     if sentence.trim() != sentence || !sentence.is_ascii() {
         return None;
     }
-    let (body, period) = match sentence.strip_suffix('.') {
-        Some(body) => (body, true),
-        None => (sentence, false),
-    };
-    let lower = body.to_ascii_lowercase();
-    if let Some(mut translated) =
-        coordinated_instruction(&lower).or_else(|| negative_prerequisite_instruction(&lower))
-    {
-        if period {
-            translated.push('。');
-        }
-        return Some(translated);
-    }
-    let mut words = lower.split(' ');
+    Some(
+        sentence
+            .strip_suffix('.')
+            .map_or((sentence, ""), |body| (body, "。")),
+    )
+}
+
+fn direct_instruction(body: &str) -> Option<(Verb, Object)> {
+    let mut words = body.split(' ');
     let verb = match words.next()? {
         "use" => Verb::Use,
         "write" => Verb::Write,
@@ -143,6 +139,19 @@ pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
         (Some("jargon"), None, None) => Object::Jargon,
         _ => return None,
     };
+    Some((verb, object))
+}
+
+pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
+    let (body, stop) = instruction_body(sentence)?;
+    let lower = body.to_ascii_lowercase();
+    if let Some(mut translated) =
+        coordinated_instruction(&lower).or_else(|| negative_prerequisite_instruction(&lower))
+    {
+        translated.push_str(stop);
+        return Some(translated);
+    }
+    let (verb, object) = direct_instruction(&lower)?;
     let translated = match (verb, object) {
         (Verb::Write, Object::ShortSentences) => "句子要寫得簡短",
         (Verb::Write, Object::ShortParagraphs) => "段落要寫得簡短",
@@ -156,11 +165,45 @@ pub(super) fn translate_plain_instruction(sentence: &str) -> Option<String> {
         (Verb::Avoid, Object::Jargon) => "避免使用行話",
         _ => return None,
     };
-    let mut result = translated.to_owned();
-    if period {
-        result.push('。');
+    Some(format!("{translated}{stop}"))
+}
+
+pub(super) fn translate_locked_instruction(
+    sentence: &str,
+    span: Span,
+    locks: &SpanLockTable,
+) -> Option<String> {
+    // The shared lock table has already resolved overlapping caller entries.
+    let [lock] = locks.locks.as_slice() else {
+        return None;
+    };
+    if !matches!(
+        lock.origin,
+        LockOrigin::Glossary {
+            kind: GlossaryKind::DomainTerm,
+            ..
+        }
+    ) {
+        return None;
     }
-    Some(result)
+    let (body, stop) = instruction_body(sentence)?;
+    let (verb, object) = direct_instruction(&body.to_ascii_lowercase())?;
+    let prefix = match (verb, object) {
+        (Verb::Use, Object::ActiveVoice | Object::EverydayWords) => "使用",
+        (Verb::Avoid, Object::Jargon) => "避免使用",
+        _ => return None,
+    };
+    // The parsed ASCII object occupies the entire source after the verb and
+    // before the optional full stop. Emit each accepted lock exactly once.
+    let (verb, _) = body.split_once(' ')?;
+    let object_span = Span {
+        start_char: span.start_char + verb.len() + 1,
+        end_char: span.start_char + body.len(),
+    };
+    if lock.source_span != object_span {
+        return None;
+    }
+    Some(format!("{prefix}{}{stop}", lock.placeholder))
 }
 
 pub(super) fn translate_event_start(

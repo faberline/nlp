@@ -164,8 +164,8 @@ fn compatible_sentence_rules_respect_target_source_hint_and_glossary() {
     });
     let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
         .expect("run with a caller glossary");
-    assert_eq!(output.target_text, "Use 指定語態.");
-    assert_eq!(output.track, TranslationTrack::Passthrough);
+    assert_eq!(output.target_text, "使用指定語態。");
+    assert_eq!(output.track, TranslationTrack::VariantRule);
     assert_eq!(output.glossary_hits.len(), 1);
     let hit = &output.glossary_hits[0];
     assert_eq!(
@@ -178,8 +178,8 @@ fn compatible_sentence_rules_respect_target_source_hint_and_glossary() {
     assert_eq!(
         hit.target_span,
         Span {
-            start_char: 4,
-            end_char: 8
+            start_char: 2,
+            end_char: 6
         }
     );
 }
@@ -589,4 +589,130 @@ fn english_conditions_require_complete_clauses_and_respect_glossary_locks() {
         "If you have any 指定問題, please contact us."
     );
     assert_eq!(locked.glossary_hits.len(), 1);
+}
+
+#[test]
+fn english_writing_preserves_exact_caller_terms_and_protected_controls() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/writing_instruction_locks_v1.json"))
+            .expect("valid adopted writing lock cases");
+    let fixture_span = |range: &serde_json::Value| Span {
+        start_char: range[0].as_u64().unwrap() as usize,
+        end_char: range[1].as_u64().unwrap() as usize,
+    };
+    for case in fixture["cases"].as_array().unwrap() {
+        let source = case["source_text"].as_str().unwrap();
+        let overlay = &case["overlay"];
+        let mut glossary = TranslationGlossary::new();
+        let entry = GlossaryEntry {
+            canonical: overlay["canonical"].as_str().unwrap().to_owned(),
+            surfaces: vec![overlay["surface"].as_str().unwrap().to_owned()],
+            targets: [(
+                TargetVariant::ZhHant,
+                overlay["target_zh_Hant"].as_str().unwrap().to_owned(),
+            )]
+            .into(),
+            ..GlossaryEntry::default()
+        };
+        if overlay["kind"] == "domain_term" {
+            glossary.domain_terms.push(entry);
+        } else {
+            assert_eq!(overlay["kind"], "object");
+            glossary.objects.push(entry);
+        }
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("automatic English with the caller glossary");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("explicit English with the caller glossary");
+        assert_eq!(output, explicit, "{}", case["id"]);
+        assert_eq!(
+            output.target_text,
+            overlay["expected_zh_Hant"].as_str().unwrap(),
+            "{}",
+            case["id"]
+        );
+        if overlay["expected_track"] == "variant_rule" {
+            assert_eq!(output.track, TranslationTrack::VariantRule);
+            assert!(output.unknown.is_empty());
+        } else {
+            assert_eq!(output.track, TranslationTrack::Passthrough);
+        }
+        if let Some(opaque) = case.get("opaque_span") {
+            assert!(output.glossary_hits.is_empty());
+            assert_eq!(output.opaque_spans.len(), 1);
+            let source_span = fixture_span(&opaque["source_scalar_span"]);
+            assert_eq!(output.opaque_spans[0].source_span, source_span);
+            assert_eq!(output.opaque_spans[0].target_span, Some(source_span));
+        } else {
+            assert_eq!(output.glossary_hits.len(), 1);
+            let hit = &output.glossary_hits[0];
+            assert_eq!(serde_json::to_value(hit.kind).unwrap(), overlay["kind"]);
+            assert_eq!(
+                hit.source_span,
+                fixture_span(&overlay["source_scalar_span"])
+            );
+            let target_range = overlay
+                .get("target_scalar_span")
+                .unwrap_or(&overlay["expected_hit_target_scalar_span"]);
+            assert_eq!(hit.target_span, fixture_span(target_range));
+        }
+    }
+}
+
+#[test]
+fn english_writing_requires_one_glossary_lock_on_the_whole_object() {
+    let source = "Use active voice.";
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let term = |surface: &str, target: &str| GlossaryEntry {
+        canonical: surface.into(),
+        surfaces: vec![surface.into()],
+        targets: [(TargetVariant::ZhHant, target.into())].into(),
+        ..GlossaryEntry::default()
+    };
+    let translate = |source: &str, glossary: &TranslationGlossary| {
+        analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+            .expect("English translation with a caller glossary")
+    };
+    let mut glossary = TranslationGlossary::new();
+    for surface in ["voice", "Use active voice"] {
+        glossary.domain_terms = vec![term(surface, "指定用語")];
+        let output = translate(source, &glossary);
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+        assert_eq!(output.target_text, source.replace(surface, "指定用語"));
+    }
+
+    glossary.domain_terms = vec![term("active voice", "指定語態"), term("voice", "指定語音")];
+    let output = translate(source, &glossary);
+    assert_eq!(output.target_text, "使用指定語態。");
+    assert_eq!(output.glossary_hits.len(), 1);
+    assert_eq!(output.glossary_hits[0].canonical, "active voice");
+
+    let prefix = "這是前文。";
+    let document = format!("{prefix}\n\n{source}");
+    let output = translate(&document, &glossary);
+    let hit = &output.glossary_hits[0];
+    let source_start = prefix.chars().count() + 2 + 4;
+    let target_start = output.sentences[1].target_span.start_char + 2;
+    assert_eq!(
+        hit.source_span,
+        Span {
+            start_char: source_start,
+            end_char: source_start + 12
+        }
+    );
+    assert_eq!(
+        hit.target_span,
+        Span {
+            start_char: target_start,
+            end_char: target_start + 4
+        }
+    );
+
+    glossary.domain_terms[1] = term("Use", "指定動作");
+    let output = translate(source, &glossary);
+    assert_eq!(output.track, TranslationTrack::Passthrough);
+    assert_eq!(output.target_text, "指定動作指定語態.");
+    assert_eq!(output.glossary_hits.len(), 2);
 }

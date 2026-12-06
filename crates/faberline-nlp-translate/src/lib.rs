@@ -1566,6 +1566,7 @@ fn translate_single_sentence(
         && let Some(translated) = permission
             .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
             .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
+            .or_else(|| en_zh::participant_roles::translate_past_event(&raw_sent))
     {
         return finalize_sentence_outcome(
             sentence_idx,

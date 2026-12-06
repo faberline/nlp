@@ -93,6 +93,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/locative_prohibitions_v1.json"))
             .expect("valid adopted locative prohibitions");
     pilot.cases.extend(locative_prohibitions.cases);
+    let protected_roles: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
+            .expect("valid adopted protected participant roles");
+    pilot.cases.extend(protected_roles.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -146,7 +150,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (49, 27));
+    assert_eq!((translation_cases, fallback_cases), (51, 29));
 }
 
 #[test]
@@ -802,5 +806,116 @@ fn english_duration_ranges_keep_line_breaks_and_absolute_character_spans() {
             .expect("keep unsupported duration statements");
         assert_eq!(output.target_text, source);
         assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
+}
+
+#[test]
+fn english_past_event_glossaries_keep_the_exact_actor_and_object_ranges() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
+            .expect("valid adopted past event roles");
+    let span_from = |range: &serde_json::Value| Span {
+        start_char: range[0].as_u64().unwrap() as usize,
+        end_char: range[1].as_u64().unwrap() as usize,
+    };
+    let mut configs = 0;
+    for case in fixture["cases"].as_array().unwrap() {
+        let Some(configurations) = case["overlay_expectations"].as_object() else {
+            continue;
+        };
+        let source = case["source_text"].as_str().unwrap();
+        let roles = &case["canonical_roles"];
+        for (name, configuration) in configurations {
+            configs += 1;
+            let hits = configuration["installed_hits"].as_object().unwrap();
+            let mut glossary = TranslationGlossary::new();
+            for (kind, expected) in hits {
+                let entry = GlossaryEntry {
+                    canonical: roles[kind]["canonical"].as_str().unwrap().to_owned(),
+                    surfaces: vec![roles[kind]["surface"].as_str().unwrap().to_owned()],
+                    targets: [(
+                        TargetVariant::ZhHant,
+                        expected["target"].as_str().unwrap().to_owned(),
+                    )]
+                    .into(),
+                    ..GlossaryEntry::default()
+                };
+                match kind.as_str() {
+                    "actor" => glossary.actors.push(entry),
+                    "object" => glossary.objects.push(entry),
+                    _ => panic!("unknown role: {kind}"),
+                }
+            }
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .expect("automatic English with protected participants");
+            options.source_hint = Some(TargetVariant::EnUs);
+            let explicit = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .expect("explicit English with protected participants");
+            assert_eq!(output, explicit, "{} {name}", case["id"]);
+            assert_eq!(
+                output.target_text,
+                configuration["expected_zh_Hant"].as_str().unwrap(),
+                "{} {name}",
+                case["id"]
+            );
+            assert_eq!(output.track, TranslationTrack::VariantRule);
+            assert!(output.unknown.is_empty());
+            assert_eq!(output.glossary_hits.len(), hits.len());
+            for actual in output.glossary_hits {
+                let kind = serde_json::to_value(actual.kind).unwrap();
+                let kind = kind.as_str().unwrap();
+                let expected = &hits[kind];
+                assert_eq!(actual.canonical, roles[kind]["canonical"].as_str().unwrap());
+                assert_eq!(
+                    actual.source_span,
+                    span_from(&expected["source_span_scalar"])
+                );
+                assert_eq!(
+                    actual.target_span,
+                    span_from(&expected["target_span_scalar_zh_Hant"])
+                );
+                assert_eq!(
+                    output
+                        .target_text
+                        .chars()
+                        .skip(actual.target_span.start_char)
+                        .take(actual.target_span.end_char - actual.target_span.start_char)
+                        .collect::<String>(),
+                    expected["target"].as_str().unwrap()
+                );
+            }
+        }
+    }
+    assert_eq!(configs, 6);
+}
+
+#[test]
+fn english_past_event_protection_requires_the_complete_role_and_matching_kind() {
+    let source = "Samples were collected by USGS personnel";
+    for (surface, actor) in [("personnel", true), ("USGS personnel", false)] {
+        let entry = GlossaryEntry {
+            canonical: surface.to_owned(),
+            surfaces: vec![surface.to_owned()],
+            targets: [(TargetVariant::ZhHant, "指定詞".to_owned())].into(),
+            ..GlossaryEntry::default()
+        };
+        let mut glossary = TranslationGlossary::new();
+        if actor {
+            glossary.actors.push(entry);
+        } else {
+            glossary.objects.push(entry);
+        }
+        let output = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .expect("use the prior path when a lock does not match a role");
+        assert_eq!(output.track, TranslationTrack::Passthrough);
+        assert_eq!(output.glossary_hits.len(), 1);
+        assert!(output.target_text.starts_with("Samples were collected by "));
     }
 }

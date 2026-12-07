@@ -24,7 +24,11 @@ pub(crate) fn translate_direct_speech(
     Some(format!("{open}{quote}。{close}{speaker} 說。"))
 }
 
-fn translate_speaker(source: &str, source_start: usize, tokens: &[&Token]) -> Option<String> {
+pub(super) fn translate_speaker(
+    source: &str,
+    source_start: usize,
+    tokens: &[&Token],
+) -> Option<String> {
     // The sentence parser removes one final full stop.
     let (source, degree) = match source.strip_suffix(", Ph.D") {
         Some(name) => (name, " 博士"),

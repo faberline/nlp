@@ -1,0 +1,115 @@
+{
+  "status": "independently_adopted",
+  "adopted_source_sha256": "d307a49197fcc6a8f0c4d9823d85b4b11c933fbbe16472381012fb71279f3bc2",
+  "review": "independent-data-review.json",
+  "cases": [
+    {
+      "id": "EVENT-TIME-01",
+      "role": "target",
+      "source_text": "All TWTDS with a currently effective sewage sludge permit must submit a new application at least 180 days before the expiration date of their existing permit.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol32/xhtml/CFR-2025-title40-vol32-chapI-subchapO.html",
+      "location": "Agency source body; exact sentence.",
+      "credit": "U.S. Environmental Protection Agency, Code of Federal Regulations, title 40",
+      "license": "EPA 正式聯邦法規；美國政府法令屬公有領域。",
+      "rights_url": "https://www.copyright.gov/comp3/docs/compendium.pdf",
+      "snapshot": "sources/epa.html",
+      "snapshot_sha256": "ad8f90977957384bc79ccc01bc1d7e4ec8668046a5d088d4480978bb7ee9487e",
+      "subject": {
+        "start": 0,
+        "end": 57,
+        "text": "All TWTDS with a currently effective sewage sludge permit"
+      },
+      "predicate": {
+        "start": 58,
+        "end": 69,
+        "text": "must submit"
+      },
+      "affected": {
+        "start": 70,
+        "end": 87,
+        "text": "a new application"
+      },
+      "time": {
+        "start": 88,
+        "end": 157,
+        "text": "at least 180 days before the expiration date of their existing permit"
+      },
+      "reference_zh_Hant": "所有持有目前有效污泥許可證的 TWTDS，必須在現有許可證到期前至少 180 天提交新申請。",
+      "meaning_checks": [
+        "Obligation, minimum lead time and existing permit expiration; do not turn into within 180 days."
+      ]
+    },
+    {
+      "id": "EVENT-TIME-02",
+      "role": "target",
+      "source_text": "The Commission began collecting data on broadband services, along with local telephone service and mobile telephony service, in 2000 with the establishment of the FCC Form 477 data collection.",
+      "source_url": "https://www.govinfo.gov/content/pkg/FR-2021-04-07/html/2021-04998.htm",
+      "location": "Federal Register, 86 FR 18124, FCC rules and regulations, Background paragraph 3.",
+      "credit": "Federal Communications Commission, Federal Register rule",
+      "license": "Federal regulation and government edict, public domain.",
+      "rights_url": "https://www.copyright.gov/comp3/docs/compendium.pdf",
+      "snapshot": "sources/fcc.html",
+      "snapshot_sha256": "79315aad7ce1964c5fc25f6ae21db2595ac4afb5177ee13c604a29f6e4344611",
+      "subject": {
+        "start": 0,
+        "end": 14,
+        "text": "The Commission"
+      },
+      "predicate": {
+        "start": 15,
+        "end": 31,
+        "text": "began collecting"
+      },
+      "affected": {
+        "start": 32,
+        "end": 123,
+        "text": "data on broadband services, along with local telephone service and mobile telephony service"
+      },
+      "time": {
+        "start": 125,
+        "end": 132,
+        "text": "in 2000"
+      },
+      "reference_zh_Hant": "委員會於 2000 年隨著 FCC 477 表格資料蒐集制度的設立，開始蒐集寬頻服務以及市內電話服務和行動電話服務的資料。",
+      "meaning_checks": [
+        "Start of collecting all three service categories in 2000; preserve Form 477 context and do not invent a month or day."
+      ]
+    },
+    {
+      "id": "EVENT-TIME-03",
+      "role": "control",
+      "source_text": "The Director will not begin the processing of a permit until the applicant has fully complied with the application requirements for that permit.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title40-vol32/xhtml/CFR-2025-title40-vol32-chapI-subchapO.html",
+      "location": "Agency source body; exact sentence.",
+      "credit": "U.S. Environmental Protection Agency, Code of Federal Regulations, title 40",
+      "license": "EPA 正式聯邦法規；美國政府法令屬公有領域。",
+      "rights_url": "https://www.copyright.gov/comp3/docs/compendium.pdf",
+      "snapshot": "sources/epa.html",
+      "snapshot_sha256": "ad8f90977957384bc79ccc01bc1d7e4ec8668046a5d088d4480978bb7ee9487e",
+      "subject": {
+        "start": 0,
+        "end": 12,
+        "text": "The Director"
+      },
+      "predicate": {
+        "start": 13,
+        "end": 27,
+        "text": "will not begin"
+      },
+      "affected": {
+        "start": 28,
+        "end": 54,
+        "text": "the processing of a permit"
+      },
+      "time": {
+        "start": 55,
+        "end": 143,
+        "text": "until the applicant has fully complied with the application requirements for that permit"
+      },
+      "reference_zh_Hant": "在申請人完全符合該許可證的申請要求之前，主管不會開始處理許可證。",
+      "meaning_checks": [
+        "Until condition controls when processing starts; director and applicant are distinct, and no numeric lead time is stated."
+      ]
+    }
+  ]
+}

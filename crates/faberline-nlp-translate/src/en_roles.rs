@@ -2,6 +2,7 @@
 
 mod complement;
 pub(crate) mod conditional;
+pub(crate) mod event_time;
 pub(crate) mod grounded;
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
@@ -12,6 +13,10 @@ pub(crate) mod translate;
 
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
 pub use conditional::{Conditional, ConditionalPlacement, split_english_conditional};
+pub use event_time::{
+    CalendarDate, EnglishEventTime, EventDate, LeadTimeRoles, OnsetRoles, ReferenceKind,
+    RelativeBound, Unit, analyze_english_event_time,
+};
 pub use grounded::{
     GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
 };

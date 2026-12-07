@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as tmp:
     notices = stage / 'licenses'
     shutil.copytree(root / 'crates/faberline-nlp/lexicon/LICENSES', notices)
     shutil.copy2(root / 'crates/faberline-nlp/LICENSE-MAMBA', notices / 'LICENSE-MAMBA')
+    finite_vocabulary = root / 'crates/faberline-nlp-translate/src/en_zh/finite'
+    for name in ('LICENSE-COW-1.1.txt', 'LICENSE-OMW-EN-2.0.txt'):
+        shutil.copy2(finite_vocabulary / name, notices / name)
     subprocess.run([sys.executable, str(root / 'scripts/release/collect_notices.py'), str(metadata_path), target, str(notices)], check=True)
     shutil.copy2(root / 'docs/releases/NOTICE.md', stage / 'NOTICE.md')
     metadata = {'version': version, 'source_commit': sha, 'target': target, 'product': 'cpu-rules-and-embedded-dictionary', 'models_included': False, 'features': 'workspace default CPU features', 'rustflags': rustflags, 'rustc_version': subprocess.check_output(['rustc', '-vV'], text=True).strip(), 'binary_sha256': hashlib.sha256((stage / binary.name).read_bytes()).hexdigest(), 'notices_sha256': hashlib.sha256((notices / 'dependency-notices.json').read_bytes()).hexdigest()}

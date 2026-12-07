@@ -301,7 +301,14 @@ impl<'a> Clause<'a> {
         let action = self.verb.zh();
         Some(
             match self.tail.adjunct.as_ref().map(|(adjunct, _)| adjunct) {
-                Some(Year(year)) => format!("{affected}於 {year} 年{action}"),
+                Some(Year(year)) => {
+                    let space = if affected.ends_with(|ch: char| ch.is_ascii_alphanumeric()) {
+                        " "
+                    } else {
+                        ""
+                    };
+                    format!("{affected}{space}於 {year} 年{action}")
+                }
                 Some(HistoricSitesAuthority { year, act_year }) => {
                     format!(
                         "{affected}依據 {act_year} 年《歷史遺址法》的授權，於 {year} 年{action}"

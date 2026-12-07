@@ -73,9 +73,13 @@ fn adopted_public_passive_roles_and_boundaries() {
             assert_eq!(roles.actor, case.explicit_agent.map(Into::into), "{label}");
             assert_eq!(automatic.track, TranslationTrack::VariantRule, "{label}");
             assert!(automatic.unknown.is_empty(), "{label}");
-            if label == "CDC-SUP-01" {
-                assert_eq!(roles.mode, EnglishPassiveMode::Obligation);
-                assert!(automatic.target_text.ends_with("申請截止時提交。"));
+            match label.as_str() {
+                "CDC-SUP-01" => {
+                    assert_eq!(roles.mode, EnglishPassiveMode::Obligation);
+                    assert!(automatic.target_text.ends_with("申請截止時提交。"));
+                }
+                "PASS-DRAFT-11" => assert_eq!(automatic.target_text, "首批 NNL 於 1964 年指定。"),
+                _ => {}
             }
         }
     }

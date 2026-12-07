@@ -1,6 +1,9 @@
-//! Source roles and Taiwan Traditional Chinese for supported active clauses.
+//! Source roles and Taiwan Traditional Chinese for supported English clauses.
 
+mod passive;
 mod terms;
+
+pub use passive::{EnglishPassiveMode, EnglishPassiveRoles, analyze_english_passive_clause};
 
 use std::ops::Range;
 
@@ -322,10 +325,7 @@ impl Clause {
     }
 
     fn roles(&self, words: &[Span]) -> EnglishClauseRoles {
-        let span = |range: Range<usize>| Span {
-            start_char: words[range.start].start_char,
-            end_char: words[range.end - 1].end_char,
-        };
+        let span = |range| role_span(words, range);
         EnglishClauseRoles {
             subject: self.subject.map(|(_, count)| span(0..count)),
             action: words[self.action_word],
@@ -359,6 +359,45 @@ impl Clause {
     }
 }
 
+fn role_span(spans: &[Span], range: Range<usize>) -> Span {
+    Span {
+        start_char: spans[range.start].start_char,
+        end_char: spans[range.end - 1].end_char,
+    }
+}
+
+fn whole_role_terms<'a>(
+    actor: Option<(Span, &'a str)>,
+    affected: (Span, &'a str),
+    sentence_start: usize,
+    locks: &'a SpanLockTable,
+) -> Option<(Option<&'a str>, &'a str)> {
+    let in_document = |span: Span| Span {
+        start_char: span.start_char + sentence_start,
+        end_char: span.end_char + sentence_start,
+    };
+    let mut actor_term = actor.map(|(_, term)| term);
+    let mut affected_term = affected.1;
+    for lock in &locks.locks {
+        match &lock.origin {
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Actor,
+                ..
+            } if actor.map(|(span, _)| in_document(span)) == Some(lock.source_span) => {
+                actor_term = Some(lock.placeholder.as_str());
+            }
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Object,
+                ..
+            } if in_document(affected.0) == lock.source_span => {
+                affected_term = lock.placeholder.as_str();
+            }
+            _ => return None,
+        }
+    }
+    Some((actor_term, affected_term))
+}
+
 pub(crate) fn translate_clause(
     source: &str,
     sentence: Span,
@@ -366,40 +405,25 @@ pub(crate) fn translate_clause(
 ) -> Option<String> {
     let input = Input::new(source)?;
     let (words, spans) = input.tokens();
-    let clause = Clause::parse(&words)?;
-    let roles = clause.roles(&spans);
-    let in_document = |span: Span| Span {
-        start_char: span.start_char + sentence.start_char,
-        end_char: span.end_char + sentence.start_char,
-    };
-    let mut subject = clause.subject.map_or("", |(subject, _)| subject.zh());
-    let mut object = clause.object.zh.as_str();
-    for lock in &locks.locks {
-        match &lock.origin {
-            LockOrigin::Glossary {
-                kind: GlossaryKind::Actor,
-                ..
-            } if clause
+    let output = if let Some(clause) = Clause::parse(&words) {
+        let roles = clause.roles(&spans);
+        let subject = clause.subject.map_or("", |(subject, _)| subject.zh());
+        let actor = roles.subject.filter(|_| {
+            clause
                 .subject
                 .is_some_and(|(subject, _)| subject != Subject::FoiaRequests)
-                && roles.subject.map(in_document) == Some(lock.source_span) =>
-            {
-                subject = lock.placeholder.as_str();
-            }
-            LockOrigin::Glossary {
-                kind: GlossaryKind::Object,
-                ..
-            } if in_document(roles.direct_object) == lock.source_span => {
-                object = lock.placeholder.as_str();
-            }
-            _ => return None,
-        }
-    }
-    Some(format!(
-        "{}{}",
-        clause.render(subject, object),
-        input.final_stop
-    ))
+        });
+        let (actor, affected) = whole_role_terms(
+            actor.map(|span| (span, subject)),
+            (roles.direct_object, clause.object.zh.as_str()),
+            sentence.start_char,
+            locks,
+        )?;
+        clause.render(actor.unwrap_or(subject), affected)
+    } else {
+        passive::translate(&words, &spans, sentence, locks)?
+    };
+    Some(format!("{output}{}", input.final_stop))
 }
 
 #[cfg(test)]

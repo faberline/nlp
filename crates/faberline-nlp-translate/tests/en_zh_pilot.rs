@@ -158,6 +158,35 @@ fn public_english_cases_translate_or_keep_their_fallback() {
 }
 
 #[test]
+fn written_form_scope_keeps_both_success_factors() {
+    let case: Case = serde_json::from_str(include_str!("data/en_zh/uswds_form_voice_v1.json"))
+        .expect("adopted public form-writing case");
+    let glossary = TranslationGlossary::new();
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    let automatic =
+        analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx).unwrap();
+    options.source_hint = Some(TargetVariant::EnUs);
+    let explicit =
+        analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(automatic, explicit);
+    assert_eq!(automatic.target_text, case.reference.unwrap());
+    assert_eq!(automatic.track, TranslationTrack::VariantRule);
+    assert!(automatic.unknown.is_empty());
+    let [sentence] = automatic.sentences.as_slice() else {
+        panic!("expected a complete form-writing sentence");
+    };
+    assert_eq!(sentence.source_span, whole_span(&case.text));
+    assert_eq!(sentence.target_span, whole_span(&automatic.target_text));
+
+    let source = case
+        .text
+        .replace("throughout the form", "throughout the recording");
+    let unsupported =
+        analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(unsupported.target_text, source);
+}
+
+#[test]
 fn english_voice_and_tone_use_both_caller_terms() {
     #[derive(Deserialize)]
     struct VoiceToneFixture {

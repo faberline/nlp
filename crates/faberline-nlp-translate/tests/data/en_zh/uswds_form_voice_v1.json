@@ -1,0 +1,58 @@
+{
+  "id": "USWDS-FORM-VOICE-TONE-01",
+  "split": "development",
+  "status": "independently_adopted",
+  "topic": "editorial voice and tone in form content",
+  "source_normalization": "None. The sentence matches the pinned Markdown source, including Unicode en dashes and punctuation.",
+  "source_text": "Respectful, inclusive voice and tone throughout the form – the questions, field labels, hint text, and form messaging – will be critical success factors, as well as delivering questions that progress from simple to more difficult to answer.",
+  "source_url": "https://designsystem.digital.gov/patterns/complete-a-complex-form/progress-easily/",
+  "pinned_source_url": "https://github.com/uswds/uswds-site/blob/af13d80f071c3d897bee422f51954d9d7d156474/pages/patterns/complex-form/progress-easily.md",
+  "location": "Progress easily pattern, What’s the solution, paragraph 2, sentence 1.",
+  "source_git_commit": "af13d80f071c3d897bee422f51954d9d7d156474",
+  "source_git_blob": "1f21b4b44c8a6dfecf71ebce9d268f8ef6224e58",
+  "source_sentence_sha256": "d4245c6b7006306574166002598d5b8d109c9e221f75bc785d21ae91e133e680",
+  "first_party_credit": "U.S. General Services Administration, U.S. Web Design System (USWDS), Complete a complex form pattern. Attribute this to USWDS/GSA. The source repository is separate from the USWDS code repository.",
+  "license": "CC0 1.0 Universal; the repository also identifies this as a U.S. Government work in the public domain within the United States.",
+  "rights_url": "https://github.com/uswds/uswds-site/blob/af13d80f071c3d897bee422f51954d9d7d156474/LICENSE.md",
+  "rights_git_commit": "af13d80f071c3d897bee422f51954d9d7d156474",
+  "rights_git_blob": "73c9c4969023909cdf1843235a2baf3942fe1a3f",
+  "role": "positive",
+  "source_spans": {
+    "editorial_voice_tone": {
+      "start": 0,
+      "end": 56,
+      "text": "Respectful, inclusive voice and tone throughout the form"
+    },
+    "covered_written_elements": {
+      "start": 59,
+      "end": 117,
+      "text": "the questions, field labels, hint text, and form messaging"
+    },
+    "question_difficulty_progression": {
+      "start": 176,
+      "end": 239,
+      "text": "questions that progress from simple to more difficult to answer"
+    }
+  },
+  "runtime_reference_zh_Hant": "表單整體應採用尊重且包容的文風與語氣，涵蓋問題、欄位標籤、提示文字和表單訊息；問題也應由簡單逐步增加難度。這些都是成功的關鍵因素。",
+  "meaning_checks": [
+    "Voice and tone describe editorial qualities of the written form, not sound made by a speaker.",
+    "The sentence names questions, field labels, hint text, and form messaging as content covered by that guidance.",
+    "It identifies question difficulty progression as an additional success factor.",
+    "It does not state that voice must remain constant or that tone must vary.",
+    "This is a scope-positive case only; it does not replace or change the separate voice-versus-tone contrast benchmark."
+  ],
+  "overlap_review": "Distinct source and wording from adopted 18F-LINK-BUT, BTS definition/control, and NIDCD physical-voice rows in voice_tone_distinctions_v1.json. USWDS has historic ties to 18F, but this case is attributed to the current USWDS/GSA form-pattern source and tests form-content scope rather than constant-versus-variable contrast.",
+  "adoption_note": "Independently reviewed for editorial form-content scope only; not measured. Does not establish a constant-voice versus varying-tone contrast or disambiguate an isolated sentence.",
+  "independent_review": {
+    "reviewed_proposal_sha256": "f7d7ed0a99686ebef1993e13a52ba7ffae2528526fe658728aded9a2e43326c6",
+    "decision": "adopted",
+    "checks": [
+      "Pinned source and license blobs verified at specified commit via GitHub API.",
+      "Sentence SHA-256 and all Unicode half-open spans verified.",
+      "Both success factors and all form-content examples are preserved in the Traditional Chinese reference.",
+      "No exact source sentence duplication against adopted voice-source-1052 cases.",
+      "This source is a GSA USWDS form pattern; it does not constitute an independent voice-versus-tone contrast."
+    ]
+  }
+}

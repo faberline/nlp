@@ -1,11 +1,19 @@
 //! Definitions with explicit evidence for the kind of voice or tone.
 
+mod form;
+
 use faberline_nlp::Span;
 
 use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::GlossaryKind;
 
-pub(crate) fn translate_definition(source: &str) -> Option<&'static str> {
+pub(crate) fn translate_with_editorial_context(source: &str) -> Option<String> {
+    translate_definition(source)
+        .map(str::to_owned)
+        .or_else(|| form::translate(source))
+}
+
+fn translate_definition(source: &str) -> Option<&'static str> {
     let body = source.strip_suffix('.')?;
     if let Some((persona, qualities)) = body
         .strip_prefix("The voice is the person ")

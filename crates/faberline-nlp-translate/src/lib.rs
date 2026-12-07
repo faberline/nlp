@@ -1639,7 +1639,7 @@ fn translate_single_sentence(
                 .or_else(|| {
                     en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
                 })
-                .or_else(|| en_zh::voice_tone::translate_definition(&raw_sent).map(str::to_owned))
+                .or_else(|| en_zh::voice_tone::translate_with_editorial_context(&raw_sent))
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
                 .or_else(|| {

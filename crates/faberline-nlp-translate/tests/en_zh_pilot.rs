@@ -351,6 +351,62 @@ fn prerequisites_compose_and_respect_sentence_boundaries() {
 }
 
 #[test]
+fn public_conditional_advice_keeps_distinct_roles_and_modalities() {
+    let fixture: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/conditional_role_advice_v1.json"))
+            .expect("adopted public conditional advice data");
+    let glossary = TranslationGlossary::new();
+    assert_eq!(fixture.cases.len(), 6);
+    for case in &fixture.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("auto-detect English");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("use explicit English");
+        assert_eq!(output, explicit, "{}", case.id);
+
+        let [sentence] = output.sentences.as_slice() else {
+            panic!("expected a complete sentence for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&output.target_text),
+            "{}",
+            case.id
+        );
+        if let Some(expected) = &case.reference {
+            assert_eq!(&output.target_text, expected, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule, "{}", case.id);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+        } else {
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough, "{}", case.id);
+        }
+    }
+
+    // A preceding sentence shifts the analyzer's relation and sentence spans.
+    let notes = &fixture.cases[0];
+    let prefix = &fixture.cases[1].text;
+    let source = format!("{prefix} {}", notes.text);
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let output = analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx)
+        .expect("translate advice after a preceding sentence");
+    let [_, translated_notes] = output.sentences.as_slice() else {
+        panic!("expected two complete sentences");
+    };
+    assert_eq!(
+        translated_notes.target_text,
+        notes.reference.as_deref().unwrap()
+    );
+    assert_eq!(
+        translated_notes.source_span.start_char,
+        prefix.chars().count() + 1
+    );
+}
+
+#[test]
 fn event_start_times_keep_a_written_zone_and_sentence_geometry() {
     let source = "The meeting begins at 7:30 p.m. EST.";
     let options = TranslateOptions::new(TargetVariant::ZhHant);

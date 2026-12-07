@@ -1566,6 +1566,9 @@ fn translate_single_sentence(
         let translated = if lock_table.is_empty() {
             permission
                 .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
+                .or_else(|| {
+                    en_zh::conditional_role_advice::translate(&raw_sent, sent_span, &doc.relations)
+                })
                 .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
                 .or_else(|| {
                     en_zh::participant_roles::translate_past_event(

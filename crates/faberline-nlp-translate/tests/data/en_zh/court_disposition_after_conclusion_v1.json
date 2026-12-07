@@ -1,0 +1,107 @@
+{
+  "id": "court_disposition_after_conclusion_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1049",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Join printed line breaks and remove line-break hyphenation. Keep source punctuation and quote scope. Render italics as plain text.",
+  "cases": [
+    {
+      "id": "SC-CLAUSE-01",
+      "source_text": "The Arizona Supreme Court denied relief after concluding that Lynch was not a “significant change in the law.”",
+      "source_url": "https://www.supremecourt.gov/opinions/22pdf/21-846_lkgn.pdf#page=5",
+      "location": "Physical PDF page 5, printed slip opinion page 2, paragraph beginning with the target sentence",
+      "first_party_credit": "Supreme Court of the United States, Opinion of the Court by Justice Sonia Sotomayor, Cruz v. Arizona, 598 U.S. 17 (2023).",
+      "license": "U.S. public domain; federal judicial opinion",
+      "rights_url": "https://www.supremecourt.gov/opinions/19pdf/18-1150_7m58.pdf#page=7",
+      "role": "positive",
+      "meaning_checks": [
+        "The Arizona Supreme Court denied the request for relief.",
+        "The court first concluded that the Lynch decision did not amount to a significant change in the law.",
+        "Keep the negation outside the quotation. The quoted range names the legal standard.",
+        "Keep the before-and-after order of the conclusion and the ruling."
+      ],
+      "source_sha256": "fb39596c5b4d214dee659410c5a79112eea51d52f4eacf26162e6ab94223422c",
+      "runtime_reference_zh_Hant": "亞利桑那州最高法院認定 Lynch 案不構成「法律上的重大變更」後，駁回了救濟請求。",
+      "allowed_wording_zh_Hant": [
+        "亞利桑那州最高法院在認定 Lynch 案不構成「法律上的重大變更」後，駁回了救濟請求。",
+        "亞利桑那州最高法院認定 Lynch 案不構成「法律上的重大變更」後，駁回救濟請求。"
+      ]
+    },
+    {
+      "id": "SC-RELIEF-HOLDING-02",
+      "source_text": "The Arizona Supreme Court denied relief after holding that Lynch was “not a significant change in the law.”",
+      "source_url": "https://www.supremecourt.gov/opinions/22pdf/21-846_lkgn.pdf#page=9",
+      "location": "Physical PDF page 9, printed slip opinion page 6, section I.C, paragraph beginning with the target sentence",
+      "first_party_credit": "Supreme Court of the United States, Opinion of the Court by Justice Sonia Sotomayor, Cruz v. Arizona, 598 U.S. 17 (2023).",
+      "license": "U.S. public domain; federal judicial opinion",
+      "rights_url": "https://www.supremecourt.gov/opinions/19pdf/18-1150_7m58.pdf#page=7",
+      "role": "positive",
+      "meaning_checks": [
+        "The Arizona Supreme Court denied the request for relief.",
+        "The court first held that the Lynch decision did not amount to a significant change in the law.",
+        "Keep the negative phrase within the quotation."
+      ],
+      "source_sha256": "9a98666e6af10347968fd62abe06797bc9013897d53923402b9c8255f69a0b25",
+      "runtime_reference_zh_Hant": "亞利桑那州最高法院認定 Lynch 案「不構成法律上的重大變更」後，駁回了救濟請求。",
+      "allowed_wording_zh_Hant": [
+        "亞利桑那州最高法院認定 Lynch 案「不構成法律上的重大變更」後，駁回救濟請求。"
+      ]
+    },
+    {
+      "id": "SC-INJUNCTION-03",
+      "source_text": "The District Court granted the 2002 injunction after concluding that a cross on federal land violated the Establishment Clause.",
+      "source_url": "https://www.supremecourt.gov/opinions/boundvolumes/559bv.pdf#page=812",
+      "location": "Physical volume PDF page 812, printed U.S. Reports page 713, section III of Justice Kennedy’s opinion, paragraph 3, sentence 2",
+      "first_party_credit": "Supreme Court of the United States, opinion announcing the judgment by Justice Anthony Kennedy, Salazar v. Buono, 559 U.S. 700, 713 (2010).",
+      "license": "U.S. public domain; federal judicial opinion",
+      "rights_url": "https://www.supremecourt.gov/opinions/19pdf/18-1150_7m58.pdf#page=7",
+      "role": "positive",
+      "meaning_checks": [
+        "The District Court granted the 2002 injunction.",
+        "The court first concluded that a cross on federal land violated the Establishment Clause.",
+        "The cross and its location belong to the conclusion. Keep the particular cross and the named clause."
+      ],
+      "source_sha256": "9db86a2838d78783a94d054974d807fc92a7f3af09ace8edc294b4ed43543846",
+      "runtime_reference_zh_Hant": "地方法院認定聯邦土地上的一座十字架違反禁止設立國教條款後，核發了 2002 年的禁制令。",
+      "allowed_wording_zh_Hant": [
+        "地方法院認定聯邦土地上的一座十字架違反禁止設立國教條款後，核發了 2002 年禁制令。"
+      ]
+    },
+    {
+      "id": "SC-AFTER-CONTROL-01",
+      "source_text": "After Cruz’s conviction became final, this Court decided Lynch, thereby reaffirming that Simmons applies in Arizona.",
+      "source_url": "https://www.supremecourt.gov/opinions/22pdf/21-846_lkgn.pdf#page=9",
+      "location": "Physical PDF page 9, printed slip opinion page 6, section I.C, opening sentence",
+      "first_party_credit": "Supreme Court of the United States, Opinion of the Court by Justice Sonia Sotomayor, Cruz v. Arizona, 598 U.S. 17 (2023).",
+      "license": "U.S. public domain; federal judicial opinion",
+      "rights_url": "https://www.supremecourt.gov/opinions/19pdf/18-1150_7m58.pdf#page=7",
+      "role": "control",
+      "meaning_checks": [
+        "Cruz’s conviction became final before the U.S. Supreme Court decided Lynch.",
+        "The Lynch decision reaffirmed that Simmons applies in Arizona.",
+        "The initial after-clause gives temporal background."
+      ],
+      "source_sha256": "23bd8eb18e16d0081922d2a56de977dc175452dd26a11874811f423aa6429f76",
+      "expected_behavior": "Retain the full output of actual main."
+    },
+    {
+      "id": "SC-APPEAL-CONTROL-02",
+      "source_text": "The Government unsuccessfully challenged that conclusion on appeal, and the judgment became final upon completion of direct review.",
+      "source_url": "https://www.supremecourt.gov/opinions/boundvolumes/559bv.pdf#page=812",
+      "location": "Physical volume PDF page 812, printed U.S. Reports page 713, section III of Justice Kennedy’s opinion, paragraph 3, sentence 3",
+      "first_party_credit": "Supreme Court of the United States, opinion announcing the judgment by Justice Anthony Kennedy, Salazar v. Buono, 559 U.S. 700, 713 (2010).",
+      "license": "U.S. public domain; federal judicial opinion",
+      "rights_url": "https://www.supremecourt.gov/opinions/19pdf/18-1150_7m58.pdf#page=7",
+      "role": "control",
+      "meaning_checks": [
+        "The Government did appeal and its challenge to the earlier conclusion failed.",
+        "The judgment became final once direct review ended.",
+        "Keep the Government’s action separate from the earlier conclusion of the District Court."
+      ],
+      "source_sha256": "da830ae740ace973809c0ab5ee4b075aef09e99e462599ff44e8fc656a53be28",
+      "expected_behavior": "Retain the full output of actual main."
+    }
+  ],
+  "reviewed_draft_sha256": "20e0c86d76f976c177732fa7fcc0ae2d83ad0e0505462c1b65c6714baf9a595e"
+}

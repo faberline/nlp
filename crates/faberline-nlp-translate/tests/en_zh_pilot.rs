@@ -97,6 +97,11 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let court_clauses: Pilot = serde_json::from_str(include_str!(
+        "data/en_zh/court_disposition_after_conclusion_v1.json"
+    ))
+    .expect("valid adopted court rulings");
+    pilot.cases.extend(court_clauses.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +155,30 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (54, 31));
+}
+
+#[test]
+fn english_court_rulings_keep_the_source_quote_style_when_requested() {
+    let court_clauses: Pilot = serde_json::from_str(include_str!(
+        "data/en_zh/court_disposition_after_conclusion_v1.json"
+    ))
+    .expect("valid adopted court rulings");
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    options.localize_quotes = false;
+    let glossary = TranslationGlossary::new();
+    for case in court_clauses.cases {
+        let Some(reference) = case.reference.filter(|reference| reference.contains('「')) else {
+            continue;
+        };
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("translate the ruling with source quote marks");
+        assert_eq!(
+            output.target_text,
+            reference.replace('「', "“").replace('」', "”")
+        );
+        assert_eq!(output.track, TranslationTrack::VariantRule);
+    }
 }
 
 #[test]

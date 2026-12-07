@@ -305,3 +305,60 @@ fn health_relatives_keep_the_report_and_every_location_condition() {
         assert_eq!(translate(&unsupported, None).target_text, unsupported);
     }
 }
+
+#[test]
+fn recommended_choices_keep_both_reasons_and_both_equipment_options() {
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/locative_coverage_v1.json")).unwrap();
+    let case = fixture
+        .cases
+        .iter()
+        .position(|c| c.id == "LOC-USFA-SLEEPING-PLACE-01")
+        .unwrap();
+    let source = &fixture.cases[case].source_text;
+    let result = translate(source, None);
+    assert_eq!(result, translate(source, Some(TargetVariant::EnUs)));
+    assert_eq!(result.track, TranslationTrack::VariantRule);
+    assert!(result.unknown.is_empty());
+    for phrase in [
+        "可能致命",
+        "沒有人能預知",
+        "USFA 建議",
+        "每戶住家",
+        "每個有人睡覺的場所",
+        "離子式與光電式兩種煙霧警報器",
+        "或裝設含離子式與光電式感測器的雙感測器煙霧警報器",
+    ] {
+        assert!(result.target_text.contains(phrase), "{phrase}");
+    }
+    let missing_reason = source.replacen("and because", "except when", 1);
+    assert_eq!(translate(&missing_reason, None).target_text, missing_reason);
+}
+
+#[test]
+fn only_complete_scopes_turn_into_translations() {
+    let data = include_str!("data/en_zh/locative_causal_choice_v1.json");
+    let fixture: Fixture = serde_json::from_str(data).unwrap();
+    assert_eq!(fixture.cases.len(), 3);
+    for case in fixture.cases {
+        let result = translate(&case.source_text, None);
+        assert_eq!(
+            result,
+            translate(&case.source_text, Some(TargetVariant::EnUs))
+        );
+        let phrases = match case.id.as_str() {
+            "LOC-HUD-SMOKE-POWER-CHOICE-01" => ["必須", "主要電源", "次要電源", "或（二）"],
+            "LOC-NWS-GYX-ZONE-AVERAGE-LIMIT-01" => ["預報區", "多種地形", "平均", "特定地點"],
+            "LOC-FAA-135-SIGNS-PLACARDS-BOTH-CONTROL-01" => {
+                assert_eq!(result.track, TranslationTrack::Passthrough);
+                continue;
+            }
+            _ => panic!("unexpected adopted case {}", case.id),
+        };
+        assert_eq!(result.track, TranslationTrack::VariantRule, "{}", case.id);
+        assert!(result.unknown.is_empty(), "{}", case.id);
+        for phrase in phrases {
+            assert!(result.target_text.contains(phrase), "{} {phrase}", case.id);
+        }
+    }
+}

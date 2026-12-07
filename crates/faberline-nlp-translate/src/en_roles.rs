@@ -16,6 +16,7 @@ pub use locative_relative::{
 pub(crate) mod modal_limits;
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
+pub(crate) mod recommendation;
 pub(crate) mod relative_scope;
 pub(crate) mod scoped;
 pub(crate) mod shared;
@@ -39,6 +40,9 @@ pub use nominal_roles::{
 pub use question::{
     Question, QuestionAdjunct, QuestionAdjunctKind, QuestionChoice, QuestionKind,
     analyze_english_question,
+};
+pub use recommendation::{
+    EquipmentRecommendation, Reason, Recommendation, analyze_english_recommendation,
 };
 pub use scoped::{
     ScopeAttachment, ScopedAdjunct, ScopedAdjunctKind, ScopedAlternative, ScopedClause, ScopedLink,

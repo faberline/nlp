@@ -1675,7 +1675,8 @@ fn translate_single_sentence(
         .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::action_sequence::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::relative_scope::translate(&raw_sent, &lock_table))
-        .or_else(|| en_roles::locative_relative::translate(&raw_sent, &lock_table));
+        .or_else(|| en_roles::locative_relative::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::recommendation::translate(&raw_sent, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

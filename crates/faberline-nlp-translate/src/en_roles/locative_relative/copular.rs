@@ -41,7 +41,7 @@ pub struct CopularRelative {
     pub condition: Option<PlaceCondition>,
 }
 
-pub(super) struct LocationRelative {
+pub(in crate::en_roles) struct LocationRelative {
     pub location: Span,
     pub area: Option<Span>,
     pub marker: Span,
@@ -85,7 +85,7 @@ pub(super) fn prove(words: &[Word<'_>]) -> Option<CopularRelative> {
     })
 }
 
-pub(super) fn prove_location_phrase(words: &[Word<'_>]) -> Option<LocationRelative> {
+pub(in crate::en_roles) fn prove_location_phrase(words: &[Word<'_>]) -> Option<LocationRelative> {
     let where_at = unique(words, |word| word.lower == "where")?;
     let (host, relative) = words.split_at(where_at);
     let (location, area) = match host.iter().position(|word| word.lower == "in") {

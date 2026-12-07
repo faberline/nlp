@@ -2,6 +2,7 @@
 
 mod areas;
 mod forecast;
+mod forecast_reason;
 mod people;
 mod records;
 
@@ -46,4 +47,5 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         .or_else(|| forecast::translate(&words))
         .or_else(|| areas::translate(&words))
         .or_else(|| records::translate(&words))
+        .or_else(|| forecast_reason::translate(&words))
 }

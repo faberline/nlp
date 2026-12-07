@@ -1,7 +1,7 @@
 //! Translate bounded location relatives after proving their action and place scopes.
 
 mod condition;
-mod copular;
+pub(in crate::en_roles) mod copular;
 mod identity;
 mod medical_location;
 mod parse;

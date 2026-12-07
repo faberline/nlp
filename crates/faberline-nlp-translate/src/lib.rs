@@ -309,11 +309,11 @@ fn translate_document_inner(
         }
     }
 
-    let mut permission_translations = if seq2seq.is_none()
+    let mut english_exchanges = if seq2seq.is_none()
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
-        plan_english_permission(
+        plan_english_exchanges(
             &chars,
             doc,
             &inline_opaques,
@@ -344,8 +344,8 @@ fn translate_document_inner(
     let mut honorifics = ja_zh::HonorificContext::default();
 
     for (span, item) in items {
-        let permission = match item {
-            TopItem::Sentence(index) => permission_translations.remove(&index),
+        let exchange_part = match item {
+            TopItem::Sentence(index) => english_exchanges.remove(&index),
             TopItem::BlockOpaque(_) => None,
         };
         if span.start_char > cursor {
@@ -356,10 +356,11 @@ fn translate_document_inner(
             skip_single_leading_newline = false;
             if gap_start < span.start_char {
                 let gap = &chars[gap_start..span.start_char];
-                let joins_permission_answer =
-                    permission.as_ref().is_some_and(|part| part.joins_previous)
-                        && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
-                if !joins_permission_answer {
+                let joins_exchange_answer = exchange_part
+                    .as_ref()
+                    .is_some_and(|part| part.joins_previous)
+                    && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
+                if !joins_exchange_answer {
                     target_text.extend(gap);
                     target_char_pos += gap.len();
                 }
@@ -453,7 +454,7 @@ fn translate_document_inner(
                     &tokens_by_sent[si],
                     &sent_inline_opaques,
                     hinted_term,
-                    permission.map(|part| part.text),
+                    exchange_part.map(|part| part.text),
                     options,
                     glossary,
                     &compiled_glossary,
@@ -831,21 +832,21 @@ fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
         .eq([doc.segmentation.sentences[index].span])
 }
 
-struct PermissionTranslation {
+struct EnglishExchangePart {
     text: String,
     joins_previous: bool,
 }
 
 // Only plan a complete exchange. A lock or an unsupported answer anywhere in
 // it leaves every sentence on its normal route.
-fn plan_english_permission(
+fn plan_english_exchanges(
     chars: &[char],
     doc: &Document,
     inline_opaques: &[&Opaque],
     options: &TranslateOptions,
     compiled_glossary: &CompiledGlossary,
     written_quotes: &[Vec<quote_source::WrittenForm>],
-) -> HashMap<usize, PermissionTranslation> {
+) -> HashMap<usize, EnglishExchangePart> {
     let sentences = &doc.segmentation.sentences;
     let mut planned = HashMap::new();
     'question: for (first, question) in sentences.iter().enumerate() {
@@ -886,7 +887,17 @@ fn plan_english_permission(
             })
             .collect();
         let source: Vec<&str> = originals.iter().map(String::as_str).collect();
-        let Some(translated) = en_zh::permission::translate_exchange(&source) else {
+        let translated = en_zh::permission::translate_exchange(&source).or_else(|| {
+            let [question, answer] = source.as_slice() else {
+                return None;
+            };
+            let gap = &chars[sentences[first].span.end_char..sentences[first + 1].span.start_char];
+            if !gap.iter().all(|ch| matches!(ch, ' ' | '\t')) {
+                return None;
+            }
+            en_roles::question::translate_exchange(question, answer).map(Vec::from)
+        });
+        let Some(translated) = translated else {
             continue;
         };
         for (offset, raw_sent) in originals.iter().enumerate() {
@@ -910,7 +921,7 @@ fn plan_english_permission(
         for (offset, text) in translated.into_iter().enumerate() {
             planned.insert(
                 first + offset,
-                PermissionTranslation {
+                EnglishExchangePart {
                     text,
                     joins_previous: offset != 0,
                 },
@@ -1004,7 +1015,7 @@ fn translate_single_sentence(
     sent_tokens: &[&Token],
     sent_inline_opaques: &[&Opaque],
     hinted_term: Option<HintedJapaneseTerm>,
-    permission: Option<String>,
+    exchange_text: Option<String>,
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     compiled_glossary: &CompiledGlossary,
@@ -1568,7 +1579,7 @@ fn translate_single_sentence(
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
         let translated = if lock_table.is_empty() {
-            permission
+            exchange_text
                 .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
                 .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
                 .or_else(|| {
@@ -1618,7 +1629,8 @@ fn translate_single_sentence(
             en_roles::transfer::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
         })
         .or_else(|| en_roles::scoped::translate(&raw_sent, sent_span, &lock_table))
-        .or_else(|| en_roles::nominal_roles::translate(&raw_sent, sent_span, &lock_table));
+        .or_else(|| en_roles::nominal_roles::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::question::translate(&raw_sent, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

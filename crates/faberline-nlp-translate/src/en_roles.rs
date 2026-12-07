@@ -3,6 +3,7 @@
 mod complement;
 pub(crate) mod grounded;
 pub(crate) mod nominal_roles;
+pub(crate) mod question;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod transfer;
@@ -15,6 +16,10 @@ pub use grounded::{
 pub use nominal_roles::{
     CoordinatedEvent, NominalGroup, NominalModifier, NominalModifierKind, NominalPhrase,
     NominalTimeScope, PurposeAction, Quantity, analyze_coordinated_event,
+};
+pub use question::{
+    Question, QuestionAdjunct, QuestionAdjunctKind, QuestionChoice, QuestionKind,
+    analyze_english_question,
 };
 pub use scoped::{
     ScopeAttachment, ScopedAdjunct, ScopedAdjunctKind, ScopedAlternative, ScopedClause, ScopedLink,

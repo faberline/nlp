@@ -119,3 +119,84 @@ fn unknown_evidence_and_a_different_person_keep_the_existing_path() {
         assert_eq!(translate(&control, None).target_text, control);
     }
 }
+
+#[test]
+fn copular_place_proof_preserves_disjunction_and_excluded_locations() {
+    use faberline_nlp_translate::en_roles::analyze_english_copular_location_relative;
+
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/locative_coverage_v1.json")).unwrap();
+    assert_eq!(data["status"], "independently_adopted");
+    let cases = data["cases"].as_array().unwrap();
+    let target = cases
+        .iter()
+        .find(|case| case["id"] == "LOC-CENSUS-GROUP-QUARTERS-01")
+        .unwrap();
+    let source = target["source_text"].as_str().unwrap();
+    let proof = analyze_english_copular_location_relative(source).unwrap();
+    let checked_span = |span: Span, name: &str| {
+        assert_eq!(
+            span.start_char as u64,
+            target["source_spans"][name]["start"].as_u64().unwrap()
+        );
+        assert_eq!(
+            span.end_char as u64,
+            target["source_spans"][name]["end"].as_u64().unwrap()
+        );
+    };
+    checked_span(proof.matrix_subject, "subject");
+    checked_span(proof.copula, "copula");
+    checked_span(proof.location, "location_head");
+    checked_span(proof.subject, "relative_subject");
+    let action = &proof.actions;
+    assert_eq!(action.len(), 2);
+    checked_span(
+        Span {
+            start_char: action[0].predicate.start_char,
+            end_char: action[1].predicate.end_char,
+        },
+        "relative_predicate",
+    );
+    assert_eq!(
+        action
+            .iter()
+            .map(|verb| verb.lemma.as_str())
+            .collect::<Vec<_>>(),
+        ["live", "stay"]
+    );
+    let slice = |span: Span| {
+        source
+            .chars()
+            .skip(span.start_char)
+            .take(span.end_char - span.start_char)
+            .collect::<String>()
+    };
+    assert_eq!(slice(proof.join.unwrap()), "or");
+    let exclusion = proof.exclusion.unwrap();
+    checked_span(exclusion.span, "exclusion");
+    assert_eq!(
+        exclusion
+            .members
+            .iter()
+            .copied()
+            .map(slice)
+            .collect::<Vec<_>>(),
+        ["the usual house", "apartment", "mobile home"]
+    );
+    let result = translate(source, None);
+    assert_eq!(result, translate(source, Some(TargetVariant::EnUs)));
+    assert_eq!(result.track, TranslationTrack::VariantRule);
+    assert!(result.unknown.is_empty());
+    assert_eq!(
+        result.target_text,
+        target["reference_zh_Hant"].as_str().unwrap()
+    );
+
+    let control = cases
+        .iter()
+        .find(|case| case["id"] == "LOC-CDC-WHERE-COMPLEMENT-CONTROL")
+        .unwrap();
+    let source = control["source_text"].as_str().unwrap();
+    assert!(analyze_english_copular_location_relative(source).is_none());
+    assert_eq!(translate(source, None).target_text, source);
+}

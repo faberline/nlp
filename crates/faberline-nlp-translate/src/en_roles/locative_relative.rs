@@ -1,5 +1,7 @@
 //! Translate bounded location relatives after proving their action and place scopes.
 
+mod copular;
+mod identity;
 mod parse;
 mod reporting;
 mod surface;
@@ -9,6 +11,13 @@ use crate::lock::SpanLockTable;
 
 use super::{Span, Word, envelope, nominal, part, tokenize_bounded};
 
+pub use copular::{CopularRelative, ExcludedLocations, RelativeAction};
+
+/// Finds a place and its finite relative without consulting a target-language dictionary.
+pub fn analyze_english_copular_location_relative(source: &str) -> Option<CopularRelative> {
+    copular::prove(&tokenize_bounded(source, 48)?)
+}
+
 pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() || !source.ends_with('.') {
         return None;
@@ -17,6 +26,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     render_ability(source, &words)
         .or_else(|| surface::translate(&words))
         .or_else(|| reporting::translate(&words))
+        .or_else(|| identity::translate(source, &words))
 }
 
 fn render_ability(source: &str, words: &[Word<'_>]) -> Option<String> {

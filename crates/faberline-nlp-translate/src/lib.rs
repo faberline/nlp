@@ -309,18 +309,28 @@ fn translate_document_inner(
         }
     }
 
-    let mut english_exchanges = if seq2seq.is_none()
+    let mut english_plans = if seq2seq.is_none()
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
-        plan_english_exchanges(
+        let mut planned = plan_english_exchanges(
             &chars,
             doc,
             &inline_opaques,
             options,
             &compiled_glossary,
             &written_quotes,
-        )
+        );
+        plan_english_style(
+            &chars,
+            doc,
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+            &mut planned,
+        );
+        planned
     } else {
         HashMap::new()
     };
@@ -344,8 +354,8 @@ fn translate_document_inner(
     let mut honorifics = ja_zh::HonorificContext::default();
 
     for (span, item) in items {
-        let exchange_part = match item {
-            TopItem::Sentence(index) => english_exchanges.remove(&index),
+        let english_plan = match item {
+            TopItem::Sentence(index) => english_plans.remove(&index),
             TopItem::BlockOpaque(_) => None,
         };
         if span.start_char > cursor {
@@ -356,7 +366,7 @@ fn translate_document_inner(
             skip_single_leading_newline = false;
             if gap_start < span.start_char {
                 let gap = &chars[gap_start..span.start_char];
-                let joins_exchange_answer = exchange_part
+                let joins_exchange_answer = english_plan
                     .as_ref()
                     .is_some_and(|part| part.joins_previous)
                     && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
@@ -454,7 +464,7 @@ fn translate_document_inner(
                     &tokens_by_sent[si],
                     &sent_inline_opaques,
                     hinted_term,
-                    exchange_part.map(|part| part.text),
+                    english_plan.map(|part| part.text),
                     options,
                     glossary,
                     &compiled_glossary,
@@ -832,7 +842,7 @@ fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
         .eq([doc.segmentation.sentences[index].span])
 }
 
-struct EnglishExchangePart {
+struct PlannedEnglishSentence {
     text: String,
     joins_previous: bool,
 }
@@ -846,7 +856,7 @@ fn plan_english_exchanges(
     options: &TranslateOptions,
     compiled_glossary: &CompiledGlossary,
     written_quotes: &[Vec<quote_source::WrittenForm>],
-) -> HashMap<usize, EnglishExchangePart> {
+) -> HashMap<usize, PlannedEnglishSentence> {
     let sentences = &doc.segmentation.sentences;
     let mut planned = HashMap::new();
     'question: for (first, question) in sentences.iter().enumerate() {
@@ -945,7 +955,7 @@ fn plan_english_exchanges(
         for (offset, text) in translated.into_iter().enumerate() {
             planned.insert(
                 first + offset,
-                EnglishExchangePart {
+                PlannedEnglishSentence {
                     text,
                     joins_previous: offset != 0,
                 },
@@ -953,6 +963,127 @@ fn plan_english_exchanges(
         }
     }
     planned
+}
+
+/// Plan a complete set of neighboring source sentences about writing style.
+fn plan_english_style(
+    chars: &[char],
+    doc: &Document,
+    inline_opaques: &[&Opaque],
+    options: &TranslateOptions,
+    compiled_glossary: &CompiledGlossary,
+    written_quotes: &[Vec<quote_source::WrittenForm>],
+    planned: &mut HashMap<usize, PlannedEnglishSentence>,
+) {
+    for (first, window) in doc.segmentation.sentences.windows(4).enumerate() {
+        let [lead, previous, focus, following] = window else {
+            continue;
+        };
+        if window.iter().enumerate().any(|(offset, sentence)| {
+            sentence.paragraph != lead.paragraph
+                || sentence.lang != Lang::En
+                || sentence.span.start_char >= sentence.span.end_char
+                || sentence.span.end_char > chars.len()
+                || planned.contains_key(&(first + offset))
+        }) || window.windows(2).any(|pair| {
+            !chars
+                .get(pair[0].span.end_char..pair[1].span.start_char)
+                .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
+        }) {
+            continue;
+        }
+        let raw = [lead, previous, focus, following].map(|sentence| {
+            chars[sentence.span.start_char..sentence.span.end_char]
+                .iter()
+                .collect::<String>()
+        });
+        let Some(translated) = en_roles::written_style::plan(raw.each_ref().map(String::as_str))
+        else {
+            continue;
+        };
+        let span = Span {
+            start_char: lead.span.start_char,
+            end_char: following.span.end_char,
+        };
+        if doc.segmentation.opaque.iter().any(|opaque| {
+            opaque.span.start_char < span.end_char && span.start_char < opaque.span.end_char
+        }) || !unquoted_context(chars, doc, span)
+            || window.iter().enumerate().any(|(offset, sentence)| {
+                let index = first + offset;
+                is_unsupported_sentence(doc, sentence.span)
+                    || !build_sentence_locks(
+                        index,
+                        chars,
+                        doc,
+                        &sentence_opaques(inline_opaques, sentence.span),
+                        &raw[offset],
+                        options,
+                        compiled_glossary,
+                        written_quotes.get(index).map_or(&[], Vec::as_slice),
+                    )
+                    .is_empty()
+            })
+        {
+            continue;
+        }
+        for (offset, text) in translated.into_iter().enumerate() {
+            planned.insert(
+                first + offset,
+                PlannedEnglishSentence {
+                    text,
+                    // The translated clauses retain their own sentence boundaries.
+                    joins_previous: false,
+                },
+            );
+        }
+    }
+}
+
+fn unquoted_context(chars: &[char], doc: &Document, span: Span) -> bool {
+    let mut closers = Vec::new();
+    for (index, &ch) in chars[..span.end_char].iter().enumerate() {
+        if index == span.start_char && !closers.is_empty() {
+            return false;
+        }
+        if !matches!(
+            ch,
+            '"' | '“' | '”' | '‘' | '’' | '「' | '」' | '『' | '』' | '\''
+        ) {
+            continue;
+        }
+        if doc
+            .segmentation
+            .opaque
+            .iter()
+            .any(|opaque| opaque.span.start_char <= index && index < opaque.span.end_char)
+        {
+            continue;
+        }
+        let follows_word = index > 0 && chars[index - 1].is_alphanumeric();
+        let precedes_word = chars.get(index + 1).is_some_and(|ch| ch.is_alphanumeric());
+        let apostrophe = matches!(ch, '\'' | '’')
+            && follows_word
+            && (precedes_word || closers.last() != Some(&ch));
+        if apostrophe {
+            continue;
+        }
+        if index >= span.start_char {
+            return false;
+        }
+        match ch {
+            '"' | '\'' if closers.last() == Some(&ch) => {
+                closers.pop();
+            }
+            '"' | '\'' => closers.push(ch),
+            '“' => closers.push('”'),
+            '‘' => closers.push('’'),
+            '「' => closers.push('」'),
+            '『' => closers.push('』'),
+            '”' | '’' | '」' | '』' if closers.pop() != Some(ch) => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1039,7 +1170,7 @@ fn translate_single_sentence(
     sent_tokens: &[&Token],
     sent_inline_opaques: &[&Opaque],
     hinted_term: Option<HintedJapaneseTerm>,
-    exchange_text: Option<String>,
+    planned_english_text: Option<String>,
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     compiled_glossary: &CompiledGlossary,
@@ -1603,7 +1734,7 @@ fn translate_single_sentence(
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
         let translated = if lock_table.is_empty() {
-            exchange_text
+            planned_english_text
                 .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
                 .or_else(|| en_zh::recurring_entitlement::translate(&raw_sent))
                 .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))

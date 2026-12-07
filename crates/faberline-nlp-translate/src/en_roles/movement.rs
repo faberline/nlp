@@ -1,5 +1,6 @@
 //! Proof-driven entry and transport with written destinations.
 
+mod by_means;
 mod entry_examples;
 mod passive_destination;
 
@@ -7,6 +8,7 @@ use crate::lock::SpanLockTable;
 use faberline_nlp::Span;
 
 use super::nominal_roles::{analyze_english_nominal, realize};
+pub use by_means::{TransportByRoles, analyze as analyze_transport_by};
 pub use entry_examples::{EntryRoles, analyze as analyze_entry_examples};
 pub use passive_destination::{PassiveDestinationRoles, analyze as analyze_passive_destination};
 
@@ -25,5 +27,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() {
         return None;
     }
-    entry_examples::translate(source).or_else(|| passive_destination::translate(source))
+    entry_examples::translate(source)
+        .or_else(|| passive_destination::translate(source))
+        .or_else(|| by_means::translate(source))
 }

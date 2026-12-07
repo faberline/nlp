@@ -16,7 +16,8 @@ pub use locative_relative::{
 pub(crate) mod modal_limits;
 pub(crate) mod movement;
 pub use movement::{
-    EntryRoles, PassiveDestinationRoles, analyze_entry_examples, analyze_passive_destination,
+    EntryRoles, PassiveDestinationRoles, TransportByRoles, analyze_entry_examples,
+    analyze_passive_destination, analyze_transport_by,
 };
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
@@ -26,6 +27,7 @@ pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod transfer;
 pub(crate) mod translate;
+pub(crate) mod written_style;
 
 pub use attributed::{AttributedRoles, AttributionKind, analyze_english_attribution};
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
@@ -879,7 +881,7 @@ fn by_role(words: &[Word<'_>]) -> Option<(Option<Span>, Option<RoleAdjunct>)> {
     if marker.lower != "by" {
         return None;
     }
-    if matches!(tail, [item] if matches!(item.lower.as_str(), "phone" | "mail" | "email" | "fax" | "hand" | "post"))
+    if matches!(tail, [item] if matches!(item.lower.as_str(), "phone" | "mail" | "email" | "fax" | "hand" | "post") || item.original == "truck")
     {
         return Some((None, Some(adjunct(Means, words))));
     }

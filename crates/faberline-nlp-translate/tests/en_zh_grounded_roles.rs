@@ -303,3 +303,47 @@ fn adopted_transfers_keep_the_written_actor_examples_and_destination() {
         );
     }
 }
+
+#[test]
+fn vehicle_means_remains_distinct_from_a_written_actor() {
+    use faberline_nlp_translate::en_roles::analyze_transport_by;
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/transport_by_v1.json")).unwrap();
+    assert_eq!(fixture["status"], "independently_adopted");
+    let glossary = TranslationGlossary::new();
+    for case in fixture["cases"].as_array().unwrap() {
+        let source = case["source_text"].as_str().unwrap();
+        let id = case["id"].as_str().unwrap();
+        let auto = translate(source, None, &glossary, false);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary, false);
+        assert_eq!(auto, explicit, "{id}");
+        if case["role"] == "control" {
+            assert!(analyze_transport_by(source).is_none(), "{id}");
+            assert_eq!(auto.target_text, source, "{id}");
+            continue;
+        }
+        let proof = analyze_transport_by(source).unwrap();
+        assert_eq!(proof.actor, None);
+        let span = |key: &str| Span {
+            start_char: case["source_spans"][key]["start"].as_u64().unwrap() as usize,
+            end_char: case["source_spans"][key]["end"].as_u64().unwrap() as usize,
+        };
+        assert_eq!(proof.affected, span("part_1"));
+        assert_eq!(proof.predicate, span("part_2"));
+        assert_eq!(proof.means, span("part_3"));
+        assert_eq!(proof.destination, span("part_4"));
+        assert_eq!(surface(source, proof.owner), "WSDOT’s");
+        assert_eq!(surface(source, proof.locality), "Tumwater");
+        assert_eq!(surface(source, proof.region), "Washington");
+        assert_eq!(auto.track, TranslationTrack::VariantRule, "{id}");
+        assert!(auto.unknown.is_empty(), "{id}");
+        for phrase in [
+            "所有樣本",
+            "以卡車",
+            "華盛頓州坦姆沃特",
+            "WSDOT 州立材料實驗室",
+        ] {
+            assert!(auto.target_text.contains(phrase), "{id} {phrase}");
+        }
+    }
+}

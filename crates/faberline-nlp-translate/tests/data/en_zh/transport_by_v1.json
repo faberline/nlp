@@ -1,0 +1,113 @@
+{
+  "status": "independently_adopted",
+  "scope": "One transport means target and one explicit collector/transport/analysis contrast control. Source PDF and HTML are complete local files, not error pages. Convenience data only; no engine measurement.",
+  "cases": [
+    {
+      "id": "TRANSPORT-BY-MEANS-01",
+      "role": "target",
+      "source_text": "All samples were transported by truck to WSDOT’s State Materials Laboratory in Tumwater, Washington.",
+      "source_text_sha256": "9955ff7ed3b4350f675f3fbc6b34cc797f1e70b4f3f551dc03b4d5ed08813fb0",
+      "source_url": "https://pubs.usgs.gov/of/2015/1089/pdf/ofr20151089.pdf#page=11",
+      "location": "PDF physical page 11; whitespace normalization only",
+      "source_snapshot": "sources/usgs.pdf",
+      "source_snapshot_sha256": "2e508850f488611d6337858e7960a5c1cc0e853a91c09c595520dceb8e3f9baa",
+      "credit": "U.S. Geological Survey, agency-authored report prose",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "rights_snapshot": "sources/usgs-rights.html",
+      "rights_snapshot_sha256": "3ff8544089d444fe67d5d5b45b62d9e3c618ae3e697204ff551a6cfd08e3098a",
+      "rights_basis": "USGS-produced information is public domain; attribution requested. Excludes third-party material.",
+      "reference_zh_Hant": "所有樣本均以卡車運送至華盛頓州坦姆沃特的 WSDOT 州立材料實驗室。",
+      "meaning_checks": [
+        "All samples, not a subset, were transported.",
+        "Truck is a transport means; no transporter is named.",
+        "Preserve destination and location."
+      ],
+      "source_spans": {
+        "part_1": {
+          "start": 0,
+          "end": 11,
+          "text": "All samples"
+        },
+        "part_2": {
+          "start": 12,
+          "end": 28,
+          "text": "were transported"
+        },
+        "part_3": {
+          "start": 29,
+          "end": 37,
+          "text": "by truck"
+        },
+        "part_4": {
+          "start": 38,
+          "end": 99,
+          "text": "to WSDOT’s State Materials Laboratory in Tumwater, Washington"
+        }
+      }
+    },
+    {
+      "id": "TRANSPORT-BY-AGENT-CONTROL-01",
+      "role": "control",
+      "source_text": "Samples were collected by MDEQ and USGS, were transported to a temporary laboratory established at a USGS facility at Stennis Space Center near Bay St. Louis, MS, and were analyzed within 6 hours of collection.",
+      "source_text_sha256": "bd74ae6657ccf6fbdb9df5bd69403bf63d88bfa6d4dddc1d0d5f2cfbd21b1aa3",
+      "source_url": "https://pubs.usgs.gov/ds/ds174/",
+      "location": "USGS Data Series 174, Abstract paragraph; HTML cp1252 decoded and whitespace normalized",
+      "source_snapshot": "sources/usgs-agent.html",
+      "source_snapshot_sha256": "97a0880ceb17f2e97a6d554fe47f08991b21295d0de3ec48614c6191c21645f6",
+      "credit": "U.S. Geological Survey, agency-authored report prose",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "rights_snapshot": "sources/usgs-rights.html",
+      "rights_snapshot_sha256": "3ff8544089d444fe67d5d5b45b62d9e3c618ae3e697204ff551a6cfd08e3098a",
+      "rights_basis": "USGS-produced information is public domain; attribution requested. Excludes third-party material.",
+      "reference_zh_Hant": "樣本由 MDEQ 與 USGS 採集，運送至密西西比州貝聖路易斯附近史坦尼斯太空中心 USGS 設施內設立的臨時實驗室，並在採集後 6 小時內完成分析。",
+      "meaning_checks": [
+        "MDEQ and USGS are explicitly the collectors; do not infer that they transported or analyzed the samples.",
+        "Preserve the laboratory location and six-hour analysis deadline."
+      ],
+      "source_spans": {
+        "part_1": {
+          "start": 0,
+          "end": 7,
+          "text": "Samples"
+        },
+        "part_2": {
+          "start": 8,
+          "end": 22,
+          "text": "were collected"
+        },
+        "part_3": {
+          "start": 23,
+          "end": 39,
+          "text": "by MDEQ and USGS"
+        },
+        "part_4": {
+          "start": 41,
+          "end": 57,
+          "text": "were transported"
+        },
+        "part_5": {
+          "start": 58,
+          "end": 161,
+          "text": "to a temporary laboratory established at a USGS facility at Stennis Space Center near Bay St. Louis, MS"
+        },
+        "part_6": {
+          "start": 167,
+          "end": 180,
+          "text": "were analyzed"
+        },
+        "part_7": {
+          "start": 181,
+          "end": 209,
+          "text": "within 6 hours of collection"
+        }
+      }
+    }
+  ],
+  "independent_review": {
+    "reviewed_sha256": "ea46557a45739e7422a050d2c7cc16b8529543556d99b06b32345b1249e2c145",
+    "decision": "adopted both",
+    "source_review": "PDF page 11 and cp1252-decoded USGS HTML match source with layout whitespace normalization. All scalar spans and source/rights snapshots match hashes. PDF page 4 expressly states report public domain while excluding copyrighted material; selected text is body prose, not third-party material.",
+    "semantic_scope": "Truck is means, transporter unspecified. MDEQ and USGS are explicitly collectors; transporter and analyst remain unspecified. Preserve destination, collection timing and analysis within six hours.",
+    "limitations": "Two cases from USGS; convenience sample, not general coverage. No NLP run."
+  }
+}

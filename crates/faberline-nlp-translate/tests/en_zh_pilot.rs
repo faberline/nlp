@@ -1107,3 +1107,76 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         "「I can’t say enough good things about this program,」 said Someone."
     );
 }
+#[test]
+fn local_written_style_requires_context_and_keeps_each_sentence_range() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/written_style_context_v1.json")).unwrap();
+    assert_eq!(fixture["status"], "independently_adopted");
+    let case = &fixture["cases"][0];
+    let source = case["source_text"].as_str().unwrap();
+    let glossary = TranslationGlossary::new();
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    let automatic =
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    options.source_hint = Some(TargetVariant::EnUs);
+    let explicit = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(automatic, explicit);
+    assert_eq!(automatic.track, TranslationTrack::VariantRule);
+    assert!(automatic.unknown.is_empty());
+    assert_eq!(automatic.sentences.len(), 4);
+    for (sentence, plan) in automatic
+        .sentences
+        .iter()
+        .zip(case["source_roles"].as_array().unwrap())
+    {
+        let slice = |text: &str, span: Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        assert!(slice(source, sentence.source_span).starts_with(plan["text"].as_str().unwrap()));
+        assert_eq!(
+            slice(&automatic.target_text, sentence.target_span),
+            sentence.target_text
+        );
+    }
+    assert!(automatic.sentences[2].target_text.contains("口語化的文風"));
+    assert!(automatic.sentences[3].target_text.contains("網頁寫作"));
+    assert!(
+        automatic.sentences[3]
+            .target_text
+            .contains("搜尋引擎最佳化")
+    );
+
+    let focus = case["source_roles"][2]["text"].as_str().unwrap();
+    let separated = source.replace(" This is", "\n\nThis is");
+    let quoted = format!("“{source}”");
+    let quoted_across_boundary = format!("A reviewer wrote, “\n\n{source}\n\nThank you.”");
+    let different_domain = source.replace("web writing", "an audio recording");
+    for text in [
+        focus,
+        separated.as_str(),
+        quoted.as_str(),
+        quoted_across_boundary.as_str(),
+        different_domain.as_str(),
+    ] {
+        let fallback =
+            analyze_and_translate(text, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(fallback.target_text.contains(focus), "{text}");
+        assert!(!fallback.target_text.contains("口語化的文風"), "{text}");
+    }
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "simple words".into(),
+        surfaces: vec!["simple words".into()],
+        targets: [(TargetVariant::ZhHant, "指定簡易用詞".into())].into(),
+        ..GlossaryEntry::default()
+    });
+    let protected =
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(protected.sentences[2].target_text, focus);
+    assert_eq!(protected.glossary_hits.len(), 1);
+    assert!(protected.target_text.contains("指定簡易用詞"));
+}

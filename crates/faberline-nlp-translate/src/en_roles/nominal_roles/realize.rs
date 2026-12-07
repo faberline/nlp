@@ -48,6 +48,7 @@ pub(in crate::en_roles) fn render(
         ("information", Some("ses vacancy")) => (Meaning::Information, "高階主管職缺資訊"),
         ("agencies", None) => (Meaning::Agency, "機關"),
         ("entries", Some("job")) => (Meaning::JobEntry, "職務條目"),
+        ("samples", None) => (Meaning::Sample, "樣本"),
         ("samples", Some("water-quality")) => (Meaning::Sample, "水質樣本"),
         ("location", Some("central processing")) => (Meaning::Site, "集中處理地點"),
         _ => return None,
@@ -56,6 +57,7 @@ pub(in crate::en_roles) fn render(
         (None, _) | (Some("a"), Meaning::Announcement | Meaning::Site) => "",
         (Some("the"), Meaning::Announcement | Meaning::Survey) => "該",
         (Some("this"), Meaning::Survey) => "這項",
+        (Some("all"), Meaning::Sample) => "所有",
         _ => return None,
     };
     Some((meaning, format!("{prefix}{noun}")))

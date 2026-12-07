@@ -259,3 +259,49 @@ fn conditional_relatives_keep_the_antecedent_and_explicit_limitation() {
         }
     }
 }
+
+#[test]
+fn health_relatives_keep_the_report_and_every_location_condition() {
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/locative_health_v1.json")).unwrap();
+    assert_eq!(data["status"], "independently_adopted");
+    for case in data["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let source = case["source_text"].as_str().unwrap();
+        let output = translate(source, None);
+        assert_eq!(output, translate(source, Some(TargetVariant::EnUs)), "{id}");
+        assert_eq!(
+            output.target_text,
+            case["reference_zh_Hant"].as_str().unwrap(),
+            "{id}"
+        );
+        assert_eq!(output.track, TranslationTrack::VariantRule, "{id}");
+        assert!(output.unknown.is_empty(), "{id}");
+        let [sentence] = output.sentences.as_slice() else {
+            panic!("{id} must stay one translation unit");
+        };
+        assert_eq!(
+            sentence.source_span,
+            Span {
+                start_char: 0,
+                end_char: source.chars().count()
+            }
+        );
+        assert_eq!(
+            sentence.target_span,
+            Span {
+                start_char: 0,
+                end_char: output.target_text.chars().count()
+            }
+        );
+
+        let unsupported = match id {
+            "LOC-CDC-USUAL-CARE-01" => source.replace("sick and need care", "sick or need care"),
+            "LOC-CDC-HUQ-DOCTORS-OFFICE-01" => {
+                source.replace("your medical records", "other medical records")
+            }
+            _ => panic!("unexpected independently adopted case {id}"),
+        };
+        assert_eq!(translate(&unsupported, None).target_text, unsupported);
+    }
+}

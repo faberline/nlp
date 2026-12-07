@@ -3,11 +3,13 @@
 mod condition;
 mod copular;
 mod identity;
+mod medical_location;
 mod parse;
 mod reporting;
 mod shelter;
 mod surface;
 mod terms;
+mod usual_care;
 
 use crate::lock::SpanLockTable;
 
@@ -25,7 +27,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() || !source.ends_with('.') {
         return None;
     }
-    if let Some(text) = shelter::translate(source) {
+    if let Some(text) = shelter::translate(source).or_else(|| usual_care::translate(source)) {
         return Some(text);
     }
     let words = tokenize_bounded(source, 48)?;
@@ -33,6 +35,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         .or_else(|| surface::translate(&words))
         .or_else(|| reporting::translate(&words))
         .or_else(|| identity::translate(source, &words))
+        .or_else(|| medical_location::translate(&words))
 }
 
 fn render_ability(source: &str, words: &[Word<'_>]) -> Option<String> {

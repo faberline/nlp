@@ -4,6 +4,7 @@
 
 pub mod batch;
 pub mod conditioning;
+pub mod en_roles;
 mod en_zh;
 pub mod glossary;
 pub mod ja_zh;
@@ -1607,7 +1608,8 @@ fn translate_single_sentence(
                 en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)
             })
         }
-        .or_else(|| en_zh::complete_clause::translate_clause(&raw_sent, sent_span, &lock_table));
+        .or_else(|| en_zh::complete_clause::translate_clause(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::translate::translate(&raw_sent, sent_span, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

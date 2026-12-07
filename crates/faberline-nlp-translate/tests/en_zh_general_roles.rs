@@ -1,0 +1,135 @@
+use faberline_nlp::{Span, doc::model::Backend};
+use faberline_nlp_translate::en_roles::{RoleMode, RoleVoice, analyze_english_roles};
+use faberline_nlp_translate::{
+    GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslatedDocument,
+    TranslationGlossary, TranslationTrack, analyze_and_translate,
+};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct Fixture {
+    cases: Vec<Case>,
+}
+
+#[derive(Deserialize)]
+struct Case {
+    id: String,
+    role: String,
+    source_text: String,
+    construction: String,
+    subject: AnnotatedSpan,
+    predicate: AnnotatedSpan,
+    object_or_agent: Option<AnnotatedSpan>,
+}
+
+#[derive(Deserialize)]
+struct AnnotatedSpan {
+    start: usize,
+    end: usize,
+}
+
+impl From<AnnotatedSpan> for Span {
+    fn from(value: AnnotatedSpan) -> Self {
+        Self {
+            start_char: value.start,
+            end_char: value.end,
+        }
+    }
+}
+
+fn translate(
+    source: &str,
+    hint: Option<TargetVariant>,
+    glossary: &TranslationGlossary,
+) -> TranslatedDocument {
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    options.source_hint = hint;
+    analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+}
+
+#[test]
+fn public_clauses_bind_whole_roles_before_translation() {
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/general_roles_v1.json")).unwrap();
+    let glossary = TranslationGlossary::new();
+    for case in fixture.cases {
+        let label = case.id;
+        let source = &case.source_text;
+        let automatic = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(
+            serde_json::to_value(&automatic).unwrap(),
+            serde_json::to_value(&explicit).unwrap(),
+            "{label}"
+        );
+        let proof = analyze_english_roles(source);
+
+        if case.role == "control" {
+            assert_eq!(proof, None, "{label}");
+            assert_eq!(automatic.target_text, *source, "{label}");
+            continue;
+        }
+
+        let roles = proof.unwrap_or_else(|| panic!("{label}: missing complete source roles"));
+        assert_eq!(roles.subject, case.subject.into(), "{label}");
+        assert_eq!(roles.predicate, case.predicate.into(), "{label}");
+
+        let argument = case.object_or_agent.map(Into::into);
+        if case.construction.starts_with("passive") {
+            assert_eq!(roles.voice, RoleVoice::Passive, "{label}");
+            assert_eq!(roles.affected, roles.subject, "{label}");
+            assert_eq!(roles.actor, argument, "{label}");
+        } else {
+            assert_eq!(roles.voice, RoleVoice::Active, "{label}");
+            assert_eq!(roles.actor, Some(roles.subject), "{label}");
+            assert_eq!(Some(roles.affected), argument, "{label}");
+        }
+        assert_eq!(
+            roles.negative,
+            case.construction.contains("negative"),
+            "{label}"
+        );
+        if label == "ROLE-DRAFT-04" {
+            assert_eq!(roles.mode, RoleMode::May);
+            assert!(automatic.target_text.contains("可能獲選"));
+        }
+        assert_eq!(automatic.track, TranslationTrack::VariantRule, "{label}");
+        assert!(automatic.unknown.is_empty(), "{label}");
+    }
+}
+
+fn slice(text: &str, span: Span) -> String {
+    text.chars()
+        .skip(span.start_char)
+        .take(span.end_char - span.start_char)
+        .collect()
+}
+
+#[test]
+fn generic_role_glossaries_use_absolute_document_spans() {
+    let source = "We will provide blank paper and pencils. German Ambassador Wolfgang Ischinger gives remarks.";
+    let mut glossary = TranslationGlossary::new();
+    let term = |surface: &str, target: &str| GlossaryEntry {
+        canonical: surface.into(),
+        surfaces: vec![surface.into()],
+        targets: [(TargetVariant::ZhHant, target.into())].into(),
+        ..GlossaryEntry::default()
+    };
+    glossary
+        .actors
+        .push(term("German Ambassador Wolfgang Ischinger", "指定大使"));
+    glossary.objects.push(term("remarks", "指定談話"));
+    let output = translate(source, None, &glossary);
+    assert!(output.target_text.ends_with("指定大使發表指定談話。"));
+    assert_eq!(output.glossary_hits.len(), 2);
+    for hit in &output.glossary_hits {
+        let (original, target) = match hit.kind {
+            GlossaryKind::Actor => ("German Ambassador Wolfgang Ischinger", "指定大使"),
+            GlossaryKind::Object => ("remarks", "指定談話"),
+            kind => panic!("unexpected role: {kind:?}"),
+        };
+        assert_eq!(hit.sentence, Some(1));
+        assert_eq!(slice(source, hit.source_span), original);
+        assert_eq!(slice(&output.target_text, hit.target_span), target);
+    }
+}

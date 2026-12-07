@@ -1617,7 +1617,8 @@ fn translate_single_sentence(
         .or_else(|| {
             en_roles::transfer::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
         })
-        .or_else(|| en_roles::scoped::translate(&raw_sent, sent_span, &lock_table));
+        .or_else(|| en_roles::scoped::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::nominal_roles::translate(&raw_sent, sent_span, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

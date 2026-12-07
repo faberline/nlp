@@ -2,6 +2,7 @@
 
 mod complement;
 pub(crate) mod grounded;
+pub(crate) mod nominal_roles;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod transfer;
@@ -10,6 +11,10 @@ pub(crate) mod translate;
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
 pub use grounded::{
     GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
+};
+pub use nominal_roles::{
+    CoordinatedEvent, NominalGroup, NominalModifier, NominalModifierKind, NominalPhrase,
+    NominalTimeScope, PurposeAction, Quantity, analyze_coordinated_event,
 };
 pub use scoped::{
     ScopeAttachment, ScopedAdjunct, ScopedAdjunctKind, ScopedAlternative, ScopedClause, ScopedLink,

@@ -200,7 +200,7 @@ fn object_term(text: &str) -> Option<(ObjectKind, String)> {
     Some((term.0, term.1.to_owned()))
 }
 
-fn date(text: &str) -> Option<String> {
+pub(super) fn date(text: &str) -> Option<String> {
     let mut fields = text.split_ascii_whitespace();
     if !fields.next()?.eq_ignore_ascii_case("on") {
         return None;

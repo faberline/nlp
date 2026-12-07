@@ -790,6 +790,9 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         .next()
         .is_some_and(|ch| ch.is_ascii_uppercase());
     let single_upper = first_upper && word.len() == 1;
+    if k == j && numeric_legal_reference(c, paragraph.start_char, word_start, word, j, end) {
+        return (None, j);
+    }
     if single_upper
         || ABBREVIATIONS.contains(&lower.as_str())
         || (first_upper && CAP_ABBREVIATIONS.contains(&lower.as_str()))
@@ -827,6 +830,93 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         return (None, j);
     }
     (Some((k, k)), k)
+}
+
+fn numeric_legal_reference(
+    c: &[char],
+    bound: usize,
+    word_start: usize,
+    word: &str,
+    dot_end: usize,
+    end: usize,
+) -> bool {
+    fn horizontal_space(ch: char) -> bool {
+        matches!(ch, ' ' | '\t')
+    }
+
+    fn after_space(chars: &[char]) -> Option<&[char]> {
+        let count = chars.iter().take_while(|&&ch| horizontal_space(ch)).count();
+        (count > 0).then(|| &chars[count..])
+    }
+
+    fn after_marker<'a>(chars: &'a [char], marker: &str) -> Option<&'a [char]> {
+        if !starts_with_str(chars, marker) {
+            return None;
+        }
+        after_space(&chars[marker.len()..])
+    }
+
+    fn word_boundary(ch: char) -> bool {
+        !ch.is_alphanumeric() && !matches!(ch, '.' | '_')
+    }
+
+    fn citation_number(chars: &[char]) -> bool {
+        let count = chars.iter().take_while(|ch| ch.is_ascii_digit()).count();
+        if count == 0 {
+            return false;
+        }
+        let mut rest = &chars[count..];
+        if let ['-' | '–', tail @ ..] = rest {
+            let end = tail.iter().take_while(|ch| ch.is_ascii_digit()).count();
+            if end == 0 {
+                return false;
+            }
+            rest = &tail[end..];
+        }
+        rest.first().is_none_or(|ch| {
+            ch.is_whitespace() || matches!(ch, ')' | ']' | ',' | ';' | ':' | '.' | '"')
+        })
+    }
+
+    let Some(following) = after_space(&c[dot_end..end]) else {
+        return false;
+    };
+    let preceding = &c[bound..word_start];
+    if preceding.last().is_some_and(|&ch| !word_boundary(ch)) {
+        return false;
+    }
+    let leading_space = preceding
+        .iter()
+        .rev()
+        .take_while(|&&ch| horizontal_space(ch))
+        .count();
+    let before = &preceding[..preceding.len() - leading_space];
+    let volume_digits = before
+        .iter()
+        .rev()
+        .take_while(|ch| ch.is_ascii_digit())
+        .count();
+    let separate_volume = volume_digits > 0
+        && before[..before.len() - volume_digits]
+            .last()
+            .is_none_or(|&ch| word_boundary(ch));
+    let digits = match word {
+        "Pub" => after_marker(following, "L.").or_else(|| after_marker(following, "Res.")),
+        "Res"
+            if leading_space > 0
+                && before.ends_with(&['P', 'u', 'b', '.'])
+                && before
+                    .len()
+                    .checked_sub(5)
+                    .is_none_or(|offset| word_boundary(before[offset])) =>
+        {
+            Some(following)
+        }
+        "Stat" if leading_space > 0 && separate_volume => Some(following),
+        _ => None,
+    };
+    let Some(digits) = digits else { return false };
+    citation_number(after_marker(digits, "No.").unwrap_or(digits))
 }
 
 // A written zone can belong to the clock before the a.m./p.m. dot.

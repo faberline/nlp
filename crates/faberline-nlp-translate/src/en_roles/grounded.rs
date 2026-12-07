@@ -1,5 +1,6 @@
 //! Uses document evidence to anchor complete English roles in the written sentence.
 
+mod legal;
 pub(super) mod render;
 
 use faberline_nlp::{
@@ -10,7 +11,7 @@ use faberline_nlp::{
 use crate::lock::SpanLockTable;
 
 use super::{
-    EnglishRoles, Predicate, RoleAdjunctKind, RoleMode, RoleVoice, Word, additions,
+    EnglishRoles, Nominal, Predicate, RoleAdjunctKind, RoleMode, RoleVoice, Word, additions,
     analyze_en_token, envelope, nominal, part, passive_tail, predicate, tokenize,
 };
 
@@ -151,6 +152,10 @@ impl Sentence<'_> {
             .filter_map(|token| self.roles_at(matrix, token.span, None, condition))
             .filter(|roles| {
                 roles.matrix.actor.is_some()
+                    || roles
+                        .adjuncts
+                        .iter()
+                        .any(|item| item.kind == GroundedKind::Authority)
                     || (condition.is_some()
                         && roles
                             .adjuncts
@@ -206,7 +211,9 @@ impl Sentence<'_> {
                 );
             (person_or_agency.then_some(subject), affected, adjuncts)
         } else {
-            let (actor, adjuncts) = if tail.to_ascii_lowercase().starts_with("by ") {
+            let (actor, adjuncts) = if let Some(legal) = legal::passive_suffix(tail, tail_start) {
+                legal
+            } else if tail.to_ascii_lowercase().starts_with("by ") {
                 let words = tokenize(tail)?;
                 let result = passive_tail(&words)?;
                 (
@@ -290,6 +297,22 @@ fn kind(value: RoleAdjunctKind) -> GroundedKind {
     }
 }
 
+fn subject_phrase<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
+    nominal(words).or_else(|| {
+        // A location can complete the written name of a physical site.
+        let marker = words.iter().position(|word| word.lower == "on")?;
+        let core = nominal(&words[..marker])?;
+        if !matches!(core.head, "grove" | "memorial" | "park" | "site") {
+            return None;
+        }
+        let place = &words[marker + 1..];
+        nominal(place)?;
+        place.last()?.original.as_bytes()[0]
+            .is_ascii_uppercase()
+            .then_some(core)
+    })
+}
+
 fn finite_head(
     head: &str,
     offset: usize,
@@ -310,7 +333,7 @@ fn finite_head(
         words.remove(length - 2);
     }
     let mut candidates = (1..words.len()).filter_map(|start| {
-        let subject = nominal(&words[..start])?;
+        let subject = subject_phrase(&words[..start])?;
         let verb = predicate(&words, start, subject.agreement, false)?;
         (verb.end == words.len()).then(|| {
             (

@@ -6,6 +6,7 @@ use crate::lock::{LockOrigin, SpanLockTable};
 use crate::schema::GlossaryKind;
 
 use super::super::{RoleMode, RoleVoice, part};
+use super::legal::{Instrument, parse_authority};
 use super::{GroundedCondition, GroundedKind, GroundedRoles, us_code};
 
 fn participant(text: &str) -> Option<&'static str> {
@@ -24,6 +25,7 @@ enum Meaning {
     Survey,
     Warning,
     Announcement,
+    Institution,
 }
 
 fn affected(text: &str) -> Option<(Meaning, &'static str)> {
@@ -36,6 +38,13 @@ fn affected(text: &str) -> Option<(Meaning, &'static str)> {
         "warnings" => Some((Warning, "警報")),
         "a vacancy announcement" => Some((Announcement, "職缺公告")),
         "the vacancy announcement" => Some((Announcement, "該職缺公告")),
+        "the thomas jefferson memorial commission" => {
+            Some((Institution, "湯瑪斯·傑佛遜紀念館委員會"))
+        }
+        "clara barton national historic site" => Some((Institution, "克拉拉·巴頓國家歷史遺址")),
+        "lyndon baines johnson memorial grove on the potomac" => {
+            Some((Institution, "波多馬克河畔林登·貝恩斯·詹森紀念林"))
+        }
         _ => None,
     }
 }
@@ -47,12 +56,13 @@ fn action(lemma: &str, affected: Meaning) -> Option<&'static str> {
         ("conduct", Survey) => Some("執行"),
         ("provide", Warning) => Some("提供"),
         ("publish", Announcement) => Some("發布"),
+        ("establish", Institution) => Some("設立"),
         _ => None,
     }
 }
 
 struct Modifiers {
-    time: Option<&'static str>,
+    time: Option<String>,
     order: Option<&'static str>,
     basis: Option<&'static str>,
     authority: Option<String>,
@@ -107,6 +117,30 @@ fn citation_number<'a>(
     Some(value)
 }
 
+fn establishment_purpose(text: &str) -> Option<String> {
+    if text == "to build a memorial" {
+        return Some("，以興建一座紀念館".to_owned());
+    }
+    let rest = text.strip_prefix("to build a memorial in honor of ")?;
+    let (description, person) = rest.split_once(", ")?;
+    let (title, achievement) = description.split_once(" and ")?;
+    let title = match title {
+        "the third president of the united states" => "美國第三任總統",
+        _ => return None,
+    };
+    let achievement = match achievement {
+        "primary author of the declaration of independence" => "《獨立宣言》主要起草人",
+        _ => return None,
+    };
+    let person = match person {
+        "thomas jefferson" => "湯瑪斯·傑佛遜",
+        _ => return None,
+    };
+    Some(format!(
+        "，以興建紀念{title}及{achievement}{person}的紀念館"
+    ))
+}
+
 fn modifiers(
     source: &str,
     sentence: Span,
@@ -126,8 +160,18 @@ fn modifiers(
         let text = part(source, item.span)?;
         let lower = text.to_ascii_lowercase();
         match (item.kind, lower.as_str()) {
-            (Time, "currently" | "now") if result.time.is_none() => result.time = Some("目前"),
-            (Time, "still") if result.time.is_none() => result.time = Some("仍"),
+            (Time, "currently" | "now") if result.time.is_none() => {
+                result.time = Some("目前".into())
+            }
+            (Time, "still") if result.time.is_none() => result.time = Some("仍".into()),
+            (Time, _) if result.time.is_none() => {
+                let localized = super::super::translate::date(text)?;
+                let date = text.get("on".len()..)?.trim_start();
+                let start = item.span.end_char - date.len();
+                let value = citation_number(sentence, start, date, locks, &mut used)?;
+                let value = if value == date { &localized } else { value };
+                result.time = Some(format!("於 {value}"));
+            }
             (Order, "in sequential order") if result.order.is_none() => {
                 result.order = Some("按順序")
             }
@@ -139,12 +183,41 @@ fn modifiers(
             }
             (Details, _) if result.ending.is_none() => result.ending = Some(details(&lower)?),
             (Authority, _) if result.authority.is_none() => {
+                if let Some(citation) = parse_authority(text) {
+                    let field = |f: &super::legal::Field<'_>, used: &mut usize| {
+                        citation_number(
+                            sentence,
+                            item.span.start_char + f.start,
+                            f.text,
+                            locks,
+                            used,
+                        )
+                        .map(str::to_owned)
+                    };
+                    let congress = field(&citation.congress, &mut used)?;
+                    let number = field(&citation.number, &mut used)?;
+                    let mut rendered = match citation.kind {
+                        Instrument::Resolution => format!("依第 {congress}-{number} 號公共決議"),
+                        Instrument::PublicLaw => format!("依公法 {congress}-{number} "),
+                    };
+                    if let Some((volume, page)) = &citation.statute {
+                        rendered.truncate(rendered.trim_end().len());
+                        let volume = field(volume, &mut used)?;
+                        let page = field(page, &mut used)?;
+                        rendered.push_str(&format!("、法規彙編第 {volume} 卷第 {page} 頁"));
+                    }
+                    result.authority = Some(rendered);
+                    continue;
+                }
                 let (title, section) = us_code(text)?;
                 let title_start = item.span.start_char + "under the authority of Title ".len();
                 let section_start = item.span.end_char - section.len();
                 let title = citation_number(sentence, title_start, title, locks, &mut used)?;
                 let section = citation_number(sentence, section_start, section, locks, &mut used)?;
                 result.authority = Some(format!("依美國法典第 {title} 編第 {section} 條的授權"));
+            }
+            (Purpose, _) if result.ending.is_none() => {
+                result.ending = Some(establishment_purpose(&lower)?);
             }
             _ => return None,
         }
@@ -184,7 +257,7 @@ pub(super) fn render(
     roles: &GroundedRoles,
 ) -> Option<String> {
     let m = &roles.matrix;
-    if m.mode != RoleMode::Present {
+    if m.mode != RoleMode::Present && m.mode != RoleMode::Past {
         return None;
     }
     let actor = match m.actor {
@@ -221,7 +294,7 @@ pub(super) fn render(
         Some(condition) => condition_text(source, condition)?,
         None => String::new(),
     };
-    let time = mods.time.unwrap_or_default();
+    let time = mods.time.as_deref().unwrap_or_default();
     let basis = mods.basis.unwrap_or_default();
     let authority = mods.authority.as_deref().unwrap_or_default();
     let order = mods.order.unwrap_or_default();
@@ -233,6 +306,17 @@ pub(super) fn render(
         ""
     };
     let result = match (m.voice, actor) {
+        (RoleVoice::Passive, Some(actor))
+            if m.lemma == "establish"
+                && m.mode == RoleMode::Past
+                && !m.negative
+                && !time.is_empty()
+                && !authority.is_empty()
+                && roles.condition.is_none() =>
+        {
+            format!("{object}由{actor}{time}{authority}{verbal}{ending}")
+        }
+        _ if m.mode != RoleMode::Present => return None,
         (RoleVoice::Active, Some(actor)) | (RoleVoice::Passive, Some(actor)) => {
             format!(
                 "{gate}{actor}{time}{basis}{authority}{order}{habitual}{negative}{verbal}{object}{ending}"

@@ -351,6 +351,9 @@ fn passive(verb: &Verb, patient: &Phrase, words: &[&str], frame: &Frame) -> Opti
         return None;
     }
     let tail = match words {
+        // An actorless be + participle can describe a state. A supported
+        // modal is enough to establish the action reading in this route.
+        [] if matches!(frame.before, "" | "已") => return None,
         [] => String::new(),
         ["by", words @ ..] => {
             if let Some(actor) = noun_phrase(words).filter(|actor| actor.fits(verb.actors)) {
@@ -503,6 +506,7 @@ mod tests {
             Some("申請人已聯絡我。")
         );
         assert_eq!(translate("I were contacted by the applicant."), None);
+        assert_eq!(translate("The lake was polluted."), None);
         assert_eq!(
             translate("The forms must be submitted by the report."),
             None

@@ -18,7 +18,7 @@ enum ObjectKind {
     Answers,
 }
 
-fn actor_term(text: &str) -> Option<&'static str> {
+fn participant_term(text: &str) -> Option<&'static str> {
     match text.to_ascii_lowercase().as_str() {
         "president george bush" => Some("喬治·布希總統"),
         "german ambassador wolfgang ischinger" => Some("德國大使沃夫岡·伊辛格"),
@@ -62,7 +62,7 @@ fn date(text: &str) -> Option<String> {
 fn tail(source: &str, adjunct: &RoleAdjunct) -> Option<String> {
     let text = source.get(adjunct.span.start_char..adjunct.span.end_char)?;
     match adjunct.kind {
-        RoleAdjunctKind::Time => Some(format!("於{}", date(text)?)),
+        RoleAdjunctKind::Time => Some(format!("於 {}", date(text)?)),
         RoleAdjunctKind::Context if text.eq_ignore_ascii_case("in a Rose Garden ceremony") => {
             Some("在玫瑰園典禮中".to_owned())
         }
@@ -116,11 +116,17 @@ pub(crate) fn translate(source: &str, sentence: Span, locks: &SpanLockTable) -> 
     let ends_with_period = source.trim_end().ends_with('.');
     let original = |span: Span| &source[span.start_char..span.end_char];
     let (kind, affected) = object_term(original(roles.affected))?;
-    let actor = match roles.actor {
-        Some(span) => Some(actor_term(original(span))?),
+    let subject = if roles.voice == Active {
+        Some(participant_term(original(roles.subject))?)
+    } else {
+        None
+    };
+    let explicit_actor = match roles.actor {
+        Some(span) => Some(participant_term(original(span))?),
         None => None,
     };
-    let (actor, affected) = lock_terms(&roles, sentence, locks, actor, &affected)?;
+    let (locked_actor, affected) = lock_terms(&roles, sentence, locks, explicit_actor, &affected)?;
+    let actor = locked_actor.or(subject);
     let attachments = roles
         .adjuncts
         .iter()

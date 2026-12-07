@@ -81,7 +81,8 @@ fn public_clauses_bind_whole_roles_before_translation() {
             assert_eq!(roles.actor, argument, "{label}");
         } else {
             assert_eq!(roles.voice, RoleVoice::Active, "{label}");
-            assert_eq!(roles.actor, Some(roles.subject), "{label}");
+            let actor = (!case.construction.contains("negative")).then_some(roles.subject);
+            assert_eq!(roles.actor, actor, "{label}");
             assert_eq!(Some(roles.affected), argument, "{label}");
         }
         assert_eq!(

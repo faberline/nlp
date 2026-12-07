@@ -23,6 +23,9 @@ pub enum RoleMode {
     Will,
     Must,
     Should,
+    Shall,
+    PresentPerfect,
+    PastPerfect,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,8 +52,8 @@ pub struct EnglishRoles {
     pub predicate: Span,
     /// The lexical verb within the predicate.
     pub action: Span,
-    /// The subject of an active clause or the expressed agent of a passive.
-    /// The active subject can be inanimate. A passive agent excludes "by".
+    /// The expressed agent for a known person or organization.
+    /// Inanimate grammatical subjects stay available in `subject`.
     pub actor: Option<Span>,
     /// The direct object of an active sentence or the subject of a passive sentence.
     pub affected: Span,
@@ -210,6 +213,10 @@ fn reserved(word: &str) -> bool {
             | "will"
             | "may"
             | "should"
+            | "shall"
+            | "have"
+            | "has"
+            | "had"
             | "do"
             | "does"
             | "did"
@@ -343,12 +350,24 @@ fn basic_nominal<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
     let named = body
         .iter()
         .all(|word| word.original.as_bytes()[0].is_ascii_uppercase());
-    let human_or_organization = known_actor(head) || (named && body.iter().any(known_actor));
+    let agency_suffix = matches!(
+        head.lower.as_str(),
+        "service" | "administration" | "commission" | "institute"
+    );
+    let human_or_organization = known_actor(head)
+        || (named && (body.iter().any(known_actor) || (agency_suffix && body.len() > 1)));
     Some(Nominal {
         head: head.lex.lemma.as_deref().unwrap_or(&head.lower),
         agreement,
         human_or_organization,
     })
+}
+
+fn takes_to(head: &str) -> bool {
+    matches!(
+        head,
+        "answer" | "letter" | "reply" | "request" | "response" | "answers"
+    )
 }
 
 fn nominal_unit<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
@@ -359,17 +378,7 @@ fn nominal_unit<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
         return basic_nominal(words);
     };
     let nominal = basic_nominal(&words[..prep])?;
-    let attaches = match words[prep].lower.as_str() {
-        "to" => matches!(
-            nominal.head,
-            "answer" | "letter" | "reply" | "request" | "response" | "answers"
-        ),
-        "of" => matches!(
-            nominal.head,
-            "bureau" | "department" | "description" | "list" | "record" | "report" | "set"
-        ),
-        _ => false,
-    };
+    let attaches = words[prep].lower == "of" || takes_to(nominal.head);
     if !attaches {
         return None;
     }
@@ -471,6 +480,7 @@ fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<P
         "will" => Some(Will),
         "must" => Some(Must),
         "should" => Some(Should),
+        "shall" => Some(Shall),
         _ => None,
     };
     let following = start + 1;
@@ -479,6 +489,7 @@ fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<P
         return None;
     }
 
+    let after_not = following + usize::from(has_not);
     let (mode, mut action, mut voice, negative) = if let Some(mode) = modal {
         (
             mode,
@@ -501,6 +512,20 @@ fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<P
                     Present
                 };
                 (mode, following + usize::from(has_not), Passive, has_not)
+            }
+            "has" | "have" | "had" => {
+                if (first == "has" && agreement == Agreement::Other)
+                    || (first == "have" && agreement == Agreement::Singular)
+                    || words.get(after_not).is_none_or(|word| word.lower != "been")
+                {
+                    return None;
+                }
+                let mode = if first == "had" {
+                    PastPerfect
+                } else {
+                    PresentPerfect
+                };
+                (mode, after_not + 1, Passive, has_not)
             }
             "do" | "does" | "did" if has_not => {
                 let mode = if first == "did" { Past } else { Present };
@@ -630,10 +655,28 @@ fn additions(words: &[Word<'_>]) -> Option<Vec<RoleAdjunct>> {
         [prep, year] if prep.lower == "in" && year.number() && year.original.len() == 4 => {
             result.push(adjunct(Time, rest));
         }
-        [prep, members @ ..] if prep.lower == "in" && nominal(members).is_some() => {
+        _ if purpose(rest) => result.push(adjunct(Purpose, rest)),
+        [prep, members @ ..]
+            if matches!(
+                prep.lower.as_str(),
+                "in" | "at" | "to" | "from" | "for" | "with"
+            ) && nominal(members).is_some() =>
+        {
             result.push(adjunct(Context, rest));
         }
-        _ if purpose(rest) => result.push(adjunct(Purpose, rest)),
+        [prep, date @ ..]
+            if matches!(prep.lower.as_str(), "before" | "after")
+                && calendar_prefix(date) == Some(date.len()) =>
+        {
+            result.push(adjunct(Time, rest));
+        }
+        [marker, ..] if marker.lower == "by" => {
+            let (actor, modifier) = by_role(rest)?;
+            if actor.is_some() {
+                return None;
+            }
+            result.push(modifier?);
+        }
         _ => return None,
     }
     Some(result)
@@ -690,8 +733,18 @@ fn passive_tail(words: &[Word<'_>]) -> Option<PassiveTail> {
 
 fn active_tail(words: &[Word<'_>]) -> Option<(Range<usize>, Vec<RoleAdjunct>)> {
     let mut candidates = (1..=words.len()).filter_map(|end| {
-        nominal(&words[..end])?;
-        Some((0..end, additions(&words[end..])?))
+        let object = nominal(&words[..end])?;
+        let tail = &words[end..];
+        let attachments = additions(tail)?;
+        if takes_to(object.head)
+            && tail.first().is_some_and(|word| word.lower == "to")
+            && attachments
+                .first()
+                .is_some_and(|item| item.kind == RoleAdjunctKind::Context)
+        {
+            return None;
+        }
+        Some((0..end, attachments))
     });
     let first = candidates.next()?;
     candidates.next().is_none().then_some(first)
@@ -705,7 +758,11 @@ fn parse(words: &[Word<'_>], start: usize) -> Option<EnglishRoles> {
     let tail = &words[verb.end..];
     let (actor, affected, adjuncts) = if verb.voice == RoleVoice::Active {
         let (affected, items) = active_tail(tail)?;
-        (Some(subject_span), envelope(&tail[affected]), items)
+        (
+            subject.human_or_organization.then_some(subject_span),
+            envelope(&tail[affected]),
+            items,
+        )
     } else {
         let tail = passive_tail(tail)?;
         // With neither an actor nor an event adjunct, an adjectival participle
@@ -754,6 +811,21 @@ mod tests {
             assert_eq!(roles.adjuncts.first().map(|item| item.kind), kind);
             assert_eq!(roles.subject, roles.affected);
         }
+    }
+
+    #[test]
+    fn expanded_passive_scope_retains_recipient_without_an_actor() {
+        let sentence = "The records have been submitted to the committee.";
+        let roles = analyze_english_roles(sentence).unwrap();
+        let context = roles.adjuncts[0];
+        assert_eq!(roles.mode, RoleMode::PresentPerfect);
+        assert_eq!(roles.voice, RoleVoice::Passive);
+        assert_eq!(roles.actor, None);
+        assert_eq!(context.kind, RoleAdjunctKind::Context);
+        assert_eq!(
+            &sentence[context.span.start_char..context.span.end_char],
+            "to the committee"
+        );
     }
 
     #[test]

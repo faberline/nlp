@@ -26,7 +26,7 @@ pub(super) fn translate(source: &str) -> Option<String> {
 
     let covered_parts = form_content_list(form_parts)?;
     Some(format!(
-        "表單整體應採用{first}且{second}的文風與語氣，涵蓋{covered_parts}；問題也應由簡單逐步增加難度。這些都是成功的關鍵因素。"
+        "整份表單的{covered_parts}都採用{first}且{second}的文風與語氣，問題也由簡入難排列；這兩者將是成功的關鍵因素。"
     ))
 }
 

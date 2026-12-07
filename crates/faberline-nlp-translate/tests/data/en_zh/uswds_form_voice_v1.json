@@ -34,7 +34,7 @@
       "text": "questions that progress from simple to more difficult to answer"
     }
   },
-  "runtime_reference_zh_Hant": "表單整體應採用尊重且包容的文風與語氣，涵蓋問題、欄位標籤、提示文字和表單訊息；問題也應由簡單逐步增加難度。這些都是成功的關鍵因素。",
+  "runtime_reference_zh_Hant": "整份表單的問題、欄位標籤、提示文字和表單訊息都採用尊重且包容的文風與語氣，問題也由簡入難排列；這兩者將是成功的關鍵因素。",
   "meaning_checks": [
     "Voice and tone describe editorial qualities of the written form, not sound made by a speaker.",
     "The sentence names questions, field labels, hint text, and form messaging as content covered by that guidance.",
@@ -43,7 +43,7 @@
     "This is a scope-positive case only; it does not replace or change the separate voice-versus-tone contrast benchmark."
   ],
   "overlap_review": "Distinct source and wording from adopted 18F-LINK-BUT, BTS definition/control, and NIDCD physical-voice rows in voice_tone_distinctions_v1.json. USWDS has historic ties to 18F, but this case is attributed to the current USWDS/GSA form-pattern source and tests form-content scope rather than constant-versus-variable contrast.",
-  "adoption_note": "Independently reviewed for editorial form-content scope only; not measured. Does not establish a constant-voice versus varying-tone contrast or disambiguate an isolated sentence.",
+  "adoption_note": "Neutral rendering of both success factors; preserves prospective will. Editorial scope only; not measured.",
   "independent_review": {
     "reviewed_proposal_sha256": "f7d7ed0a99686ebef1993e13a52ba7ffae2528526fe658728aded9a2e43326c6",
     "decision": "adopted",
@@ -54,5 +54,12 @@
       "No exact source sentence duplication against adopted voice-source-1052 cases.",
       "This source is a GSA USWDS form pattern; it does not constitute an independent voice-versus-tone contrast."
     ]
+  },
+  "revision_note": "Based on adopted fixture db5c35dada9f1add8e5844af04762abd011f0a655d15295a946e71e1ba2bb455. Source text, provenance, roles, and scalar spans are preserved.",
+  "independent_review_v2": {
+    "reviewed_proposal_sha256": "296ac4e98a1842391415472affc25995104921e61a01bb3dd1a4e3ced625d0e6",
+    "decision": "adopted",
+    "wording_change": "Added 將 to preserve prospective will; no examples added.",
+    "scope": "Source, provenance, roles and spans unchanged; no bare-sentence inference."
   }
 }

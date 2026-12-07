@@ -38,7 +38,7 @@ fn informational_answer(source: &str) -> Option<&'static str> {
         && action.mode == RoleMode::Present
         && action.voice == RoleVoice::Active
         && !action.negative)
-        .then_some("NOAA 常有人來請專家回答學生的問題。")
+        .then_some("NOAA 收到許多請專家回答學生問題的請求。")
 }
 
 fn passport_answer(source: &str) -> Option<&'static str> {

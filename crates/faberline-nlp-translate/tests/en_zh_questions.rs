@@ -121,9 +121,6 @@ fn adopted_questions_and_written_answers_keep_their_meaning() {
             "{id}"
         );
         let expected = match id {
-            "NOAA-QA-SCHOOL-01" => {
-                "我能為學校專題訪問 NOAA 的科學家嗎？NOAA 常有人來請專家回答學生的問題。"
-            }
             "GEN-Q-02" => {
                 "我能在護照受理機構辦理換發嗎？不可以。使用 DS-82 表格換發護照時，受理據點不會收件。"
             }

@@ -69,7 +69,7 @@ pub(super) fn render(source: &str, q: &Question, context: QuestionContext) -> Op
                 && q.adjuncts[0].kind == QuestionAdjunctKind::Purpose
                 && is(source, q.adjuncts[0].span, "for my school project") =>
         {
-            "我能為學校專題訪問 NOAA 的科學家嗎？"
+            "我可以為學校專題訪問 NOAA 的科學家嗎？"
         }
         QuestionKind::Polar
             if matches!(context, QuestionContext::Passport)

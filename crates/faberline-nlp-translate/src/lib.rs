@@ -853,30 +853,49 @@ fn plan_english_exchanges(
         if question.lang != Lang::En || question.span.end_char <= question.span.start_char {
             continue;
         }
-        if chars.get(question.span.end_char - 1) != Some(&'?') {
-            continue;
-        }
-
-        let mut end = first + 1;
-        let mut previous_end = question.span.end_char;
-        while let Some(answer) = sentences.get(end) {
-            if answer.paragraph != question.paragraph
-                || (answer.span.end_char > answer.span.start_char
-                    && chars.get(answer.span.end_char - 1) == Some(&'?'))
-            {
-                break;
+        let is_question = chars.get(question.span.end_char - 1) == Some(&'?');
+        let end = if is_question {
+            let mut end = first + 1;
+            let mut previous_end = question.span.end_char;
+            while let Some(answer) = sentences.get(end) {
+                if answer.paragraph != question.paragraph
+                    || (answer.span.end_char > answer.span.start_char
+                        && chars.get(answer.span.end_char - 1) == Some(&'?'))
+                {
+                    break;
+                }
+                if end - first == 3
+                    || answer.lang != Lang::En
+                    || !chars
+                        .get(previous_end..answer.span.start_char)
+                        .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
+                {
+                    continue 'question;
+                }
+                previous_end = answer.span.end_char;
+                end += 1;
             }
-            if end - first == 3
-                || answer.lang != Lang::En
-                || !chars
-                    .get(previous_end..answer.span.start_char)
-                    .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
-            {
-                continue 'question;
+            end
+        } else {
+            let lead = chars.get(question.span.start_char..question.span.start_char + 3);
+            if !matches!(lead, Some(['I' | 'i', 'F' | 'f', ' '])) {
+                continue;
             }
-            previous_end = answer.span.end_char;
-            end += 1;
-        }
+            let end = first + 3;
+            let Some(group) = sentences.get(first..end) else {
+                continue;
+            };
+            if group.iter().any(|sentence| {
+                sentence.paragraph != question.paragraph || sentence.lang != Lang::En
+            }) || group.windows(2).any(|pair| {
+                !chars
+                    .get(pair[0].span.end_char..pair[1].span.start_char)
+                    .is_some_and(|gap| gap.iter().all(|ch| matches!(ch, ' ' | '\t')))
+            }) {
+                continue;
+            }
+            end
+        };
 
         let originals: Vec<String> = sentences[first..end]
             .iter()
@@ -887,16 +906,21 @@ fn plan_english_exchanges(
             })
             .collect();
         let source: Vec<&str> = originals.iter().map(String::as_str).collect();
-        let translated = en_zh::permission::translate_exchange(&source).or_else(|| {
-            let [question, answer] = source.as_slice() else {
-                return None;
-            };
-            let gap = &chars[sentences[first].span.end_char..sentences[first + 1].span.start_char];
-            if !gap.iter().all(|ch| matches!(ch, ' ' | '\t')) {
-                return None;
-            }
-            en_roles::question::translate_exchange(question, answer).map(Vec::from)
-        });
+        let translated = if is_question {
+            en_zh::permission::translate_exchange(&source).or_else(|| {
+                let [question, answer] = source.as_slice() else {
+                    return None;
+                };
+                let gap =
+                    &chars[sentences[first].span.end_char..sentences[first + 1].span.start_char];
+                if !gap.iter().all(|ch| matches!(ch, ' ' | '\t')) {
+                    return None;
+                }
+                en_roles::question::translate_exchange(question, answer).map(Vec::from)
+            })
+        } else {
+            en_roles::action_sequence::translate_context(&source)
+        };
         let Some(translated) = translated else {
             continue;
         };
@@ -1638,7 +1662,8 @@ fn translate_single_sentence(
         .or_else(|| en_roles::attributed::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::compensation::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::coordination::translate(&raw_sent, &lock_table))
-        .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table));
+        .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::action_sequence::translate(&raw_sent, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

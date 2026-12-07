@@ -1,5 +1,6 @@
 //! Complete source roles for supported English clauses and finite complements.
 
+pub(crate) mod action_sequence;
 pub(crate) mod attributed;
 pub(crate) mod compensation;
 mod complement;

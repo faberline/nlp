@@ -1,0 +1,150 @@
+{
+  "schema": "public-development-fixture-v1",
+  "topic": "ordered_imperative_actions_with_then",
+  "status": "independently_adopted",
+  "limitations": "Two positive examples from CDC and NPS, plus one USGS conditional-result control. The CDC page was read in the official web rendering, but direct local retrieval returned HTTP 403; its exact excerpt is saved as a text capture, not as raw source bytes. The CDC sentence has two alternatives before Then, so do not claim both alternatives must happen. The NPS example has two ordered actions in one imperative. No engine measurement. The NPS sentence contains seven U+00A0 nonbreaking spaces in the HTML source; source_text replaces those seven characters with U+0020 spaces. NPS offsets are measured against that normalized source_text. ‘Turn around’ is rendered as turning/changing direction and does not claim a return to the starting point.",
+  "rights_scope": "Only the quoted agency prose is included; no images, third-party quotations, or linked media are included.",
+  "cases": [
+    {
+      "id": "SEQ-ACT-CDC-WATER-01",
+      "role": "target",
+      "source_text": "If the water is cloudy, first filter it through a clean cloth, paper towel, or coffee filter. Another option is to let it settle. Then, draw off the clear water and follow the steps below.",
+      "source": {
+        "publisher": "Centers for Disease Control and Prevention, National Center for Environmental Health",
+        "title": "How to Make Water Safe in an Emergency",
+        "url": "https://www.cdc.gov/water-emergency/about/",
+        "locator": "Steps for boiling water; page date Sept. 19, 2024; web-rendered page lines 60–64.",
+        "credit": "Centers for Disease Control and Prevention (CDC).",
+        "rights": "CDC says most CDC/ATSDR site information is public domain, with exceptions for contractor, grantee, and third-party material. This is CDC page prose; no media is included.",
+        "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+        "source_snapshot": "sources/cdc-water-excerpt.txt",
+        "source_snapshot_sha256": "142bb88ae7b9fa48fc5ff7af44bc01e18b1eeaff9370e6f2ba64fb11a041918c"
+      },
+      "sequence": {
+        "condition": {
+          "start": 0,
+          "end": 22,
+          "text": "If the water is cloudy"
+        },
+        "alternative_actions": [
+          {
+            "start": 24,
+            "end": 92,
+            "text": "first filter it through a clean cloth, paper towel, or coffee filter"
+          },
+          {
+            "start": 115,
+            "end": 128,
+            "text": "let it settle"
+          }
+        ],
+        "connector": {
+          "start": 130,
+          "end": 134,
+          "text": "Then"
+        },
+        "following_actions": [
+          {
+            "start": 136,
+            "end": 160,
+            "text": "draw off the clear water"
+          },
+          {
+            "start": 165,
+            "end": 187,
+            "text": "follow the steps below"
+          }
+        ],
+        "order_note": "The page presents filtering and settling as alternatives. Then marks the subsequent actions; the text does not require doing both alternatives."
+      },
+      "reference_zh_Hant": "如果水混濁，先用乾淨的布、紙巾或咖啡濾紙過濾。另一個做法是讓水沉澱。接著舀出清水，並依照下列步驟處理。",
+      "meaning_checks": [
+        "The condition is that the water is cloudy.",
+        "Filtering is one option; letting the water settle is another option.",
+        "After either preparation option, draw off the clear water and follow the next steps.",
+        "The two actions after Then are both retained and stay in source order."
+      ]
+    },
+    {
+      "id": "SEQ-ACT-NPS-WALK-01",
+      "role": "target",
+      "source_text": "Choose a direction to walk for about 15 minutes and then turn around.",
+      "source": {
+        "publisher": "National Park Service, U.S. Department of the Interior",
+        "title": "Nature Writing",
+        "url": "https://www.nps.gov/teachers/classrooms/nature-writing.htm",
+        "locator": "Procedures → Activity 1: Nature Walk and Observations → Walk; paragraph beginning ‘Lead the class on a walk on the towpath’; sentence 4. Page accessed Dec. 8, 2026.",
+        "credit": "National Park Service (NPS), U.S. Department of the Interior.",
+        "rights": "NPS says material it created for this website is generally public domain unless otherwise indicated. This is NPS lesson-plan prose; no quoted literature or media is used.",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+        "source_snapshot": "sources/nps-nature-writing.html",
+        "source_snapshot_sha256": "18d04526e3429882b8d93fae52739b8d73427a7a0f8aedbe715ba6966c0644f9",
+        "source_text_normalization": "Replace each U+00A0 nonbreaking space in this sentence with one U+0020 space. The exact source HTML sentence has seven U+00A0 characters; all other characters are unchanged. Scalar offsets refer to this normalized source_text."
+      },
+      "sequence": {
+        "first_action": {
+          "start": 0,
+          "end": 47,
+          "text": "Choose a direction to walk for about 15 minutes"
+        },
+        "connector": {
+          "start": 52,
+          "end": 56,
+          "text": "then"
+        },
+        "next_action": {
+          "start": 57,
+          "end": 68,
+          "text": "turn around"
+        }
+      },
+      "reference_zh_Hant": "選一個方向步行約 15 分鐘，然後轉身掉頭。",
+      "meaning_checks": [
+        "The instruction first says to choose a walking direction and walk for about 15 minutes.",
+        "Then marks the next action: turn around/change direction.",
+        "The source does not say the walkers return to their starting point.",
+        "The source does not specify a person or group as the grammatical subject; the imperative subject remains implicit."
+      ]
+    },
+    {
+      "id": "SEQ-ACT-USGS-THEN-CONTROL-01",
+      "role": "control",
+      "source_text": "If the rock has characteristics that allow water to move relatively freely through it, then groundwater can move significant distances in a number of days.",
+      "source": {
+        "publisher": "U.S. Geological Survey, Water Science School",
+        "title": "Groundwater Flow and the Water Cycle",
+        "url": "https://www.usgs.gov/water-science-school/science/groundwater-flow-and-water-cycle",
+        "locator": "Section ‘Groundwater flows underground’; paragraph on permeability and porosity; sentence 2. Page accessed Dec. 8, 2026.",
+        "credit": "U.S. Geological Survey (USGS), U.S. Department of the Interior.",
+        "rights": "USGS-authored page text is a U.S. government work. The page also contains media with separate rights labels; this case uses only agency prose.",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+        "source_snapshot": "sources/usgs-groundwater.html",
+        "source_snapshot_sha256": "5cbdfbc86e43bb4c8d63a4c36da40b2e44d33c675bfedcbda8902d800aee2158"
+      },
+      "sequence": {
+        "condition": {
+          "start": 0,
+          "end": 85,
+          "text": "If the rock has characteristics that allow water to move relatively freely through it"
+        },
+        "connector": {
+          "start": 87,
+          "end": 91,
+          "text": "then"
+        },
+        "result": {
+          "start": 92,
+          "end": 154,
+          "text": "groundwater can move significant distances in a number of days"
+        }
+      },
+      "reference_zh_Hant": "如果岩石的特性讓水能相對自由地通過，地下水就能在數天內移動相當遠的距離。",
+      "meaning_checks": [
+        "This is a factual conditional and result, not an instruction.",
+        "Then introduces the result that groundwater can travel significant distances in several days under the stated condition.",
+        "Do not translate this Then as an instruction-step marker."
+      ]
+    }
+  ],
+  "adopted_source_sha256": "729e5e8cb95f4e845e94247fc3dc61918041312bd09f99e9476afa60ee9cc1d0"
+}

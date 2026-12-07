@@ -1,0 +1,155 @@
+{
+  "id": "standalone_mission_questions_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1045",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Join line wraps with a space. Keep the punctuation.",
+  "cases": [
+    {
+      "id": "NASA-QUESTION-MISSION",
+      "groups": [
+        "statements and questions"
+      ],
+      "source_text": "What is NASA's mission?",
+      "source_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "location": "NTRS record abstract, list of presentation questions; presentation titled “Launching to the Moon, Mars, and Beyond”",
+      "first_party_credit": "NASA NTRS identifies author C. Herbert Shivers as a NASA Marshall Space Flight Center author. The record explicitly marks the item as a U.S. government work with public use permitted.",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "runtime_reference_zh_Hant": "NASA 的任務是什麼？",
+      "allowed_wording_zh_Hant": [
+        "NASA 的使命是什麼？"
+      ],
+      "meaning_checks": [
+        "This is an open question about NASA's mission.",
+        "Preserve the question mark.",
+        "Do not infer a specific mission objective from the presentation title."
+      ],
+      "role": "positive",
+      "source_kind": "published presentation abstract",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "09d2c7fd2f6b10e2888f19e6755d0ab20adaebec9be44c760b8bc98678191b81"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-SET-02",
+      "role": "positive",
+      "source_text": "What is the minimum mission set?",
+      "source_url": "https://ntrs.nasa.gov/api/citations/20060047633/downloads/20060047633.pdf#page=3",
+      "location": "PDF page 3, printed page 1, Preface, second question in the third sub-bullet",
+      "first_party_credit": "National Aeronautics and Space Administration, Daniel R. Mulville, Lunar Robotic Architecture Study",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20060047633",
+      "source_kind": "published final study",
+      "meaning_checks": [
+        "The question asks which missions are in the smallest set that meets the study’s requirements.",
+        "Keep the question open. Do not turn the set into a minimum duration, a mission statement, or a request only for a count.",
+        "Do not add lunar or robotic details to the isolated source sentence."
+      ],
+      "runtime_reference_zh_Hant": "最低限度需要哪些任務？",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "c361121bb7c66beaf43a1fbc609ce020ac86484684ac8c85a60999f3a1ec9b3b"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-PURPOSE-03",
+      "role": "positive",
+      "source_text": "What is the main purpose of the mission?",
+      "source_url": "https://ntrs.nasa.gov/api/citations/20090010233/downloads/20090010233.pdf#page=79",
+      "location": "PDF page 79, Candidate Mission Reference List introduction, first key question",
+      "first_party_credit": "NASA Science Mission Directorate, Heliophysics: The New Science of the Sun-Solar System Connection, Roadmap for Science and Technology 2005–2035",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20090010233",
+      "source_kind": "published technical roadmap",
+      "meaning_checks": [
+        "Ask about the main purpose of the particular mission in discourse.",
+        "Keep main and purpose explicit. Preserve the open question and do not supply an objective or name a space program."
+      ],
+      "runtime_reference_zh_Hant": "這項任務的主要目的是什麼？",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "d166edb3152eefd4e9e2d0b3e06f41ccea9cdae22b0fb23aacc1df52007f8ee6"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-SLIDE-04",
+      "role": "positive",
+      "source_text": "What is NASA’s Mission?",
+      "source_url": "https://ntrs.nasa.gov/api/citations/20080023447/downloads/20080023447.pdf#page=4",
+      "location": "PDF page 4, slide title",
+      "first_party_credit": "National Aeronautics and Space Administration, C. Herbert Shivers, NASA Marshall Space Flight Center",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "source_kind": "published presentation slide",
+      "meaning_checks": [
+        "This is the same question as the record abstract, with the slide’s curly apostrophe and capital M.",
+        "Keep the NASA possessive and the question. Do not supply any of the slide’s actual mission points."
+      ],
+      "runtime_reference_zh_Hant": "NASA 的任務是什麼？",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "178693e29d48da371628b0dd742c1a95dce91e6ada4558176a27986155409b55"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-OBJECTIVES-05",
+      "role": "positive",
+      "source_text": "What are the mission objectives?",
+      "source_url": "https://ntrs.nasa.gov/api/citations/20140009558/downloads/20140009558.pdf#page=10",
+      "location": "PDF page 10, Concluding Remarks, second key question for remediation consideration",
+      "first_party_credit": "National Aeronautics and Space Administration, J.-C. Liou, NASA Johnson Space Center",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20140009558",
+      "source_kind": "published technical presentation slide",
+      "meaning_checks": [
+        "Ask what the objectives of the referenced mission are. Keep the request for multiple goals open.",
+        "Do not turn it into an organization’s mission statement or invent a research objective from the surrounding slides."
+      ],
+      "runtime_reference_zh_Hant": "這項任務有哪些目標？",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "236117d034fd65f1e807e7aad3bb4aebb773ec51c58435ff8ca52c02c3c87d21"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-CONTROL-01",
+      "role": "control",
+      "source_text": "Why do we explore?",
+      "source_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "location": "NTRS record abstract, second presentation question",
+      "first_party_credit": "National Aeronautics and Space Administration, C. Herbert Shivers, NASA Marshall Space Flight Center",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20080023447",
+      "source_kind": "published presentation abstract",
+      "meaning_checks": [
+        "This is a first-person plural why question. Do not change it to a question defining the agency’s mission."
+      ],
+      "source_sha256": "b1e5f86600893db9fb7b2772353e9f8b6aa42d7513a5de04dd6b349b7935fb50"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-CONTROL-02",
+      "role": "control",
+      "source_text": "When should the mission be implemented?",
+      "source_url": "https://ntrs.nasa.gov/api/citations/20090010233/downloads/20090010233.pdf#page=79",
+      "location": "PDF page 79, Candidate Mission Reference List introduction, third key question",
+      "first_party_credit": "NASA Science Mission Directorate, Heliophysics: The New Science of the Sun-Solar System Connection, Roadmap for Science and Technology 2005–2035",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/20090010233",
+      "source_kind": "published technical roadmap",
+      "meaning_checks": [
+        "This is a timing question with advisory should. It does not ask for the purpose, a mission set, or an assertion about an actual launch date."
+      ],
+      "source_sha256": "1e688f967a69c0deb9c765507c0abd06974095504d6424936d8a56c8eaeeafef"
+    },
+    {
+      "id": "NASA-QUESTION-MISSION-CONTROL-03",
+      "role": "control",
+      "source_text": "The mission of the Human Exploration and Development of Space (HEDS) Enterprise is to open the space frontier by exploring, using, and enabling the development of space and to expand human experience into the far reaches of space.",
+      "source_url": "https://ntrs.nasa.gov/api/citations/19990028622/downloads/19990028622.pdf#page=17",
+      "location": "PDF page 17, printed page 15, Human Exploration and Development of Space, Mission and Questions",
+      "first_party_credit": "National Aeronautics and Space Administration, 1998 Accountability Report",
+      "license": "Public domain; Work of the U.S. Government, Public Use Permitted",
+      "rights_url": "https://ntrs.nasa.gov/citations/19990028622",
+      "source_kind": "published annual accountability report",
+      "meaning_checks": [
+        "This is a statement about the HEDS Enterprise, not a request for an answer.",
+        "Keep its organization distinct from the general NASA mission question."
+      ],
+      "source_sha256": "8e0b55a0637591ed33d57597916f15e8b6161947fd6972664a17ec3a5746d023"
+    }
+  ],
+  "reviewed_draft_sha256": "4bfa2ca7f6fb7fe302f9fe632671bddaf1759400c8ad5e7667f160fddc6e030b"
+}

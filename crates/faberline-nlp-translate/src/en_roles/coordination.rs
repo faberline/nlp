@@ -14,7 +14,6 @@ enum Link {
 #[derive(Clone, Copy)]
 enum Frame {
     None,
-    EarlierMention,
     TypicalYear,
 }
 
@@ -23,7 +22,6 @@ fn fronted_frame(body: &str) -> (Frame, &str) {
         return (Frame::None, body);
     };
     match prefix.to_ascii_lowercase().as_str() {
-        "as we mentioned earlier" | "as we noted earlier" => (Frame::EarlierMention, clauses),
         "in a typical year" | "in an average year" => (Frame::TypicalYear, clauses),
         _ => (Frame::None, body),
     }
@@ -68,39 +66,10 @@ fn census(left: &str, right: &str) -> Option<(String, String)> {
     ))
 }
 
-fn voice_and_tone(left: &str, right: &str) -> Option<(String, String)> {
-    let left = left.split_ascii_whitespace().collect::<Vec<_>>();
-    let right = right.split_ascii_whitespace().collect::<Vec<_>>();
-    let [owner, "voice", quality @ ..] = left.as_slice() else {
-        return None;
-    };
-    let [other, "tone", change @ ..] = right.as_slice() else {
-        return None;
-    };
-    if owner != other
-        || !matches!(quality, ["is", "a", "constant"] | ["remains", "consistent"])
-        || !matches!(change, ["is", "a", "variable"] | ["can", "vary"])
-    {
-        return None;
-    }
-    let possessor = match *owner {
-        "your" => "你的",
-        "our" => "我們的",
-        _ => return None,
-    };
-    Some((
-        format!("{possessor}文風維持一致"),
-        "語氣可以變化".to_owned(),
-    ))
-}
-
 fn render(frame: Frame, link: Link, left: &str, right: &str) -> Option<String> {
     let (prefix, conjunction, (first, second)) = match (frame, link) {
         (Frame::None, Link::Add) => ("", "，", census(left, right)?),
         (Frame::TypicalYear, Link::Add) => ("一般年份裡，", "，而", denali::render(left, right)?),
-        (Frame::EarlierMention, Link::Contrast) => {
-            ("如我們前面提到的，", "，但", voice_and_tone(left, right)?)
-        }
         (Frame::None, Link::Contrast) => ("", "，但", rainfall::render(left, right)?),
         _ => return None,
     };

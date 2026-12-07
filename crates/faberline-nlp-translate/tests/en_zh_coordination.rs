@@ -68,9 +68,6 @@ fn aligns_each_subject_with_its_own_action_and_time() {
         &census,
         &["2020 年人口普查正在進行", "全美每天都有更多家庭回覆"],
     );
-    let style = broad("18F-LINK-BUT");
-    check_target(&style, &["前面提到", "文風維持一致", "語氣可以變化"]);
-
     for case in adopted() {
         match case.id.as_str() {
             "COORD-CLAUSE-DENALI-01" => check_target(
@@ -95,6 +92,12 @@ fn declines_a_same_subject_control_and_keeps_a_term_lock() {
     assert_eq!(
         translate(&control.source_text, None, &TranslationGlossary::new()).target_text,
         control.source_text
+    );
+
+    let ambiguous = broad("18F-LINK-BUT");
+    assert_eq!(
+        translate(&ambiguous, None, &TranslationGlossary::new()).target_text,
+        ambiguous
     );
 
     let mut glossary = TranslationGlossary::new();

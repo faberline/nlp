@@ -7,6 +7,7 @@ pub(super) mod calendar_dates;
 pub(super) mod direct_speech;
 pub(super) mod duration_range;
 pub(super) mod initial_condition;
+pub(super) mod joint_flight_reports;
 pub(super) mod locative_prohibition;
 pub(super) mod participant_roles;
 pub(super) mod permission;

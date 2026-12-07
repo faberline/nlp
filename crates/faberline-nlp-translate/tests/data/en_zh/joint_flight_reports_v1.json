@@ -1,0 +1,102 @@
+{
+  "id": "en-zh-hant-joint-flight-reports-v1",
+  "status": "independently_adopted",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1035",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "cases": [
+    {
+      "id": "NTSB-ROLE-01",
+      "role": "positive",
+      "source_text": "The pilot and passenger both reported a partial loss of engine RPM just prior to lift-off from the water.",
+      "source_sha256": "016cc730576dad24bc1b29fac94bd75a254cac8ada8797047f51cee3e4b4747d",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/3029/pdf#page=1",
+      "location": "ANC97LA106 Final Report, PDF page 1, Analysis, third sentence. Source and translation preserved from the adopted benchmark.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "飛行員與乘客都是報告者。",
+        "轉速部分下降發生於離開水面之前。",
+        "The loss is partial and concerns engine speed. This is a joint report, not the final finding."
+      ],
+      "runtime_reference_zh_Hant": "飛行員和乘客都報告，飛機即將離開水面前，引擎轉速部分下降。"
+    },
+    {
+      "id": "JOINT-FLIGHT-02",
+      "role": "positive",
+      "source_text": "Both occupants reported that shortly before the airplane reached rotation speed, the airplane felt as if it was sinking or “buckling” onto its left side.",
+      "source_sha256": "aa5cdc24a39527fe9f7d40aa7304b612d302c4dd9fb506a511efc0ec04f4648d",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateFactualReport/192613/pdf#page=2",
+      "location": "WPR23LA270 Factual Report, PDF page 2, Factual Information. Use the sentence beginning “Both occupants reported” in the paragraph beginning “The flight instructor stated that the student pilot performed an uneventful landing”.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "Keep both occupants as reporters of the same sensation. Do not turn this report into a confirmed break or an actual left turn.",
+        "The sensation occurred shortly before rotation speed. Keep the two alternatives, their left side, and the quotation around the second descriptor."
+      ],
+      "runtime_reference_zh_Hant": "兩名乘員都表示，飛機即將達到仰轉速度時，感覺飛機像是向左側下沉或「彎折」。"
+    },
+    {
+      "id": "JOINT-FLIGHT-03",
+      "role": "positive",
+      "source_text": "Both occupants reported that a preflight inspection was completed and that no anomalies were noted during the preflight.",
+      "source_sha256": "ea6b1014c9703b940726b45cb7a3d089c70a4e69eb5d710efd57dc20bdffd03a",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/193758/pdf#page=1",
+      "location": "ERA24LA109 Final Report, PDF page 1, Analysis, second sentence.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "Both occupants report that the inspection was completed and that no anomalies were noted during it.",
+        "The source leaves the inspector and observer unspecified. It does not certify the aircraft had no defects."
+      ],
+      "runtime_reference_zh_Hant": "兩名乘員都表示，飛行前檢查已完成，檢查過程中未發現異常。"
+    },
+    {
+      "id": "JOINT-FLIGHT-CONTROL-01",
+      "role": "baseline_control",
+      "source_text": "When the flight was 20 feet above ground level (agl), he noticed the engine began to “miss.”",
+      "source_sha256": "14ca8713a03152dead0ce347e0461dc8ea3db71312eac9809766d7c73e4630c8",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/73728/pdf#page=3",
+      "location": "ERA09LA264 Final Report, PDF page 3, History of Flight, first pilot narrative paragraph, sentence after the estimate of the takeoff roll and rotation speed.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "The preceding text identifies this observer as the pilot. This sentence does not identify two reporters.",
+        "Keep the observation after liftoff at the stated height distinct from recorded engine RPM before liftoff."
+      ]
+    },
+    {
+      "id": "JOINT-FLIGHT-CONTROL-02",
+      "role": "baseline_control",
+      "source_text": "The passenger reported in a telephone interview with the NTSB IIC that the flight proceeded normally through the engine run up before takeoff.",
+      "source_sha256": "85911eeb72c8e0313804e461450ef6f0a235950b435df41011d55e17a86b83c8",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/54125/pdf#page=3",
+      "location": "SEA02FA036 Final Report, PDF page 3, History of Flight, opening sentence of the passenger interview paragraph.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "The report is from the passenger alone. Normal engine run-up before takeoff is different from an abnormal report after rotation."
+      ]
+    },
+    {
+      "id": "JOINT-FLIGHT-CONTROL-03",
+      "role": "baseline_control",
+      "source_text": "The airplane was half way down the runway when the passenger noticed the engine rpm dropping to 2,400 rpm or less.",
+      "source_sha256": "bea0852b563241679a7bb8f11988a43b79fe7aa5d4a073dde544d5d771bcc417",
+      "source_url": "https://data.ntsb.gov/carol-repgen/api/Aviation/ReportMain/GenerateNewestReport/63747/pdf#page=5",
+      "location": "ATL06LA083 Final Report, PDF page 5, passenger account, sentence after the engine run-up account.",
+      "first_party_credit": "U.S. National Transportation Safety Board",
+      "license": "Public domain in the United States: original report narrative by U.S. federal employees.",
+      "rights_url": "https://www.ntsb.gov/about/policies/Pages/Policies.aspx",
+      "meaning_checks": [
+        "The passenger observed the drop in RPM on the runway. Do not attach the pilot's separate airspeed observation, replace the threshold, or shift the event to water liftoff."
+      ]
+    }
+  ],
+  "reviewed_draft_sha256": "747735c322e468ad7d0368996e0936f0def7a59d38dc8f359085d7ca55ab4bd9"
+}

@@ -149,9 +149,7 @@ fn reference_kind(words: &[Word<'_>]) -> Option<ReferenceKind> {
 
     // Require an expiration-date head with a permit in its written `of` phrase.
     // Keep the complete nominal span so possessors/modifiers are not discarded.
-    if nominal(words).is_none() {
-        return None;
-    }
+    nominal(words)?;
     let of_at = words.iter().position(|word| word.lower == "of")?;
     let left = &words[..of_at];
     let right = &words[of_at + 1..];

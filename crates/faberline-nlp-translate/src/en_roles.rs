@@ -1,6 +1,7 @@
 //! Complete source roles for supported English clauses and finite complements.
 
 mod complement;
+pub(crate) mod conditional;
 pub(crate) mod grounded;
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
@@ -10,6 +11,7 @@ pub(crate) mod transfer;
 pub(crate) mod translate;
 
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
+pub use conditional::{Conditional, ConditionalPlacement, split_english_conditional};
 pub use grounded::{
     GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
 };

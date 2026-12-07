@@ -351,6 +351,44 @@ fn prerequisites_compose_and_respect_sentence_boundaries() {
 }
 
 #[test]
+fn public_credit_report_statements_keep_each_provider_and_the_period() {
+    let entitlement: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/recurring_credit_report_v1.json"))
+            .expect("adopted public credit report data");
+    let glossary = TranslationGlossary::new();
+
+    assert_eq!(entitlement.cases.len(), 7);
+    for case in entitlement.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("auto-detect English");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("use explicit English");
+        assert_eq!(output, explicit, "{}", case.id);
+
+        let [sentence] = output.sentences.as_slice() else {
+            panic!("expected a complete statement for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&output.target_text),
+            "{}",
+            case.id
+        );
+        if let Some(reference) = case.reference {
+            assert_eq!(output.target_text, reference, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule, "{}", case.id);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+        } else {
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough, "{}", case.id);
+        }
+    }
+}
+
+#[test]
 fn event_start_times_keep_a_written_zone_and_sentence_geometry() {
     let source = "The meeting begins at 7:30 p.m. EST.";
     let options = TranslateOptions::new(TargetVariant::ZhHant);

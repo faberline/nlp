@@ -1,0 +1,114 @@
+{
+  "id": "en-zh-hant-conditional-role-advice-v1",
+  "status": "independently_adopted",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1037",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "cases": [
+    {
+      "id": "18F-COND-NOTETAKERS",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "If there are two notetakers available for a session, consider having one person take verbatim notes, and the other take interaction notes.",
+      "source_url": "https://guides.18f.org/ux-guide/research/do/#taking-notes",
+      "location": "Taking notes, first sentence after the Note label",
+      "first_party_credit": "18F, U.S. General Services Administration",
+      "license": "CC0-1.0",
+      "rights_url": "https://github.com/18F/guides#public-domain",
+      "runtime_reference_zh_Hant": "如果這場活動有兩位筆記人員，可以考慮由一位做逐字紀錄，另一位記錄互動過程。",
+      "allowed_wording_zh_Hant": [
+        "如果一場活動有兩人可以做筆記，不妨由一人逐字記錄，另一人記錄互動情形。"
+      ],
+      "meaning_checks": [
+        "Keep availability of two note takers as the condition for this recommendation.",
+        "Assign verbatim notes to one person and interaction notes to the other. Keep the suggestion optional.",
+        "The isolated source says session. Preserve the activity without adding its domain from the surrounding guide."
+      ],
+      "source_sha256": "62a089005c9fb4cfb590eb62b5f14d0fb1f9308bc987d2c378b5ed253f1e95c0",
+      "role": "positive",
+      "benchmark_reference_zh_Hant": "如果這場研究有兩位筆記人員，可以考慮由一位做逐字紀錄，另一位記錄互動過程。",
+      "benchmark_reference_use": "Historical comparison only. This reference is excluded from the approved isolated-source wording."
+    },
+    {
+      "id": "COND-ROLES-02",
+      "source_text": "When someone is entering or exiting the canoe/kayak, at least one other person should be helping to stabilize it.",
+      "source_url": "https://irma.nps.gov/DataStore/FileSource/Get/2291792?filename=NCBN_Tidal_Wetland_Elevation_Monitoring_Safety_Plan_04.22.2022.pdf#page=32",
+      "location": "NCBN Tidal Wetland Elevation Monitoring Safety Plan, April 2022, Appendix A, printed p. 31 / PDF p. 32. Canoe or kayak transport task, recommended action on boarding or leaving the vessel.",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain in the United States: first-party National Park Service text.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Keep boarding or leaving either type of boat as the recurring situation.",
+        "At least one other person should help stabilize the boat. The person boarding or leaving is distinct from any helper. Keep the advisory 'should' and the lower bound."
+      ],
+      "runtime_reference_zh_Hant": "有人上下獨木舟或皮艇時，至少應有另一人協助穩住船身。",
+      "source_sha256": "09e0383f1510cff47cf60f82b6dbbd3292d71c841fbd03b66cf8ce8e9518d1e8",
+      "role": "positive"
+    },
+    {
+      "id": "COND-ROLES-03",
+      "source_text": "When gently raising the stone, one person should stay with the stone at all times while another one works the chain hoist.",
+      "source_url": "https://www.nps.gov/articles/000/resetting-ground-supporting-headstones.htm",
+      "location": "Resetting Ground Supporting Headstones, Step 3: Lift the Stone, first sentence of the paragraph after the warning about strap slippage.",
+      "first_party_credit": "U.S. National Park Service, National Center for Preservation Technology and Training",
+      "license": "Public domain in the United States: first-party National Park Service text.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "The situation is gently raising the stone. The page is about headstones, while the isolated source sentence uses the general noun stone.",
+        "One person should stay beside the stone throughout this operation. Another person operates the chain hoist at the same time.",
+        "Keep the advisory 'should'. Do not assign both roles to one person or add a hoist power source."
+      ],
+      "runtime_reference_zh_Hant": "緩緩吊起石件時，應有一人全程留在石件旁，另一人同時操作鏈條吊具。",
+      "source_sha256": "d622ff95a41a1f28ae260e73a3bce06cc21a1c25473b6f68a066d6cd8cf8114d",
+      "role": "positive"
+    },
+    {
+      "id": "COND-ROLES-CONTROL-01",
+      "source_text": "Work in a team for very large objects and have one person monitor each side to ensure a straight and even roll.",
+      "source_url": "https://www.nps.gov/articles/000/conserve-o-gram-13-5-rolled-storage.htm",
+      "location": "Conserve O Gram 13/5, July 2024, Rolling Process, sentence before the numbered instructions.",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain in the United States: first-party National Park Service text.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "The advice applies to very large objects. The monitors have the same duty on different sides.",
+        "Do not change this into different duties such as one note-taking role and another separate role."
+      ],
+      "source_sha256": "6604edcaf119745b5f187b83f889bbcd8d6438e5c43da91914cde2bc96af8d56",
+      "role": "baseline_control"
+    },
+    {
+      "id": "COND-ROLES-CONTROL-02",
+      "source_text": "For minor changes, at least one other person must review the revision.",
+      "source_url": "https://irma.nps.gov/DataStore/FileSource/Get/2306836?filename=SOP14_RevisingTheProtocol.pdf#page=2",
+      "location": "NPS Standard Operating Procedure #14, section 14.1, step 2, second sentence.",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain in the United States: first-party National Park Service text.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Keep minor changes as the scope and at least one other person as the required reviewer.",
+        "The word 'must' expresses a requirement."
+      ],
+      "source_sha256": "7bef5bcfca48b914524fbbb37d4141811f9cbb5227c5084c080c5a5d59fdfe04",
+      "role": "baseline_control"
+    },
+    {
+      "id": "CTRL-DIGITAL-WHEN-01",
+      "source_text": "What do people ask when they email you or contact your office?",
+      "source_url": "https://digital.gov/guides/plain-language/principles/write-for-reader/",
+      "location": "‘Learn about your users’ bullet list.",
+      "first_party_credit": "Digital.gov, an official U.S. General Services Administration website.",
+      "license": "Most material on Digital.gov is free of copyright and may be copied and distributed without permission; no separate credit or restriction is shown for this sentence.",
+      "rights_url": "https://digital.gov/policies/",
+      "meaning_checks": [
+        "This asks a question about common user questions.",
+        "The when-clause gives the time of asking; it is not an if-condition.",
+        "Keep this row out of the positive initial-if score."
+      ],
+      "source_sha256": "f3e2f93cb2aec51b5ff9880f17fd4c622c5f23a28b91d860428c23a446ebc435",
+      "role": "baseline_control"
+    }
+  ],
+  "reviewed_draft_sha256": "27f87af878c0acddb9d0d95de929997d52382db49fb74a152f50628ca06f379b"
+}

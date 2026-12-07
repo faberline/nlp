@@ -10,7 +10,8 @@ pub(crate) mod event_time;
 pub(crate) mod grounded;
 pub(crate) mod locative_relative;
 pub use locative_relative::{
-    CopularRelative, ExcludedLocations, RelativeAction, analyze_english_copular_location_relative,
+    CopularRelative, ExcludedLocations, PlaceCondition, RelativeAction,
+    analyze_english_copular_location_relative,
 };
 pub(crate) mod modal_limits;
 pub(crate) mod nominal_roles;

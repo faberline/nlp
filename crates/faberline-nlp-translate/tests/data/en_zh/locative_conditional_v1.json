@@ -1,0 +1,222 @@
+{
+  "id": "locative-coverage-public-v3",
+  "split": "development",
+  "status": "independently_adopted",
+  "retrieved_on": "2026-12-08",
+  "source_normalization": "New rows describe layout/entity extraction explicitly. Spans count Unicode scalar values and were verified. Adopted rows are copied unchanged from the independent adoption receipt.",
+  "cases": [
+    {
+      "id": "LOC-FEMA-NEIGHBORHOOD-MEETING-01",
+      "role": "target",
+      "source_text": "This is a place in your neighborhood where your household members will meet if there is a fire or other emergency and you need to leave your home.",
+      "url": "https://www.ready.gov/sites/default/files/2020-03/family-emergency-communication-planning-document.pdf",
+      "location": "Family Emergency Communication Plan, PDF page 2, Emergency Meeting Places > In your neighborhood, first sentence; cover dated July 2015.",
+      "credit": "Federal Emergency Management Agency, America’s PrepareAthon!, Family Emergency Communication Plan.",
+      "license": "U.S. Government work; public domain under 17 U.S.C. §105. The selected passage is FEMA plan text.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17.htm#section-105",
+      "reference_zh_Hant": "這是你住家附近的一處集合地點；如果發生火災或其他緊急狀況，且你必須離家，同住者會在這裡會合。",
+      "meaning_checks": [
+        "This identifies a neighborhood meeting place.",
+        "Household members meet there.",
+        "The meeting applies if there is a fire or other emergency and the addressed person needs to leave home.",
+        "It does not say every emergency requires leaving home."
+      ],
+      "source_spans": {
+        "subject": {
+          "start": 0,
+          "end": 4,
+          "text": "This"
+        },
+        "copula": {
+          "start": 5,
+          "end": 7,
+          "text": "is"
+        },
+        "location_head": {
+          "start": 8,
+          "end": 15,
+          "text": "a place"
+        },
+        "location_modifier": {
+          "start": 16,
+          "end": 36,
+          "text": "in your neighborhood"
+        },
+        "where_relative": {
+          "start": 37,
+          "end": 75,
+          "text": "where your household members will meet"
+        },
+        "relative_subject": {
+          "start": 43,
+          "end": 65,
+          "text": "your household members"
+        },
+        "relative_predicate": {
+          "start": 66,
+          "end": 75,
+          "text": "will meet"
+        },
+        "condition": {
+          "start": 76,
+          "end": 145,
+          "text": "if there is a fire or other emergency and you need to leave your home"
+        },
+        "condition_event": {
+          "start": 79,
+          "end": 113,
+          "text": "there is a fire or other emergency"
+        },
+        "condition_need": {
+          "start": 118,
+          "end": 145,
+          "text": "you need to leave your home"
+        }
+      },
+      "source_text_sha256": "d7b4b1ad0fb8b496676aacb56cda556f9dabe6c68a5b5e25bb2648e2d91c1c1c",
+      "snapshot_sha256": "123751131fa3581dddda860ef7baedc1e3c1cf8063fa4a87180e0376ccdd5abd",
+      "snapshot": "sources-v3-fema-family-plan.pdf",
+      "snapshot_file_sha256": "123751131fa3581dddda860ef7baedc1e3c1cf8063fa4a87180e0376ccdd5abd",
+      "source_normalization": "PDF text extraction removes layout line wraps only. The sentence matches the visible PDF text with no word or punctuation changes.",
+      "original_subgroup": "positive_copular_location_with_modifier_and_condition"
+    },
+    {
+      "id": "LOC-NWS-PET-SHELTER-01",
+      "role": "target",
+      "source_text": "If you have pets, find a place where they can stay — most public shelters only allow service animals.",
+      "url": "https://www.weather.gov/mhx/hurricaneprep",
+      "location": "Wednesday > Get Moving When a Storm Threatens > Determine sheltering options & consider your pets, first sentence; page downloaded 2026-12-08.",
+      "credit": "National Weather Service, Newport/Morehead City office.",
+      "license": "U.S. Government work; public domain under 17 U.S.C. §105.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17.htm#section-105",
+      "reference_zh_Hant": "如果你有寵物，請找一處牠們可以待的地方；大多數公共避難所只允許服務性動物進入。",
+      "meaning_checks": [
+        "Find a place for the pets to stay.",
+        "Where they can stay modifies place, not shelters.",
+        "Most public shelters allow only service animals; the sentence does not say pets may enter those shelters."
+      ],
+      "source_spans": {
+        "condition": {
+          "start": 0,
+          "end": 16,
+          "text": "If you have pets"
+        },
+        "imperative": {
+          "start": 18,
+          "end": 50,
+          "text": "find a place where they can stay"
+        },
+        "location_head": {
+          "start": 23,
+          "end": 30,
+          "text": "a place"
+        },
+        "where_relative": {
+          "start": 31,
+          "end": 50,
+          "text": "where they can stay"
+        },
+        "relative_subject": {
+          "start": 37,
+          "end": 41,
+          "text": "they"
+        },
+        "relative_predicate": {
+          "start": 42,
+          "end": 50,
+          "text": "can stay"
+        },
+        "contrast_clause": {
+          "start": 53,
+          "end": 100,
+          "text": "most public shelters only allow service animals"
+        },
+        "limiter": {
+          "start": 74,
+          "end": 78,
+          "text": "only"
+        }
+      },
+      "source_text_sha256": "e59890cc47aa1f927fb494207c040c8af47cd99168217192cccd6232408b896d",
+      "snapshot_sha256": "ea6bb27ed2bd0c2c073080c063f1ff0784950f47e185e31be9313bef15286621",
+      "snapshot": "sources-v3-nws-hurricane.html",
+      "snapshot_file_sha256": "ea6bb27ed2bd0c2c073080c063f1ff0784950f47e185e31be9313bef15286621",
+      "source_normalization": "The downloaded HTML uses &mdash;; source_text uses its displayed em dash U+2014. No words or punctuation were removed.",
+      "original_subgroup": "positive_object_noun_relative_with_contrast"
+    },
+    {
+      "id": "LOC-NWS-WHERE-COMPLEMENT-CONTROL",
+      "role": "control",
+      "source_text": "Find out today what types of wind and water hazards could happen where you live.",
+      "url": "https://www.weather.gov/mhx/hurricaneprep",
+      "location": "Sunday > Know Your Risk: Water & Wind > Know Your Risk Where You Live paragraph, first sentence; page downloaded 2026-12-08.",
+      "credit": "National Weather Service, Newport/Morehead City office.",
+      "license": "U.S. Government work; public domain under 17 U.S.C. §105.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17.htm#section-105",
+      "reference_zh_Hant": "今天就查明你居住地可能發生哪些類型的風災與水災。",
+      "meaning_checks": [
+        "Where you live gives the location inside the “what types” content; it does not modify a place noun.",
+        "The sentence is an imperative to find out today."
+      ],
+      "source_spans": {
+        "imperative": {
+          "start": 0,
+          "end": 14,
+          "text": "Find out today"
+        },
+        "object": {
+          "start": 15,
+          "end": 79,
+          "text": "what types of wind and water hazards could happen where you live"
+        },
+        "embedded_where": {
+          "start": 65,
+          "end": 79,
+          "text": "where you live"
+        },
+        "embedded_subject": {
+          "start": 71,
+          "end": 74,
+          "text": "you"
+        },
+        "embedded_predicate": {
+          "start": 75,
+          "end": 79,
+          "text": "live"
+        }
+      },
+      "source_text_sha256": "6ddf6ff9244a4bbec9898a6fa93de8c4f2f8b1f3c5d11a2c1ebf5a5722f3d9a5",
+      "snapshot_sha256": "ea6bb27ed2bd0c2c073080c063f1ff0784950f47e185e31be9313bef15286621",
+      "snapshot": "sources-v3-nws-hurricane.html",
+      "snapshot_file_sha256": "ea6bb27ed2bd0c2c073080c063f1ff0784950f47e185e31be9313bef15286621",
+      "source_normalization": "None",
+      "original_subgroup": "near_control_nonrelative_locative_complement"
+    }
+  ],
+  "coverage_design": {
+    "target": [
+      "LOC-FEMA-NEIGHBORHOOD-MEETING-01",
+      "LOC-NWS-PET-SHELTER-01"
+    ],
+    "control": [
+      "LOC-NWS-WHERE-COMPLEMENT-CONTROL"
+    ]
+  },
+  "overlap_check": "The three adopted rows are copied unchanged from independently-adopted-subset.json. New strings were compared against the adopted locative-relative examples and V23 locative-transfer examples; no exact overlap found. No test or sealed rows were read.",
+  "limitations": [
+    "This is not an exhaustive duplicate scan across all development fixtures.",
+    "The CDC Data Brief citation is retained in the full sentence.",
+    "The NHANES sentence is a complete questionnaire sentence in a READ IF NECESSARY field, not narrative prose.",
+    "FEMA PDF text verification removed only layout line breaks.",
+    "The NWS page changes by season; the downloaded source is pinned by its snapshot SHA.",
+    "No NLP was run."
+  ],
+  "independent_review": {
+    "fixture_sha256": "9d4cdc9fa5549d4d16b985954ba724dd15a1b92da0aed3c636365e7a029f6d4c",
+    "fema_source": "Verified original PDF page 2; whitespace normalized only for PDF layout.",
+    "fema_fix": "Copula span corrected to [5,7); [2,4) was inside This.",
+    "nws_source": "Verified two full strings against pinned official HTML with declared entity decoding.",
+    "excluded": "CDC usual-care still uses 或 for and; CDC HUQ reference omits second-person possessive for medical records. Both need correction before independent adoption.",
+    "limitations": "Two agencies, no exhaustive dedup; no NLP executed."
+  }
+}

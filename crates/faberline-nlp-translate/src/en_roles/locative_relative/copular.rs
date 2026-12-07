@@ -4,6 +4,7 @@ use super::super::{
     Agreement, RoleAdjunct, RoleMode, RoleVoice, SemanticClass, Span, Word, active_tail, additions,
     envelope, nominal, passive_tail, predicate,
 };
+use super::condition::{self, PlaceCondition};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RelativeAction {
@@ -31,16 +32,29 @@ pub struct CopularRelative {
     pub matrix_subject: Span,
     pub copula: Span,
     pub location: Span,
+    pub area: Option<Span>,
     pub marker: Span,
     pub subject: Span,
     pub actions: Vec<RelativeAction>,
     pub join: Option<Span>,
     pub exclusion: Option<ExcludedLocations>,
+    pub condition: Option<PlaceCondition>,
+}
+
+pub(super) struct LocationRelative {
+    pub location: Span,
+    pub area: Option<Span>,
+    pub marker: Span,
+    pub subject: Span,
+    pub actions: Vec<RelativeAction>,
+    pub join: Option<Span>,
+    pub exclusion: Option<ExcludedLocations>,
+    pub condition: Option<PlaceCondition>,
 }
 
 pub(super) fn prove(words: &[Word<'_>]) -> Option<CopularRelative> {
     let where_at = unique(words, |word| word.lower == "where")?;
-    let (matrix, relative) = words.split_at(where_at);
+    let matrix = &words[..where_at];
     let copula_at = unique(matrix, |word| {
         matches!(word.lower.as_str(), "is" | "are" | "was" | "were")
     })?;
@@ -56,9 +70,39 @@ pub(super) fn prove(words: &[Word<'_>]) -> Option<CopularRelative> {
     if singular && agreement == Agreement::Other || !singular && agreement == Agreement::Singular {
         return None;
     }
-    let host = &matrix[copula_at + 1..];
-    let location = location(host)?;
+    let relative = prove_location_phrase(&words[copula_at + 1..])?;
+    Some(CopularRelative {
+        matrix_subject: envelope(matrix_subject),
+        copula: copula.span,
+        location: relative.location,
+        area: relative.area,
+        marker: relative.marker,
+        subject: relative.subject,
+        actions: relative.actions,
+        join: relative.join,
+        exclusion: relative.exclusion,
+        condition: relative.condition,
+    })
+}
+
+pub(super) fn prove_location_phrase(words: &[Word<'_>]) -> Option<LocationRelative> {
+    let where_at = unique(words, |word| word.lower == "where")?;
+    let (host, relative) = words.split_at(where_at);
+    let (location, area) = match host.iter().position(|word| word.lower == "in") {
+        None => (location(host)?, None),
+        Some(index) => {
+            nominal(&host[index + 1..])?;
+            (location(&host[..index])?, Some(envelope(&host[index..])))
+        }
+    };
     let (marker, relative) = relative.split_first()?;
+    let (relative, condition) = match relative.iter().position(|word| word.lower == "if") {
+        None => (relative, None),
+        Some(index) => (
+            &relative[..index],
+            Some(condition::prove(&relative[index..])?),
+        ),
+    };
     let exclusion_at = relative
         .windows(2)
         .position(|pair| pair[0].lower == "other" && pair[1].lower == "than");
@@ -80,15 +124,15 @@ pub(super) fn prove(words: &[Word<'_>]) -> Option<CopularRelative> {
     if clauses.next().is_some() {
         return None;
     }
-    Some(CopularRelative {
-        matrix_subject: envelope(matrix_subject),
-        copula: copula.span,
+    Some(LocationRelative {
         location,
+        area,
         marker: marker.span,
         subject,
         actions,
         join,
         exclusion,
+        condition,
     })
 }
 

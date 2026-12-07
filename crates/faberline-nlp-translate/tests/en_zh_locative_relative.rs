@@ -200,3 +200,62 @@ fn copular_place_proof_preserves_disjunction_and_excluded_locations() {
     assert!(analyze_english_copular_location_relative(source).is_none());
     assert_eq!(translate(source, None).target_text, source);
 }
+
+#[test]
+fn conditional_relatives_keep_the_antecedent_and_explicit_limitation() {
+    use faberline_nlp_translate::en_roles::analyze_english_copular_location_relative;
+
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/locative_conditional_v1.json")).unwrap();
+    assert_eq!(data["status"], "independently_adopted");
+    for case in data["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let source = case["source_text"].as_str().unwrap();
+        let output = translate(source, None);
+        assert_eq!(output, translate(source, Some(TargetVariant::EnUs)), "{id}");
+        match id {
+            "LOC-FEMA-NEIGHBORHOOD-MEETING-01" => {
+                let proof = analyze_english_copular_location_relative(source).unwrap();
+                let checked_span = |span: Span, name: &str| {
+                    assert_eq!(
+                        span.start_char as u64,
+                        case["source_spans"][name]["start"].as_u64().unwrap()
+                    );
+                    assert_eq!(
+                        span.end_char as u64,
+                        case["source_spans"][name]["end"].as_u64().unwrap()
+                    );
+                };
+                checked_span(proof.location, "location_head");
+                checked_span(proof.area.unwrap(), "location_modifier");
+                checked_span(proof.subject, "relative_subject");
+                checked_span(proof.actions[0].predicate, "relative_predicate");
+                let condition = proof.condition.unwrap();
+                checked_span(condition.span, "condition");
+                checked_span(condition.event, "condition_event");
+                checked_span(condition.required_departure, "condition_need");
+                assert_eq!(output.track, TranslationTrack::VariantRule);
+                assert_eq!(
+                    output.target_text,
+                    "這是你住家附近的一處集合地點；如果發生火災或其他緊急狀況，而且你必須離家，同住者會在這裡會合。",
+                );
+                assert!(output.unknown.is_empty());
+            }
+            "LOC-NWS-PET-SHELTER-01" => {
+                assert_eq!(output.track, TranslationTrack::VariantRule);
+                assert_eq!(
+                    output.target_text,
+                    case["reference_zh_Hant"].as_str().unwrap()
+                );
+                assert!(output.unknown.is_empty());
+                let elsewhere = source.replace("shelters only allow", "shelters do not allow");
+                assert_eq!(translate(&elsewhere, None).target_text, elsewhere);
+            }
+            "LOC-NWS-WHERE-COMPLEMENT-CONTROL" => {
+                assert_eq!(output.target_text, source);
+                assert!(analyze_english_copular_location_relative(source).is_none());
+            }
+            _ => panic!("unexpected independently adopted case {id}"),
+        }
+    }
+}

@@ -1,6 +1,7 @@
 //! Render reviewed location and action senses from a source-side clause proof.
 
 use super::super::{RoleMode, RoleVoice, Span, Word, part};
+use super::condition;
 use super::copular::{self, RelativeAction};
 use super::{span_words, terms};
 
@@ -25,6 +26,7 @@ pub(super) fn translate(source: &str, words: &[Word<'_>]) -> Option<String> {
     let people = match part(source, proof.subject)?.to_ascii_lowercase().as_str() {
         "people" => "人們",
         "visitors" => "遊客",
+        "your household members" => "同住者",
         _ => return None,
     };
     let actions = proof
@@ -33,6 +35,22 @@ pub(super) fn translate(source: &str, words: &[Word<'_>]) -> Option<String> {
         .map(action)
         .collect::<Option<Vec<_>>>()?;
     let activities = join(source, &actions, proof.join)?;
+    if let Some(condition) = proof.condition {
+        let area = part(source, proof.area?)?;
+        if !area.eq_ignore_ascii_case("in your neighborhood")
+            || !matches!(proof.actions.as_slice(), [verb] if verb.lemma == "meet")
+            || proof.exclusion.is_some()
+        {
+            return None;
+        }
+        let condition = condition::render(source, &condition)?;
+        return Some(format!(
+            "{named_place}{copula}你住家附近的一處集合地點；{condition}，{people}{activities}。"
+        ));
+    }
+    if proof.area.is_some() || proof.actions.iter().any(|verb| verb.lemma == "meet") {
+        return None;
+    }
     let ending = match proof.exclusion {
         None => "。".to_owned(),
         Some(excluded) => {
@@ -69,6 +87,7 @@ fn action(action: &RelativeAction) -> Option<String> {
         "live" => "居住",
         "stay" => "暫住",
         "sleep" => "睡覺",
+        "meet" => "在這裡會合",
         _ => return None,
     };
     Some(format!("{mode}{action}"))

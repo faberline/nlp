@@ -1,6 +1,7 @@
 //! Complete source roles for supported English clauses and finite complements.
 
 pub(crate) mod attributed;
+pub(crate) mod compensation;
 mod complement;
 pub(crate) mod conditional;
 pub(crate) mod event_time;

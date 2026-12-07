@@ -97,6 +97,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let voice_tone: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/voice_tone_distinctions_v1.json"))
+            .expect("valid adopted voice and tone examples");
+    pilot.cases.extend(voice_tone.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +154,52 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (55, 32));
+}
+
+#[test]
+fn english_voice_and_tone_use_both_caller_terms() {
+    #[derive(Deserialize)]
+    struct VoiceToneFixture {
+        cases: Vec<Case>,
+        glossary_cases: Vec<GlossaryCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct GlossaryCase {
+        source_id: String,
+        domain_terms: std::collections::BTreeMap<String, String>,
+        #[serde(rename = "runtime_reference_zh_Hant")]
+        reference: String,
+    }
+
+    let fixture: VoiceToneFixture =
+        serde_json::from_str(include_str!("data/en_zh/voice_tone_distinctions_v1.json"))
+            .expect("valid adopted voice and tone examples");
+    for request in fixture.glossary_cases {
+        let source = &fixture
+            .cases
+            .iter()
+            .find(|case| case.id == request.source_id)
+            .expect("request source is in the adopted fixture")
+            .text;
+        let mut glossary = TranslationGlossary::new();
+        for (surface, target) in request.domain_terms {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: surface.clone(),
+                surfaces: vec![surface],
+                targets: [(TargetVariant::ZhHant, target)].into(),
+                ..GlossaryEntry::default()
+            });
+        }
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("translate the contrast with both caller terms");
+        assert_eq!(output.target_text, request.reference);
+        assert_eq!(output.track, TranslationTrack::VariantRule);
+        assert_eq!(output.glossary_hits.len(), 2);
+        assert!(output.unknown.is_empty());
+    }
 }
 
 #[test]

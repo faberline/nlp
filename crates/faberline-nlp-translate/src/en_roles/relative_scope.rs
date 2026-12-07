@@ -1,0 +1,49 @@
+//! Keep noun-attached clauses and causal predicates within their proved scopes.
+
+mod areas;
+mod forecast;
+mod people;
+mod records;
+
+use super::{Word, nominal, tokenize_bounded};
+use crate::lock::SpanLockTable;
+
+struct Attached<'slice, 'source> {
+    host: &'slice [Word<'source>],
+    clause: &'slice [Word<'source>],
+}
+
+fn attached<'slice, 'source>(
+    words: &'slice [Word<'source>],
+    marker: &str,
+) -> Option<Attached<'slice, 'source>> {
+    let separator = words.iter().position(|word| word.lower == marker)?;
+    let host = &words[..separator];
+    let clause = words.get(separator + 1..)?;
+    nominal(host)?;
+    if clause.is_empty() {
+        return None;
+    }
+    Some(Attached { host, clause })
+}
+
+fn words_are(words: &[Word<'_>], phrase: &str) -> bool {
+    words
+        .iter()
+        .map(|word| word.lower.as_str())
+        .eq(phrase.split_ascii_whitespace())
+}
+
+pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
+    if !locks.is_empty()
+        || !source.ends_with('.')
+        || source.contains(['\r', '\n', '\t', '"', '“', '”'])
+    {
+        return None;
+    }
+    let words = tokenize_bounded(source, 64)?;
+    people::translate(&words)
+        .or_else(|| forecast::translate(&words))
+        .or_else(|| areas::translate(&words))
+        .or_else(|| records::translate(&words))
+}

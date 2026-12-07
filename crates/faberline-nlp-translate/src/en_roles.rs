@@ -11,6 +11,7 @@ pub(crate) mod grounded;
 pub(crate) mod modal_limits;
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
+pub(crate) mod relative_scope;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod transfer;

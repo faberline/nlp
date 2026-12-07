@@ -30,7 +30,7 @@ fn prerequisite(words: &[Word<'_>]) -> Option<String> {
     }
     let first = home_space(first)?;
     let second = home_space(second)?;
-    (first != second).then(|| format!("{first}或{second}沒有暖氣或冷氣"))
+    (first != second).then(|| format!("你的{first}或{second}未供暖或降溫"))
 }
 
 fn installer(words: &[Word<'_>]) -> Option<String> {
@@ -111,7 +111,7 @@ fn consequence(words: &[Word<'_>]) -> Option<String> {
     let cavity = between(&locations[..join])?;
     let surface = against(&locations[join + 1..])?;
     let action = match event.manner.map(|index| words[index].lower.as_str()) {
-        Some("fully") => "填滿",
+        Some("fully") => "完整裝設",
         None => "裝設",
         _ => return None,
     };

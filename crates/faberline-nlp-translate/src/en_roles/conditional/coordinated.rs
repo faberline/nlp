@@ -39,7 +39,7 @@ fn available_note_takers(words: &[Word<'_>]) -> Option<&'static str> {
     {
         return None;
     }
-    Some("一場研究有兩人可以做筆記")
+    Some("某場活動有兩位人員可以做筆記")
 }
 
 fn note_action(words: &[Word<'_>]) -> Option<&'static str> {

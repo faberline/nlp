@@ -1,0 +1,135 @@
+{
+  "id": "en-zh-hant-census-progress-v1",
+  "status": "independently_adopted",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1033",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "cases": [
+    {
+      "id": "CENSUS-TIME-ONGOING",
+      "role": "positive",
+      "source_text": "The 2020 Census is underway and more households across America are responding every day.",
+      "source_sha256": "85078a7ee6fdd2e3bf4d67aa1ce441d930446ce715f9a95ba96223175f668163",
+      "source_url": "https://www.census.gov/newsroom/press-releases/2020/statement-covid-19-2020.html",
+      "location": "April 13, 2020, CB20-RTQ.16, first sentence after the dateline. Anchor and reference copied from the adopted broad comparison.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "Keep the census ongoing at the statement date, April 13, 2020.",
+        "The responding households are the subject of the ongoing action.",
+        "Do not present the historical statement as current.",
+        "Keep 'more' and the daily frequency. Do not add a count, a percentage, or completion."
+      ],
+      "runtime_reference_zh_Hant": "2020 年人口普查正在進行，全美每天都有更多家庭回覆。"
+    },
+    {
+      "id": "CENSUS-PROGRESS-02",
+      "role": "positive",
+      "source_text": "The 2020 Census is underway and households across America are responding every day.",
+      "source_sha256": "d9f2a2ec6f25ac3278b1a77167ed2549dfa10566c581ce28a7d6281d0f4036b7",
+      "source_url": "https://cityoffoley.wpengine.com/wp-content/uploads/2020/03/2020-census-operational-adjustments.pdf",
+      "location": "Census Bureau factsheet D-FS-GP-EN-017, March 21, 2020, page 1, first prose sentence. The City of Foley links the federal facsimile in its March 26 update.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "Keep the census ongoing and nationwide households responding each day.",
+        "This version is non-comparative. Do not add 'more' or say all households respond."
+      ],
+      "runtime_reference_zh_Hant": "2020 年人口普查正在進行，全美每天都有家庭回覆。"
+    },
+    {
+      "id": "CENSUS-PROGRESS-03",
+      "role": "positive",
+      "source_text": "The internet self-response for the 2017 Census Test is underway.",
+      "source_sha256": "2e34ee5b0f61e5a009cc82f2520dc53b33820f4dd61854c9aeffa00a932b827f",
+      "source_url": "https://www.census.gov/newsroom/press-releases/2017/cb17-tps23.html",
+      "location": "March 22, 2017, CB17-TPS.23, first sentence after the dateline. Keep the phrase linked in the source as plain text.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "The activity in progress is online self-response for the named Census Test.",
+        "Keep the test distinct from full enumeration and the online mode distinct from telephone or paper."
+      ],
+      "runtime_reference_zh_Hant": "2017 年人口普查測試的線上自行填報作業正在進行。"
+    },
+    {
+      "id": "CENSUS-PROGRESS-04",
+      "role": "positive",
+      "source_text": "The current Economic Census is underway.",
+      "source_sha256": "484b10fb9fc4c1f7eb2e9e6b952ce37b848cdbec191518a3c9ceb57efab18543",
+      "source_url": "https://www.census.gov/programs-surveys/economic-census/year/2017/economic-census-2017/information/accountants-guide.html",
+      "location": "Accountant’s Guide to the 2017 Economic Census, July 2018, second sentence of the opening paragraph.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "Keep the Economic Census rather than a population count.",
+        "Render 'current' relative to the guide. Do not add 2017 or make a claim about today's census."
+      ],
+      "runtime_reference_zh_Hant": "這次經濟普查正在進行。"
+    },
+    {
+      "id": "CENSUS-TIME-END",
+      "role": "baseline_control",
+      "source_text": "The 2020 Census ended on October 15, 2020.",
+      "source_sha256": "a50533b207cc404a7690706ff76645d7a35f11a5ad0f215339accd6f1706a8c7",
+      "source_url": "https://www.census.gov/newsroom/facts-for-features/2022/1950-census-records.html#data-collection-and-processing",
+      "location": "The existing adopted end-date comparison is already translated on actual main. Keep that complete result.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "Preserve the named event, the complete date, and the completed end state.",
+        "The end date refers to data collection; processing continued afterward.",
+        "Do not interpret this as the date the final results were delivered."
+      ]
+    },
+    {
+      "id": "CENSUS-PROGRESS-CONTROL-02",
+      "role": "baseline_control",
+      "source_text": "Planning for the 2030 Census is now underway and includes research and testing to inform the selection of the 2030 Census operational design.",
+      "source_sha256": "a2c1e738fa6a6fed2854449357fa1bc415519c18082b4a3297f16929116fcfd9",
+      "source_url": "https://www.census.gov/programs-surveys/decennial-census/decade/2030/planning-management/plan/research-and-testing.html",
+      "location": "2030 Census Research and Testing, Overview, first sentence.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "The ongoing subject is planning and its research and tests. This statement does not say enumeration is underway."
+      ]
+    },
+    {
+      "id": "CENSUS-PROGRESS-CONTROL-03",
+      "role": "baseline_control",
+      "source_text": "The daily updates to the map will help community leaders motivate their residents to respond.",
+      "source_sha256": "865c5ba54186dace252d8c3f7d46dcb08807bc67f93dbf68597a96c5ed9d7005",
+      "source_url": "https://www.census.gov/newsroom/press-releases/2020/2020-response-rate-map-preview.html",
+      "location": "March 2, 2020, CB20-CN.19. Second sentence of the Census Bureau director's remarks. The external quote boundary is excluded.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "The daily activity is updating a map. The source says what these updates will help people do.",
+        "Do not turn the statement into an increase in households already responding."
+      ]
+    },
+    {
+      "id": "CENSUS-PROGRESS-CONTROL-04",
+      "role": "baseline_control",
+      "source_text": "Overall, 67 percent of households self-responded.",
+      "source_sha256": "eb9bf371d9f42424e53300c82d6068f962b8a69b050b2066723a5f12b9d27ecd",
+      "source_url": "https://www.census.gov/programs-surveys/decennial-census/decade/2020/planning-management/operational-adjustments.html",
+      "location": "2020 Census Operational Timeline and Adjustments Due to COVID-19, Self-Response, second sentence of the first paragraph.",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain in the United States: first-party U.S. federal government text.",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf#page=9",
+      "meaning_checks": [
+        "This is a completed aggregate percentage of households. Do not add a daily or ongoing rate."
+      ]
+    }
+  ],
+  "reviewed_draft_sha256": "e3eb341261d4e3cf51e702ae4203ab6d64ae594a734b2412adb559b668fce14a"
+}

@@ -1,0 +1,54 @@
+{
+  "status": "independently_adopted",
+  "retrieved_on": "2026-12-08",
+  "rights": {
+    "url": "https://www.nps.gov/aboutus/disclaimer.htm",
+    "snapshot": "sources/nps-rights.html",
+    "sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b",
+    "scope": "NPS states that material it creates and presents is generally public domain unless otherwise indicated. Independent review must verify authorship and exceptions for each passage."
+  },
+  "cases": [
+    {
+      "id": "WHERE-NPS-EXCEPTION",
+      "source_text": "This is the only point in the park where visitors can view the cliff dwelling other than on the guided tours.",
+      "url": "https://www.nps.gov/nava/planyourvisit/index.htm",
+      "location": "Plan Your Visit, Sandal Trail notice; page last updated May 1, 2026",
+      "snapshot": "sources/nps-navajo.html",
+      "sha256": "5c7a2b27375aed34fcb1265d51563d26f9083c28a1ac83c5854e45f2e203d3d3",
+      "credit": "National Park Service, Navajo National Monument",
+      "scope": "The viewpoint is the only park point for viewing outside guided tours. The exception does not bar viewing on a guided tour; it does not state where those tours view the dwelling. Nearby text identifies the overlook; do not extend this notice to all parks.",
+      "reference_zh_Hant": "這是園區內除參加導覽行程外，遊客唯一能看到崖居的地點。",
+      "role": "target",
+      "meaning_checks": [
+        "Only this park point permits viewing outside guided tours.",
+        "Guided tours are an exception; do not infer their viewing location."
+      ]
+    },
+    {
+      "id": "WHERE-NPS-CENTER",
+      "source_text": "A visitor center is a place where visitors can talk to rangers, get maps, and go to the bathroom.",
+      "url": "https://www.nps.gov/thko/learn/kidsyouth/jrrangerchallenge-visitorcenter.htm",
+      "location": "Junior Ranger Challenge — Design a Visitor Center, introductory paragraph; page last updated February 3, 2018",
+      "snapshot": "sources/nps-center.html",
+      "sha256": "41321b4a685037b831aa65bef1346011be269e36e0e9abaa05c0a69d913ce597",
+      "credit": "National Park Service, Thaddeus Kosciuszko National Memorial",
+      "scope": "Visitor center is the explicit location host; visitors are the subject of all three coordinated abilities. Preserve the ranger recipient, maps, and bathroom action; do not infer an obligation.",
+      "reference_zh_Hant": "遊客中心是遊客可以與保育員交談、取得地圖及使用廁所的地方。",
+      "novelty": "Exact source string absent from in-tree English public fixture directory and relative-scope-dev JSON; this is not an exhaustive near-duplicate screen.",
+      "role": "target",
+      "meaning_checks": [
+        "The visitor center is the place.",
+        "Preserve visitors as subject of all three abilities: talk to rangers, get maps, and use the bathroom.",
+        "Do not add obligation."
+      ]
+    }
+  ],
+  "limitations": "Both are NPS sources and the notice has an exception. The page authorship must still be independently reviewed. Candidate material is not adopted or measured.",
+  "independent_review": {
+    "proposal_sha256": "365d74daedb131d8dbe3df37614789fcc5251ffc2e572347ff4fee47340b23b1",
+    "decision": "adopted both",
+    "provenance": "Official NPS park administrative and educational body text with no indicated third-party exception, supported by NPS website production and reuse policy. Ranger Renee is named in the visitor-center page; the title alone does not establish personal federal employee status.",
+    "reference_review": "Both references preserve the adopted source scopes. The guided-tour exception does not specify where the tour views the dwelling.",
+    "measurement": "Not measured."
+  }
+}

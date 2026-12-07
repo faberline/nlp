@@ -29,6 +29,9 @@ use faberline_nlp_narrative::{ChapterNarrative, analyze_chapter_narrative};
 use crate::conditioning::{
     build_sentence_conditioning, format_control_prefix, partition_clause_windows,
 };
+pub use crate::en_zh::complete_clause::{
+    EnglishClauseMode, EnglishClauseRoles, analyze_english_clause,
+};
 use crate::glossary::{CompiledGlossary, format_entity_for_target};
 use crate::lock::{LockOrigin, SpanLockTable};
 use crate::model::{Seq2SeqModel, VerifiedSeq2Seq, load_verified_seq2seq, verify_seq2seq};
@@ -1603,7 +1606,8 @@ fn translate_single_sentence(
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
                 en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)
             })
-        };
+        }
+        .or_else(|| en_zh::complete_clause::translate_clause(&raw_sent, sent_span, &lock_table));
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

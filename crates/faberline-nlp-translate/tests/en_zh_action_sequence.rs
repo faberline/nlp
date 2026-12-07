@@ -86,7 +86,7 @@ fn keeps_a_condition_and_an_alternative_within_the_three_sentence_procedure() {
     let output = complete(&water);
     assert_eq!(output.sentences.len(), 3);
     let target = output.target_text;
-    assert!(target.contains("混濁") && target.contains("紙巾") && target.contains("咖啡濾紙"));
+    assert!(target.contains("混濁") && target.contains("廚房紙巾") && target.contains("咖啡濾紙"));
     assert!(target.contains("沉澱") && target.contains("下列步驟"));
     assert!(!target.contains("煮沸"));
 }

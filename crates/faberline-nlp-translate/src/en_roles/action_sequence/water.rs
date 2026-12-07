@@ -13,7 +13,7 @@ fn material(words: &[Word<'_>]) -> Option<&'static str> {
     if words_are(words, "a clean cloth") || words_are(words, "clean cloth") {
         Some("乾淨的布")
     } else if words_are(words, "paper towel") || words_are(words, "a paper towel") {
-        Some("紙巾")
+        Some("廚房紙巾")
     } else if words_are(words, "coffee filter") || words_are(words, "a coffee filter") {
         Some("咖啡濾紙")
     } else {

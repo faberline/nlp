@@ -171,6 +171,20 @@ fn a_believed_property_and_an_ambiguous_reason_stay_nested() {
     );
     assert!(open.actor.is_none());
 
+    let selection = case("NTSB-CAUSE-01");
+    let root = analyze_english_scope(&selection.source_text).unwrap();
+    let reported = &link(&root, ScopedLinkKind::Report).clause;
+    let reason = &link(reported, ScopedLinkKind::Reason).clause;
+    assert!(!reason.negative);
+    assert_eq!(
+        surface(&selection.source_text, reason.subject_negation.unwrap()),
+        "no"
+    );
+    assert_eq!(
+        surface(&selection.source_text, reason.subject),
+        "no airport"
+    );
+
     let court = case("SCOPE-CAAF-01");
     let root = analyze_english_scope(&court.source_text).unwrap();
     let knowledge = &link(&root, ScopedLinkKind::Report).clause;

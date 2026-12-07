@@ -69,7 +69,10 @@ pub struct ScopedClause {
     pub action: Span,
     pub lemma: String,
     pub mode: RoleMode,
+    /// Negation attached to this predicate, such as "did not check".
     pub negative: bool,
+    /// An explicit negative determiner on the subject, such as "no airport".
+    pub subject_negation: Option<Span>,
     pub voice: ScopedVoice,
     pub actor: Option<Span>,
     /// The affected nominal or the complement of a property predicate.
@@ -133,6 +136,7 @@ fn analyze_at(words: &[Word<'_>], start: usize, budget: u8) -> Option<ScopedClau
             lemma: proof.lemma,
             mode: proof.mode,
             negative: proof.negative,
+            subject_negation: negative_determiner(&words[..start]),
             voice: match proof.voice {
                 RoleVoice::Active => ScopedVoice::Active,
                 RoleVoice::Passive => ScopedVoice::Passive,
@@ -182,6 +186,7 @@ fn analyze_at(words: &[Word<'_>], start: usize, budget: u8) -> Option<ScopedClau
     } else {
         let (tail, reason) = separate_reason(&words[start..]);
         let mut node = finite_property(subject_span, subject.agreement, tail)?;
+        node.subject_negation = negative_determiner(&words[..start]);
         if let Some((marker, rest)) = reason {
             node.links.push(ScopedLink {
                 kind: ScopedLinkKind::Reason,
@@ -194,6 +199,13 @@ fn analyze_at(words: &[Word<'_>], start: usize, budget: u8) -> Option<ScopedClau
     };
     node.span = envelope(words);
     Some(node)
+}
+
+fn negative_determiner(words: &[Word<'_>]) -> Option<Span> {
+    words
+        .first()
+        .filter(|word| word.lower == "no")
+        .map(|word| word.span)
 }
 
 fn finite(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<Predicate> {
@@ -371,6 +383,7 @@ fn finite_property(
         lemma,
         mode,
         negative,
+        subject_negation: None,
         voice: ScopedVoice::Property,
         actor: None,
         affected,
@@ -456,6 +469,7 @@ fn comparison(words: &[Word<'_>]) -> Option<ScopedClause> {
         lemma: "same".into(),
         mode: RoleMode::Present,
         negative: false,
+        subject_negation: negative_determiner(head),
         voice: ScopedVoice::Property,
         actor: None,
         affected: None,

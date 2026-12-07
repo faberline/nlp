@@ -165,6 +165,9 @@ fn reason_event(source: &str, node: &ScopedClause) -> Option<(String, String)> {
     } else if reason.lemma == "be"
         && reason.voice == ScopedVoice::Property
         && !reason.negative
+        && reason
+            .subject_negation
+            .is_some_and(|span| is(source, span, "no"))
         && is(source, reason.subject, "no airport")
         && reason
             .affected

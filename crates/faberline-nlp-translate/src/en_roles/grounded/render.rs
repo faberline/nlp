@@ -1,0 +1,254 @@
+//! Renders complete source roles with reviewed word senses.
+
+use faberline_nlp::Span;
+
+use crate::lock::{LockOrigin, SpanLockTable};
+use crate::schema::GlossaryKind;
+
+use super::super::{RoleMode, RoleVoice, part};
+use super::{GroundedCondition, GroundedKind, GroundedRoles, us_code};
+
+fn participant(text: &str) -> Option<&'static str> {
+    match text.to_ascii_lowercase().as_str() {
+        "the ofr" | "ofr" => Some("聯邦公報辦公室"),
+        "census bureau" | "the census bureau" => Some("人口普查局"),
+        "nws" | "the nws" | "the national weather service" => Some("美國國家氣象局"),
+        "congress" => Some("國會"),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Meaning {
+    Identifier,
+    Survey,
+    Warning,
+    Announcement,
+}
+
+fn affected(text: &str) -> Option<(Meaning, &'static str)> {
+    use Meaning::*;
+    match text.to_ascii_lowercase().as_str() {
+        "public law numbers" => Some((Identifier, "公法編號")),
+        "this survey" => Some((Survey, "這項調查")),
+        "the survey" => Some((Survey, "該調查")),
+        "e-mailed warnings" => Some((Warning, "電子郵件警報")),
+        "warnings" => Some((Warning, "警報")),
+        "a vacancy announcement" => Some((Announcement, "職缺公告")),
+        "the vacancy announcement" => Some((Announcement, "該職缺公告")),
+        _ => None,
+    }
+}
+
+fn action(lemma: &str, affected: Meaning) -> Option<&'static str> {
+    use Meaning::*;
+    match (lemma, affected) {
+        ("assign", Identifier) => Some("編配"),
+        ("conduct", Survey) => Some("執行"),
+        ("provide", Warning) => Some("提供"),
+        ("publish", Announcement) => Some("發布"),
+        _ => None,
+    }
+}
+
+struct Modifiers {
+    time: Option<&'static str>,
+    order: Option<&'static str>,
+    basis: Option<&'static str>,
+    authority: Option<String>,
+    ending: Option<String>,
+}
+
+fn details(text: &str) -> Option<String> {
+    let list = text.strip_prefix("with specific information on ")?;
+    let normalized = list.replace(", and ", ", ").replace(" and ", ", ");
+    let mut items = Vec::new();
+    for item in normalized.split(", ") {
+        let target = match item {
+            "the job opening" => "職位",
+            "duties" => "職責",
+            "pay" => "薪資",
+            "location" => "地點",
+            _ => return None,
+        };
+        if items.contains(&target) {
+            return None;
+        }
+        items.push(target);
+    }
+    let (last, rest) = items.split_last()?;
+    let list = if rest.is_empty() {
+        last.to_string()
+    } else {
+        format!("{}和{last}", rest.join("、"))
+    };
+    Some(format!("，列出{list}的具體資訊"))
+}
+
+fn citation_number<'a>(
+    sentence: Span,
+    start: usize,
+    value: &'a str,
+    locks: &'a SpanLockTable,
+    used: &mut usize,
+) -> Option<&'a str> {
+    let start_char = sentence.start_char + start;
+    let span = Span {
+        start_char,
+        end_char: start_char + value.len(),
+    };
+    if let Some(lock) = locks.locks.iter().find(|lock| lock.source_span == span) {
+        if !matches!(lock.origin, LockOrigin::Entity) {
+            return None;
+        }
+        *used += 1;
+        return Some(&lock.placeholder);
+    }
+    Some(value)
+}
+
+fn modifiers(
+    source: &str,
+    sentence: Span,
+    locks: &SpanLockTable,
+    roles: &GroundedRoles,
+) -> Option<Modifiers> {
+    use GroundedKind::*;
+    let mut result = Modifiers {
+        time: None,
+        order: None,
+        basis: None,
+        authority: None,
+        ending: None,
+    };
+    let mut used = 0;
+    for item in &roles.adjuncts {
+        let text = part(source, item.span)?;
+        let lower = text.to_ascii_lowercase();
+        match (item.kind, lower.as_str()) {
+            (Time, "currently" | "now") if result.time.is_none() => result.time = Some("目前"),
+            (Time, "still") if result.time.is_none() => result.time = Some("仍"),
+            (Order, "in sequential order") if result.order.is_none() => {
+                result.order = Some("按順序")
+            }
+            (Basis, "based on signing date") if result.basis.is_none() => {
+                result.basis = Some("根據簽署日期，")
+            }
+            (Cause, "mostly due to problems with timeliness") if result.ending.is_none() => {
+                result.ending = Some("，主要是因為時效性問題".to_owned());
+            }
+            (Details, _) if result.ending.is_none() => result.ending = Some(details(&lower)?),
+            (Authority, _) if result.authority.is_none() => {
+                let (title, section) = us_code(text)?;
+                let title_start = item.span.start_char + "under the authority of Title ".len();
+                let section_start = item.span.end_char - section.len();
+                let title = citation_number(sentence, title_start, title, locks, &mut used)?;
+                let section = citation_number(sentence, section_start, section, locks, &mut used)?;
+                result.authority = Some(format!("依美國法典第 {title} 編第 {section} 條的授權"));
+            }
+            _ => return None,
+        }
+    }
+    let entity_locks = locks
+        .locks
+        .iter()
+        .filter(|lock| matches!(lock.origin, LockOrigin::Entity))
+        .count();
+    (used == entity_locks).then_some(result)
+}
+
+fn condition_text(source: &str, condition: GroundedCondition) -> Option<String> {
+    let location = part(source, condition.location)?;
+    let institution = participant(location)?;
+    let subject = match part(source, condition.subject)?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "a job opening (vacancy)" | "a job opening" | "a vacancy" => "職缺",
+        _ => return None,
+    };
+    let event = match part(source, condition.action)?
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "occurs" | "arises" => "出現",
+        _ => return None,
+    };
+    Some(format!("{institution}{event}{subject}時，"))
+}
+
+pub(super) fn render(
+    source: &str,
+    sentence: Span,
+    locks: &SpanLockTable,
+    roles: &GroundedRoles,
+) -> Option<String> {
+    let m = &roles.matrix;
+    if m.mode != RoleMode::Present {
+        return None;
+    }
+    let actor = match m.actor {
+        Some(span) => Some(participant(part(source, span)?).unwrap_or_default()),
+        None => None,
+    };
+    let (meaning, mut object) = affected(part(source, m.affected)?)?;
+    let mut actor = actor;
+    for lock in &locks.locks {
+        let absolute = |span: Span| Span {
+            start_char: sentence.start_char + span.start_char,
+            end_char: sentence.start_char + span.end_char,
+        };
+        match &lock.origin {
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Actor,
+                ..
+            } if m.actor.map(absolute) == Some(lock.source_span) => actor = Some(&lock.placeholder),
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Object,
+                ..
+            } if absolute(m.affected) == lock.source_span => object = &lock.placeholder,
+            LockOrigin::Entity => {}
+            _ => return None,
+        }
+    }
+    if actor.is_some_and(str::is_empty) {
+        return None;
+    }
+
+    let verbal = action(&m.lemma, meaning)?;
+    let mods = modifiers(source, sentence, locks, roles)?;
+    let gate = match roles.condition {
+        Some(condition) => condition_text(source, condition)?,
+        None => String::new(),
+    };
+    let time = mods.time.unwrap_or_default();
+    let basis = mods.basis.unwrap_or_default();
+    let authority = mods.authority.as_deref().unwrap_or_default();
+    let order = mods.order.unwrap_or_default();
+    let ending = mods.ending.as_deref().unwrap_or_default();
+    let negative = if m.negative { "不" } else { "" };
+    let habitual = if roles.condition.is_some() && time.is_empty() {
+        "會"
+    } else {
+        ""
+    };
+    let result = match (m.voice, actor) {
+        (RoleVoice::Active, Some(actor)) | (RoleVoice::Passive, Some(actor)) => {
+            format!(
+                "{gate}{actor}{time}{basis}{authority}{order}{habitual}{negative}{verbal}{object}{ending}"
+            )
+        }
+        (RoleVoice::Passive, None) => {
+            format!(
+                "{gate}{time}{basis}{authority}{order}{habitual}{negative}{verbal}{object}{ending}"
+            )
+        }
+        _ => return None,
+    };
+    let stop = if source.trim_end().ends_with('.') {
+        "。"
+    } else {
+        ""
+    };
+    Some(format!("{result}{stop}"))
+}

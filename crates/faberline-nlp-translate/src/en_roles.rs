@@ -1,9 +1,13 @@
 //! Complete source roles for supported English clauses and finite complements.
 
 mod complement;
+pub(crate) mod grounded;
 pub(crate) mod translate;
 
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
+pub use grounded::{
+    GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
+};
 
 use std::ops::Range;
 

@@ -21,6 +21,8 @@ struct Case {
     #[serde(alias = "zh_hant_reference", alias = "runtime_reference_zh_Hant")]
     reference: Option<String>,
     role: Option<String>,
+    #[serde(default, rename = "allowed_wording_zh_Hant")]
+    allowed_wording: Vec<String>,
 }
 
 fn whole_span(text: &str) -> Span {
@@ -603,6 +605,74 @@ fn english_conditions_require_complete_clauses_and_respect_glossary_locks() {
     assert_eq!(
         locked.target_text,
         "If you have any 指定問題, please contact us."
+    );
+    assert_eq!(locked.glossary_hits.len(), 1);
+}
+
+#[test]
+fn public_english_advice_keeps_conditions_causes_and_locked_terms() {
+    let fixture: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/clause_composition_v1.json"))
+            .expect("valid adopted advisory fixtures");
+    let empty = TranslationGlossary::new();
+    for case in fixture.cases {
+        let prefix = "路況須知。\n\n";
+        let source = format!("{prefix}{}", case.text);
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let auto = analyze_and_translate(&source, &options, &empty, None, Backend::Onnx)
+            .expect("translate in both detected source languages");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&source, &options, &empty, None, Backend::Onnx)
+            .expect("translate with an English hint");
+        assert_eq!(auto, explicit, "{}", case.id);
+        assert_eq!(auto.sentences.len(), 2, "{}", case.id);
+        let advisory = &auto.sentences[1];
+        assert_eq!(
+            advisory.source_span,
+            Span {
+                start_char: prefix.chars().count(),
+                end_char: source.chars().count(),
+            },
+            "{}",
+            case.id
+        );
+        let text: Vec<_> = auto.target_text.chars().collect();
+        let range = advisory.target_span.start_char..advisory.target_span.end_char;
+        assert_eq!(text[range].iter().collect::<String>(), advisory.target_text);
+        if let Some(reference) = case.reference {
+            assert!(
+                advisory.target_text == reference
+                    || case.allowed_wording.contains(&advisory.target_text),
+                "{}: {}",
+                case.id,
+                advisory.target_text
+            );
+            assert!(auto.unknown.is_empty(), "{}", case.id);
+        } else {
+            assert_eq!(advisory.target_text, case.text, "{}", case.id);
+            assert_eq!(auto.unknown[0].kind, TranslateUnknownKind::NoModel);
+        }
+    }
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "visibility".into(),
+        surfaces: vec!["visibility".into()],
+        targets: [(TargetVariant::ZhHant, "指定能見度".into())].into(),
+        ..GlossaryEntry::default()
+    });
+    let locked = analyze_and_translate(
+        "If visibility is poor, do not travel at all.",
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .expect("protect the caller's term");
+    assert_eq!(locked.track, TranslationTrack::Passthrough);
+    assert_eq!(
+        locked.target_text,
+        "If 指定能見度 is poor, do not travel at all."
     );
     assert_eq!(locked.glossary_hits.len(), 1);
 }

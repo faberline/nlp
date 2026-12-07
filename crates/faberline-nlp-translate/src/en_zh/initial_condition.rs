@@ -56,9 +56,17 @@ pub(crate) fn translate_initial_condition(
     }
     let (condition, main_clause) = source.strip_suffix('.')?.split_once(", ")?;
     let comma = sentence.start_char + condition.len();
-    // Require the relation to cover both full clauses of this sentence. A
-    // relation alone does not establish that either clause can be translated.
-    let proven_boundary = relations.iter().any(|relation| {
+    if !has_initial_if(sentence, comma, relations) {
+        return None;
+    }
+    let condition = Condition::parse(&condition.to_ascii_lowercase())?;
+    let main_clause = consequence(&main_clause.to_ascii_lowercase(), condition)?;
+    Some(format!("如果{}，{main_clause}。", condition.render()))
+}
+
+pub(super) fn has_initial_if(sentence: Span, comma: usize, relations: &[Relation]) -> bool {
+    // Check the span of the connector and both complete clauses.
+    relations.iter().any(|relation| {
         relation.kind == RelationKind::Condition
             && relation.level == RelationLevel::Clause
             && relation.correlate.is_none()
@@ -68,11 +76,5 @@ pub(crate) fn translate_initial_condition(
             && relation.arg1.end_char == comma
             && relation.arg2.start_char == comma + 2
             && relation.arg2.end_char == sentence.end_char
-    });
-    if !proven_boundary {
-        return None;
-    }
-    let condition = Condition::parse(&condition.to_ascii_lowercase())?;
-    let main_clause = consequence(&main_clause.to_ascii_lowercase(), condition)?;
-    Some(format!("如果{}，{main_clause}。", condition.render()))
+    })
 }

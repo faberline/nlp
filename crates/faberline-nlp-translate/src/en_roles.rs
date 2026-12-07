@@ -3,6 +3,7 @@
 mod complement;
 pub(crate) mod grounded;
 pub(crate) mod shared;
+pub(crate) mod transfer;
 pub(crate) mod translate;
 
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
@@ -10,6 +11,7 @@ pub use grounded::{
     GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
 };
 pub use shared::{SharedRoles, analyze_shared_subject};
+pub use transfer::{TransferCondition, TransferRelative, TransferRoles, analyze_english_transfer};
 
 use std::ops::Range;
 

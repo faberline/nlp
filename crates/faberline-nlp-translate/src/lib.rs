@@ -1613,7 +1613,10 @@ fn translate_single_sentence(
         .or_else(|| {
             en_roles::grounded::translate(&raw_sent, sent_span, sentence_idx, doc, &lock_table)
         })
-        .or_else(|| en_roles::shared::translate(&raw_sent, sent_span, &lock_table));
+        .or_else(|| en_roles::shared::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| {
+            en_roles::transfer::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
+        });
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

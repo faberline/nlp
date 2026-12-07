@@ -991,3 +991,61 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         "「I can’t say enough good things about this program,」 said Someone."
     );
 }
+
+#[test]
+fn english_floor_insulation_preserves_conditions_and_contact_surfaces() {
+    let fixture: Pilot = serde_json::from_str(include_str!(
+        "data/en_zh/floor_insulation_placement_v1.json"
+    ))
+    .expect("valid adopted insulation placement examples");
+    let glossary = TranslationGlossary::new();
+    let mut translated = 0;
+    let mut controls = 0;
+    for case in fixture.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let automatic = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("automatic English insulation translation");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("explicit English insulation translation");
+        assert_eq!(automatic, explicit, "{}", case.id);
+        let [sentence] = automatic.sentences.as_slice() else {
+            panic!("expected one source sentence for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&automatic.target_text),
+            "{}",
+            case.id
+        );
+        if let Some(reference) = case.reference {
+            translated += 1;
+            assert_eq!(automatic.target_text, reference, "{}", case.id);
+            assert_eq!(
+                automatic.track,
+                TranslationTrack::VariantRule,
+                "{}",
+                case.id
+            );
+            assert!(automatic.unknown.is_empty(), "{}", case.id);
+        } else {
+            controls += 1;
+            assert_eq!(automatic.target_text, case.text, "{}", case.id);
+            assert_eq!(
+                automatic.track,
+                TranslationTrack::Passthrough,
+                "{}",
+                case.id
+            );
+            assert_eq!(automatic.unknown.len(), 1, "{}", case.id);
+            assert_eq!(
+                automatic.unknown[0].kind,
+                TranslateUnknownKind::NoModel,
+                "{}",
+                case.id
+            );
+        }
+    }
+    assert_eq!((translated, controls), (3, 3));
+}

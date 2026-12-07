@@ -1589,6 +1589,9 @@ fn translate_single_sentence(
                     )
                 })
                 .or_else(|| {
+                    en_zh::floor_insulation::translate(&raw_sent, sent_span, &doc.relations)
+                })
+                .or_else(|| {
                     en_zh::duration_range::translate_duration_range(
                         &raw_sent,
                         sent_span,

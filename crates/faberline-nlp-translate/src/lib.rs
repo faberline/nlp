@@ -1599,10 +1599,19 @@ fn translate_single_sentence(
                 .or_else(|| {
                     en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
                 })
+                .or_else(|| en_zh::voice_tone::translate_definition(&raw_sent).map(str::to_owned))
         } else {
-            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
-                en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)
-            })
+            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
+                .or_else(|| {
+                    en_zh::participant_roles::translate_past_event(
+                        &raw_sent,
+                        sent_span,
+                        &lock_table,
+                    )
+                })
+                .or_else(|| {
+                    en_zh::voice_tone::translate_locked_contrast(&raw_sent, sent_span, &lock_table)
+                })
         };
         if let Some(translated) = translated {
             return finalize_sentence_outcome(

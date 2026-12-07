@@ -1,0 +1,201 @@
+# SPDX-License-Identifier: MIT
+# First-party English to Taiwan Traditional Chinese word senses.
+# lemma	pos	sense	forms	class	subjects	objects	zh_hant	evidence
+account	noun	online_profile	accounts	abstract	-	-	帳戶	EN-REQ-C03
+active voice	noun	grammar	-	abstract	-	-	主動語態	ENP-09
+activity	noun	event	activities	event	-	-	活動	MIN-DEADLINE-04
+affidavit	noun	sworn_statement	affidavits	text	-	-	宣誓書	LINK-SEQ-03
+agency	noun	institution	agencies	org	-	-	機關	NARA-QUOTE-01
+air	noun	atmosphere	-	info	-	-	空氣	NIDCD-VOICE-DEFINITION-04
+airplane	noun	aircraft	airplanes	thing	-	-	飛機	JOINT-FLIGHT-02
+allow	verb	allow_activity	allows|allowed|allowing	-	human,org	@snorkeling,@wedding ceremony	允許	EN-PERM-P01|EN-PERM-P02
+animal	noun	living	animals	thing	-	-	動物	EN-PERM-P04
+application	noun	request	applications	text	include	submit	申請	MIN-DEADLINE-02
+authorization	noun	permission	authorizations	abstract	-	-	授權	EN-REQ-01
+avoid	verb	avoid_expression	avoids|avoided|avoiding	-	human,org	text,unit,abstract	避免	ENP-07|ENP-08
+backcountry	noun	remote_area	-	place	-	-	偏遠野外地區	PARK-STAY-03
+backcountry shelter	noun	remote_shelter	backcountry shelters	place	-	-	野外避難所	PARK-STAY-01
+basement	noun	level	basements	place	-	-	地下室	DOE-COND-BASEMENT
+battlefield	noun	site	battlefields	place	-	-	戰場	FAQ-EXCHANGE-01
+beach	noun	shore	beaches	place	-	-	海灘	EN-PERM-P01
+begin	verb	begin_event	begins|began|begun|beginning	-	event	-	開始	ENP-TS-01|EVT-DATE-BEGIN-CENSUS-1950-01
+bird	noun	wildlife	birds	thing	-	-	鳥類	EN-PERM-P04
+birthday	noun	annual_date	birthdays	event	-	-	生日	EN-DATE-P03
+blank	adj	unused_paper	-	-	-	@paper	空白	FC-10
+building	noun	structure	buildings	place	-	-	建築物	LOC-PROHIBIT-03
+button	noun	interface	buttons	thing	-	-	按鈕	LINK-SEQ-01|LINK-SEQ-02
+camera	noun	device	cameras	thing	-	-	相機	LINK-BUT-01
+camper	noun	visitor	campers	human	-	-	露營者	PARK-STAY-02
+campground	noun	camping_area	campgrounds	place	-	-	露營區	LOC-PROHIBIT-03
+campsite	noun	camping_pitch	campsites	place	-	-	露營地點	PARK-STAY-01|PARK-STAY-03
+canyon	noun	landform	canyons	place	-	-	峽谷	FC-04
+cat	noun	animal	cats	thing	-	-	貓	EN-ROLE-03A
+celebrate	verb	celebrate_event	celebrates|celebrated|celebrating	-	human,org	event	慶祝	EN-DATE-P03|EN-DATE-P04
+cell phone	noun	device	cell phones	thing	-	-	手機	CC-CAUSE-01|CC-CAUSE-02
+cellular coverage	noun	signal_coverage	-	abstract	-	-	行動網路涵蓋範圍	CC-CAUSE-02
+census	noun	survey	censuses	event	-	-	普查	CENSUS-TIME-ONGOING|CENSUS-PROGRESS-02
+census bureau	noun	government_bureau	-	org	-	-	人口普查局	FC-07
+chair	noun	furniture	chairs	thing	-	-	椅子	MIN-DEADLINE-01
+check	verb	check_status	checks|checked|checking	-	human,org	info,abstract	查看	EN-REQ-C02
+citizen	noun	citizenship	citizens	human	-	-	公民	FAQ-EXCHANGE-03
+collect	verb	collect_information	collects|collected|collecting	-	human,org	info	蒐集	FC-07
+collect	verb	collect_sample	collects|collected|collecting	-	human,org	@sample,@water sample	採集	USGS-ROLE-ACTIVE-01|USGS-ROLE-PASSIVE-01
+company	noun	business	companies	org	-	-	公司	EN-ROLE-01A
+compensation	noun	payment	-	abstract	-	-	補償	COMPENSATION-03
+contact	verb	contact_person	contacts|contacted|contacting	-	human,org	human,org	聯絡	COND-CFTC-01|CTRL-DIGITAL-WHEN-01
+container	noun	receptacle	containers	thing	-	-	容器	FC-06
+contract	noun	agreement	contracts	text	-	-	合約	LINK-SEQ-03
+contractor	noun	builder	contractors	human	-	-	承包商	DOE-COND-BASEMENT
+copy	noun	duplicate	copies	text	-	-	副本	DATE-QUANTITY-01
+court	noun	judicial_body	courts	org	-	-	法院	SC-CLAUSE-01|SC-INJUNCTION-03
+crawlspace	noun	building_space	crawlspaces	place	-	-	低矮的檢修空間	DOE-COND-BASEMENT
+data	noun	facts	-	info	-	-	資料	EVT-DATE-END-CENSUS-YEARLESS-01
+date	noun	calendar_day	dates	time	-	-	日期	MIN-DEADLINE-CONTROL-03
+day	noun	duration	days	time	-	-	天	MIN-DEADLINE-02
+description	noun	explanation	descriptions	info	-	-	描述	FC-02
+descriptive	adj	descriptive_heading	-	-	-	@heading,@subheading	能說明內容的	EN3-03
+document	noun	written_record	documents	text	-	-	文件	FC-06|LINK-BUT-01
+door	noun	opening	doors	thing	-	-	門	FC-08|ENP-TS-C02
+download	verb	download_table	downloads|downloaded|downloading	-	human,org	info,text	下載	FC-C03
+drinking	noun	activity	-	abstract	-	-	飲用飲料	LOC-PROHIBIT-02
+drive	verb	drive_vehicle	drives|drove|driven|driving	-	human	@vehicle	駕駛	EN-PERM-C01|PARK-QUESTION-01
+eating	noun	activity	-	abstract	-	-	飲食	LOC-PROHIBIT-02
+economic census	noun	official_survey	economic censuses	event	-	-	經濟普查	CENSUS-PROGRESS-04
+email	noun	channel	emails	medium	-	-	電子郵件	FC-01
+employee	noun	worker	employees	human	-	-	員工	PARK-ONLY-02
+end	verb	end_event	ends|ended|ending	-	event	-	結束	CENSUS-TIME-END|EVT-DATE-END-CENSUS-HPS-01
+energy resource	noun	resource	energy resources	supply	-	-	能源	USGS-QUOTE-01
+event	noun	occasion	events	event	-	-	活動	ENP-TS-04|MIN-DEADLINE-02
+everyday	adj	everyday_words	-	-	-	@word	日常的	ENP-04
+fax	noun	channel	faxes	medium	-	-	傳真	FC-01
+feed	verb	feed_animal	feeds|fed|feeding	-	human	@animal,@wildlife,@bird,@cat,@mouse	餵食	EN-PERM-P04
+field trip	noun	outing	field trips	event	-	-	實地參訪	FAQ-EXCHANGE-01
+file	noun	computer_document	files	text	-	-	檔案	LINK-SEQ-01
+flash photography	noun	camera_activity	-	abstract	-	-	使用閃光燈拍照	LINK-BUT-01
+floor joist	noun	structural_beam	floor joists	thing	-	-	地板托梁	DOE-COND-BASEMENT
+flowing water	noun	moving_water	-	supply	-	-	流動的水	CC-IF-02
+foia request	noun	transparency_request	foia requests	text	-	-	FOIA 申請	FC-01|FC-02
+force equation	noun	physics	force equations	text	-	-	力的方程式	LINK-BUT-02
+form	noun	document_template	forms	text	include	submit,provide,write	表單	ENP-C06
+format	noun	presentation	formats	format	-	-	格式	FC-03
+heading	noun	title	headings	unit	-	-	標題	EN2-02|EN3-03
+hear	verb	hear_sound	hears|heard|hearing	-	human	@sound	聽到	FC-C04
+hearing	noun	court_proceeding	hearings	event	-	-	聽證會	MIN-DEADLINE-03
+holiday	noun	day_off	holidays	time	-	-	假日	FC-09
+hour	noun	duration	hours	time	-	-	小時	MIN-DEADLINE-01
+hours of operation	noun	opening_times	-	time	-	-	開放時間	FC-09
+household	noun	survey_unit	households	abstract	-	-	家戶	CENSUS-PROGRESS-02
+important	adj	importance	-	-	-	text,info	重要	FC-06
+include	verb	include_content	includes|included|including	-	text,info,abstract,event	text,info,thing,abstract	包含	FC-02
+information	noun	facts	-	info	-	-	資訊	FC-07|FC-09
+injunction	noun	court_order	injunctions	text	-	-	禁制令	SC-INJUNCTION-03
+install	verb	install_material	installs|installed|installing	-	human,org	@insulation	安裝	DOE-COND-BASEMENT
+insulation	noun	thermal_material	-	supply	-	-	隔熱材料	DOE-COND-BASEMENT|EPA-FLOOR-PLACEMENT-02
+introduction	noun	opening_section	introductions	unit	-	-	引言	EN3-C02
+issue	noun	problem	issues	abstract	-	-	問題	EN-REQ-02
+jargon	noun	specialized_language	-	unit	-	-	行話	ENP-08
+judge	noun	court_official	judges	human	-	-	法官	MIN-DEADLINE-03
+keep	verb	keep_item	keeps|kept|keeping	-	human,org	text,supply	保存	FC-06
+lake	noun	body_of_water	lakes	place	-	-	湖泊	EN-ROLE-01A
+language	noun	wording	languages	unit	-	-	用語	ENP-06
+law	noun	legal_rule	laws	abstract	-	-	法律	SC-CLAUSE-01
+leave	verb	leave_item	leaves|left|leaving	-	human,org	@rope,@trip plan,@copy,@document,@record	留下	FC-04|FC-05
+list	noun	enumeration	lists	unit	-	-	清單	EN2-03
+location	noun	position	locations	place	-	-	位置	LINK-SEQ-01|PARK-STAY-03
+lungs	noun	body_parts	-	thing	-	-	肺部	NIDCD-VOICE-DEFINITION-04
+mail	noun	channel	-	medium	-	-	郵寄	FC-01
+meeting	noun	assembly	meetings	event	-	-	會議	ENP-TS-01
+mission	noun	assignment	missions	abstract	-	-	任務	NASA-QUESTION-MISSION|NASA-QUESTION-MISSION-PURPOSE-03
+mission objective	noun	target	mission objectives	abstract	-	-	任務目標	NASA-QUESTION-MISSION-OBJECTIVES-05
+mouse	noun	rodent	mice	thing	-	-	老鼠	EN-ROLE-03A
+music	noun	sound	-	abstract	-	-	音樂	ENP-TS-C02
+national park	noun	protected_area	national parks	place	-	-	國家公園	CC-CAUSE-01
+necessary	adj	necessary_activity	-	-	-	event,abstract	必要的	CC-IF-02
+net force	noun	physics	net forces	abstract	-	-	合力	LINK-BUT-02
+new	adj	new_item	-	-	-	text	新的	EN-ROLE-02A
+night	noun	overnight_period	nights	time	-	-	晚	PARK-STAY-01
+notice	noun	notification	notices	text	-	-	通知	RECUR-CONTROL-03
+noun	noun	part_of_speech	nouns	unit	-	-	名詞	EN3-C03
+omit	verb	omit_text	omits|omitted|omitting	-	human,org	unit,text	省略	ENP-03|ENP-05|ENP-11
+paper	noun	material	-	supply	-	provide	紙張	FC-10
+paragraph	noun	text_block	paragraphs	unit	-	-	段落	ENP-02|EN2-01
+park	noun	public_area	parks	place	-	-	公園	PARK-QUESTION-01|CC-CAUSE-02
+park ranger	noun	visitor_support	park rangers	human	-	-	公園巡護員	FAQ-EXCHANGE-01
+passenger	noun	traveler	passengers	human	-	-	乘客	NTSB-ROLE-01
+payment	noun	compensation	payments	abstract	-	-	款項	COMPENSATION-02
+pencil	noun	writing_instrument	pencils	thing	-	-	鉛筆	FC-10
+permit	noun	authorization_document	permits	text	-	-	許可證	PARK-ONLY-03|FAQ-EXCHANGE-02
+permit	verb	permit_activity	permits|permitted|permitting	-	human,org	@smoking,@eating,@drinking	允許	LOC-PROHIBIT-02
+pet	noun	companion_animal	pets	thing	-	-	寵物	LOC-PROHIBIT-01|LOC-PROHIBIT-03
+phone	noun	device	phones	thing	-	-	電話	FAQ-EXCHANGE-02
+phrase	noun	word_group	phrases	unit	-	-	片語	EN3-02
+pilot	noun	aircraft_operator	pilots	human	-	-	飛行員	NTSB-ROLE-01
+plain	adj	plain_language	-	-	-	@language	淺白的	ENP-06
+plain language	noun	writing_style	-	unit	-	-	淺白文字	ENP-06|ENP-C04
+pollute	verb	pollute_place	pollutes|polluted|polluting	-	human,org	place	污染	EN-ROLE-01A|EN-ROLE-01P
+poor	adj	poor_visibility	-	-	-	@visibility	不佳的	CC-IF-01
+porch	noun	entrance_platform	porches	place	-	-	門廊	FC-08
+preflight inspection	noun	aircraft_check	preflight inspections	event	-	-	飛行前檢查	JOINT-FLIGHT-03
+process	noun	procedure	processes	abstract	-	-	流程	DUR-RANGE-STATE-01
+produce	verb	produce_information	produces|produced|producing	-	human,org	@statistics	編製	FC-07
+program	noun	scheduled_content	programs	event	start,begin,end	-	節目	ENP-TS-02
+propose	verb	propose_regulation	proposes|proposed|proposing	-	human,org	text	提出	EN-ROLE-02A|EN-ROLE-02P
+provide	verb	provide_item	provides|provided|providing	-	human,org	info,supply,text,thing	提供	FC-09|FC-10
+public	adj	public_event	-	-	-	event	公開的	ENP-TS-01
+public building	noun	structure	public buildings	place	-	-	公共建築	LOC-PROHIBIT-03
+read	verb	read_text	reads|reading	-	human	text,unit	閱讀	LINK-SEQ-03
+reader	noun	audience	readers	human	-	-	讀者	BTS-VOICE-DEFINITION-01|BTS-TONE-DEFINITION-02
+reasonable	adj	reasonable_description	-	-	-	@description	合理	FC-02
+receive	verb	receive_item	receives|received|receiving	-	human,org	@payment,@compensation	收到	COMPENSATION-02|COMPENSATION-03
+record	noun	stored_information	records	text	-	-	紀錄	FC-02
+regulation	noun	rule	regulations	text	-	-	規定	EN-ROLE-02A
+relief	noun	judicial_remedy	-	abstract	-	-	救濟	SC-CLAUSE-01
+report	noun	written_report	reports	text	include	submit,provide,write,read	報告	RECUR-CONTROL-03
+report	verb	report_observation	reports|reported|reporting	-	human,org	info	報告	NTSB-ROLE-01
+request	noun	application	requests	text	-	-	申請	FC-03|EN-REQ-02
+research room	noun	research_space	research rooms	place	-	-	閱覽室	LOC-PROHIBIT-02
+resident	noun	residency	residents	human	-	-	居民	FAQ-EXCHANGE-03
+return	verb	return_records	returns|returned|returning	-	human,org	@chair,@document,@record	歸還	MIN-DEADLINE-01|MIN-DEADLINE-CONTROL-01
+road	noun	route	roads	place	-	-	道路	CC-IF-02|EN-PERM-C01
+rope	noun	equipment	ropes	thing	-	-	繩索	FC-04
+rotation speed	noun	takeoff_speed	rotation speeds	info	-	-	抬輪速度	JOINT-FLIGHT-02
+sample	noun	specimen	samples	thing	-	-	樣本	USGS-ROLE-PASSIVE-01|COMPENSATION-01
+save	verb	save_computer_file	saves|saved|saving	-	human,org	@file,@document	儲存	LINK-SEQ-01
+select	verb	select_location	selects|selected|selecting	-	human,org	@location,@value	選擇	LINK-SEQ-01|LINK-SEQ-02
+sentence	noun	linguistic_unit	sentences	unit	-	-	句子	ENP-01|EN2-01
+shelter	noun	refuge	shelters	place	-	-	避難所	PARK-STAY-01|FC-C04
+short	adj	short_length	-	-	-	unit,text	簡短的	ENP-01|ENP-02
+simple	adj	simple_language	-	-	-	unit,text	簡單的	EN3-02
+site	noun	location	sites	place	-	-	地點	NPS-QUOTE-01|PARK-STAY-04
+smoking	noun	activity	-	abstract	-	-	吸菸	LOC-PROHIBIT-02
+snorkeling	noun	activity	-	abstract	-	-	浮潛	EN-PERM-P01
+sound	noun	audible	sounds	thing	-	-	聲音	FC-C04
+start	verb	start_event	starts|started|starting	-	event	-	開始	ENP-TS-04
+statistics	noun	summary_data	-	info	-	-	統計資料	FC-07
+stay	verb	remain_at_location	stays|stayed|staying	-	human	-	留在	PARK-STAY-01
+study	noun	research_project	studies	event	-	-	研究	COMPENSATION-02
+subheading	noun	subtitle	subheadings	unit	-	-	子標題	EN2-02|EN3-03
+submit	verb	submit_request	submits|submitted|submitting	-	human,org	@document,@form,@report,@foia request,@request,@application,@record	送交	FC-01|FC-03|EN-REQ-02
+table	noun	tabular_data	tables	unit	-	-	表格	EN2-03|FC-C03
+time	noun	duration	-	time	-	-	時間	COMPENSATION-01
+tone	noun	written_attitude	tones	abstract	-	-	語氣	BTS-TONE-DEFINITION-02|18F-AUTHORIAL-TONE-03
+trail	noun	path	trails	place	-	-	步道	LOC-PROHIBIT-03|FC-C01
+tree	noun	plant	trees	thing	-	-	樹	EN-PERM-P03
+trip plan	noun	itinerary	trip plans	text	-	-	行程計畫	FC-05
+use	verb	use_item	uses|used|using	-	human,org	thing,supply,text,unit,abstract	使用	ENP-04|ENP-06
+value	noun	ui_data	values	info	-	select	值	LINK-SEQ-02
+vehicle	noun	transport	vehicles	thing	-	-	車輛	PARK-QUESTION-01|PARK-ONLY-01
+verb	noun	part_of_speech	verbs	unit	-	-	動詞	EN3-C03
+visibility	noun	sight_distance	-	abstract	-	-	能見度	CC-IF-01
+visitor center	noun	facility	visitor centers	place	-	-	遊客中心	LOC-PROHIBIT-01|MIN-DEADLINE-01
+vocal fold	noun	anatomical_structure	vocal folds	thing	-	-	聲帶	NIDCD-VOICE-DEFINITION-04
+water	noun	liquid	-	supply	-	-	水	CC-IF-02|NTSB-ROLE-01
+water sample	noun	specimen	water samples	thing	-	-	水樣	USGS-ROLE-ACTIVE-01
+waterproof	adj	waterproof_container	-	-	-	@container	防水的	FC-06
+wedding ceremony	noun	event	wedding ceremonies	event	-	-	婚禮	EN-PERM-P02
+week	noun	duration	weeks	time	-	-	週	DUR-RANGE-STATE-01|DUR-RANGE-NPS-01
+wildlife	noun	non_domestic_animals	-	thing	-	-	野生動物	EN-PERM-P04
+window	noun	opening	windows	thing	-	-	窗戶	FC-08
+word	noun	lexical_unit	words	unit	-	-	字詞	ENP-03|EN3-01
+write	verb	write_text	writes|wrote|written|writing	-	human,org	text,unit	撰寫	ENP-01|ENP-10
+writer	noun	author	writers	human	-	-	作者	BTS-TONE-DEFINITION-02

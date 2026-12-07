@@ -169,7 +169,8 @@ fn english_voice_and_tone_use_both_caller_terms() {
     struct GlossaryCase {
         source_id: String,
         domain_terms: std::collections::BTreeMap<String, String>,
-        runtime_reference_zh_Hant: String,
+        #[serde(rename = "runtime_reference_zh_Hant")]
+        reference: String,
     }
 
     let fixture: VoiceToneFixture =
@@ -194,7 +195,7 @@ fn english_voice_and_tone_use_both_caller_terms() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
             .expect("translate the contrast with both caller terms");
-        assert_eq!(output.target_text, request.runtime_reference_zh_Hant);
+        assert_eq!(output.target_text, request.reference);
         assert_eq!(output.track, TranslationTrack::VariantRule);
         assert_eq!(output.glossary_hits.len(), 2);
         assert!(output.unknown.is_empty());

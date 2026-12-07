@@ -1,0 +1,110 @@
+{
+  "id": "weather_forecast_causality_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1041",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Join line wraps with one space. Keep the archived capitalization.",
+  "cases": [
+    {
+      "id": "NWS-CAUSE-FORECAST",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "Therefore, forecasting for weather that is not severe can often be more difficult, but is overlooked because the weather remains benign and low impact.",
+      "source_url": "https://www.weather.gov/media/sgx/documents/The_Weather_Guide.pdf#page=29",
+      "location": "PDF pages 29–30, Forecast Challenges",
+      "first_party_credit": "National Weather Service, San Diego; forecaster Miguel Miller",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "runtime_reference_zh_Hant": "因此，非劇烈天氣較難預報的情況並不少見，但這類預報卻因天氣依然平穩、影響不大而被忽視。",
+      "allowed_wording_zh_Hant": [
+        "因此，非劇烈天氣往往可能更難預報，但這類預報卻因天氣依然平穩、影響不大而被忽視。"
+      ],
+      "meaning_checks": [
+        "Keep the initial inference without restating earlier context.",
+        "Keep the recurring possibility that non-severe weather is harder to forecast, without turning that tendency into a certainty.",
+        "Keep the contrast. The reason for the forecast being overlooked is that the weather stays benign and has little impact. That reason does not explain the forecast difficulty."
+      ],
+      "benchmark_reference_zh_Hant": "因此，預報非劇烈天氣往往可能更困難，但由於天氣仍然溫和、影響小，這類預報容易被忽視。",
+      "benchmark_reference_use": "Historical comparison. The runtime reference expresses the recurrent possibility with natural Taiwan wording.",
+      "role": "positive",
+      "source_sha256": "e2917d47fc9881c0cf9b79678867a445fa86d03454079ee9804a9bdc7fb36d21"
+    },
+    {
+      "id": "NWS-FORECAST-CONFIDENCE-02",
+      "role": "positive",
+      "source_text": "Low-moderate forecast confidence due to uncertainty in convective development through tonight, as each round of convection will have an impact on the next.",
+      "source_url": "https://rapidrefresh.noaa.gov/sfd/20240626_disc.html",
+      "location": "Indianapolis discussion issued 7:07 PM EDT June 25, 2024, Aviation Discussion opening",
+      "first_party_credit": "National Weather Service Indianapolis, aviation forecaster Updike",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "meaning_checks": [
+        "Forecast confidence ranges from low to moderate. It is not a weather probability or severity statement.",
+        "The uncertain convective development covers the time from issuance through the end of tonight. Keep the chain: each round influences the next, convective development is therefore uncertain, and the forecast confidence reflects that uncertainty."
+      ],
+      "runtime_reference_zh_Hant": "每一波對流都會影響下一波，因此從現在到今晚結束，對流會如何發展仍有變數，預報信心介於偏低與中等之間。",
+      "source_sha256": "d8706afe8976588797c67f75c0119eef236b0ab222b28a1561cf95756773a1d0"
+    },
+    {
+      "id": "NWS-FORECAST-CONFIDENCE-03",
+      "role": "positive",
+      "source_text": "THERE IS LOW CONFIDENCE WITH THE HIGH TEMPERATURE FORECAST TODAY BECAUSE OF TIMING UNCERTAINTY WITH THE DISSIPATING WEDGE PATTERN.",
+      "source_url": "https://rapidrefresh.noaa.gov/sfd/20150419_disc.html",
+      "location": "Columbia discussion issued 6:37 AM EDT April 17, 2015, Near Term section",
+      "first_party_credit": "National Weather Service Columbia, South Carolina",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "meaning_checks": [
+        "Low confidence applies to today’s high temperature forecast, not to the temperature itself.",
+        "The cause is uncertainty in when the wedge pattern will dissipate. Do not add the thermal class, a specific time of dissipation, or a forecast value from the surrounding description."
+      ],
+      "runtime_reference_zh_Hant": "由於楔形天氣系統何時消散仍有變數，對今天最高氣溫預報的信心偏低。",
+      "source_sha256": "d43fb400944d9aa7a0a1752fca5d2bfaf27e38d4801483d672a049ffc81641be"
+    },
+    {
+      "id": "NWS-FORECAST-SCOPE-CONTROL-01",
+      "role": "control",
+      "source_text": "Outside of convection, VFR conditions are expected.",
+      "source_url": "https://rapidrefresh.noaa.gov/sfd/20240626_disc.html",
+      "location": "Indianapolis discussion issued 7:07 PM EDT June 25, 2024, Aviation Discussion paragraph two",
+      "first_party_credit": "National Weather Service Indianapolis, aviation forecaster Updike",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "meaning_checks": [
+        "Independent forecast for visual flight outside areas of convection. Do not apply low confidence from the previous paragraph to this sentence."
+      ],
+      "source_sha256": "0eb1885bcc30e89b33af9b70eb6d0e679858aa3698901bbb5aa1fd8e041ea403"
+    },
+    {
+      "id": "NWS-FORECAST-CAUSE-CONTROL-02",
+      "role": "control",
+      "source_text": "THERE MAY BE AREAS OF FOG BECAUSE OF THE HIGH LOW-LEVEL MOISTURE WITH LIGHT WIND PLUS THE NAM FORECAST OF MID-LEVEL DRYING.",
+      "source_url": "https://rapidrefresh.noaa.gov/sfd/20150419_disc.html",
+      "location": "Columbia discussion issued 6:37 AM EDT April 17, 2015, Near Term section, paragraph after the high temperature forecast",
+      "first_party_credit": "National Weather Service Columbia, South Carolina",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "meaning_checks": [
+        "Keep the possibility and its scope. The physical conditions and forecast guidance support possible fog. The causes do not describe confidence in a high-temperature forecast."
+      ],
+      "source_sha256": "381815ef85275cbe6517eecd32f51d680c6ce0bc0a2fa4fbfe9e0a5db441d4e9"
+    },
+    {
+      "id": "NWS-FORECAST-CLAIM-CONTROL-03",
+      "role": "control",
+      "source_text": "A common misconception is that difficulty to forecast corresponds to severity of the weather, and conversely, it is easy to forecast for benign weather.",
+      "source_url": "https://www.weather.gov/media/sgx/documents/The_Weather_Guide.pdf#page=29",
+      "location": "Page 29 of PDF, second paragraph of Forecast Discussions",
+      "first_party_credit": "National Weather Service San Diego; forecaster Miguel Miller",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "meaning_checks": [
+        "Severity and ease of forecasting are part of a misconception. Do not report them as a direct author claim or read the conjunction as the anchor sentence’s contrast."
+      ],
+      "source_sha256": "100e5b1b212475d160236955d373eb75a52774d18d19b343b4f71c36d4223328"
+    }
+  ],
+  "reviewed_draft_sha256": "5a5a34d1d7aeeb764cd56804f4cbfa1c26fc49e07c0d7ee9573e0e104934a698"
+}

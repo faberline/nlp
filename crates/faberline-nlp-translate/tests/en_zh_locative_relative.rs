@@ -70,3 +70,52 @@ fn place_relatives_keep_the_shared_visitor_and_scope() {
         assert_eq!(translate(&negative, None).target_text, negative);
     }
 }
+
+#[test]
+fn place_roles_transfer_across_source_domains() {
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/locative_transfer_v1.json")).unwrap();
+    assert_eq!(fixture.cases.len(), 3);
+    for case in fixture.cases {
+        let (expected, track) = match case.id.as_str() {
+            "LOC-USGS-SURFACE-WATER-01" => (
+                "水以泉水、滲水、沼澤或湖泊的形式出現在地表的區域，顯示有地下水。不過，地下水量未必多，水質也未必適合使用。",
+                TranslationTrack::VariantRule,
+            ),
+            "LOC-CDC-RESIDENCE-VS-DEATH-01" => (
+                "死亡資料依死亡者居住地所在的普查區呈現。這個居住地未必就是死亡地點。",
+                TranslationTrack::VariantRule,
+            ),
+            "LOC-USGS-MAP-SHOW-WHERE-CONTROL" => {
+                (case.source_text.as_str(), TranslationTrack::Passthrough)
+            }
+            _ => panic!("unexpected public case {}", case.id),
+        };
+        let result = translate(&case.source_text, None);
+        assert_eq!(
+            result,
+            translate(&case.source_text, Some(TargetVariant::EnUs))
+        );
+        assert_eq!(result.track, track, "{}", case.id);
+        assert_eq!(result.target_text, expected, "{}", case.id);
+        if track == TranslationTrack::VariantRule {
+            assert!(result.unknown.is_empty(), "{}", case.id);
+        }
+    }
+}
+
+#[test]
+fn unknown_evidence_and_a_different_person_keep_the_existing_path() {
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/locative_transfer_v1.json")).unwrap();
+    for case in fixture.cases {
+        let control = match case.id.as_str() {
+            "LOC-USGS-SURFACE-WATER-01" => case.source_text.replace("reflect", "cause"),
+            "LOC-CDC-RESIDENCE-VS-DEATH-01" => case
+                .source_text
+                .replace("where the person", "where another person"),
+            _ => continue,
+        };
+        assert_eq!(translate(&control, None).target_text, control);
+    }
+}

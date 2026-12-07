@@ -1,6 +1,9 @@
 //! Translate bounded location relatives after proving their action and place scopes.
 
 mod parse;
+mod reporting;
+mod surface;
+mod terms;
 
 use crate::lock::SpanLockTable;
 
@@ -11,7 +14,13 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         return None;
     }
     let words = tokenize_bounded(source, 48)?;
-    let relative = parse::parse(&words)?;
+    render_ability(source, &words)
+        .or_else(|| surface::translate(&words))
+        .or_else(|| reporting::translate(&words))
+}
+
+fn render_ability(source: &str, words: &[Word<'_>]) -> Option<String> {
+    let relative = parse::parse(words)?;
     let identified_place = match part(source, relative.matrix_subject)?
         .to_ascii_lowercase()
         .as_str()
@@ -20,11 +29,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         "this" => "這",
         _ => return None,
     };
-    let place = match part(source, relative.place)?.to_ascii_lowercase().as_str() {
-        "place" | "a place" => "地方",
-        "point" | "the point" | "the only point" => "地點",
-        _ => return None,
-    };
+    let place = terms::location(span_words(words, relative.place)?)?;
     let area = match relative.area {
         None => "",
         Some(span) if part(source, span)?.eq_ignore_ascii_case("in the park") => "在園區內",
@@ -46,7 +51,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     let actions = relative
         .actions
         .iter()
-        .map(|action| render_action(source, action))
+        .map(|action| render_action(words, action))
         .collect::<Option<Vec<_>>>()?;
     let (last, listed) = actions.split_last()?;
     let actions = if listed.is_empty() {
@@ -64,21 +69,31 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     ))
 }
 
-fn render_action(source: &str, action: &parse::Action) -> Option<&'static str> {
-    let argument = part(source, action.argument)?.to_ascii_lowercase();
+fn render_action(words: &[Word<'_>], action: &parse::Action) -> Option<String> {
+    use terms::ObjectKind;
+
+    let object = terms::object(span_words(words, action.argument)?)?;
     let preposition = match action.preposition {
-        Some(span) => Some(part(source, span)?.to_ascii_lowercase()),
         None => None,
+        Some(span) => Some(span_words(words, span)?.first()?.lower.as_str()),
     };
-    match (
-        action.lemma.as_str(),
-        preposition.as_deref(),
-        argument.as_str(),
-    ) {
-        ("talk", Some("to"), "rangers") => Some("與保育員交談"),
-        ("get", None, "maps") => Some("取得地圖"),
-        ("go", Some("to"), "the bathroom") => Some("使用廁所"),
-        ("view", None, "the cliff dwelling") => Some("看到崖壁民居"),
+    let text = object.text;
+    match (action.lemma.as_str(), preposition, object.kind) {
+        ("talk", Some("to"), ObjectKind::Person) => Some(format!("與{text}交談")),
+        ("get", None, ObjectKind::Information) => Some(format!("取得{text}")),
+        ("go", Some("to"), ObjectKind::Restroom) => Some(format!("使用{text}")),
+        ("view", None, ObjectKind::VisibleSite) => Some(format!("看到{text}")),
+        ("view", None, ObjectKind::Information) => Some(format!("查看{text}")),
         _ => None,
     }
+}
+
+fn span_words<'a, 's>(words: &'a [Word<'s>], span: Span) -> Option<&'a [Word<'s>]> {
+    let first = words
+        .iter()
+        .position(|word| word.span.start_char == span.start_char)?;
+    let last = words
+        .iter()
+        .position(|word| word.span.end_char == span.end_char)?;
+    words.get(first..=last)
 }

@@ -1,5 +1,6 @@
 //! Complete source roles for supported English clauses and finite complements.
 
+pub(crate) mod attributed;
 mod complement;
 pub(crate) mod conditional;
 pub(crate) mod event_time;
@@ -11,6 +12,7 @@ pub(crate) mod shared;
 pub(crate) mod transfer;
 pub(crate) mod translate;
 
+pub use attributed::{AttributedRoles, AttributionKind, analyze_english_attribution};
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
 pub use conditional::{Conditional, ConditionalPlacement, split_english_conditional};
 pub use event_time::{

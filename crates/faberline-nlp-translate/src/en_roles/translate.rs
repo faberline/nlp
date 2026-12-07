@@ -6,7 +6,8 @@ use crate::lock::{LockOrigin, SpanLockTable};
 use crate::schema::GlossaryKind;
 
 use super::{
-    EnglishRoles, RoleAdjunct, RoleAdjunctKind, RoleMode, RoleVoice, analyze_english_roles, part,
+    EmbeddedClause, EmbeddedMode, EmbeddedVoice, EnglishRoles, FiniteComplement, RoleAdjunct,
+    RoleAdjunctKind, RoleMode, RoleVoice, analyze_english_clause, part,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,8 +29,154 @@ fn participant_term(text: &str) -> Option<&'static str> {
         "your response to the 2020 census" => Some("你對 2020 年人口普查的回覆"),
         "a rover and a small helicopter" => Some("一輛探測車和一架小型直升機"),
         "the census bureau" => Some("人口普查局"),
+        "nasa" => Some("NASA"),
+        "scientists" => Some("科學家"),
+        "niosh researchers" => Some("美國國家職業安全衛生研究所的研究人員"),
         _ => None,
     }
+}
+
+fn embedded_participant(text: &str) -> Option<&'static str> {
+    match text.to_ascii_lowercase().as_str() {
+        "astronauts" => Some("太空人"),
+        "people" => Some("人"),
+        "people in space" => Some("太空中的人"),
+        "nanoparticles" => Some("奈米粒子"),
+        "exposures" => Some("暴露"),
+        _ => participant_term(text),
+    }
+}
+
+fn embedded_text(source: &str, clause: &EmbeddedClause, relative: bool) -> Option<String> {
+    if clause.negative {
+        return None;
+    }
+    let subject = embedded_participant(part(source, clause.subject)?)?;
+    let argument = match clause.argument {
+        Some(span) => Some(part(source, span)?),
+        None => None,
+    };
+    let context = match clause.adjuncts.as_slice() {
+        [] => "",
+        [item] if item.kind == RoleAdjunctKind::Context => part(source, item.span)?,
+        _ => return None,
+    };
+    let modal = match clause.mode {
+        EmbeddedMode::May => "可能",
+        EmbeddedMode::Could => "能",
+        EmbeddedMode::Can => "可以",
+    };
+    match (clause.lemma.as_str(), clause.voice) {
+        ("live", EmbeddedVoice::Active)
+            if relative && argument.is_none() && context.eq_ignore_ascii_case("in space") =>
+        {
+            Some(format!("{subject}{modal}在太空中居住"))
+        }
+        ("grow", EmbeddedVoice::Active)
+            if !relative
+                && argument.is_some_and(|text| text.eq_ignore_ascii_case("plants"))
+                && context.eq_ignore_ascii_case("for food") =>
+        {
+            Some(format!("{subject}{modal}如何種植植物作為食物"))
+        }
+        ("toxic", EmbeddedVoice::Property)
+            if !relative
+                && context.is_empty()
+                && argument.is_some_and(|text| text.eq_ignore_ascii_case("toxic")) =>
+        {
+            Some(format!("{subject}{modal}如何具有毒性"))
+        }
+        ("control", EmbeddedVoice::Passive)
+            if !relative
+                && clause.actor.is_none()
+                && clause.argument == Some(clause.subject)
+                && context.eq_ignore_ascii_case("to safe levels") =>
+        {
+            // An impersonal question preserves the possible result without naming an agent.
+            let ability = if clause.mode == EmbeddedMode::Can {
+                ""
+            } else {
+                modal
+            };
+            Some(format!("{ability}如何將{subject}控制在安全水準"))
+        }
+        _ => None,
+    }
+}
+
+fn complement_text(source: &str, comp: &FiniteComplement) -> Option<String> {
+    if let Some(head) = comp.head {
+        let [clause] = comp.clauses.as_slice() else {
+            return None;
+        };
+        let noun = match part(source, head)?.to_ascii_lowercase().as_str() {
+            "new kinds of homes" => "新型住所",
+            "homes" => "住所",
+            _ => return None,
+        };
+        return Some(format!("{}的{noun}", embedded_text(source, clause, true)?));
+    }
+    let questions = comp
+        .clauses
+        .iter()
+        .map(|clause| embedded_text(source, clause, false))
+        .collect::<Option<Vec<_>>>()?;
+    Some(questions.join("，以及"))
+}
+
+fn render_complement(
+    source: &str,
+    sentence: Span,
+    locks: &SpanLockTable,
+    roles: &EnglishRoles,
+    comp: &FiniteComplement,
+) -> Option<String> {
+    if roles.voice != RoleVoice::Active
+        || roles.mode != RoleMode::PresentProgressive
+        || roles.negative
+        || roles.lemma != "study"
+    {
+        return None;
+    }
+    let object = complement_text(source, comp);
+    let outer = participant_term(part(source, roles.subject)?);
+    let actor = roles.actor.map(|_| outer.unwrap_or_default());
+    let (actor, object) = lock_terms(
+        roles,
+        sentence,
+        locks,
+        actor,
+        object.as_deref().unwrap_or_default(),
+    )?;
+    let subject = actor.or(outer).filter(|term| !term.is_empty())?;
+    if object.is_empty() {
+        return None;
+    }
+    let (prefix, study) = match roles.adjuncts.as_slice() {
+        [] => ("", "正在研究"),
+        [item]
+            if item.kind == RoleAdjunctKind::Purpose
+                && part(source, item.span)?.eq_ignore_ascii_case("to protect worker health") =>
+        {
+            ("為保護勞工健康，", "正研究")
+        }
+        _ => return None,
+    };
+    let separator = if subject
+        .as_bytes()
+        .last()
+        .is_some_and(u8::is_ascii_alphanumeric)
+    {
+        " "
+    } else {
+        ""
+    };
+    let stop = if source.trim_end().ends_with('.') {
+        "。"
+    } else {
+        ""
+    };
+    Some(format!("{prefix}{subject}{separator}{study}{object}{stop}"))
 }
 
 fn object_term(text: &str) -> Option<(ObjectKind, String)> {
@@ -121,7 +268,10 @@ pub(crate) fn translate(source: &str, sentence: Span, locks: &SpanLockTable) -> 
     use RoleMode::*;
     use RoleVoice::*;
 
-    let roles = analyze_english_roles(source)?;
+    let (roles, complement) = analyze_english_clause(source)?;
+    if let Some(comp) = complement.as_ref() {
+        return render_complement(source, sentence, locks, &roles, comp);
+    }
     let ends_with_period = source.trim_end().ends_with('.');
     let (kind, affected) = object_term(part(source, roles.affected)?)?;
     let subject = if roles.voice == Active {

@@ -1,7 +1,7 @@
 {
   "status": "independently_adopted",
   "adoption_receipt_sha256": "66985fa30e3eee41040814c04c6c42b4c4a6146587cb40988e4900963cfdf781",
-  "scope": "Two complete translations, one role-only diagnostic, and two unchanged complex controls. All use the active present progressive.",
+  "scope": "Two complete translations and one role-only diagnostic. The two previously out-of-scope sentences are tested in complement_roles_v1.json.",
   "rights_evidence": [
     "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
     "https://www.doi.gov/sites/default/files/uploads/nps-gov-pia.pdf",
@@ -45,84 +45,6 @@
       "meaning_checks": [
         "Two coordinated subjects; the affected object is Mars."
       ],
-      "license": "Public-domain U.S. government text",
-      "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
-    },
-    {
-      "id": "PROG-C01",
-      "role": "control",
-      "source_text": "NASA is studying new kinds of homes where astronauts could live in space.",
-      "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
-      "location": "Agency-authored article body; exact sentence.",
-      "credit": "NASA",
-      "source_snapshot_sha256": "874a5875c85001d824b3c9bf168b1feba97e564d935afa052d9710d45a8af52e",
-      "subject": {
-        "start": 0,
-        "end": 4,
-        "text": "NASA"
-      },
-      "finite_predicate": {
-        "start": 5,
-        "end": 16,
-        "text": "is studying"
-      },
-      "action": {
-        "start": 8,
-        "end": 16,
-        "text": "studying"
-      },
-      "affected": {
-        "start": 17,
-        "end": 72,
-        "text": "new kinds of homes where astronauts could live in space"
-      },
-      "tail": null,
-      "voice": "active",
-      "tense": "present progressive",
-      "reference_zh_Hant": "NASA 正在研究太空人能在太空中居住的新型住所。",
-      "meaning_checks": [
-        "Relative clause belongs to homes; preserve could."
-      ],
-      "expected_behavior": "preserve_existing_baseline",
-      "license": "Public-domain U.S. government text",
-      "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
-    },
-    {
-      "id": "PROG-C02",
-      "role": "control",
-      "source_text": "Scientists are studying how people in space could grow plants for food.",
-      "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
-      "location": "Agency-authored article body; exact sentence.",
-      "credit": "NASA",
-      "source_snapshot_sha256": "874a5875c85001d824b3c9bf168b1feba97e564d935afa052d9710d45a8af52e",
-      "subject": {
-        "start": 0,
-        "end": 10,
-        "text": "Scientists"
-      },
-      "finite_predicate": {
-        "start": 11,
-        "end": 23,
-        "text": "are studying"
-      },
-      "action": {
-        "start": 15,
-        "end": 23,
-        "text": "studying"
-      },
-      "affected": {
-        "start": 24,
-        "end": 70,
-        "text": "how people in space could grow plants for food"
-      },
-      "tail": null,
-      "voice": "active",
-      "tense": "present progressive",
-      "reference_zh_Hant": "科學家正在研究太空中的人如何種植植物作為食物。",
-      "meaning_checks": [
-        "The object is an embedded question, not a simple noun phrase."
-      ],
-      "expected_behavior": "preserve_existing_baseline",
       "license": "Public-domain U.S. government text",
       "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
     },

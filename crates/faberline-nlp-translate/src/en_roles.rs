@@ -1,6 +1,9 @@
-//! Complete source roles for supported single-clause English input.
+//! Complete source roles for supported English clauses and finite complements.
 
+mod complement;
 pub(crate) mod translate;
+
+pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
 
 use std::ops::Range;
 
@@ -69,6 +72,18 @@ pub struct EnglishRoles {
 
 /// Extracts complete roles from one supported English clause independent of the target lexicon.
 pub fn analyze_english_roles(source: &str) -> Option<EnglishRoles> {
+    analyze_english_clause(source).map(|(roles, _)| roles)
+}
+
+/// Returns the main roles and the complete embedded question or relative clause.
+pub fn analyze_english_complement(source: &str) -> Option<(EnglishRoles, FiniteComplement)> {
+    let (roles, complement) = analyze_english_clause(source)?;
+    Some((roles, complement?))
+}
+
+pub(super) fn analyze_english_clause(
+    source: &str,
+) -> Option<(EnglishRoles, Option<FiniteComplement>)> {
     let words = tokenize(source)?;
     let (front, clause) = match words.as_slice() {
         [time, comma, clause @ ..]
@@ -77,17 +92,31 @@ pub fn analyze_english_roles(source: &str) -> Option<EnglishRoles> {
         {
             (Some(adjunct(RoleAdjunctKind::Time, &words[..2])), clause)
         }
+        [first, ..] if first.lower == "to" => {
+            let comma = words.iter().position(|word| word.lower == ",")?;
+            let prefix = &words[..comma];
+            if !purpose(prefix) {
+                return None;
+            }
+            (
+                Some(adjunct(RoleAdjunctKind::Purpose, prefix)),
+                &words[comma + 1..],
+            )
+        }
         clause => (None, clause),
     };
     let mut candidates = (1..clause.len()).filter_map(|start| parse(clause, start));
-    let mut roles = candidates.next()?;
+    let (mut roles, complement) = candidates.next()?;
     if candidates.next().is_some() {
         return None;
     }
     if let Some(front) = front {
+        if front.kind == RoleAdjunctKind::Purpose && complement.is_none() {
+            return None;
+        }
         roles.adjuncts.insert(0, front);
     }
-    Some(roles)
+    Some((roles, complement))
 }
 
 pub(super) fn part(source: &str, span: Span) -> Option<&str> {
@@ -270,6 +299,7 @@ fn reserved(word: &str) -> bool {
             | "must"
             | "can"
             | "cannot"
+            | "could"
             | "will"
             | "may"
             | "should"
@@ -331,6 +361,7 @@ fn human_label(word: &str) -> bool {
             | "ambassador"
             | "applicant"
             | "authority"
+            | "astronaut"
             | "board"
             | "bureau"
             | "chair"
@@ -347,9 +378,11 @@ fn human_label(word: &str) -> bool {
             | "officer"
             | "operator"
             | "person"
+            | "people"
             | "personnel"
             | "president"
             | "researcher"
+            | "scientist"
             | "secretary"
             | "staff"
             | "team"
@@ -406,6 +439,7 @@ fn basic_nominal<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
             word.lex.sem_class,
             Some(SemanticClass::Person | SemanticClass::Organization)
         ) || human_label(word.lex.lemma.as_deref().unwrap_or(&word.lower))
+            || word.original == "NASA"
     };
     let named = body
         .iter()
@@ -544,7 +578,12 @@ struct Predicate {
     lemma: String,
 }
 
-fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<Predicate> {
+fn predicate(
+    words: &[Word<'_>],
+    start: usize,
+    agreement: Agreement,
+    allow_could: bool,
+) -> Option<Predicate> {
     use RoleMode::*;
     use RoleVoice::*;
 
@@ -552,6 +591,8 @@ fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<P
     let modal = match first {
         "may" => Some(May),
         "can" | "cannot" => Some(Can),
+        // The embedded structure records "could" as its own mode.
+        "could" if allow_could => Some(Can),
         "will" => Some(Will),
         "must" => Some(Must),
         "should" => Some(Should),
@@ -844,14 +885,25 @@ fn active_tail(words: &[Word<'_>]) -> Option<(Range<usize>, Vec<RoleAdjunct>)> {
     candidates.next().is_none().then_some(first)
 }
 
-fn parse(words: &[Word<'_>], start: usize) -> Option<EnglishRoles> {
+fn parse(words: &[Word<'_>], start: usize) -> Option<(EnglishRoles, Option<FiniteComplement>)> {
     let subject = nominal(&words[..start])?;
-    let verb = predicate(words, start, subject.agreement)?;
+    let verb = predicate(words, start, subject.agreement, false)?;
     let subject_span = envelope(&words[..start]);
     let lexical_word = &words[verb.end - 1];
     let tail = &words[verb.end..];
+    let complement = (verb.voice == RoleVoice::Active
+        && matches!(
+            verb.lemma.as_str(),
+            "examine" | "investigate" | "learn" | "research" | "study"
+        ))
+    .then(|| complement::analyze(tail))
+    .flatten();
     let (actor, affected, adjuncts) = if verb.voice == RoleVoice::Active {
-        let (affected, items) = active_tail(tail)?;
+        let (affected, items) = if complement.is_some() {
+            (0..tail.len(), Vec::new())
+        } else {
+            active_tail(tail)?
+        };
         (
             subject.human_or_organization.then_some(subject_span),
             envelope(&tail[affected]),
@@ -866,7 +918,7 @@ fn parse(words: &[Word<'_>], start: usize) -> Option<EnglishRoles> {
         }
         (tail.actor, subject_span, tail.adjuncts)
     };
-    Some(EnglishRoles {
+    let roles = EnglishRoles {
         subject: subject_span,
         predicate: envelope(&words[start..verb.end]),
         action: lexical_word.span,
@@ -877,7 +929,8 @@ fn parse(words: &[Word<'_>], start: usize) -> Option<EnglishRoles> {
         negative: verb.negative,
         lemma: verb.lemma,
         adjuncts,
-    })
+    };
+    Some((roles, complement))
 }
 
 #[cfg(test)]

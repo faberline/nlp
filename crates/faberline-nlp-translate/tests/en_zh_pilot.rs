@@ -351,6 +351,45 @@ fn prerequisites_compose_and_respect_sentence_boundaries() {
 }
 
 #[test]
+fn public_census_statements_keep_the_activity_and_time_scope() {
+    let fixture: Pilot = serde_json::from_str(include_str!("data/en_zh/census_progress_v1.json"))
+        .expect("adopted public census data");
+    let glossary = TranslationGlossary::new();
+    assert_eq!(fixture.cases.len(), 8);
+    for case in fixture.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("auto-detect English");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("use explicit English");
+        assert_eq!(output, explicit, "{}", case.id);
+
+        let [sentence] = output.sentences.as_slice() else {
+            panic!("expected a complete statement for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&output.target_text),
+            "{}",
+            case.id
+        );
+        let expected = case.reference.as_deref().or_else(|| {
+            (case.id == "CENSUS-TIME-END").then_some("2020年人口普查於2020年10月15日結束。")
+        });
+        if let Some(expected) = expected {
+            assert_eq!(output.target_text, expected, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule, "{}", case.id);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+        } else {
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough, "{}", case.id);
+        }
+    }
+}
+
+#[test]
 fn event_start_times_keep_a_written_zone_and_sentence_geometry() {
     let source = "The meeting begins at 7:30 p.m. EST.";
     let options = TranslateOptions::new(TargetVariant::ZhHant);

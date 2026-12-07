@@ -1,0 +1,256 @@
+# lemma	plural	role	zh-Hant	evidence
+account statement	account statements	text	帳戶明細表	IRS850-0013
+accountant	accountants	human	會計師	IRS850-0015
+accounting method	accounting methods	abstract	會計方法	IRS850-0016
+accounting period	accounting periods	time	會計期間	IRS850-0017
+accrued income	-	amount	應計收入	IRS850-0023
+accrued interest	-	amount	應計利息	IRS850-0024
+active voice	-	abstract	主動語態	ENP-09
+adoption agency	adoption agencies	org	收養機構	IRS850-0037
+adoption agency fee	adoption agency fees	amount	收養機構費用	IRS850-0038
+affidavit	affidavits	text	宣誓書	IRS850-0044
+agreement	agreements	text	協議	IRS850-0051
+annual income	-	amount	年度收入	IRS850-0076
+annual leave	-	time	年假	IRS850-0077
+applicant	applicants	human	申請人	IRS850-0085
+application	applications	text	申請	MIN-DEADLINE-02
+appraiser	appraisers	human	估價師	IRS850-0089
+apprentice	apprentices	human	學徒	IRS850-0091
+area code	area codes	info	區碼	IRS850-0095
+assets	-	thing	資產	IRS850-0104
+assignee	assignees	human	受讓人	IRS850-0105
+auditor	auditors	human	稽核人員	IRS850-0113
+backcountry shelter	backcountry shelters	place	野外避難所	PARK-STAY-01
+bad debt	bad debts	amount	呆帳	IRS850-0123
+balance sheet	balance sheets	text	資產負債表	IRS850-0125
+bank statement	bank statements	text	銀行帳戶明細表	IRS850-0127
+bankruptcy	-	event	破產	IRS850-0128
+beneficiary	beneficiaries	human	受益人	IRS850-0136
+blank paper	-	thing	空白紙張	FC-10
+bonus	bonuses	amount	獎金	IRS850-0149
+bookkeeper	bookkeepers	human	記帳員	IRS850-0151
+borrower	borrowers	human	借款人	IRS850-0153
+breach of contract	breaches of contract	event	違約	IRS850-0157
+browser	browsers	thing	瀏覽器	IRS850-0160
+bus	buses	thing	公車	IRS850-0162
+business expense	business expenses	amount	營業費用	IRS850-0164
+business gift	business gifts	thing	商務贈品	IRS850-0165
+business loss	business losses	amount	營業損失	IRS850-0166
+business property	-	thing	營業財產	IRS850-0167
+calendar year	calendar years	time	曆年	IRS850-0172
+campsite	campsites	place	露營地點	PARK-STAY-03
+canceled debt	canceled debts	amount	已免除的債務	IRS850-0173
+canyon	canyons	place	峽谷	FC-04
+capital expenditure	capital expenditures	amount	資本支出	IRS850-0177
+capital gain	capital gains	amount	資本利得	IRS850-0178
+capital investment	capital investments	amount	資本投資	IRS850-0180
+capital loss	capital losses	amount	資本損失	IRS850-0181
+cash flow	cash flows	amount	現金流量	IRS850-0191
+cash withdrawal	cash withdrawals	amount	現金提領	IRS850-0193
+certificate of accuracy	certificates of accuracy	text	準確性證明	IRS850-0199
+certificate of compliance	certificates of compliance	text	合規證明	IRS850-0201
+certified copy	certified copies	text	經認證的副本	IRS850-0204
+certified mail	-	medium	掛號郵件	IRS850-0205
+certified public accountant	certified public accountants	human	會計師	IRS850-0206
+chair	chairs	thing	椅子	MIN-DEADLINE-01
+charitable contribution	charitable contributions	amount	慈善捐款	IRS850-0207
+charitable organization	charitable organizations	org	慈善組織	IRS850-0208
+checking account	checking accounts	thing	支票帳戶	IRS850-0209
+child care	-	abstract	兒童照顧	IRS850-0210
+child support	-	amount	子女扶養費	IRS850-0211
+clerical error	clerical errors	event	文書錯誤	IRS850-0219
+closed area	closed areas	place	封閉區域	EN-PERM-C02
+co-worker	co-workers	human	同事	IRS850-0222
+college	colleges	place	學院	IRS850-0230
+combat zone	combat zones	place	戰區	IRS850-0233
+company	companies	org	公司	EN-ROLE-01A
+complaint	complaints	text	申訴	IRS850-0250
+condominium	condominiums	thing	公寓大廈	IRS850-0254
+contract	contracts	text	合約	LINK-SEQ-03
+contractor	contractors	human	承包商	DOE-COND-BASEMENT
+copy	copies	text	副本	DATE-QUANTITY-01
+corporation	corporations	org	公司	IRS850-0268
+court	courts	org	法院	SC-CLAUSE-01
+court cost	court costs	amount	訴訟費用	IRS850-0270
+court order	court orders	text	法院命令	IRS850-0271
+credit bureau	credit bureaus	org	信用資訊機構	IRS850-0277
+credit union	credit unions	org	信用合作社	IRS850-0284
+cryptocurrency	cryptocurrencies	thing	加密貨幣	IRS850-0286
+data breach	data breaches	event	資料外洩	IRS850-0295
+data transmission	data transmissions	event	資料傳輸	IRS850-0297
+date	dates	time	日期	MIN-DEADLINE-CONTROL-03
+day	days	time	天	MIN-DEADLINE-02
+daycare center	daycare centers	place	日間照護中心	IRS850-0298
+death certificate	death certificates	text	死亡證明書	IRS850-0304
+deferred payment	deferred payments	event	延期付款	IRS850-0313
+description	descriptions	info	描述	FC-02
+digital asset	digital assets	thing	數位資產	IRS850-0337
+direct debit	direct debits	event	直接扣款	IRS850-0339
+direct deposit	direct deposits	event	直接存款	IRS850-0341
+disaster	disasters	event	災害	IRS850-0346
+disaster relief	-	abstract	災害救助	IRS850-0347
+document	documents	text	文件	FC-06
+donation	donations	thing	捐贈	IRS850-0363
+door	doors	thing	門	FC-08
+dwelling	dwellings	place	住宅	IRS850-0373
+economic census	economic censuses	event	經濟普查	CENSUS-PROGRESS-04
+elementary school	elementary schools	place	小學	IRS850-0392
+email	-	medium	電子郵件	FC-01
+employee	employees	human	受僱員工	IRS850-0395
+employment agency	employment agencies	org	就業服務機構	IRS850-0409
+event	events	event	活動	ENP-TS-04
+family size	family sizes	info	家庭人數	IRS850-0457
+farm	farms	place	農場	IRS850-0458
+farmer	farmers	human	農民	IRS850-0462
+fax	-	medium	傳真	FC-01
+fee	fees	amount	費用	IRS850-0478
+field trip	field trips	event	實地參訪	FAQ-EXCHANGE-01
+file	files	text	檔案	LINK-SEQ-01
+financial institution	financial institutions	org	金融機構	IRS850-0491
+financial statement	financial statements	text	財務報表	IRS850-0492
+fiscal year	fiscal years	time	會計年度	IRS850-0496
+foia request	foia requests	text	FOIA 申請	FC-01
+form	forms	text	表單	ENP-C06
+format	formats	abstract	格式	FC-03
+full-time employee	full-time employees	human	全職員工	IRS850-0549
+full-time student	full-time students	human	全時學生	IRS850-0550
+grace period	grace periods	time	寬限期	IRS850-0566
+green card	green cards	text	綠卡	IRS850-0569
+guardian	guardians	human	監護人	IRS850-0580
+heading	headings	text	標題	EN2-02
+health care	-	abstract	醫療照護	IRS850-0588
+health insurance	-	abstract	健康保險	IRS850-0592
+hearing	hearings	event	聽證會	MIN-DEADLINE-03
+hearing aid	hearing aids	thing	助聽器	IRS850-0595
+high school	high schools	place	高中	IRS850-0598
+holiday	holidays	time	假日	IRS850-0604
+hour	hours	time	小時	MIN-DEADLINE-01
+hours of operation	-	time	開放時間	FC-09
+identity theft	-	event	身分盜用	IRS850-0623
+important document	important documents	text	重要文件	FC-06
+in writing	-	manner	書面	FC-01
+income statement	income statements	text	損益表	IRS850-0633
+income tax	income taxes	amount	所得稅	IRS850-0635
+independent contractor	independent contractors	human	獨立承攬人	IRS850-0639
+information	-	info	資訊	FC-07
+injunction	injunctions	text	禁制令	SC-INJUNCTION-03
+insulation	-	thing	隔熱材料	IRS850-0658
+interest rate	interest rates	info	利率	IRS850-0666
+international social security agreement	-	abstract	國際社會安全協定	IRS850-0670
+investment income	-	amount	投資收入	IRS850-0672
+investor	investors	human	投資人	IRS850-0674
+invoice	invoices	text	發票	IRS850-0675
+issuer	issuers	human	發行人	IRS850-0680
+item	items	thing	項目	IRS850-0681
+itemized deductions	-	amount	列舉扣除額	IRS850-0683
+joint account	joint accounts	thing	聯名帳戶	IRS850-0687
+joint return	joint returns	text	聯合申報表	IRS850-0690
+joint venture	joint ventures	org	合資企業	IRS850-0693
+judge	judges	human	法官	MIN-DEADLINE-03
+juror	jurors	human	陪審員	IRS850-0696
+jury	juries	org	陪審團	IRS850-0697
+lake	lakes	place	湖泊	EN-ROLE-01A
+landlord	landlords	human	房東	IRS850-0703
+law enforcement officer	law enforcement officers	human	執法人員	IRS850-0707
+lease	leases	text	租約	IRS850-0710
+legal permanent resident	legal permanent residents	human	合法永久居民	IRS850-0715
+lender	lenders	human	出借人	IRS850-0718
+lessor	lessors	human	出租人	IRS850-0720
+letterhead	letterheads	text	信箋抬頭	IRS850-0721
+liability	liabilities	amount	負債	IRS850-0726
+life insurance policy	life insurance policies	text	人壽保險保單	IRS850-0729
+loan origination fees	-	amount	貸款開辦費	IRS850-0736
+location	locations	place	地點	LINK-SEQ-01
+loss of income	-	amount	收入損失	IRS850-0742
+low-income taxpayer	low-income taxpayers	human	低收入納稅人	IRS850-0744
+mail	-	medium	郵寄	FC-01
+marriage certificate	marriage certificates	text	結婚證明書	IRS850-0756
+medical expenses	-	amount	醫療費用	IRS850-0763
+medical insurance benefits	-	amount	醫療保險給付	IRS850-0764
+medical insurance premiums	-	amount	醫療保險保費	IRS850-0765
+meeting	meetings	event	會議	ENP-TS-01
+migrant worker	migrant workers	human	移徙勞工	IRS850-0770
+minimum payment	minimum payments	amount	最低付款額	IRS850-0774
+minimum wage	-	amount	最低工資	IRS850-0775
+miscellaneous expenses	-	amount	雜項費用	IRS850-0778
+mobile home	mobile homes	thing	活動住宅	IRS850-0779
+money order	money orders	text	匯票	IRS850-0782
+monthly payment	monthly payments	amount	每月付款	IRS850-0783
+mortgage	mortgages	thing	抵押貸款	IRS850-0784
+multinational corporation	multinational corporations	org	跨國公司	IRS850-0791
+multiple formats	-	manner	多種格式	FC-03
+mutual fund	mutual funds	thing	共同基金	IRS850-0793
+national park	national parks	place	國家公園	CC-CAUSE-01
+natural disaster	natural disasters	event	自然災害	IRS850-0796
+net income	-	amount	淨收入	IRS850-0802
+net receipts	-	amount	淨收款	IRS850-0807
+nonemployee compensation	-	amount	非員工報酬	IRS850-0815
+notarized document	notarized documents	text	經公證的文件	IRS850-0827
+notary public	notaries public	human	公證人	IRS850-0828
+notice	notices	text	通知	IRS850-0830
+nursing home	nursing homes	place	護理之家	IRS850-0833
+offer in compromise	offers in compromise	event	稅務和解提議	IRS850-0835
+online payment	online payments	event	線上付款	IRS850-0841
+operating cost	operating costs	amount	營運成本	IRS850-0843
+paid preparer	paid preparers	human	收費報稅人	IRS850-0852
+paragraph	paragraphs	text	段落	ENP-02
+parent company	parent companies	org	母公司	IRS850-0854
+park	parks	place	公園	PARK-QUESTION-01
+part-time employee	part-time employees	human	兼職員工	IRS850-0855
+partnership	partnerships	org	合夥企業	IRS850-0859
+password	passwords	info	密碼	IRS850-0863
+payee	payees	human	收款人	IRS850-0868
+payer	payers	human	付款人	IRS850-0869
+payment	payments	amount	付款	IRS850-0871
+payment plan	payment plans	text	付款計畫	IRS850-0872
+payment voucher	payment vouchers	text	繳款憑單	IRS850-0873
+payroll	-	info	薪資資料	IRS850-0874
+penalty	penalties	amount	罰款	IRS850-0876
+pencil	pencils	thing	鉛筆	FC-10
+pension	pensions	amount	退休金	IRS850-0880
+pension plan	pension plans	text	退休金計畫	IRS850-0882
+permanent resident	permanent residents	human	永久居民	IRS850-0886
+permit	permits	text	許可證	PARK-ONLY-03
+personal expenses	-	amount	個人支出	IRS850-0889
+pet	pets	thing	寵物	LOC-PROHIBIT-01
+phishing	-	event	網路釣魚	IRS850-0900
+plain language	-	abstract	淺白文字	ENP-06
+porch	porches	place	門廊	FC-08
+power of attorney	powers of attorney	text	授權委託書	IRS850-0910
+pre-addressed envelope	pre-addressed envelopes	text	已填妥收件地址的信封	IRS850-0911
+principal place of business	principal places of business	place	主要營業地	IRS850-0925
+private foundation	private foundations	org	私人基金會	IRS850-0927
+profit	profits	amount	利潤	IRS850-0931
+profit and loss statement	profit and loss statements	text	損益表	IRS850-0932
+promissory note	promissory notes	text	本票	IRS850-0935
+property tax	-	amount	財產稅	IRS850-0937
+public building	public buildings	place	公共建築	LOC-PROHIBIT-03
+public meeting	public meetings	event	公開會議	ENP-TS-01
+reader	readers	human	讀者	BTS-TONE-DEFINITION-02
+record	records	text	紀錄	FC-02
+regulation	regulations	text	規定	EN-ROLE-02A
+relief	-	abstract	救濟	SC-CLAUSE-01
+report	reports	text	報告	RECUR-CONTROL-03
+request	requests	text	申請	FC-03
+research room	research rooms	place	閱覽室	LOC-PROHIBIT-02
+road	roads	place	道路	CC-IF-02
+rope	ropes	thing	繩索	FC-04
+sample	samples	thing	樣本	USGS-ROLE-PASSIVE-01
+sentence	sentences	text	句子	ENP-01
+shelter	shelters	place	避難所	PARK-STAY-01
+statistics	-	info	統計資料	FC-07
+study	studies	event	研究	COMPENSATION-02
+subheading	subheadings	text	子標題	EN2-02
+table	tables	info	表格	EN2-03
+tax return	tax returns	text	報稅表	IRS850-1186
+trail	trails	place	步道	LOC-PROHIBIT-03
+trip plan	trip plans	text	行程計畫	FC-05
+value	values	info	值	LINK-SEQ-02
+vehicle	vehicles	thing	車輛	PARK-QUESTION-01
+visitor center	visitor centers	place	遊客中心	LOC-PROHIBIT-01
+water sample	water samples	thing	水樣	USGS-ROLE-ACTIVE-01
+waterproof container	waterproof containers	place	防水容器	FC-06
+week	weeks	time	週	DUR-RANGE-STATE-01
+window	windows	thing	窗戶	FC-08
+word	words	text	字詞	ENP-03
+writer	writers	human	作者	BTS-TONE-DEFINITION-02

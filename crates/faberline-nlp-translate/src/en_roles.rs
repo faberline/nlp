@@ -14,6 +14,10 @@ pub use locative_relative::{
     analyze_english_copular_location_relative,
 };
 pub(crate) mod modal_limits;
+pub(crate) mod movement;
+pub use movement::{
+    EntryRoles, PassiveDestinationRoles, analyze_entry_examples, analyze_passive_destination,
+};
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
 pub(crate) mod recommendation;
@@ -35,7 +39,7 @@ pub use grounded::{
 };
 pub use nominal_roles::{
     CoordinatedEvent, NominalGroup, NominalModifier, NominalModifierKind, NominalPhrase,
-    NominalTimeScope, PurposeAction, Quantity, analyze_coordinated_event,
+    NominalTimeScope, PurposeAction, Quantity, analyze_coordinated_event, analyze_english_nominal,
 };
 pub use question::{
     Question, QuestionAdjunct, QuestionAdjunctKind, QuestionChoice, QuestionKind,

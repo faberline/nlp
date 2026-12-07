@@ -3,6 +3,8 @@
 mod legal;
 pub(super) mod render;
 
+use super::nominal_roles::hyphenated_attributive;
+
 use faberline_nlp::{
     Span,
     doc::{Document, SyntaxToken},
@@ -12,7 +14,7 @@ use crate::lock::SpanLockTable;
 
 use super::{
     EnglishRoles, Nominal, Predicate, RoleAdjunctKind, RoleMode, RoleVoice, Word, additions,
-    analyze_en_token, envelope, nominal, part, passive_tail, predicate, tokenize,
+    envelope, nominal, part, passive_tail, predicate, tokenize,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,7 +284,7 @@ impl Sentence<'_> {
                         head.span.end_char - self.scope.start_char,
                     ),
                 )
-                .is_some_and(attributive)
+                .is_some_and(hyphenated_attributive)
         })
     }
 }
@@ -348,24 +350,13 @@ fn finite_head(
     candidates.next().is_none().then_some(first)
 }
 
-fn attributive(text: &str) -> bool {
-    let lower = text.to_ascii_lowercase();
-    let Some((prefix, ending)) = lower.split_once('-') else {
-        return false;
-    };
-    let inflection = analyze_en_token(ending);
-    ending.ends_with("ed")
-        && inflection.lemma.is_some()
-        && (prefix == "e" || analyze_en_token(prefix).decided_upos.is_some())
-}
-
 fn noun_phrase(text: &str) -> bool {
     let Some(words) = tokenize(text) else {
         return false;
     };
     nominal(&words).is_some()
         || matches!(words.as_slice(),
-        [modifier, rest @ ..] if attributive(modifier.original) && nominal(rest).is_some())
+        [modifier, rest @ ..] if hyphenated_attributive(modifier.original) && nominal(rest).is_some())
 }
 
 fn active_ending(tail: &str, offset: usize) -> Option<(Span, Vec<GroundedAdjunct>)> {

@@ -5,7 +5,14 @@ use faberline_nlp::Span;
 use crate::lock::{LockOrigin, SpanLockTable};
 use crate::schema::GlossaryKind;
 
-use super::super::{RoleMode, RoleVoice, part};
+use super::super::{
+    RoleMode, RoleVoice,
+    nominal_roles::{
+        analyze_english_nominal,
+        realize::{Meaning, render as render_nominal},
+    },
+    part,
+};
 use super::legal::{Instrument, parse_authority};
 use super::{GroundedCondition, GroundedKind, GroundedRoles, us_code};
 
@@ -19,25 +26,16 @@ fn participant(text: &str) -> Option<&'static str> {
     }
 }
 
-#[derive(Clone, Copy)]
-enum Meaning {
-    Identifier,
-    Survey,
-    Warning,
-    Announcement,
-    Institution,
-}
-
-fn affected(text: &str) -> Option<(Meaning, &'static str)> {
-    use Meaning::*;
-    match text.to_ascii_lowercase().as_str() {
-        "public law numbers" => Some((Identifier, "公法編號")),
-        "this survey" => Some((Survey, "這項調查")),
-        "the survey" => Some((Survey, "該調查")),
-        "e-mailed warnings" => Some((Warning, "電子郵件警報")),
-        "warnings" => Some((Warning, "警報")),
-        "a vacancy announcement" => Some((Announcement, "職缺公告")),
-        "the vacancy announcement" => Some((Announcement, "該職缺公告")),
+fn affected(source: &str, span: Span) -> Option<(Meaning, String)> {
+    if let Some(group) = analyze_english_nominal(source, span)
+        && group.quantity.is_none()
+        && let [phrase] = group.members.as_slice()
+        && let Some(realized) = render_nominal(source, phrase)
+    {
+        return Some(realized);
+    }
+    use Meaning::Institution;
+    let (meaning, text) = match part(source, span)?.to_ascii_lowercase().as_str() {
         "the thomas jefferson memorial commission" => {
             Some((Institution, "湯瑪斯·傑佛遜紀念館委員會"))
         }
@@ -46,7 +44,8 @@ fn affected(text: &str) -> Option<(Meaning, &'static str)> {
             Some((Institution, "波多馬克河畔林登·貝恩斯·詹森紀念林"))
         }
         _ => None,
-    }
+    }?;
+    Some((meaning, text.to_owned()))
 }
 
 fn action(lemma: &str, affected: Meaning) -> Option<&'static str> {
@@ -264,7 +263,8 @@ pub(super) fn render(
         Some(span) => Some(participant(part(source, span)?).unwrap_or_default()),
         None => None,
     };
-    let (meaning, mut object) = affected(part(source, m.affected)?)?;
+    let (meaning, object_text) = affected(source, m.affected)?;
+    let mut object = object_text.as_str();
     let mut actor = actor;
     for lock in &locks.locks {
         let absolute = |span: Span| Span {

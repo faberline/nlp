@@ -200,3 +200,106 @@ fn grounded_roles_compose_terms_and_keep_absolute_locks() {
         assert_eq!(surface(&output.target_text, hit.target_span), expected.1);
     }
 }
+
+#[test]
+fn a_proved_nominal_keeps_its_full_source_range_and_written_modifiers() {
+    use faberline_nlp_translate::en_roles::{NominalModifierKind, analyze_english_nominal};
+    let fixture: Fixture =
+        serde_json::from_str(include_str!("data/en_zh/grounded_roles_v1.json")).unwrap();
+    assert_eq!(fixture.status, "independently_adopted");
+    for case in fixture.cases {
+        let checks = match case.id.as_str() {
+            "RT-01" => ("numbers", NominalModifierKind::Descriptor, "public law"),
+            "RT-02" => ("survey", NominalModifierKind::Determiner, "this"),
+            "RT-03" => ("warnings", NominalModifierKind::Descriptor, "e-mailed"),
+            "RT-04" => ("announcement", NominalModifierKind::Determiner, "a"),
+            _ => continue,
+        };
+        let annotated = case.direct_object.or(case.subject).unwrap();
+        let span = Span {
+            start_char: annotated.start,
+            end_char: annotated.end,
+        };
+        let proof = analyze_english_nominal(&case.source_text, span).unwrap();
+        assert_eq!(proof.span, span);
+        let [member] = proof.members.as_slice() else {
+            panic!("expected one affected phrase");
+        };
+        assert_eq!(surface(&case.source_text, member.head), checks.0);
+        assert_eq!(member.modifiers[0].kind, checks.1);
+        assert_eq!(
+            surface(&case.source_text, member.modifiers[0].span),
+            checks.2
+        );
+        let split_head = Span {
+            start_char: member.head.start_char,
+            end_char: member.head.end_char - 1,
+        };
+        assert!(analyze_english_nominal(&case.source_text, split_head).is_none());
+    }
+}
+
+#[test]
+fn adopted_transfers_keep_the_written_actor_examples_and_destination() {
+    use faberline_nlp_translate::en_roles::{analyze_entry_examples, analyze_passive_destination};
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/shared_realization_v1.json")).unwrap();
+    assert_eq!(fixture["status"], "independently_adopted");
+    let glossary = TranslationGlossary::new();
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 2);
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let source = case["source_text"].as_str().unwrap();
+        let annotated = &case["source_spans"];
+        let span = |key: &str| Span {
+            start_char: annotated[key]["start"].as_u64().unwrap() as usize,
+            end_char: annotated[key]["end"].as_u64().unwrap() as usize,
+        };
+        match id {
+            "SHARED-REALIZATION-01" => {
+                let proof = analyze_entry_examples(source).expect("written entry roles");
+                assert_eq!(proof.actor, span("part_1"));
+                assert_eq!(proof.predicate, span("part_2"));
+                assert_eq!(proof.affected, span("part_3"));
+                assert_eq!(proof.examples, span("part_4"));
+                assert_eq!(proof.direction, span("part_5"));
+                assert_eq!(surface(source, proof.example_members[0]), "job entries");
+                assert_eq!(
+                    surface(source, proof.example_members[1]),
+                    "full text vacancy announcements"
+                );
+                assert_eq!(surface(source, proof.destination), "USAJOBS");
+                assert!(
+                    analyze_entry_examples(&source.replace("including", "excluding")).is_none()
+                );
+            }
+            "SHARED-REALIZATION-02" => {
+                let proof = analyze_passive_destination(source).expect("written transport roles");
+                assert_eq!(proof.actor, None);
+                assert_eq!(proof.affected, span("part_1"));
+                assert_eq!(proof.predicate, span("part_2"));
+                assert_eq!(proof.destination.start_char, span("part_3").start_char + 3);
+                assert_eq!(proof.near.end_char, span("part_3").end_char);
+                assert_eq!(proof.after, span("part_4"));
+                assert!(
+                    analyze_passive_destination(
+                        &source.replace("were transported", "were transported by a technician")
+                    )
+                    .is_none()
+                );
+            }
+            _ => panic!("unexpected adopted input {id}"),
+        }
+        let auto = translate(source, None, &glossary, false);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary, false);
+        assert_eq!(auto, explicit, "{id}");
+        assert_eq!(auto.track, TranslationTrack::VariantRule, "{id}");
+        assert!(auto.unknown.is_empty(), "{id}");
+        assert_eq!(
+            auto.target_text,
+            case["reference_zh_Hant"].as_str().unwrap(),
+            "{id}"
+        );
+    }
+}

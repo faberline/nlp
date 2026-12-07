@@ -1,12 +1,13 @@
 //! Coordinated noun groups in English events, with written modifiers and counts.
 
+pub(super) mod realize;
 mod render;
 
 use faberline_nlp::{Span, doc::Upos};
 
 use super::{
-    Agreement, RoleMode, RoleVoice, Word, determiner, envelope, nominal, part, predicate,
-    tokenize_bounded, verb_lemma,
+    Agreement, RoleMode, RoleVoice, Word, analyze_en_token, determiner, envelope, nominal, part,
+    predicate, tokenize_bounded, verb_lemma,
 };
 use crate::lock::SpanLockTable;
 
@@ -82,6 +83,76 @@ pub struct CoordinatedEvent {
     pub context: Option<Span>,
     pub table: Option<Quantity>,
     pub purpose: Vec<PurposeAction>,
+}
+
+/// Finds noun groups within an already identified source span.
+/// The returned proof uses the original sentence's Unicode scalar offsets.
+pub fn analyze_english_nominal(source: &str, span: Span) -> Option<NominalGroup> {
+    let text = part(source, span)?;
+    let word_char = |c: char| c.is_ascii_alphanumeric() || matches!(c, '\'' | '’' | '-');
+    if span
+        .start_char
+        .checked_sub(1)
+        .and_then(|index| source.chars().nth(index))
+        .is_some_and(word_char)
+        || source.chars().nth(span.end_char).is_some_and(word_char)
+    {
+        return None;
+    }
+    let words = tokenize_nominals(text, 48)?;
+    if envelope(&words)
+        != (Span {
+            start_char: 0,
+            end_char: text.chars().count(),
+        })
+    {
+        return None;
+    }
+    let mut result = group(&words)?;
+    let offset = span.start_char;
+    let shift = |part: &mut Span| {
+        part.start_char += offset;
+        part.end_char += offset;
+    };
+    for phrase in &mut result.members {
+        shift(&mut phrase.span);
+        shift(&mut phrase.head);
+        for modifier in &mut phrase.modifiers {
+            shift(&mut modifier.span);
+        }
+    }
+    for join in &mut result.joins {
+        shift(join);
+    }
+    if let Some(count) = &mut result.quantity {
+        shift(&mut count.span);
+    }
+    result.span = span;
+    Some(result)
+}
+
+pub(super) fn tokenize_nominals(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
+    let mut words = tokenize_bounded(source, limit)?;
+    for word in &mut words {
+        // Use only locally proved or reviewed compound modifiers.
+        if !word.modifier()
+            && (hyphenated_attributive(word.original) || word.lower == "water-quality")
+        {
+            word.lex.decided_upos = Some(Upos::Adj);
+        }
+    }
+    Some(words)
+}
+
+pub(super) fn hyphenated_attributive(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let Some((prefix, ending)) = lower.split_once('-') else {
+        return false;
+    };
+    let inflection = analyze_en_token(ending);
+    ending.ends_with("ed")
+        && inflection.lemma.is_some()
+        && (prefix == "e" || analyze_en_token(prefix).decided_upos.is_some())
 }
 
 /// Finds the complete subject and object groups of a supported active event.

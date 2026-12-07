@@ -4,6 +4,7 @@ pub(crate) mod attributed;
 pub(crate) mod compensation;
 mod complement;
 pub(crate) mod conditional;
+pub(crate) mod coordination;
 pub(crate) mod event_time;
 pub(crate) mod grounded;
 pub(crate) mod nominal_roles;

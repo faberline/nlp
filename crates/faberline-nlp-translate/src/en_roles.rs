@@ -2,6 +2,7 @@
 
 mod complement;
 pub(crate) mod grounded;
+pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod transfer;
 pub(crate) mod translate;
@@ -9,6 +10,10 @@ pub(crate) mod translate;
 pub use complement::{EmbeddedClause, EmbeddedMode, EmbeddedVoice, FiniteComplement};
 pub use grounded::{
     GroundedAdjunct, GroundedCondition, GroundedKind, GroundedRoles, analyze_grounded_english,
+};
+pub use scoped::{
+    ScopeAttachment, ScopedAdjunct, ScopedAdjunctKind, ScopedAlternative, ScopedClause, ScopedLink,
+    ScopedLinkKind, ScopedVoice, analyze_english_scope,
 };
 pub use shared::{SharedRoles, analyze_shared_subject};
 pub use transfer::{TransferCondition, TransferRelative, TransferRoles, analyze_english_transfer};
@@ -199,6 +204,10 @@ impl Word<'_> {
 }
 
 fn tokenize(source: &str) -> Option<Vec<Word<'_>>> {
+    tokenize_bounded(source, 48)
+}
+
+fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
     if source.len() > 512 || source.contains(['\n', '\r']) {
         return None;
     }
@@ -260,7 +269,7 @@ fn tokenize(source: &str) -> Option<Vec<Word<'_>>> {
             },
         });
     }
-    (!words.is_empty() && words.len() <= 48).then_some(words)
+    (!words.is_empty() && words.len() <= limit).then_some(words)
 }
 
 fn envelope(words: &[Word<'_>]) -> Span {

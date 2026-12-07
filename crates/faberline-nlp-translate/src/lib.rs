@@ -1599,6 +1599,13 @@ fn translate_single_sentence(
                 .or_else(|| {
                     en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
                 })
+                .or_else(|| {
+                    en_zh::advisory_clauses::translate_advisory_clauses(
+                        &raw_sent,
+                        sent_span,
+                        &doc.relations,
+                    )
+                })
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
                 en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)

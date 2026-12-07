@@ -279,7 +279,10 @@ fn arguments(
 ) -> Option<(Option<Span>, Vec<QuestionAdjunct>)> {
     let split = words
         .iter()
-        .position(|word| matches!(word.lower.as_str(), "at" | "in" | "with" | "for" | "from"))
+        .position(|word| {
+            matches!(word.lower.as_str(), "at" | "in" | "with" | "for" | "from")
+                || (lemma == "drive" && matches!(word.lower.as_str(), "on" | "onto"))
+        })
         .unwrap_or(words.len());
     let (object, rest) = words.split_at(split);
     let theme = match (kind, object) {

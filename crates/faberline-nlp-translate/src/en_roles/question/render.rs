@@ -10,12 +10,56 @@ fn optional(source: &str, span: Option<Span>, text: &str) -> bool {
     span.is_some_and(|s| is(source, s, text))
 }
 
+fn driving_permission(source: &str, question: &Question) -> Option<String> {
+    let [location] = question.adjuncts.as_slice() else {
+        return None;
+    };
+    if location.kind != QuestionAdjunctKind::Context
+        || !(is(source, question.auxiliary, "can") || is(source, question.auxiliary, "may"))
+        || question.choice.is_some()
+    {
+        return None;
+    }
+
+    let subject = part(source, question.subject?)?.to_ascii_lowercase();
+    let vehicle = part(source, question.theme?)?.to_ascii_lowercase();
+    let vehicle = match (subject.as_str(), vehicle.as_str()) {
+        ("i", "my car") | ("we", "our car") | ("you", "your car") | ("they", "their car") => {
+            "自己的車"
+        }
+        (_, "a car") => "車",
+        (_, "an emergency vehicle") => "緊急車輛",
+        (_, "a government vehicle") => "政府車輛",
+        _ => return None,
+    };
+    let subject = match subject.as_str() {
+        "i" => "我",
+        "we" => "我們",
+        "you" => "你",
+        "they" => "他們",
+        _ => return None,
+    };
+    match part(source, location.span)?.to_ascii_lowercase().as_str() {
+        "on the beach" => Some(format!("{subject}可以在海灘上開{vehicle}嗎？")),
+        "onto the beach" => Some(format!("{subject}可以開{vehicle}到海灘上嗎？")),
+        "on the road" => Some(format!("{subject}可以在道路上開{vehicle}嗎？")),
+        "on park roads" => Some(format!("{subject}可以在園區道路上開{vehicle}嗎？")),
+        "in the park" => Some(format!("{subject}可以在園區內開{vehicle}嗎？")),
+        _ => None,
+    }
+}
+
 pub(super) fn render(source: &str, q: &Question, context: QuestionContext) -> Option<String> {
     if q.negative || !is(source, q.punctuation, "?") {
         return None;
     }
     let lemma = q.lemma.as_deref();
     let text = match q.kind {
+        QuestionKind::Polar
+            if matches!(context, QuestionContext::Independent) && lemma == Some("drive") =>
+        {
+            return driving_permission(source, q);
+        }
         QuestionKind::Object
             if optional(source, q.interrogative, "what")
                 && optional(source, q.subject, "I")

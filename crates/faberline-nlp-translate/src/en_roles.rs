@@ -7,6 +7,7 @@ pub(crate) mod conditional;
 pub(crate) mod coordination;
 pub(crate) mod event_time;
 pub(crate) mod grounded;
+pub(crate) mod modal_limits;
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
 pub(crate) mod scoped;

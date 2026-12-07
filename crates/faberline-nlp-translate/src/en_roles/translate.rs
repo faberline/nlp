@@ -6,7 +6,7 @@ use crate::lock::{LockOrigin, SpanLockTable};
 use crate::schema::GlossaryKind;
 
 use super::{
-    EnglishRoles, RoleAdjunct, RoleAdjunctKind, RoleMode, RoleVoice, analyze_english_roles,
+    EnglishRoles, RoleAdjunct, RoleAdjunctKind, RoleMode, RoleVoice, analyze_english_roles, part,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -16,6 +16,8 @@ enum ObjectKind {
     Warnings,
     Household,
     Answers,
+    Mars,
+    Data,
 }
 
 fn participant_term(text: &str) -> Option<&'static str> {
@@ -24,6 +26,8 @@ fn participant_term(text: &str) -> Option<&'static str> {
         "german ambassador wolfgang ischinger" => Some("德國大使沃夫岡·伊辛格"),
         "the national weather service" => Some("美國國家氣象局"),
         "your response to the 2020 census" => Some("你對 2020 年人口普查的回覆"),
+        "a rover and a small helicopter" => Some("一輛探測車和一架小型直升機"),
+        "the census bureau" => Some("人口普查局"),
         _ => None,
     }
 }
@@ -36,6 +40,8 @@ fn object_term(text: &str) -> Option<(ObjectKind, String)> {
         "science-based forecasts and warnings" => (Warnings, "以科學為基礎的預報和警報"),
         "your household or business" => (Household, "你的家庭或企業"),
         "your answers to these other surveys" => (Answers, "你對這些其他調查的回答"),
+        "mars" => (Mars, "火星"),
+        "the data" => (Data, "資料"),
         _ => {
             let id = lower.strip_prefix("proclamation ")?;
             if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_digit()) {
@@ -60,7 +66,7 @@ fn date(text: &str) -> Option<String> {
 }
 
 fn tail(source: &str, adjunct: &RoleAdjunct) -> Option<String> {
-    let text = source.get(adjunct.span.start_char..adjunct.span.end_char)?;
+    let text = part(source, adjunct.span)?;
     match adjunct.kind {
         RoleAdjunctKind::Time => Some(format!("於 {}", date(text)?)),
         RoleAdjunctKind::Context if text.eq_ignore_ascii_case("in a Rose Garden ceremony") => {
@@ -71,6 +77,9 @@ fn tail(source: &str, adjunct: &RoleAdjunct) -> Option<String> {
         }
         RoleAdjunctKind::Purpose if text.eq_ignore_ascii_case("to participate in a survey") => {
             Some("參加調查".to_owned())
+        }
+        RoleAdjunctKind::Context if text.eq_ignore_ascii_case("for NCES") => {
+            Some("為 NCES ".to_owned())
         }
         _ => None,
     }
@@ -114,15 +123,14 @@ pub(crate) fn translate(source: &str, sentence: Span, locks: &SpanLockTable) -> 
 
     let roles = analyze_english_roles(source)?;
     let ends_with_period = source.trim_end().ends_with('.');
-    let original = |span: Span| &source[span.start_char..span.end_char];
-    let (kind, affected) = object_term(original(roles.affected))?;
+    let (kind, affected) = object_term(part(source, roles.affected)?)?;
     let subject = if roles.voice == Active {
-        Some(participant_term(original(roles.subject))?)
+        Some(participant_term(part(source, roles.subject)?)?)
     } else {
         None
     };
     let explicit_actor = match roles.actor {
-        Some(span) => Some(participant_term(original(span))?),
+        Some(span) => Some(participant_term(part(source, span)?)?),
         None => None,
     };
     let (locked_actor, affected) = lock_terms(&roles, sentence, locks, explicit_actor, &affected)?;
@@ -165,6 +173,22 @@ pub(crate) fn translate(source: &str, sentence: Span, locks: &SpanLockTable) -> 
         }
         (Active, Can, true, Answers, "replace") if attachments.is_empty() => {
             format!("{}無法取代{affected}", actor?)
+        }
+        (Active, PresentProgressive, false, Mars, "study")
+            if roles.adjuncts.is_empty()
+                && part(source, roles.subject)?
+                    .eq_ignore_ascii_case("a rover and a small helicopter")
+                && roles.actor.is_none() =>
+        {
+            format!("{}正在研究{affected}", subject?)
+        }
+        (Active, PresentProgressive, false, Data, "collect")
+            if roles.adjuncts.len() == 1
+                && roles.adjuncts[0].kind == RoleAdjunctKind::Context
+                && part(source, roles.adjuncts[0].span)?.eq_ignore_ascii_case("for NCES")
+                && part(source, roles.subject)?.eq_ignore_ascii_case("the census bureau") =>
+        {
+            format!("{}正在{attachments}蒐集{affected}", actor?)
         }
         _ => return None,
     };

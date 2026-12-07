@@ -26,6 +26,8 @@ pub enum RoleMode {
     Shall,
     PresentPerfect,
     PastPerfect,
+    PresentProgressive,
+    PastProgressive,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,15 +70,46 @@ pub struct EnglishRoles {
 /// Extracts complete roles from one supported English clause independent of the target lexicon.
 pub fn analyze_english_roles(source: &str) -> Option<EnglishRoles> {
     let words = tokenize(source)?;
-    let mut candidates = (1..words.len()).filter_map(|start| parse(&words, start));
-    let first = candidates.next()?;
-    candidates.next().is_none().then_some(first)
+    let (front, clause) = match words.as_slice() {
+        [time, comma, clause @ ..]
+            if matches!(time.lower.as_str(), "today" | "yesterday" | "currently")
+                && comma.lower == "," =>
+        {
+            (Some(adjunct(RoleAdjunctKind::Time, &words[..2])), clause)
+        }
+        clause => (None, clause),
+    };
+    let mut candidates = (1..clause.len()).filter_map(|start| parse(clause, start));
+    let mut roles = candidates.next()?;
+    if candidates.next().is_some() {
+        return None;
+    }
+    if let Some(front) = front {
+        roles.adjuncts.insert(0, front);
+    }
+    Some(roles)
+}
+
+pub(super) fn part(source: &str, span: Span) -> Option<&str> {
+    let length = span.end_char.checked_sub(span.start_char)?;
+    let mut offsets = source
+        .char_indices()
+        .map(|(offset, _)| offset)
+        .chain(std::iter::once(source.len()));
+    let start = offsets.nth(span.start_char)?;
+    let end = if length == 0 {
+        start
+    } else {
+        offsets.nth(length - 1)?
+    };
+    source.get(start..end)
 }
 
 struct Word<'a> {
     original: &'a str,
     lower: String,
     lex: LexTokenAnalysis,
+    possessive: bool,
     span: Span,
 }
 
@@ -90,13 +123,22 @@ impl Word<'_> {
     }
 
     fn noun(&self) -> bool {
+        !self.possessive && self.nominal_shape()
+    }
+
+    fn nominal_shape(&self) -> bool {
         !reserved(&self.lower)
             && (self.is(Upos::Noun)
                 || self.is(Upos::Propn)
                 || (self.lex.upos_mask == 0
-                    && self.original.len() > 1
+                    && self.lower.len() > 1
                     && self.original.as_bytes()[0].is_ascii_uppercase()
-                    && self.original.bytes().all(|b| b.is_ascii_alphabetic())))
+                    && self
+                        .lower
+                        .strip_suffix("'s")
+                        .unwrap_or(&self.lower)
+                        .bytes()
+                        .all(|b| b.is_ascii_alphabetic())))
     }
 
     fn modifier(&self) -> bool {
@@ -106,8 +148,8 @@ impl Word<'_> {
         if reserved(&self.lower) {
             return false;
         }
-        self.noun()
-            || self.is(Upos::Adj)
+        self.nominal_shape()
+            || (!self.possessive && self.is(Upos::Adj))
             || self.number()
             || self.lower.split_once('-').is_some_and(|(left, right)| {
                 let right = analyze_en_token(right);
@@ -120,46 +162,64 @@ impl Word<'_> {
 }
 
 fn tokenize(source: &str) -> Option<Vec<Word<'_>>> {
-    if !source.is_ascii() || source.len() > 512 || source.contains(['\n', '\r']) {
+    if source.len() > 512 || source.contains(['\n', '\r']) {
         return None;
     }
-    let source = source.trim_end();
+    let source = source.trim_end_matches(|c: char| c.is_ascii_whitespace());
     let body = source.strip_suffix('.').unwrap_or(source);
-    let bytes = body.as_bytes();
+    // Apostrophes may occupy several UTF-8 bytes, but role spans count characters.
+    let end_of_body = body.chars().count();
+    let mut chars = body.char_indices().enumerate().peekable();
     let mut words = Vec::new();
-    let mut cursor = 0;
-    while cursor < bytes.len() {
-        if bytes[cursor].is_ascii_whitespace() {
-            cursor += 1;
+    while let Some((start_char, (start_byte, first))) = chars.next() {
+        if first.is_ascii_whitespace() {
             continue;
         }
-        let start = cursor;
-        if bytes[cursor] == b',' {
-            cursor += 1;
-        } else {
-            if !bytes[cursor].is_ascii_alphanumeric() {
+        let mut possessive = false;
+        if first != ',' {
+            if !first.is_ascii_alphanumeric() {
                 return None;
             }
-            cursor += 1;
-            while cursor < bytes.len()
-                && (bytes[cursor].is_ascii_alphanumeric() || bytes[cursor] == b'-')
-            {
-                cursor += 1;
-            }
+            while chars
+                .next_if(|(_, (_, c))| c.is_ascii_alphanumeric() || *c == '-')
+                .is_some()
+            {}
         }
-        let original = &body[start..cursor];
-        if (cursor < bytes.len() && !bytes[cursor].is_ascii_whitespace() && bytes[cursor] != b',')
-            || original.ends_with('-')
+        let stem_end = chars.peek().map_or(body.len(), |(_, (byte, _))| *byte);
+        let stem = &body[start_byte..stem_end];
+        if first != ','
+            && chars
+                .next_if(|(_, (_, c))| matches!(c, '\'' | '’'))
+                .is_some()
         {
+            if !stem.ends_with(|c: char| c.is_ascii_alphabetic()) {
+                return None;
+            }
+            chars.next_if(|(_, (_, c))| matches!(c, 's' | 'S'))?;
+            possessive = true;
+        }
+        let (end_char, end_byte) = match chars.peek() {
+            Some(&(index, (byte, c))) if first == ',' || c.is_ascii_whitespace() || c == ',' => {
+                (index, byte)
+            }
+            None => (end_of_body, body.len()),
+            _ => return None,
+        };
+        if stem.ends_with('-') {
             return None;
         }
         words.push(Word {
-            original,
-            lower: original.to_ascii_lowercase(),
-            lex: analyze_en_token(original),
+            original: &body[start_byte..end_byte],
+            lower: if possessive {
+                format!("{}'s", stem.to_ascii_lowercase())
+            } else {
+                stem.to_ascii_lowercase()
+            },
+            lex: analyze_en_token(stem),
+            possessive,
             span: Span {
-                start_char: start,
-                end_char: cursor,
+                start_char,
+                end_char,
             },
         });
     }
@@ -366,7 +426,7 @@ fn basic_nominal<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
 fn takes_to(head: &str) -> bool {
     matches!(
         head,
-        "answer" | "letter" | "reply" | "request" | "response" | "answers"
+        "answer" | "letter" | "reply" | "request" | "response" | "answers" | "damage"
     )
 }
 
@@ -387,14 +447,29 @@ fn nominal_unit<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
 }
 
 fn nominal<'a>(words: &'a [Word<'_>]) -> Option<Nominal<'a>> {
+    if let Some(to) = words.iter().position(|word| word.lower == "to")
+        && let Some(head) = basic_nominal(&words[..to])
+        && takes_to(head.head)
+    {
+        // The two nouns after "to" can both modify the same head ("damage to A and B").
+        coordinated(&words[to + 1..], basic_nominal)?;
+        return Some(head);
+    }
+    coordinated(words, nominal_unit)
+}
+
+fn coordinated<'a>(
+    words: &'a [Word<'_>],
+    unit: impl Fn(&'a [Word<'_>]) -> Option<Nominal<'a>>,
+) -> Option<Nominal<'a>> {
     let Some(join) = words
         .iter()
         .position(|word| matches!(word.lower.as_str(), "and" | "or"))
     else {
-        return nominal_unit(words);
+        return unit(words);
     };
-    let first = nominal_unit(&words[..join])?;
-    let second = nominal_unit(&words[join + 1..])?;
+    let first = unit(&words[..join])?;
+    let second = unit(&words[join + 1..])?;
     let agreement = if words[join].lower == "and" {
         Agreement::Other
     } else if first.agreement == second.agreement {
@@ -506,12 +581,31 @@ fn predicate(words: &[Word<'_>], start: usize, agreement: Agreement) -> Option<P
                 {
                     return None;
                 }
-                let mode = if matches!(first, "was" | "were") {
-                    Past
-                } else {
-                    Present
-                };
-                (mode, following + usize::from(has_not), Passive, has_not)
+                let past = matches!(first, "was" | "were");
+                let lexical = words.get(after_not)?;
+                if !lexical.possessive
+                    && lexical.lower.ends_with("ing")
+                    && let Some(lemma) = lexical.lex.lemma.as_deref().and_then(verb_lemma)
+                    && lemma != lexical.lower
+                {
+                    return Some(Predicate {
+                        end: after_not + 1,
+                        mode: if past {
+                            PastProgressive
+                        } else {
+                            PresentProgressive
+                        },
+                        voice: Active,
+                        negative: has_not,
+                        lemma: lemma.to_owned(),
+                    });
+                }
+                (
+                    if past { Past } else { Present },
+                    after_not,
+                    Passive,
+                    has_not,
+                )
             }
             "has" | "have" | "had" => {
                 if (first == "has" && agreement == Agreement::Other)
@@ -789,6 +883,24 @@ fn parse(words: &[Word<'_>], start: usize) -> Option<EnglishRoles> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn progressive_predicate_distinguishes_aspect_from_voice_and_state() {
+        let source = "The officials were not collecting the data.";
+        let roles = analyze_english_roles(source).unwrap();
+        assert_eq!(roles.mode, RoleMode::PastProgressive);
+        assert_eq!(roles.voice, RoleVoice::Active);
+        assert!(roles.negative);
+        assert_eq!(part(source, roles.predicate), Some("were not collecting"));
+        assert_eq!(part(source, roles.affected), Some("the data"));
+        for source in [
+            "The officials were collecting.",
+            "The officials were busy.",
+            "They are being appointed by the office.",
+        ] {
+            assert!(analyze_english_roles(source).is_none(), "{source}");
+        }
+    }
 
     #[test]
     fn passive_by_phrase_keeps_distinct_roles_with_unfamiliar_nouns() {

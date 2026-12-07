@@ -219,9 +219,8 @@ fn list(words: &[&str]) -> Option<Phrase> {
         .map(bare_noun)
         .collect::<Option<Vec<_>>>()?;
     let last = bare_noun(last)?;
-    let weather_list = last.role == "notice"
-        && words.iter().any(|word| *word == "warnings")
-        && words.iter().any(|word| *word == "advisories");
+    let weather_list =
+        last.role == "notice" && words.contains(&"warnings") && words.contains(&"advisories");
     if parts
         .iter()
         .any(|part| part.role != last.role && !(weather_list && part.role == "weather_watch"))
@@ -541,6 +540,9 @@ fn passive(patient: &Phrase, words: &[&str]) -> Option<String> {
             place(tail)?
         };
         if by.fits(verb.agent) {
+            if verb.forms[0] == "receive" {
+                return Some(format!("{}{position}{past}收到{}", by.text, patient.text));
+            }
             return Some(format!(
                 "{}{position}{past}由{}{}",
                 patient.text, by.text, verb.target
@@ -723,6 +725,10 @@ mod tests {
         assert_eq!(
             translate("Visitors received two towels.").as_deref(),
             Some("訪客收到了兩條毛巾。")
+        );
+        assert_eq!(
+            translate("Two towels were received by visitors.").as_deref(),
+            Some("訪客已收到兩條毛巾。")
         );
         assert_eq!(translate("Visitors received two towel."), None);
     }

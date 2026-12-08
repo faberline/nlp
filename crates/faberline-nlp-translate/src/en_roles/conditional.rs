@@ -1,5 +1,6 @@
 //! Source boundaries for written English conditions and their consequences.
 
+mod advice;
 mod choice;
 mod coordinated;
 mod locations;
@@ -194,7 +195,7 @@ fn consequence_starts(words: &[Word<'_>]) -> bool {
     } else {
         first
     };
-    if antecedent_is_finite(first) {
+    if antecedent_is_finite(first) || advice::is_tentative_reversal(first) {
         return true;
     }
     // A written directive has a bare verb and a complement, or an explicit
@@ -439,7 +440,8 @@ pub(crate) fn translate(
     split_english_conditional(source)
         .and_then(|form| match form.placement {
             ConditionalPlacement::Leading => locations::render(source, &form, relations, span)
-                .or_else(|| coordinated::render(source, &form, relations, span)),
+                .or_else(|| coordinated::render(source, &form, relations, span))
+                .or_else(|| advice::render(source, &form, relations, span)),
             ConditionalPlacement::Trailing => purposes::render(source, &form),
         })
         .or_else(|| choice::render(source, relations, span))

@@ -3,6 +3,7 @@
 pub(crate) mod action_sequence;
 pub(crate) mod agency_output;
 pub(crate) mod attributed;
+pub(crate) mod cause;
 pub(crate) mod compensation;
 mod complement;
 pub(crate) mod conditional;

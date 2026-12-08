@@ -339,6 +339,15 @@ fn translate_document_inner(
             &mut planned,
             |raw, first| en_roles::project_passives::plan(raw, doc, first),
         );
+        plan_neighboring_english(
+            (&chars, doc),
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+            &mut planned,
+            |raw, _| en_roles::cause::plan_bulletin(raw),
+        );
         planned
     } else {
         HashMap::new()
@@ -1807,6 +1816,7 @@ fn translate_single_sentence(
         .or_else(|| {
             en_roles::conditional::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
         })
+        .or_else(|| en_roles::cause::translate(&raw_sent, sent_span, &doc.relations, &lock_table))
         .or_else(|| en_roles::event_time::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::attributed::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::compensation::translate(&raw_sent, &lock_table))

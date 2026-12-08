@@ -373,3 +373,52 @@ fn dates_and_quantities_keep_their_events_and_entities() {
         );
     }
 }
+
+#[test]
+fn conditions_and_reasons_keep_their_own_effects() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // NARA, guide to inventorying and scheduling records.
+        (
+            "Many records have short-term administrative value because they duplicate or summarize information.",
+            "許多紀錄只有短期的行政價值，因為這些紀錄會重複記載資訊，或提供資訊摘要。",
+            1,
+        ),
+        // Public NWS advice and weather-office contact guidance.
+        (
+            "If a safety concern impacts your activity, it may be better to turn around.",
+            "如果安全疑慮影響你的活動，折返可能比較好。",
+            1,
+        ),
+        (
+            "Because our e-mail is not checked daily, we cannot answer specific short-term forecast requests through e-mail.",
+            "由於我們的電子郵件並非每天都有人查閱，我們無法透過電子郵件回覆特定的短期預報請求。",
+            1,
+        ),
+        // USGS Circular 1299, printed page 5.
+        (
+            "Because few survey participants answered every question, the number of respondents to a question is typically less than 144; and because of the nested and contingent survey structure, not every respondent saw every question.",
+            "因為只有少數受訪者回答了每一道題目，各題的作答人數通常不到 144 人。問卷又採用巢狀與條件式設計，因此並非每位受訪者都會看到每一道題目。",
+            1,
+        ),
+        // NWS Technical Implementation Notice 01-17, Problem.
+        (
+            "THE SECOND AND SUBSEQUENT VERSIONS OF A PRODUCT TYPE /E.G. TORNADO WARNING/ TRANSMITTED WITHIN THAT SAME MINUTE DO NOT HAVE UNIQUE WMO HEADINGS WHICH CAN BE USED BY AN AUTOMATED DISSEMINATION SYSTEM TO DISTINGUISH ONE MESSAGE FROM THE OTHER. BECAUSE IT IS NOT UNIQUELY IDENTIFIED BY WMO HEADING... SOME NWS AND CUSTOMER DISSEMINATION SYSTEMS DO NOT TRANSMIT THE SECOND AND SUBSEQUENT MESSAGES BECAUSE THEY ARE FILTERED OUT AS DUPLICATE MESSAGES WITH IDENTICAL WMO HEADINGS.",
+            "同一分鐘內傳送的同類產品（例如龍捲風警報），從第二個版本起就沒有可供自動傳播系統區分各則訊息的專屬 WMO 標頭。 這些訊息無法靠 WMO 標頭逐一識別。 因此，有些 NWS 和客戶端的傳播系統不會傳送第二則及後續訊息，因為這些訊息會被當成 WMO 標頭相同的重複訊息濾除。",
+            3,
+        ),
+    ];
+
+    for (source, target, count) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert_eq!(auto.sentences.len(), count);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

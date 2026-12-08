@@ -82,7 +82,7 @@ pub(super) fn quantity(amount: &Word<'_>, unit_word: &Word<'_>) -> Option<(u64, 
     (value > 0 && unit_agrees(value, &unit_word.lower)).then_some((value, unit))
 }
 
-fn number_value(word: &Word<'_>) -> Option<u64> {
+pub(super) fn number_value(word: &Word<'_>) -> Option<u64> {
     if word.number() {
         // `parse` rejects overflow; reject long spellings before conversion.
         if word.lower.len() > 20 {

@@ -324,3 +324,52 @@ fn timing_and_aspect_keep_the_reference_event_and_ongoing_actions() {
         );
     }
 }
+
+#[test]
+fn dates_and_quantities_keep_their_events_and_entities() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // NARA FOIA Advisory Committee minutes. Keep the source's year.
+        (
+            "FACA, which Congress passed in 1974, mandates how advisory committees operate: transparently and openly, two qualities central to the work of the National Archives.",
+            "國會於 1974 年通過的 FACA 規定，諮詢委員會必須透明、公開地運作。這兩項特質是國家檔案館工作的核心。",
+        ),
+        (
+            "She noted there were three other advisory committees at NARA, and that advisory committees have a long history in the U.S.",
+            "她指出，NARA 另有三個諮詢委員會，而且這類委員會在美國已有悠久歷史。",
+        ),
+        // NASA aeronautics and space report, FY 2024.
+        (
+            "On February 15, 2024, Intuitive Machines’ Nova-C lander launched on a SpaceX Falcon 9 rocket from NASA’s Kennedy Space Center in Florida.",
+            "2024 年 2 月 15 日，Intuitive Machines 的 Nova-C 著陸器搭乘 SpaceX 的 Falcon 9 火箭，從佛羅里達州 NASA 甘迺迪太空中心發射。",
+        ),
+        // Public federal land area and managing agency.
+        (
+            "The national monument includes 2.3 acres of federal land managed by the National Park Service.",
+            "這座國家紀念區包含 2.3 英畝由國家公園管理局管理的聯邦土地。",
+        ),
+        // USGS Scientific Investigations Map 3486, Methods.
+        (
+            "Bethany New City Lake near Bethany, Mo. (lake 4; fig. 1; table 1), originally was surveyed on July 30, 2019; however, substantial positional errors were observed during postprocessing, so that lake was resurveyed on March 18, 2020.",
+            "密蘇里州貝瑟尼附近的貝瑟尼新城湖（4 號湖；圖 1；表 1）的首次測量於 2019 年 7 月 30 日進行。後續處理時發現重大定位誤差，因此於 2020 年 3 月 18 日重新測量該湖。",
+        ),
+        // BLM Lower Bridge Way and 43rd Intersection decision.
+        (
+            "A temporary construction easement on approximately 0.5 acres of BLM-managed land for equipment staging and construction storage is also approved.",
+            "另已核准一項臨時施工地役權，涵蓋約 0.5 英畝由美國土地管理局管理的土地，供設備集結及施工儲存使用。",
+        ),
+    ];
+
+    for (source, target) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert_eq!(auto.sentences.len(), 1);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

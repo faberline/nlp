@@ -1,5 +1,6 @@
 //! English matrix events with source-proved timing and full clause coverage.
 
+mod dates_amounts;
 mod flight_window;
 mod lead_time;
 mod ongoing;
@@ -79,6 +80,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         .or_else(|| ongoing::translate(source))
         .or_else(|| flight_window::translate(source))
         .or_else(|| orion::translate(source))
+        .or_else(|| dates_amounts::translate(source))
 }
 
 fn sentence_words(source: &str) -> Option<Vec<Word<'_>>> {

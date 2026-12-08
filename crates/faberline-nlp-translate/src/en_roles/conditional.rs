@@ -3,6 +3,7 @@
 mod choice;
 mod coordinated;
 mod locations;
+mod necessity;
 mod purposes;
 
 use faberline_nlp::{
@@ -442,4 +443,5 @@ pub(crate) fn translate(
             ConditionalPlacement::Trailing => purposes::render(source, &form),
         })
         .or_else(|| choice::render(source, relations, span))
+        .or_else(|| necessity::render(source, relations, span))
 }

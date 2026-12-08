@@ -239,3 +239,40 @@ fn an_until_prohibition_and_a_negated_requirement_keep_their_own_scope() {
         );
     }
 }
+
+#[test]
+fn conditional_directives_and_follow_guidance_preserve_roles() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // National Park Service, Trip Planning Guide, pp. 1 and 6.
+        (
+            "Follow the principles outlined in this guide to help you avoid the most common mistakes people make.",
+            "請遵循本指南列出的原則，這樣可以幫你避開大家最常犯的錯誤。",
+        ),
+        (
+            "If you must leave the group, use the buddy system.",
+            "如果你必須離開團隊，請採用結伴制度。",
+        ),
+        // National Weather Service, 2021 NC Winter Preparedness, p. 1.
+        (
+            "If you must go out when snow and ice are on the ground, let someone know your destination and when you plan to arrive.",
+            "如果地上有冰雪，而你必須外出，請告訴他人你的目的地和預計抵達時間。",
+        ),
+        // Internal Revenue Service, Publication 550 (2025), p. 5.
+        (
+            "Follow the instructions provided by the payer to prevent or stop backup withholding.",
+            "請遵循付款人提供的指示，以避免或停止備用預扣稅款。",
+        ),
+    ];
+    for (source, target) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

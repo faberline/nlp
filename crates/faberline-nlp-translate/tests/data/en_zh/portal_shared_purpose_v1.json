@@ -1,0 +1,96 @@
+{
+  "status": "independently_adopted",
+  "adopted_source_sha256": [
+    "4b4075156a7ec1d8eb427e7fae736f0dd838d75a35fd18ac6f3f3aa4c4cd1b72",
+    "f3bcb32db6a4c7b8832b8e6b5c401823068a3f367f8c2d385d799ee4e32f8f0a"
+  ],
+  "cases": [
+    {
+      "category": "administrative research procedure",
+      "credit": "National Archives and Records Administration",
+      "id": "PUBLIC-COVERAGE-NARA-01",
+      "meaning_checks": [
+        "The instruction is to visit the Research Portal.",
+        "Both browsing and searching legislative records are purposes."
+      ],
+      "reference_zh_Hant": "請造訪我們的研究入口網站，瀏覽並搜尋立法紀錄。",
+      "rights_basis": "NARA-produced website content generally public domain; independent reviewer must verify exact page prose.",
+      "rights_snapshot_sha256": "ca3d66579adf82e30b6980aa7c5e66bd0f13d7726c6ba86a24c85a2aa0d9693c",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "role": "target",
+      "section": "Ready to start your research?; first body sentence",
+      "snapshot_sha256": "432e9a4d8610ecdbee7ebef3497ed5cc581ba08f5bab48a5a0538aeec8baa122",
+      "source_text": "Visit our Research Portal to browse and search legislative records.",
+      "url": "https://www.archives.gov/legislative/research/search-tips.html",
+      "source_url": "https://www.archives.gov/legislative/research/search-tips.html"
+    },
+    {
+      "id": "PUBLIC-PORTAL-NCEI-BROWSE-DOWNLOAD-01",
+      "category": "public data access instruction",
+      "source_text": "Go to: www.ncei.noaa.gov/data to browse and download data.",
+      "source_url": "https://www.ncei.noaa.gov/access-search",
+      "location": "Ordering > Can I download the data instead of submitting an order? > answer, sentence 1",
+      "first_party_credit": "NOAA National Centers for Environmental Information (NCEI). The official help page gives the NCEI support contact and links to NCEI access services.",
+      "rights": "U.S. public domain. NOAA guidance says nearly all NOAA content is public domain unless otherwise noted and asks users to check source credits. This NCEI help text has no separate third-party credit or copyright note in the checked excerpt.",
+      "rights_url": "https://www.noaa.gov/office-education/outreach-communication/faq",
+      "source_sentence_sha256": "5971c5835b9ece002e51dbe531d5ddc362be33a934f94a7e579a111d2cadd295",
+      "source_capture_note": "The complete sentence was checked in the official NCEI page extraction, lines 114–116, on 2026-12-08. The line reads: 'Yes! Go to: www.ncei.noaa.gov/data to browse and download data. Note: PDFs are unavailable when using this method.' The proposal takes the complete second sentence only. The digest above covers its exact UTF-8 text, not the page HTML bytes.",
+      "source_spans_unicode_scalar_half_open": {
+        "imperative": {
+          "start": 0,
+          "end": 2,
+          "text": "Go"
+        },
+        "destination_marker": {
+          "start": 3,
+          "end": 6,
+          "text": "to:"
+        },
+        "destination": {
+          "start": 7,
+          "end": 29,
+          "text": "www.ncei.noaa.gov/data"
+        },
+        "purpose_marker": {
+          "start": 30,
+          "end": 33,
+          "text": "to "
+        },
+        "first_action": {
+          "start": 33,
+          "end": 39,
+          "text": "browse"
+        },
+        "conjunction": {
+          "start": 40,
+          "end": 43,
+          "text": "and"
+        },
+        "second_action": {
+          "start": 44,
+          "end": 52,
+          "text": "download"
+        },
+        "shared_object": {
+          "start": 53,
+          "end": 57,
+          "text": "data"
+        }
+      },
+      "reference_zh_Hant": "請前往 www.ncei.noaa.gov/data，瀏覽並下載資料。",
+      "meaning_checks": [
+        "Keep the implicit addressed person as the actor of Go, browse, and download.",
+        "Treat the URL as the destination. The second to introduces the purpose actions.",
+        "Browse and download share the object data; keep both actions and the single shared object.",
+        "The following sentence says PDFs are unavailable through this method. This case covers only the instruction sentence and must not imply PDF availability.",
+        "Do not translate the destination URL as an object or add a requirement to submit an order."
+      ],
+      "comparison_to_adopted_case": "This is a distinct NOAA/NCEI page and a complete imperative. Like PUBLIC-COVERAGE-NARA-01, it directs the reader to a portal and gives two coordinated purpose actions with one object; its action pair is browse/download rather than browse/search.",
+      "provenance_limits": [
+        "This is one public help-page instruction, not a representative sample.",
+        "The sentence digest is reproducible from the checked text. The raw page HTML was not captured, so no page-byte hash is claimed."
+      ],
+      "role": "target"
+    }
+  ]
+}

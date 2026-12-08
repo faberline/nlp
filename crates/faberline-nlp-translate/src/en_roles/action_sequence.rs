@@ -1,5 +1,6 @@
 //! Resolve written "then" as an ordered imperative only after parsing all actions.
 
+pub(crate) mod portal;
 mod vocabulary;
 mod walk;
 mod water;

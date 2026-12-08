@@ -1813,6 +1813,7 @@ fn translate_single_sentence(
         .or_else(|| en_roles::coordination::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::action_sequence::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::action_sequence::portal::translate(&raw_sent, sent_span, &lock_table))
         .or_else(|| en_roles::relative_scope::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::locative_relative::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::recommendation::translate(&raw_sent, &lock_table))

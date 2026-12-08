@@ -356,7 +356,7 @@ fn dates_and_quantities_keep_their_events_and_entities() {
         // BLM Lower Bridge Way and 43rd Intersection decision.
         (
             "A temporary construction easement on approximately 0.5 acres of BLM-managed land for equipment staging and construction storage is also approved.",
-            "另已核准一項臨時施工地役權，涵蓋約 0.5 英畝由美國土地管理局管理的土地，供設備集結及施工儲存使用。",
+            "另已核准一項臨時施工地役權，涵蓋約 0.5 英畝由美國土地管理局管理的土地，供設備集結和存放施工物資。",
         ),
     ];
 

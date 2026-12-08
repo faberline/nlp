@@ -136,7 +136,7 @@ fn acreage(body: &str) -> Option<String> {
             "A temporary construction easement on approximately",
             "BLM-managed land for equipment staging and construction storage is also approved",
         ) => Some(format!(
-            "另已核准一項臨時施工地役權，涵蓋約 {amount} 英畝由美國土地管理局管理的土地，供設備集結及施工儲存使用。"
+            "另已核准一項臨時施工地役權，涵蓋約 {amount} 英畝由美國土地管理局管理的土地，供設備集結和存放施工物資。"
         )),
         _ => None,
     }

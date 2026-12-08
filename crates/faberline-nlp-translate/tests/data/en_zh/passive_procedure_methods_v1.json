@@ -1,0 +1,126 @@
+{
+  "status": "independently_adopted",
+  "scope": "Two official public-source examples: shared-patient positive with distinct methods, plus a negative delivery control; no model execution.",
+  "cases": [
+    {
+      "id": "PASSIVE-ED-APPLICATION-METHODS-01",
+      "role": "target",
+      "source_text": "Student Applications must be completed online and submitted via email.",
+      "source_text_sha256": "3d74157a15702ab71a775e3661ead8d49c232d82b7dc7eb5c56747f0229c3b93",
+      "source_url": "https://www.ed.gov/about/doing-business-ed/working-ed/internships-ed/student-volunteer-program-fact-sheet",
+      "source_snapshot": "sources/ed-browser-capture.txt",
+      "source_snapshot_sha256": "27dadd4fa2f9a10ea2606283d9506b23f9c892a9580aaf5ec6288bd048a7edb8",
+      "source_normalization": "Exact displayed sentence; browser search capture because direct page open returned 403.",
+      "credit": "U.S. Department of Education, Student Volunteer Program Fact Sheet.",
+      "rights_url": "https://www.ed.gov/about/ed-overview/required-notices/website-policies/copyright-status-notice",
+      "rights_snapshot": "sources/ed-browser-capture.txt",
+      "rights_snapshot_sha256": "27dadd4fa2f9a10ea2606283d9506b23f9c892a9580aaf5ec6288bd048a7edb8",
+      "rights": "ED copyright status notice says its site is public domain unless otherwise stated; selected agency administrative text, not banner photographs. Individual author unknown.",
+      "source_spans": {
+        "patient": {
+          "start": 0,
+          "end": 20,
+          "text": "Student Applications"
+        },
+        "first_predicate": {
+          "start": 21,
+          "end": 38,
+          "text": "must be completed"
+        },
+        "first_method": {
+          "start": 39,
+          "end": 45,
+          "text": "online"
+        },
+        "connector": {
+          "start": 46,
+          "end": 49,
+          "text": "and"
+        },
+        "second_predicate": {
+          "start": 50,
+          "end": 59,
+          "text": "submitted"
+        },
+        "second_method": {
+          "start": 60,
+          "end": 69,
+          "text": "via email"
+        }
+      },
+      "reference_zh_Hant": "學生申請表必須在線上填寫，並透過電子郵件提交。",
+      "meaning_checks": [
+        "The same application is completed online and submitted via email.",
+        "Must applies to both coordinated actions; do not swap methods.",
+        "No actor is specified."
+      ]
+    },
+    {
+      "id": "PASSIVE-COURT-EMAIL-HARD-COPY-CONTROL",
+      "role": "control",
+      "source_text": "A document submitted for filing by email does not have to be delivered to the court in hard copy form.",
+      "source_text_sha256": "9c059a482d02b73a4fdfc8f98477ce0e4875783f631858879bc8f42b6993bf73",
+      "source_url": "https://nysd.uscourts.gov/sites/default/files/pdf/covid-19/Notice%20-%20Pro%20Se%20Email.pdf#page=5",
+      "source_snapshot": "sources/nysd-pro-se.pdf",
+      "source_snapshot_sha256": "3d2a6fe191468f7ae66858256488fc82178a1ff15df1fb763be89c48a33755e7",
+      "source_normalization": "PDF page 5 line break joined with one space; original sentence retained.",
+      "credit": "U.S. District Court, Southern District of New York, temporary filing addendum.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "rights_snapshot": "sources/govinfo-policy.html",
+      "rights_snapshot_sha256": "d9e3a2f1cb4486ab4ecc4eff640f94f9a9bb8655ca71ff00694b236e7011ad1c",
+      "rights": "Official federal court procedural instruction; government edict public domain.",
+      "source_spans": {
+        "patient": {
+          "start": 0,
+          "end": 40,
+          "text": "A document submitted for filing by email"
+        },
+        "submitted_method": {
+          "start": 32,
+          "end": 40,
+          "text": "by email"
+        },
+        "negative_modal": {
+          "start": 41,
+          "end": 70,
+          "text": "does not have to be delivered"
+        },
+        "destination": {
+          "start": 71,
+          "end": 83,
+          "text": "to the court"
+        },
+        "format": {
+          "start": 84,
+          "end": 101,
+          "text": "in hard copy form"
+        }
+      },
+      "reference_zh_Hant": "以電子郵件提交歸檔的文件，不必以紙本送交法院。",
+      "meaning_checks": [
+        "Email modifies filing, not physical delivery.",
+        "Does not have to is absence of obligation, not prohibition.",
+        "Preserve destination and hard-copy form."
+      ]
+    }
+  ],
+  "limitations": [
+    "Two agencies and two structurally distinct cases; no representativeness claim.",
+    "Temporary court policy is historical context, not current legal guidance.",
+    "Pending independent review and adoption; no NLP executed."
+  ],
+  "adopted_source_sha256": "7fb595ae349e90d71324bfba79b7d8080b03a55665619f5fa1a82b89ccc94669",
+  "independent_review": {
+    "verdict": "PASS",
+    "scope": "two public source cases, no engine run",
+    "source_evidence": [
+      "ED official search rendering and ED copyright status notice; direct ED fetch had HTTP 403",
+      "Separate school district mirror carries same ED text on page 2 and is corroboration only, not the author: https://static.ccsd.net/ccsd/content/ccsd-news/pdf/student-volunteer-fact-sheet-2012.pdf#page=2",
+      "Official court PDF is a standing order with attached filing procedures, a government edict; only court-authored procedural text used"
+    ],
+    "semantic_checks": [
+      "Two required actions retain distinct online and email methods; actor unspecified",
+      "Court control retains absence of obligation, not prohibition, and filing versus delivery scope"
+    ]
+  }
+}

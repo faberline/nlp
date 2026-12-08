@@ -321,14 +321,23 @@ fn translate_document_inner(
             &compiled_glossary,
             &written_quotes,
         );
-        plan_english_style(
-            &chars,
-            doc,
+        plan_neighboring_english(
+            (&chars, doc),
             &inline_opaques,
             options,
             &compiled_glossary,
             &written_quotes,
             &mut planned,
+            |raw, _| en_roles::written_style::plan(raw),
+        );
+        plan_neighboring_english(
+            (&chars, doc),
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+            &mut planned,
+            |raw, first| en_roles::project_passives::plan(raw, doc, first),
         );
         planned
     } else {
@@ -965,20 +974,19 @@ fn plan_english_exchanges(
     planned
 }
 
-/// Plan a complete set of neighboring source sentences about writing style.
-fn plan_english_style(
-    chars: &[char],
-    doc: &Document,
+/// Plan complete neighboring sentences with a shared source context.
+fn plan_neighboring_english<const N: usize>(
+    (chars, doc): (&[char], &Document),
     inline_opaques: &[&Opaque],
     options: &TranslateOptions,
     compiled_glossary: &CompiledGlossary,
     written_quotes: &[Vec<quote_source::WrittenForm>],
     planned: &mut HashMap<usize, PlannedEnglishSentence>,
+    translate: impl Fn([&str; N], usize) -> Option<[String; N]>,
 ) {
-    for (first, window) in doc.segmentation.sentences.windows(4).enumerate() {
-        let [lead, previous, focus, following] = window else {
-            continue;
-        };
+    for (first, window) in doc.segmentation.sentences.windows(N).enumerate() {
+        let lead = &window[0];
+        let following = &window[N - 1];
         if window.iter().enumerate().any(|(offset, sentence)| {
             sentence.paragraph != lead.paragraph
                 || sentence.lang != Lang::En
@@ -992,13 +1000,13 @@ fn plan_english_style(
         }) {
             continue;
         }
-        let raw = [lead, previous, focus, following].map(|sentence| {
+        let raw: [String; N] = std::array::from_fn(|index| {
+            let sentence = &window[index];
             chars[sentence.span.start_char..sentence.span.end_char]
                 .iter()
                 .collect::<String>()
         });
-        let Some(translated) = en_roles::written_style::plan(raw.each_ref().map(String::as_str))
-        else {
+        let Some(translated) = translate(raw.each_ref().map(String::as_str), first) else {
             continue;
         };
         let span = Span {

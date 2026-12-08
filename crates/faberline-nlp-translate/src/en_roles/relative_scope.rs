@@ -7,6 +7,7 @@ mod forecast;
 mod forecast_reason;
 mod people;
 mod records;
+mod required_concerns;
 
 use super::{Word, nominal, tokenize_bounded};
 use crate::lock::SpanLockTable;
@@ -38,12 +39,13 @@ fn words_are(words: &[Word<'_>], phrase: &str) -> bool {
 }
 
 pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
-    if !locks.is_empty()
-        || !source.ends_with('.')
-        || source.contains(['\r', '\n', '\t', '"', '“', '”'])
-    {
+    if !locks.is_empty() || source.contains(['\r', '\n', '\t', '"', '“', '”']) {
         return None;
     }
+    if let Some(rendered) = required_concerns::translate(source) {
+        return Some(rendered);
+    }
+    source.strip_suffix('.')?;
     tokenize_bounded(source, 64)
         .and_then(|words| {
             people::translate(&words)

@@ -27,6 +27,7 @@ pub(crate) mod question;
 pub(crate) mod receipt_deadline;
 pub(crate) mod recommendation;
 pub(crate) mod relative_scope;
+mod requirement;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod shared_passive;

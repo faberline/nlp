@@ -134,3 +134,32 @@ fn generic_role_glossaries_use_absolute_document_spans() {
         assert_eq!(slice(&output.target_text, hit.target_span), target);
     }
 }
+
+#[test]
+fn a_need_clause_keeps_its_noun_in_public_coordination() {
+    let glossary = TranslationGlossary::new();
+    let cases = [
+        // National Archives, Knowing Your Records, Follow-Up on Your Findings.
+        (
+            "If the goal was to identify unscheduled records or schedules that need to be updated, then prepare new schedules.",
+            "如果目標是找出尚未排定保存時程的紀錄，或需要更新的時程表，就要準備新的時程表。",
+        ),
+        // CDC, STEPS to Care: Care Team Meeting/Case Conference Form, p. 3.
+        // Public-domain text. CDC does not endorse this project.
+        (
+            "Include adherence barriers, risk behaviors, disclosure issues, housing issues, social issues, and any other behavioral, clinical, or psychosocial concerns that need to be addressed",
+            "請納入依從治療的障礙、風險行為、揭露問題、居住問題、社會問題，以及其他需要處理的行為、臨床或心理社會層面疑慮。",
+        ),
+    ];
+    for (source, target) in cases {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

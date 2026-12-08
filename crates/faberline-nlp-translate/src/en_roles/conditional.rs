@@ -1,5 +1,6 @@
 //! Source boundaries for written English conditions and their consequences.
 
+mod choice;
 mod coordinated;
 mod locations;
 mod purposes;
@@ -140,10 +141,16 @@ fn antecedent_is_finite(words: &[Word<'_>]) -> bool {
     matches.next().is_some() && matches.next().is_none()
 }
 
-fn leading_boundary(words: &[Word<'_>]) -> Option<(usize, Option<Span>)> {
-    let mut explicit = words.windows(2).enumerate().filter_map(|(index, pair)| {
+fn written_outcomes<'words>(
+    words: &'words [Word<'_>],
+) -> impl Iterator<Item = (usize, Span)> + use<'words> {
+    words.windows(2).enumerate().filter_map(|(index, pair)| {
         (pair[0].lower == "," && pair[1].lower == "then").then_some((index, pair[1].span))
-    });
+    })
+}
+
+fn leading_boundary(words: &[Word<'_>]) -> Option<(usize, Option<Span>)> {
+    let mut explicit = written_outcomes(words);
     if let Some((index, connector)) = explicit.next() {
         if index < 2 || explicit.next().is_some() {
             return None;
@@ -288,19 +295,38 @@ impl Conditional {
         sentence: Span,
         allowed_ends: &[usize],
     ) -> bool {
+        self.document_edge_with_correlate(relations, sentence, allowed_ends, None)
+    }
+
+    fn document_edge_with_correlate(
+        &self,
+        relations: &[Relation],
+        sentence: Span,
+        allowed_ends: &[usize],
+        correlate: Option<Span>,
+    ) -> bool {
         let offset = sentence.start_char;
+        let absolute_correlate = correlate.map(|range| Span {
+            start_char: offset + range.start_char,
+            end_char: offset + range.end_char,
+        });
         let mut found = relations.iter().filter(|edge| {
             edge.kind == RelationKind::Condition
                 && edge.level == RelationLevel::Clause
-                && edge.correlate.is_none()
+                && edge.correlate == absolute_correlate
                 && edge.connector.start_char == offset + self.marker.start_char
                 && edge.connector.end_char == offset + self.marker.end_char
                 && edge.arg1.start_char == offset + self.marker.start_char
                 && edge.arg1.end_char == offset + self.antecedent.end_char
-                && (edge.arg2.start_char == offset + self.consequence.start_char
-                    || self
-                        .outcome_marker
-                        .is_some_and(|marker| edge.arg2.start_char == offset + marker.start_char))
+                && match absolute_correlate {
+                    Some(marker) => edge.arg2.start_char == marker.start_char,
+                    None => {
+                        edge.arg2.start_char == offset + self.consequence.start_char
+                            || self.outcome_marker.is_some_and(|marker| {
+                                edge.arg2.start_char == offset + marker.start_char
+                            })
+                    }
+                }
                 && allowed_ends
                     .iter()
                     .any(|end| edge.arg2.end_char == offset + end)
@@ -409,10 +435,11 @@ pub(crate) fn translate(
     if !locks.is_empty() || source.chars().count() != span.end_char.checked_sub(span.start_char)? {
         return None;
     }
-    let form = split_english_conditional(source)?;
-    match form.placement {
-        ConditionalPlacement::Leading => locations::render(source, &form, relations, span)
-            .or_else(|| coordinated::render(source, &form, relations, span)),
-        ConditionalPlacement::Trailing => purposes::render(source, &form),
-    }
+    split_english_conditional(source)
+        .and_then(|form| match form.placement {
+            ConditionalPlacement::Leading => locations::render(source, &form, relations, span)
+                .or_else(|| coordinated::render(source, &form, relations, span)),
+            ConditionalPlacement::Trailing => purposes::render(source, &form),
+        })
+        .or_else(|| choice::render(source, relations, span))
 }

@@ -276,3 +276,51 @@ fn conditional_directives_and_follow_guidance_preserve_roles() {
         );
     }
 }
+
+#[test]
+fn timing_and_aspect_keep_the_reference_event_and_ongoing_actions() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // National Archives, guide to inventorying and scheduling records.
+        (
+            "In this case, the gaining organization must submit a new records schedule to NARA within one year of the reorganization.",
+            "在這種情況下，承接職能的機關必須在重組後一年內向 NARA 提交新的紀錄時程表。",
+        ),
+        (
+            "We are marking superseded schedules as an ongoing process.",
+            "我們持續標記已被取代的紀錄時程表。",
+        ),
+        // NASA, Report of the President FY 2024.
+        (
+            "From February to April 2024, a number of GCD technologies took the microgravity test in a series of parabolic flights that aim to advance innovations supporting the agency’s space exploration goals.",
+            "2024 年 2 月至 4 月期間，多項 GCD 技術在一系列拋物線飛行中接受微重力測試。這些飛行旨在推進支持該機構太空探索目標的創新。",
+        ),
+        // NASA, Orion heat shield findings, December 2024.
+        (
+            "Engineers already are assembling and integrating the Orion spacecraft for Artemis III based on lessons learned from Artemis I and implementing enhancements to how heat shields for crewed returns from lunar landing missions are manufactured to achieve uniformity and consistent permeability.",
+            "工程師根據 Artemis I 的經驗，已在組裝並整合供 Artemis III 使用的 Orion 太空船。他們也正在改進載人登月任務返航時所用隔熱罩的製造方式，目標是讓隔熱罩均勻且透氣性一致。",
+        ),
+        // NSF Grant General Conditions, 2024 edition, section 15.
+        (
+            "The recipient must submit final payment requests through ACM$ no later than 120 calendar days after the end date of the award.",
+            "受補助者必須在補助案結束日期後 120 個日曆日內透過 ACM$ 提出最終付款請求。",
+        ),
+        // USGS congressional statement, June 15, 2010.
+        (
+            "We are continuing to analyze data and refine the estimates including an evaluation of the flow rate after the riser was cut.",
+            "我們持續分析資料並改善估算，包括評估立管被切斷後的流量。",
+        ),
+    ];
+
+    for (source, target) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

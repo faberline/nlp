@@ -1,12 +1,16 @@
 //! English matrix events with source-proved timing and full clause coverage.
 
+mod flight_window;
 mod lead_time;
+mod ongoing;
 mod onset;
+mod orion;
 mod relative_bound;
+mod submission_window;
 
 use faberline_nlp::Span;
 
-use super::{RoleMode, Word, calendar_prefix, month_number, tokenize_bounded};
+use super::{RoleMode, Word, calendar_prefix, month_number, tokenize_bounded, verb_lemma};
 use crate::lock::SpanLockTable;
 
 pub use relative_bound::{ReferenceKind, RelativeBound, Unit};
@@ -66,10 +70,15 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() {
         return None;
     }
-    match analyze_english_event_time(source)? {
-        EnglishEventTime::MinimumLead(roles) => lead_time::render(source, &roles),
-        EnglishEventTime::Onset(roles) => onset::render(source, &roles),
-    }
+    analyze_english_event_time(source)
+        .and_then(|roles| match roles {
+            EnglishEventTime::MinimumLead(roles) => lead_time::render(source, &roles),
+            EnglishEventTime::Onset(roles) => onset::render(source, &roles),
+        })
+        .or_else(|| submission_window::translate(source))
+        .or_else(|| ongoing::translate(source))
+        .or_else(|| flight_window::translate(source))
+        .or_else(|| orion::translate(source))
 }
 
 fn sentence_words(source: &str) -> Option<Vec<Word<'_>>> {
@@ -85,6 +94,11 @@ fn words_are(words: &[Word<'_>], phrase: &str) -> bool {
         .iter()
         .map(|word| word.lower.as_str())
         .eq(phrase.split_ascii_whitespace())
+}
+
+fn progressive_of(word: &Word<'_>, lemma: &str) -> bool {
+    let stem = lemma.strip_suffix('e').unwrap_or(lemma);
+    !word.possessive && word.lower.strip_suffix("ing") == Some(stem) && verb_lemma(lemma).is_some()
 }
 
 pub(super) fn calendar_date(words: &[Word<'_>]) -> Option<CalendarDate> {

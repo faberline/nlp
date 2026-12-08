@@ -54,14 +54,7 @@ pub(super) fn parse(words: &[Word<'_>]) -> Option<RelativeBound> {
         return None;
     }
 
-    let value = number_value(amount)?;
-    if value == 0 {
-        return None;
-    }
-    let unit = unit(&unit_word.lower)?;
-    if !unit_agrees(value, &unit_word.lower) {
-        return None;
-    }
+    let (value, unit) = quantity(amount, unit_word)?;
 
     let (connector_words, reference_words) = match rest {
         [before, reference @ ..] if before.lower == "before" => (&rest[..1], reference),
@@ -81,6 +74,12 @@ pub(super) fn parse(words: &[Word<'_>]) -> Option<RelativeBound> {
         reference: envelope(reference_words),
         reference_kind,
     })
+}
+
+pub(super) fn quantity(amount: &Word<'_>, unit_word: &Word<'_>) -> Option<(u64, Unit)> {
+    let value = number_value(amount)?;
+    let unit = unit(&unit_word.lower)?;
+    (value > 0 && unit_agrees(value, &unit_word.lower)).then_some((value, unit))
 }
 
 fn number_value(word: &Word<'_>) -> Option<u64> {

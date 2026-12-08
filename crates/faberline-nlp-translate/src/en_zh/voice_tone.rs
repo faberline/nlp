@@ -1,5 +1,6 @@
 //! Definitions with explicit evidence for the kind of voice or tone.
 
+mod auditory;
 mod form;
 
 use faberline_nlp::Span;
@@ -7,10 +8,11 @@ use faberline_nlp::Span;
 use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::GlossaryKind;
 
-pub(crate) fn translate_with_editorial_context(source: &str) -> Option<String> {
+pub(crate) fn translate_with_context(source: &str) -> Option<String> {
     translate_definition(source)
         .map(str::to_owned)
         .or_else(|| form::translate(source))
+        .or_else(|| auditory::translate(source))
 }
 
 fn translate_definition(source: &str) -> Option<&'static str> {

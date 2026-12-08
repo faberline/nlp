@@ -658,6 +658,25 @@ fn inflected(word: &Word<'_>, allow_irregular: bool) -> Option<String> {
     None
 }
 
+/// Check a supported participle in a source slot that already proves voice.
+///
+/// Some regular participles are absent from the lexicon or are listed only
+/// as adjectives. Use regular spelling only for the caller's known verb.
+fn takes_participle(word: &Word<'_>, lemma: &str) -> bool {
+    if word.possessive {
+        return false;
+    }
+    if inflected(word, true).as_deref() == Some(lemma) {
+        return true;
+    }
+    let stem = if lemma.ends_with('e') {
+        word.lower.strip_suffix('d')
+    } else {
+        word.lower.strip_suffix("ed")
+    };
+    stem == Some(lemma) && verb_lemma(lemma).is_some()
+}
+
 struct Predicate {
     end: usize,
     mode: RoleMode,

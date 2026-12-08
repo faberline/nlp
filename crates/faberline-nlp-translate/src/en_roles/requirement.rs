@@ -1,6 +1,6 @@
 //! Prove a noun-bound present requirement with an unwritten passive actor.
 
-use super::{Agreement, Word, inflected, predicate, verb_lemma};
+use super::{Agreement, Word, predicate, takes_participle};
 
 pub(super) fn passive_relative(words: &[Word<'_>], agreement: Agreement, lemma: &str) -> bool {
     let [marker, need, to, be, action] = words else {
@@ -15,16 +15,5 @@ pub(super) fn passive_relative(words: &[Word<'_>], agreement: Agreement, lemma: 
         return false;
     }
 
-    // Some regular participles are absent from the lexicon or listed only as
-    // adjectives. In this complete passive slot, check the regular spelling
-    // against the supported verb and its base entry.
-    if inflected(action, true).as_deref() == Some(lemma) {
-        return true;
-    }
-    let stem = if lemma.ends_with('e') {
-        action.lower.strip_suffix('d')
-    } else {
-        action.lower.strip_suffix("ed")
-    };
-    stem == Some(lemma) && verb_lemma(lemma).is_some()
+    takes_participle(action, lemma)
 }

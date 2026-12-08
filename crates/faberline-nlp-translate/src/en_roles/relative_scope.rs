@@ -1,6 +1,7 @@
 //! Keep noun-attached clauses and causal predicates within their proved scopes.
 
 mod areas;
+mod comparison;
 mod definition;
 mod finite;
 mod forecast;
@@ -46,6 +47,9 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         return Some(rendered);
     }
     source.strip_suffix('.')?;
+    if let Some(rendered) = comparison::translate_survey(source) {
+        return Some(rendered);
+    }
     tokenize_bounded(source, 64)
         .and_then(|words| {
             people::translate(&words)
@@ -54,6 +58,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
                 .or_else(|| records::translate(&words))
                 .or_else(|| forecast_reason::translate(&words))
                 .or_else(|| definition::translate(&words))
+                .or_else(|| comparison::translate(&words))
         })
         .or_else(|| finite::translate(source))
 }

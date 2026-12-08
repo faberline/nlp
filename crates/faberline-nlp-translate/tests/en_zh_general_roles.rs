@@ -163,3 +163,39 @@ fn a_need_clause_keeps_its_noun_in_public_coordination() {
         );
     }
 }
+
+#[test]
+fn comparisons_keep_both_cohorts_and_the_compared_property() {
+    let glossary = TranslationGlossary::new();
+    let cases = [
+        // National Archives, Guide to Inventorying, Scheduling and
+        // Disposition of Federal Records, physical p. 19.
+        (
+            "Records that were previously scheduled will have slightly different information needs from those that have never been scheduled.",
+            "先前已排定保存時程的紀錄與從未排定保存時程的紀錄，兩者所需的資訊會略有不同。",
+        ),
+        // U.S. General Accounting Office, Developing and Using
+        // Questionnaires (1993), public-domain report.
+        (
+            "In both surveys, the mailgram contractor had neglected to send out follow-up notices. This could have resulted in misrepresentation of the respondents' views, insofar as the groups that were excluded differed from those that were included.",
+            "在這兩項調查中，電報承包商疏未寄出後續通知。 這可能使受訪者的意見失真，影響程度取決於被排除的群體與納入的群體有多大差異。",
+        ),
+        // U.S. Census Bureau and Bureau of Labor Statistics, Current
+        // Population Survey, Technical Paper 66 (2006), p. 16-1.
+        (
+            "These lower coverage rates for minorities affect labor force estimates because people who are missed by the CPS are on the average likely to be different from those who are included.",
+            "少數族裔的涵蓋率較低，這會影響勞動力估計，因為未被納入 CPS 調查的人，平均而言很可能與已納入調查的人不同。",
+        ),
+    ];
+    for (source, target) in cases {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

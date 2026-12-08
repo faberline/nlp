@@ -199,3 +199,43 @@ fn comparisons_keep_both_cohorts_and_the_compared_property() {
         );
     }
 }
+
+#[test]
+fn an_until_prohibition_and_a_negated_requirement_keep_their_own_scope() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // National Archives, Guide to Inventorying, Scheduling and
+        // Disposition of Federal Records, physical p. 28.
+        (
+            "Agencies must not destroy records until they are approved for destruction on an approved records schedule.",
+            "紀錄在已核准的紀錄時程表上列為可銷毀之前，機關不得銷毀。",
+        ),
+        // National Park Service, Trip Planning Guide, physical p. 8.
+        (
+            "A Trip Plan is NOT required to visit a national park.",
+            "造訪國家公園不必準備行程計畫。",
+        ),
+        // Internal Revenue Manual, section 1.15.6.17, item 14.
+        (
+            "Original source (e.g., paper) records must not be destroyed until digitization validation is approved and a system backup is completed.",
+            "在數位化驗證獲准且系統備份完成之前，不得銷毀紙本等原始來源紀錄。",
+        ),
+        // U.S. Fish & Wildlife Service, Swan River National Wildlife
+        // Refuge services, Passes.
+        (
+            "A pass is not required to visit Swan River National Wildlife Refuge.",
+            "前往天鵝河國家野生動物保護區不需要通行證。",
+        ),
+    ];
+    for (source, target) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

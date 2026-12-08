@@ -20,6 +20,7 @@ pub use movement::{
     analyze_passive_destination, analyze_transport_by,
 };
 pub(crate) mod nominal_roles;
+pub(crate) mod project_passives;
 pub(crate) mod question;
 pub(crate) mod receipt_deadline;
 pub(crate) mod recommendation;

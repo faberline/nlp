@@ -1,0 +1,94 @@
+{
+  "id": "NASA-GODDARD-DESIGN-BUILD-PASSIVE-01",
+  "status": "independently_adopted",
+  "source_text": "The new building unifies Goddard’s east and west campus. It was designed by EwingCole Architects, based in Philadelphia and Washington, and it was built by the Manhattan Construction Company of Fairfax, Va.",
+  "source": {
+    "title": "NASA Goddard’s New Building Opens for Business",
+    "source_page_credit": "NASA",
+    "page_label": "RELEASE",
+    "page_date_shown": "Jun 06, 2013",
+    "locator": "Article paragraph beginning “The new building unifies Goddard’s east and west campus.”; the target sentence follows it on the same paragraph.",
+    "url": "https://www.nasa.gov/news-release/nasa-goddards-new-building-opens-for-business/",
+    "snapshot_file": "nasa-goddard-building.html",
+    "snapshot_sha256": "1ccaccd1a576ff545e3cc7093ff83082d8ed08a9daef61f7b97ee51dd720e58a",
+    "rights": "NASA bylined federal news release. The checked page has NASA as author/credit and no copyright notice on the textual article. NASA content is generally not copyrighted in the United States; treat any separately credited media as excluded. The excerpt itself is article text, not the EwingCole image caption.",
+    "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+  },
+  "roles": {
+    "antecedent": [
+      0,
+      56
+    ],
+    "shared_patient": [
+      [
+        57,
+        59
+      ],
+      [
+        140,
+        142
+      ]
+    ],
+    "first_event": {
+      "span": [
+        57,
+        134
+      ],
+      "patient": [
+        57,
+        59
+      ],
+      "predicate": [
+        60,
+        72
+      ],
+      "agent": [
+        76,
+        96
+      ],
+      "agent_location": [
+        107,
+        134
+      ]
+    },
+    "second_event": {
+      "span": [
+        140,
+        206
+      ],
+      "patient": [
+        140,
+        142
+      ],
+      "predicate": [
+        143,
+        152
+      ],
+      "agent": [
+        156,
+        190
+      ],
+      "agent_location": [
+        194,
+        206
+      ]
+    },
+    "connector": [
+      136,
+      139
+    ]
+  },
+  "reference_zh_Hant": "這棟新大樓連結戈達德中心東、西兩區。它由位於費城和華盛頓的 EwingCole 建築師事務所設計，並由位於維吉尼亞州費爾法克斯的 Manhattan Construction Company 興建。",
+  "meaning_checks": [
+    "The second sentence has two coordinated passive clauses about the same building, recovered from the immediately preceding sentence and repeated pronoun.",
+    "EwingCole Architects designed it; Manhattan Construction Company built it. Keep the distinct agents attached to the correct verbs.",
+    "Do not reverse designed and built, omit either agent, or treat the location phrases as agents.",
+    "The page distinguishes the text from image captions: the rendering credit is EwingCole, but the tested sentence is NASA article prose."
+  ],
+  "independent_review": {
+    "reviewed_sha256": "4a95ae03305c9b33dac64c3a7a61a180fc4367f351fa7d4bbc2b723646a3a18b",
+    "decision": "adopted",
+    "evidence": "Previously verified official NASA article snapshot and contiguous sentences; v4 changes only reference and preserves each company location and distinct roles.",
+    "limitations": "One public example; no engine run."
+  }
+}

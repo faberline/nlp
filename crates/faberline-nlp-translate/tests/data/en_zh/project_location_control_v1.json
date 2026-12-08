@@ -1,0 +1,105 @@
+{
+  "id": "NPS-PENNIMAN-HOUSE-SITED-LOCATION-NEAR-CONTROL-01",
+  "status": "independently_adopted",
+  "role": "near_control",
+  "source_text": "The Penniman House was built at the end of the Victorian Age and styled after the French Second Empire Period (1855-1870). The house was designed by an unknown architect, built by local artisans using the finest available materials, and sited on land purchased from Captain Penniman’s father.",
+  "source": {
+    "title": "The Penniman House",
+    "credit": "National Park Service, Cape Cod National Seashore",
+    "locator": "Historical/Interpretive Information section, paragraph beginning “The Penniman House was built at the end of the Victorian Age”; lines 42-43 of the official web page.",
+    "last_updated": "December 29, 2020",
+    "url": "https://www.nps.gov/places/the-penniman-house.htm",
+    "snapshot_file": "nps-penniman-house.html",
+    "snapshot_sha256": "3acded12a74f25d6f42a263a1bfdbbab8a78ae7d2a941dec4889ef79394aa07f",
+    "rights": "NPS states information created or owned by NPS on its website is public domain unless otherwise indicated. This excerpt is NPS page text; it has no separate text copyright notice. The referenced photograph is separately credited and is not included in the excerpt.",
+    "rights_url": "https://www.nps.gov/disclaimer.htm/index.htm"
+  },
+  "roles": {
+    "antecedent": [
+      0,
+      18
+    ],
+    "first_event": {
+      "span": [
+        123,
+        169
+      ],
+      "patient": [
+        123,
+        132
+      ],
+      "predicate": [
+        133,
+        145
+      ],
+      "agent": [
+        149,
+        169
+      ]
+    },
+    "second_event": {
+      "span": [
+        171,
+        232
+      ],
+      "patient_reference": [
+        123,
+        132
+      ],
+      "predicate": [
+        171,
+        176
+      ],
+      "agent": [
+        180,
+        194
+      ],
+      "material_modifier": [
+        195,
+        231
+      ]
+    },
+    "third_event": {
+      "span": [
+        233,
+        291
+      ],
+      "patient_reference": [
+        123,
+        132
+      ],
+      "predicate": [
+        237,
+        242
+      ],
+      "location": [
+        243,
+        291
+      ],
+      "location_head": [
+        246,
+        250
+      ],
+      "embedded_modifier": [
+        251,
+        291
+      ]
+    },
+    "material_modifier": [
+      195,
+      231
+    ],
+    "subordinate_land_modifier": [
+      251,
+      291
+    ]
+  },
+  "reference_zh_Hant": "Penniman House 建於維多利亞時代末期，風格仿照法國第二帝國時期（1855–1870）。這棟房子由一位不知名的建築師設計，由當地工匠使用當時可取得的最優質材料建造，並選址於向 Captain Penniman 的父親購得的土地上。",
+  "meaning_checks": [
+    "The second sentence describes one house across design, construction, and siting predicates.",
+    "The architect is explicitly unknown; local artisans are explicitly the builders.",
+    "The phrase on land purchased from Captain Penniman’s father gives the site of the house, not the location of the artisans or an agent company.",
+    "The source does not identify who purchased the land or who chose the site; do not add either agent."
+  ],
+  "adopted_source_sha256": "84544513fab37b83c3cba144400075109a2c9f877fdab58704b23674ae5a6677"
+}

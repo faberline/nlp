@@ -172,7 +172,7 @@ fn comparisons_keep_both_cohorts_and_the_compared_property() {
         // Disposition of Federal Records, physical p. 19.
         (
             "Records that were previously scheduled will have slightly different information needs from those that have never been scheduled.",
-            "先前已排定保存時程的紀錄與從未排定保存時程的紀錄，兩者所需的資訊會略有不同。",
+            "先前已排定時程的紀錄與從未排定時程的紀錄，兩者所需的資訊會略有不同。",
         ),
         // U.S. General Accounting Office, Developing and Using
         // Questionnaires (1993), public-domain report.

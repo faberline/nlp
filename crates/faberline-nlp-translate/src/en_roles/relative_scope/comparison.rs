@@ -83,10 +83,10 @@ fn passive_relative<'a, 'source>(
 
     let label = match (noun, time) {
         (Cohort::Records, PassiveTime::Previously) if takes_participle(action, "schedule") => {
-            "先前已排定保存時程的紀錄"
+            "先前已排定時程的紀錄"
         }
         (Cohort::Records, PassiveTime::Never) if takes_participle(action, "schedule") => {
-            "從未排定保存時程的紀錄"
+            "從未排定時程的紀錄"
         }
         (Cohort::Groups, PassiveTime::Past) if takes_participle(action, "exclude") => {
             "被排除的群體"

@@ -21,6 +21,7 @@ pub use movement::{
 };
 pub(crate) mod nominal_roles;
 pub(crate) mod question;
+pub(crate) mod receipt_deadline;
 pub(crate) mod recommendation;
 pub(crate) mod relative_scope;
 pub(crate) mod scoped;

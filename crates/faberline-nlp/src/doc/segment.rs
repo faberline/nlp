@@ -1,7 +1,7 @@
 //! Layer 1 rules on Unicode scalar values. All returned spans are absolute offsets into `c`,
 //! trimmed of whitespace, and empty spans are dropped.
 
-use super::Lang;
+use super::{Lang, entity::en_comma_date_end};
 use crate::Span;
 
 const CJK_END: &[char] = &['。', '．', '！', '？', '…', '‥', '⋯', '｡'];
@@ -819,7 +819,7 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
     }
     if k == j
         && matches!(lower.as_str(), "a.m" | "p.m")
-        && est_continues_clock(c, paragraph, word_start, j)
+        && zoned_clock_continues(c, paragraph, word_start, j)
     {
         return (None, j);
     }
@@ -921,7 +921,7 @@ fn numeric_legal_reference(
 
 // A written zone can belong to the clock before the a.m./p.m. dot.
 // Keep this exception on the same line and require a complete numeric time.
-fn est_continues_clock(
+fn zoned_clock_continues(
     c: &[char],
     paragraph: Span,
     marker_start: usize,
@@ -958,7 +958,13 @@ fn est_continues_clock(
     }
 
     let zone_start = run_end(c, marker_end, end, horizontal_space);
-    if zone_start == marker_end || !starts_with_str(&c[zone_start..end], "EST") {
+    if zone_start == marker_end {
+        return false;
+    }
+    if eastern_deadline_continues(c, bound, clock_start, zone_start, end) {
+        return true;
+    }
+    if !starts_with_str(&c[zone_start..end], "EST") {
         return false;
     }
     let after_zone = zone_start + 3;
@@ -972,6 +978,46 @@ fn est_continues_clock(
         None | Some('.' | '!' | '?') => true,
         _ => next_word_same_line(c, after_zone, end).as_deref() == Some("in"),
     }
+}
+
+fn eastern_deadline_continues(
+    c: &[char],
+    bound: usize,
+    clock_start: usize,
+    zone_start: usize,
+    end: usize,
+) -> bool {
+    const ZONE_AND_DATE: &str = "Eastern Time on ";
+    if !starts_with_str(&c[zone_start..end], ZONE_AND_DATE) {
+        return false;
+    }
+    let before = (bound..clock_start)
+        .rev()
+        .find(|&index| !matches!(c[index], ' ' | '\t'))
+        .map(|index| index + 1)
+        .unwrap_or(bound);
+    if before < bound + 2
+        || c[before - 2..before] != ['b', 'y']
+        || (before > bound + 2 && !matches!(c[before - 3], ' ' | '\t'))
+    {
+        return false;
+    }
+
+    let line_end = (zone_start..end)
+        .find(|&index| matches!(c[index], '\n' | '\r'))
+        .unwrap_or(end);
+    let date_start = zone_start + ZONE_AND_DATE.len();
+    if date_start >= line_end {
+        return false;
+    }
+    let Some(date_end) = en_comma_date_end(c, date_start, line_end) else {
+        return false;
+    };
+    if next_nonspace_same_line(c, date_end, line_end).is_none() {
+        return true;
+    }
+    matches!(c[date_end], '.' | '!' | '?')
+        && at_break(c, skip_closers(c, date_end + 1, line_end), line_end)
 }
 
 fn is_tight_cjk_dot(c: &[char], bound: usize, i: usize, k: usize, end: usize) -> bool {

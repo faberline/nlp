@@ -422,3 +422,64 @@ fn conditions_and_reasons_keep_their_own_effects() {
         );
     }
 }
+
+#[test]
+fn linked_clauses_keep_authority_sequence_and_their_own_objects() {
+    let glossary = TranslationGlossary::new();
+    let sources = [
+        // National Archives inventorying and scheduling guide.
+        (
+            "Although agencies recommend retention periods, only NARA determines and approves final disposition.",
+            "雖然各機關會建議保存期限，但最終處置由 NARA 單獨決定並核准。",
+        ),
+        // NPS trip planning guide.
+        (
+            "If there is only you and the injured person, follow the steps above to help stabilize them and then go look for help.",
+            "如果只有你和傷者，請依照上述步驟協助穩定傷者的狀況，接著再去找人幫忙。",
+        ),
+        // USGS Open-File Report 94-458.
+        (
+            "Although the methods and techniques described in this report are intended to meet the goals of the NAWQA program, they can be adapted for use in other programs of the USGS Water Resources Division, as well as by other Federal and State agencies.",
+            "雖然本報告所述的方法和技術是為了達成 NAWQA 計畫的目標而設計，但可加以調整，供美國地質調查局水資源部門的其他計畫，以及其他聯邦和州級機關使用。",
+        ),
+        // U.S. Census Bureau EEO Tabulation FAQ.
+        (
+            "Use this advanced download format to display data that can be loaded into a database for further analysis.",
+            "請使用這種進階下載格式，顯示可匯入資料庫供進一步分析的資料。",
+        ),
+        // National Weather Service Norman FAQ.
+        (
+            "If you cannot contact the NWS directly, you may contact your local law-enforcement agency and ask them to relay the report to the National Weather Service.",
+            "如果你無法直接聯絡國家氣象局，可以聯絡當地的執法機關，請對方把通報轉交給國家氣象局。",
+        ),
+    ];
+
+    for (source, target) in sources {
+        let auto = translate(source, None, &glossary);
+        let explicit = translate(source, Some(TargetVariant::EnUs), &glossary);
+        assert_eq!(auto.target_text, target);
+        assert_eq!(auto.track, TranslationTrack::VariantRule);
+        let [sentence] = auto.sentences.as_slice() else {
+            panic!("expected one aligned sentence");
+        };
+        assert_eq!(
+            sentence.source_span,
+            Span {
+                start_char: 0,
+                end_char: source.chars().count(),
+            }
+        );
+        assert_eq!(
+            sentence.target_span,
+            Span {
+                start_char: 0,
+                end_char: target.chars().count(),
+            }
+        );
+        assert!(auto.unknown.is_empty());
+        assert_eq!(
+            serde_json::to_value(auto).unwrap(),
+            serde_json::to_value(explicit).unwrap(),
+        );
+    }
+}

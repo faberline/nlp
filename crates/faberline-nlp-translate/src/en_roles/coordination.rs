@@ -1,5 +1,6 @@
 //! Render a conjunction only when both complete English clauses have clear roles.
 
+mod concession;
 mod denali;
 mod rainfall;
 
@@ -82,6 +83,9 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         || source.contains(['\r', '\n', '\t', '"', '“', '”', ';'])
     {
         return None;
+    }
+    if let Some(rendered) = concession::translate(source) {
+        return Some(rendered);
     }
     let body = source.strip_suffix('.')?.to_ascii_lowercase();
     let (frame, clauses) = fronted_frame(&body);

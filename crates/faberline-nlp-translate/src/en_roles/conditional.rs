@@ -5,7 +5,9 @@ mod choice;
 mod coordinated;
 mod locations;
 mod necessity;
+mod ordered_help;
 mod purposes;
+mod relay_report;
 
 use faberline_nlp::{
     Span,
@@ -441,7 +443,9 @@ pub(crate) fn translate(
         .and_then(|form| match form.placement {
             ConditionalPlacement::Leading => locations::render(source, &form, relations, span)
                 .or_else(|| coordinated::render(source, &form, relations, span))
-                .or_else(|| advice::render(source, &form, relations, span)),
+                .or_else(|| advice::render(source, &form, relations, span))
+                .or_else(|| ordered_help::render(source, &form, relations, span))
+                .or_else(|| relay_report::render(source, &form, relations, span)),
             ConditionalPlacement::Trailing => purposes::render(source, &form),
         })
         .or_else(|| choice::render(source, relations, span))

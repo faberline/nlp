@@ -2,6 +2,7 @@
 
 mod areas;
 mod comparison;
+mod data_relative;
 mod definition;
 mod finite;
 mod forecast;
@@ -59,6 +60,7 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
                 .or_else(|| forecast_reason::translate(&words))
                 .or_else(|| definition::translate(&words))
                 .or_else(|| comparison::translate(&words))
+                .or_else(|| data_relative::translate(&words))
         })
         .or_else(|| finite::translate(source))
 }

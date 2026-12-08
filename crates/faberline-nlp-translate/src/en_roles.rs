@@ -253,6 +253,18 @@ fn tokenize(source: &str) -> Option<Vec<Word<'_>>> {
 }
 
 fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
+    tokenize_forms(source, limit, false)
+}
+
+fn tokenize_with_negation(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
+    tokenize_forms(source, limit, true)
+}
+
+fn tokenize_forms(
+    source: &str,
+    limit: usize,
+    allow_contracted_negation: bool,
+) -> Option<Vec<Word<'_>>> {
     if source.len() > 512 || source.contains(['\n', '\r']) {
         return None;
     }
@@ -267,6 +279,7 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             continue;
         }
         let mut possessive = false;
+        let mut contracted_negation = false;
         if first != ',' {
             if !first.is_ascii_alphanumeric() {
                 return None;
@@ -286,8 +299,18 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             if !stem.ends_with(|c: char| c.is_ascii_alphabetic()) {
                 return None;
             }
-            chars.next_if(|(_, (_, c))| matches!(c, 's' | 'S'))?;
-            possessive = true;
+            match chars.next()?.1.1 {
+                's' | 'S' => possessive = true,
+                't' | 'T'
+                    if allow_contracted_negation
+                        && ["don", "doesn", "didn"]
+                            .iter()
+                            .any(|base| stem.eq_ignore_ascii_case(base)) =>
+                {
+                    contracted_negation = true;
+                }
+                _ => return None,
+            }
         }
         let (end_char, end_byte) = match chars.peek() {
             Some(&(index, (byte, c))) if first == ',' || c.is_ascii_whitespace() || c == ',' => {
@@ -303,6 +326,8 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             original: &body[start_byte..end_byte],
             lower: if possessive {
                 format!("{}'s", stem.to_ascii_lowercase())
+            } else if contracted_negation {
+                format!("{}'t", stem.to_ascii_lowercase())
             } else {
                 stem.to_ascii_lowercase()
             },

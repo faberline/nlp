@@ -1,0 +1,251 @@
+{
+  "status": "independently_adopted",
+  "adoption_digests": [
+    "fb0779ad5b9c5db3208364c0b2b211b0a7920da02fbd712a7fd5d203dd4a7102",
+    "a03dbbdd5d5ffea0039437f49c34df2f28970343ab0152678808961152c1565a"
+  ],
+  "cases": [
+    {
+      "id": "REL-FED-CORE-ITEMS-01",
+      "type": "target",
+      "source_text": "The most common type of core inflation measures exclude items that tend to go up and down in price dramatically or often, like food and energy items.",
+      "source_sha256": "82d53dd31b87bfc2c9e2dfeadb644db586ea3f857f3d8eae6669b8cb85818556",
+      "source_locator": "Federal Reserve inflation FAQ, final core-inflation bullet; full excerpt snapshot line beginning '- Finally'",
+      "rights_url": "https://www.federalreserve.gov/disclaimer.htm",
+      "rights_note": "The Board says, unless otherwise indicated, its website information is public domain and may be copied with citation. The selected text is Board prose; no linked third-party material is copied.",
+      "credit": "Board of Governors of the Federal Reserve System.",
+      "source_normalization": "Exact visible wording; HTML inline markup removed and paragraph/list layout retained in the hashed snapshot.",
+      "reference_zh_Hant": "最常見的一類核心通膨指標會排除價格往往大幅或頻繁漲跌的項目，例如食品和能源。",
+      "meaning_checks": [
+        "Matrix subject: the most common type of core inflation measures.",
+        "Matrix predicate: exclude; matrix object: items, followed by like examples food and energy items.",
+        "Restrictive relative host: the first 'items'; relative marker 'that' is the relative-clause subject.",
+        "Relative predicate: tend to go up and down; the price-change adverbial is 'in price dramatically or often'.",
+        "Do not attach the relative clause to 'measures' or to the example items after 'like'."
+      ],
+      "ranges_scalar_within_source_text": {
+        "host": {
+          "text": "items",
+          "start": 56,
+          "end": 61
+        },
+        "marker": {
+          "text": "that",
+          "start": 62,
+          "end": 66
+        },
+        "relative_clause": {
+          "text": "that tend to go up and down in price dramatically or often",
+          "start": 62,
+          "end": 120
+        },
+        "relative_predicate": {
+          "text": "tend to go up and down",
+          "start": 67,
+          "end": 89
+        },
+        "matrix_predicate": {
+          "text": "exclude",
+          "start": 48,
+          "end": 55
+        }
+      },
+      "role": "target",
+      "source_snapshot_sha256": "aac1364889d3eb7bf2612f2a1417a4707b17eb97c6b22047c498a0da6d4b4663",
+      "source_url": "https://www.federalreserve.gov/faqs/economy_14419.htm"
+    },
+    {
+      "id": "REL-FTC-UNEXPECTED-REQUEST-01",
+      "type": "target",
+      "source_text": "Don’t give your personal or financial information in response to a request that you didn’t expect.",
+      "source_sha256": "56edeab3b0e78481c4ed9b2741cfb5aac19b139de2aa1bd555a6b4b9b6d877be",
+      "source_locator": "FTC Consumer Advice, How To Avoid a Scam subsection; official HTML lines 44-45. The PDF page number is not asserted.",
+      "rights_url": "https://www.ftc.gov/policy-notices/website-policy",
+      "rights_note": "FTC policy says most FTC website content is U.S. Government work in the public domain and should be attributed; third-party comments and outside material are exceptions. This sentence appears in the FTC-issued Consumer Advice PDF, not a public comment.",
+      "credit": "Source: United States Federal Trade Commission, consumer.ftc.gov.",
+      "source_normalization": "Exact visible wording; PDF line wraps joined with ASCII spaces in the hashed subsection snapshot.",
+      "reference_zh_Hant": "面對你沒有預料到的要求，不要提供個人或財務資料。",
+      "meaning_checks": [
+        "The matrix clause is a negative imperative: do not give personal or financial information.",
+        "'that you didn't expect' is a finite relative clause attached only to 'a request'.",
+        "Inside the relative clause, 'you' is the subject and the request is the omitted object of 'expect'.",
+        "Do not treat this that-clause as the complement of a reporting verb."
+      ],
+      "ranges_scalar_within_source_text": {
+        "host": {
+          "text": "a request",
+          "start": 65,
+          "end": 74
+        },
+        "marker": {
+          "text": "that",
+          "start": 75,
+          "end": 79
+        },
+        "relative_clause": {
+          "text": "that you didn’t expect",
+          "start": 75,
+          "end": 97
+        },
+        "relative_subject": {
+          "text": "you",
+          "start": 80,
+          "end": 83
+        },
+        "relative_predicate": {
+          "text": "didn’t expect",
+          "start": 84,
+          "end": 97
+        },
+        "matrix_predicate": {
+          "text": "Don’t give",
+          "start": 0,
+          "end": 10
+        }
+      },
+      "pdf_locator_note": "The associated official PDF exists, but its page numbering is not used here because the extracted representation does not provide a stable page locator. The HTML lines and visible-text snapshot are the source locator.",
+      "role": "target",
+      "source_snapshot_sha256": "d52acf4f13731b33cc3c8bac7dc8b340fe43c1915c5d93f326a7b8cb746570e3",
+      "source_url": "https://consumer.ftc.gov/articles/how-avoid-scam"
+    },
+    {
+      "id": "REL-FTC-THAT-COMPLEMENT-CONTROL-01",
+      "type": "control",
+      "source_text": "Some scammers say there’s a problem with one of your accounts and that you need to verify some information.",
+      "source_sha256": "25cae060ecd57d1b34cc47c47744649ecd41f98e5409fbaa7dfea9bea80c9cdc",
+      "source_locator": "FTC Consumer Advice, Four Signs That It’s a Scam section; official HTML line 27. The PDF page number is not asserted.",
+      "rights_url": "https://www.ftc.gov/policy-notices/website-policy",
+      "rights_note": "FTC policy says most FTC website content is U.S. Government work in the public domain and should be attributed; third-party comments and outside material are exceptions. This sentence is FTC-authored advice text in the official PDF.",
+      "credit": "Source: United States Federal Trade Commission, consumer.ftc.gov.",
+      "source_normalization": "Exact visible sentence; no character normalization. A separate one-sentence visible excerpt is frozen because this sentence lies outside the first FTC subsection.",
+      "reference_zh_Hant": "有些詐騙者會說，你的其中一個帳戶出了問題，而且你需要核實一些資料。",
+      "meaning_checks": [
+        "Matrix subject: some scammers; matrix predicate: say.",
+        "The second 'that' introduces a content clause coordinated with the preceding content, not a relative clause.",
+        "No noun immediately before that is modified by 'you need to verify some information'.",
+        "Preserve the claim as something scammers say; do not present it as true account status or as direct advice."
+      ],
+      "ranges_scalar_within_source_text": {
+        "matrix_subject": {
+          "text": "Some scammers",
+          "start": 0,
+          "end": 13
+        },
+        "matrix_predicate": {
+          "text": "say",
+          "start": 14,
+          "end": 17
+        },
+        "content_marker": {
+          "text": "that",
+          "start": 66,
+          "end": 70
+        },
+        "content_clause": {
+          "text": "that you need to verify some information",
+          "start": 66,
+          "end": 106
+        },
+        "content_subject": {
+          "text": "you",
+          "start": 71,
+          "end": 74
+        },
+        "content_predicate": {
+          "text": "need to verify",
+          "start": 75,
+          "end": 89
+        }
+      },
+      "pdf_locator_note": "The associated official PDF exists, but its page numbering is not used here because the extracted representation does not provide a stable page locator. The HTML line and separate visible-text snapshot are the source locator.",
+      "role": "control",
+      "source_snapshot_sha256": "45d06dadb1e1286bcfeb59afcdf17250ef22e97de9116e709d795d23ae661196",
+      "source_url": "https://consumer.ftc.gov/articles/how-avoid-scam"
+    },
+    {
+      "id": "REL-NOAA-HYSPLIT-FORMAT-01",
+      "status": "independently_adopted",
+      "source_text": "These files are already in a format that can be read by HYSPLIT directly.",
+      "source_context": "Most of the CAPTEX example calculations in the following tutorial sections use one or more of the eight meteorological data files provided in the Tutorial\\captex directory. Additional meteorological files are provided for the Customized Dispersion Simulations section at the end of this Tutorial in their own directories (Japan, Smoke, Dust, Sage). All meteorological files contain the data (u,v component wind speeds, temperature, and several other variables) on a regular grid at multiple levels and time periods. These files are already in a format that can be read by HYSPLIT directly. Converting data in other formats for use by HYSPLIT will be discussed in the next section.",
+      "source": {
+        "publisher": "NOAA Air Resources Laboratory",
+        "title": "2022 Online HYSPLIT Workshop, Day 1",
+        "date": "June 14-17, 2022",
+        "locator": "PDF page/slide 49, inset titled '3.1 Tutorial Meteorological Data'; exact sentence in the screenshot of the NOAA ARL tutorial.",
+        "url": "https://www.ready.noaa.gov/data/web/workshop/2022/Workshop_2022_Intro_Day_01.pdf#page=49",
+        "snapshot_sha256": "f5655a78986b1b61e02fb14e235c69a9312856914d526c09d0deea519ac70d95",
+        "rights_url": "https://library.noaa.gov/blogs/news-research-highlights/question-of-the-quarter-noaacopyright",
+        "rights_note": "The official NOAA Library explains that U.S. federal-government works are generally public domain under 17 U.S.C. 105 and advises attribution. The source PDF is an official NOAA Air Resources Laboratory workshop file and carries NOAA ARL branding. No outside material is intentionally included. The PDF does not show a named individual author on its opening slide; credit the issuing NOAA office, not an assumed employee.",
+        "credit": "NOAA Air Resources Laboratory.",
+        "page_image_sha256": "d12ec16c5198da18e26e36175485cc1a561d0b6dc75adbbdae97d04ea204e3fc",
+        "visible_context_sha256": "94df2a0b49b2a44a490beed01c8c0d675f21204fd487f6f1dc35262642431bec"
+      },
+      "reference_zh_Hant": "這些檔案已採用 HYSPLIT 可直接讀取的格式。",
+      "meaning_checks": [
+        "Matrix subject: These files, referring to the meteorological data files named in the preceding sentences.",
+        "Matrix predicate: are already in; complement host: a format.",
+        "The finite relative clause 'that can be read by HYSPLIT directly' modifies only 'a format'.",
+        "The relative marker 'that' is the subject of the passive modal predicate 'can be read'.",
+        "'by HYSPLIT' names the software able to read the format; 'directly' modifies read.",
+        "This states readability in the format. It does not say these files can be downloaded or used offline."
+      ],
+      "ranges_scalar_within_source_text": {
+        "matrix_subject": {
+          "text": "These files",
+          "start": 0,
+          "end": 11
+        },
+        "matrix_predicate": {
+          "text": "are already in",
+          "start": 12,
+          "end": 26
+        },
+        "host": {
+          "text": "a format",
+          "start": 27,
+          "end": 35
+        },
+        "marker": {
+          "text": "that",
+          "start": 36,
+          "end": 40
+        },
+        "relative_clause": {
+          "text": "that can be read by HYSPLIT directly",
+          "start": 36,
+          "end": 72
+        },
+        "relative_predicate": {
+          "text": "can be read",
+          "start": 41,
+          "end": 52
+        },
+        "by_phrase": {
+          "text": "by HYSPLIT",
+          "start": 53,
+          "end": 63
+        },
+        "manner_adverb": {
+          "text": "directly",
+          "start": 64,
+          "end": 72
+        }
+      },
+      "relationship_to_b11": "Same broad pattern: a resource-related noun has a finite relative with can + passive verb, followed by a purpose/use phrase. Material difference: the noun host is 'format' and the clause says it can be read by HYSPLIT directly; it does not state that a resource can be downloaded. Do not label it a full download-positive equivalent.",
+      "overlap_review": {
+        "fixed_broad_30": "No same sentence or close same-assertion case identified; this is a technical format-readability statement, unlike park maps for offline use.",
+        "public_1053": "No same sentence or close same-assertion case identified. The technical subject and passive-readable relation differ from the frozen source propositions.",
+        "sampling": "No sampling or output-driven selection performed."
+      },
+      "adopted_source_sha256": "80f06e5b08006b3c8e0c488fbba612856ab5dddf36b5664da0ac082c6ddc2131",
+      "independent_review": {
+        "verdict": "PASS",
+        "scope": "original visible source, source rights, reference, scalar spans; no engine execution",
+        "evidence": "Independently viewed PDF slide 49 image and verified all three snapshot hashes. NOAA ARL workshop and tutorial text; NOAA Library describes U.S. federal government works and attribution; no individual writer inferred. The format already permits direct reading by HYSPLIT; no download claim."
+      },
+      "role": "target",
+      "source_sha256": "94ce9d7589456f161f7cec13f257c15c9a11dddb5463bb23b2524c0822f0f03a",
+      "source_url": "https://www.ready.noaa.gov/data/web/workshop/2022/Workshop_2022_Intro_Day_01.pdf#page=49"
+    }
+  ]
+}

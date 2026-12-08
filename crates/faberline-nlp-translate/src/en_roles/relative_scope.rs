@@ -2,6 +2,7 @@
 
 mod areas;
 mod definition;
+mod finite;
 mod forecast;
 mod forecast_reason;
 mod people;
@@ -43,11 +44,14 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     {
         return None;
     }
-    let words = tokenize_bounded(source, 64)?;
-    people::translate(&words)
-        .or_else(|| forecast::translate(&words))
-        .or_else(|| areas::translate(&words))
-        .or_else(|| records::translate(&words))
-        .or_else(|| forecast_reason::translate(&words))
-        .or_else(|| definition::translate(&words))
+    tokenize_bounded(source, 64)
+        .and_then(|words| {
+            people::translate(&words)
+                .or_else(|| forecast::translate(&words))
+                .or_else(|| areas::translate(&words))
+                .or_else(|| records::translate(&words))
+                .or_else(|| forecast_reason::translate(&words))
+                .or_else(|| definition::translate(&words))
+        })
+        .or_else(|| finite::translate(source))
 }

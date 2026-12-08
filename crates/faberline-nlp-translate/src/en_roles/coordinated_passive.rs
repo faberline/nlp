@@ -22,6 +22,11 @@ pub(super) struct PassiveHead {
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Attachment {
     Receipt(Receipt),
+    ReceiptWindow {
+        span: Span,
+        business_days: u32,
+        received: Span,
+    },
     Materials(Span),
     Site {
         location: Span,
@@ -163,6 +168,7 @@ pub(super) fn analyze(source: &str) -> Option<Series> {
         if action.actor.is_none()
             && action.adjuncts.is_empty()
             && action.attachment.is_none()
+            && head.mode != RoleMode::Must
             && left[head.end - 1].is(Upos::Adj)
         {
             return None;
@@ -252,6 +258,11 @@ fn attached<'a, 'w>(
                 .then_some((&words[..0], Some(Attachment::Receipt(receipt))));
         }
     }
+    if let Some(at) = words.iter().position(|word| word.lower == "within")
+        && let Some(window) = receipt_window(&words[at..])
+    {
+        return Some((&words[..at], Some(window)));
+    }
     if let Some(using) = words.iter().position(|word| word.lower == "using") {
         let material = nominal(&words[using + 1..])?;
         if material.head != "material" && material.head != "materials" {
@@ -281,6 +292,40 @@ fn attached<'a, 'w>(
         ));
     }
     Some((words, None))
+}
+
+fn receipt_window(words: &[Word<'_>]) -> Option<Attachment> {
+    let [
+        within,
+        quantity,
+        business,
+        days,
+        of,
+        receiving,
+        received @ ..,
+    ] = words
+    else {
+        return None;
+    };
+    if within.lower != "within"
+        || !quantity.number()
+        || business.lower != "business"
+        || days.lower != "days"
+        || of.lower != "of"
+        || receiving.lower != "receiving"
+    {
+        return None;
+    }
+    let business_days = quantity.lower.parse::<u32>().ok()?;
+    if business_days < 2 {
+        return None;
+    }
+    nominal(received)?;
+    Some(Attachment::ReceiptWindow {
+        span: envelope(words),
+        business_days,
+        received: envelope(received),
+    })
 }
 
 fn receipt(words: &[Word<'_>], recipient: Span) -> Option<Receipt> {

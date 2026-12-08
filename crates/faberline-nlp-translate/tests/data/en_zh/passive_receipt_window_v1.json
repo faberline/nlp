@@ -1,0 +1,101 @@
+{
+  "schema": "source-development-draft-v1",
+  "topic": "shared_patient_with_passive_actions_and_action_scoped_method_and_deadline",
+  "status": "independently_adopted",
+  "examples": [
+    {
+      "id": "NIST-NOA-SIGN-RETURN-EMAIL-DEADLINE-01",
+      "source_text": "The NoA must be signed and returned via email within 30 business days of receiving the award packet.",
+      "source_url": "https://www.nist.gov/system/files/documents/2025/05/13/FAAMO%20Financial%20Assistance%20Reference%20Guide%20for%20Recipients%20%28v4%20last%20updated%20May%202025%29.pdf#page=6",
+      "title": "FAAMO Financial Assistance Reference Guide for Recipients, v4.0",
+      "date": "PDF version 4.0, last updated May 2025; official guide page updated May 20, 2025",
+      "locator": "PDF physical page 6 of 26, printed page 5 of 24; section 'Getting Started: Accepting and Setting Up a New Award', subsection 'Notice of Award (NoA)', final sentence before 'Understanding Award Terms and Conditions'.",
+      "source_author": "National Institute of Standards and Technology (NIST), Department of Commerce; issued as the FAAMO recipient guide and signed in its introduction by Jannet Cancino, Director, Financial Assistance Agreements Management Office.",
+      "license": "NIST states that, except for material marked as copyrighted, information on NIST sites is public information that may be distributed or copied. This is agency-issued guide text. No copyright mark or third-party text credit was found in the checked PDF. Treat the sentence as U.S. government public-domain text under 17 U.S.C. 105, subject to independent review of the source and rights evidence.",
+      "rights_url": "https://www.nist.gov/copyrights-disclaimers",
+      "rights_snapshot_path": "source-nist/nist-copyrights-disclaimers.html",
+      "rights_snapshot_sha256": "002da758179a2f9678cb4548a9112d9cadab29cea655494b7e326a438d43092d",
+      "guide_page_url": "https://www.nist.gov/oaam/financial-assistance-agreements-management-office/financial-assistance-reference-guide",
+      "guide_page_snapshot_path": "source-nist/nist-reference-guide-page.html",
+      "guide_page_snapshot_sha256": "c9391f9e94ebbc8ce160d73c476add4709eabf5e46fbca416d142e559ecb4341",
+      "snapshot_path": "source-nist/nist-fa-reference-guide-v4-may-2025.pdf",
+      "snapshot_sha256": "be6ae4a9d0363051d75160ba106380347ef8d39f9e365f5f4fab54bae07b970b",
+      "roles": {
+        "shared_patient": {
+          "start": 0,
+          "end": 7,
+          "text": "The NoA"
+        },
+        "modal": {
+          "start": 8,
+          "end": 12,
+          "text": "must"
+        },
+        "first_passive_predicate": {
+          "start": 8,
+          "end": 22,
+          "text": "must be signed"
+        },
+        "coordination": {
+          "start": 23,
+          "end": 26,
+          "text": "and"
+        },
+        "second_passive_predicate": {
+          "start": 27,
+          "end": 35,
+          "text": "returned"
+        },
+        "method_marker_and_medium": {
+          "start": 36,
+          "end": 45,
+          "text": "via email"
+        },
+        "shared_deadline": {
+          "start": 46,
+          "end": 99,
+          "text": "within 30 business days of receiving the award packet"
+        },
+        "deadline_amount_and_unit": {
+          "start": 53,
+          "end": 69,
+          "text": "30 business days"
+        },
+        "deadline_relation": {
+          "start": 70,
+          "end": 99,
+          "text": "of receiving the award packet"
+        },
+        "reference_event": {
+          "start": 73,
+          "end": 99,
+          "text": "receiving the award packet"
+        },
+        "sentence_period": {
+          "start": 99,
+          "end": 100,
+          "text": "."
+        }
+      },
+      "reference_zh_Hant": "收到補助文件後 30 個工作天內，NoA 必須簽署並以電子郵件寄回。",
+      "meaning_checks": [
+        "NoA 是同一個受事，分別承受 must be signed 和 returned 兩個被動動作；來源沒有寫出施事，不要補上特定簽署者或寄件者。",
+        "must 表示要求，不是建議或可能性。",
+        "via email 是寄回方式，附著於 returned；不要說成簽署方式。",
+        "30 business days 是期限長度，起算參照事件是收到 award packet；不是從 NoA 簽署日或核發日開始。",
+        "within ... of receiving ... 的時間限制涵蓋簽署及寄回這組要求。",
+        "NoA 保留縮寫，不把它誤譯成申請書或整套 award packet。"
+      ],
+      "document_context": "The NoA is emailed to the AOR identified on the grant application. Upon receiving the NoA, the AOR must review its terms, including Specific Award Conditions (SACs).",
+      "context_locator": "Same subsection, immediately before the target sentence. The context names the AOR as the email recipient and as the person who reviews the NoA, but the target itself does not explicitly name the actor who signs or returns it."
+    }
+  ],
+  "source_snapshot_sha256": "be6ae4a9d0363051d75160ba106380347ef8d39f9e365f5f4fab54bae07b970b",
+  "notes": [
+    "This is a source proposal only. No NLP engine was run.",
+    "The target tests a shared passive patient with two coordinated actions, an email method on the second action, and one deadline measured from a named receipt event.",
+    "PDF extraction with pypdf confirmed the exact target on physical page 6, which is printed page 5. The official guide page links this v4.0 PDF and dates its update to May 20, 2025.",
+    "The NIST reuse page allows distribution and copying of NIST site information except material marked as copyrighted. The checked PDF presents an NIST FAAMO authoring/issuance context and no identified copyright marking; independent review should confirm that this is sufficient for the project's public-domain source rule."
+  ],
+  "adopted_source_sha256": "b0929e6d05c2a603d5988f380a1cd7c59533bcb1f2f5403df1f982e5e5e83501"
+}

@@ -1,7 +1,9 @@
 //! Complete source roles for supported English clauses and finite complements.
 
 pub(crate) mod action_sequence;
+pub(crate) mod agency_output;
 pub(crate) mod attributed;
+pub(crate) mod cause;
 pub(crate) mod compensation;
 mod complement;
 pub(crate) mod conditional;
@@ -26,9 +28,11 @@ pub(crate) mod question;
 pub(crate) mod receipt_deadline;
 pub(crate) mod recommendation;
 pub(crate) mod relative_scope;
+mod requirement;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod shared_passive;
+pub(crate) mod statistical_source;
 pub(crate) mod transfer;
 pub(crate) mod translate;
 pub(crate) mod written_style;
@@ -251,6 +255,18 @@ fn tokenize(source: &str) -> Option<Vec<Word<'_>>> {
 }
 
 fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
+    tokenize_forms(source, limit, false)
+}
+
+fn tokenize_with_negation(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
+    tokenize_forms(source, limit, true)
+}
+
+fn tokenize_forms(
+    source: &str,
+    limit: usize,
+    allow_contracted_negation: bool,
+) -> Option<Vec<Word<'_>>> {
     if source.len() > 512 || source.contains(['\n', '\r']) {
         return None;
     }
@@ -265,6 +281,7 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             continue;
         }
         let mut possessive = false;
+        let mut contracted_negation = false;
         if first != ',' {
             if !first.is_ascii_alphanumeric() {
                 return None;
@@ -284,8 +301,18 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             if !stem.ends_with(|c: char| c.is_ascii_alphabetic()) {
                 return None;
             }
-            chars.next_if(|(_, (_, c))| matches!(c, 's' | 'S'))?;
-            possessive = true;
+            match chars.next()?.1.1 {
+                's' | 'S' => possessive = true,
+                't' | 'T'
+                    if allow_contracted_negation
+                        && ["don", "doesn", "didn"]
+                            .iter()
+                            .any(|base| stem.eq_ignore_ascii_case(base)) =>
+                {
+                    contracted_negation = true;
+                }
+                _ => return None,
+            }
         }
         let (end_char, end_byte) = match chars.peek() {
             Some(&(index, (byte, c))) if first == ',' || c.is_ascii_whitespace() || c == ',' => {
@@ -301,6 +328,8 @@ fn tokenize_bounded(source: &str, limit: usize) -> Option<Vec<Word<'_>>> {
             original: &body[start_byte..end_byte],
             lower: if possessive {
                 format!("{}'s", stem.to_ascii_lowercase())
+            } else if contracted_negation {
+                format!("{}'t", stem.to_ascii_lowercase())
             } else {
                 stem.to_ascii_lowercase()
             },
@@ -628,6 +657,25 @@ fn inflected(word: &Word<'_>, allow_irregular: bool) -> Option<String> {
         return verb_lemma(lemma).map(str::to_owned);
     }
     None
+}
+
+/// Check a supported participle in a source slot that already proves voice.
+///
+/// Some regular participles are absent from the lexicon or are listed only
+/// as adjectives. Use regular spelling only for the caller's known verb.
+fn takes_participle(word: &Word<'_>, lemma: &str) -> bool {
+    if word.possessive {
+        return false;
+    }
+    if inflected(word, true).as_deref() == Some(lemma) {
+        return true;
+    }
+    let stem = if lemma.ends_with('e') {
+        word.lower.strip_suffix('d')
+    } else {
+        word.lower.strip_suffix("ed")
+    };
+    stem == Some(lemma) && verb_lemma(lemma).is_some()
 }
 
 struct Predicate {

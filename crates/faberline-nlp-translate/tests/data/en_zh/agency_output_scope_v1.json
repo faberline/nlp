@@ -1,0 +1,104 @@
+{
+  "status": "independently_adopted",
+  "adopted_source_sha256": [
+    "4b4075156a7ec1d8eb427e7fae736f0dd838d75a35fd18ac6f3f3aa4c4cd1b72",
+    "fe30c7bff53232e24cfaa830e859ba2634fc65468a97598433d300b0e41884bf"
+  ],
+  "cases": [
+    {
+      "id": "PUBLIC-COVERAGE-CENSUS-01",
+      "category": "statistics",
+      "source_text": "The Census Bureau's Population Estimates Program (PEP) produces July 1 estimates for years after the last published decennial census 2010, as well as for past decades.",
+      "url": "https://www.census.gov/programs-surveys/popest/about/faq.html",
+      "section": "What is a population estimate?; first answer sentence",
+      "snapshot_sha256": "06fa8525962bd3ca74e75bb47fbc8787f1a314e58b8ce69aaf0028476c0d4a92",
+      "credit": "U.S. Census Bureau Population Estimates Program",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "rights_snapshot_sha256": "d6a40d40a34d6fc8409318de58f0aa860fb37e3a9454221b26853c45bea18855",
+      "rights_basis": "Federal agency program description; 17 USC 105 applies to U.S. government works. Confirm government authorship independently.",
+      "reference_zh_Hant": "人口普查局的人口估計計畫（PEP）會製作最近一次已公布的 2010 年十年一次人口普查之後各年的 7 月 1 日估計數，也會製作過去各十年的估計數。",
+      "meaning_checks": [
+        "Preserve PEP as producer, July 1 as the estimate date, and both stated time ranges.",
+        "The source identifies 2010 as the last published decennial census; do not silently update it."
+      ],
+      "role": "target",
+      "source_url": "https://www.census.gov/programs-surveys/popest/about/faq.html"
+    },
+    {
+      "id": "PUBLIC-AGENCY-NCHS-PRODUCES-MANUALS-01",
+      "category": "public health statistics agency output",
+      "source_text": "The National Center for Health Statistics (NCHS) produces a variety of instruction manuals to aid mortality medical coders, nosologists, and other individuals responsible for processing vital records.",
+      "source_url": "https://www.cdc.gov/nchs/nvss/instruction-manuals.htm",
+      "location": "Opening paragraph, sentence 1",
+      "first_party_credit": "National Center for Health Statistics, Centers for Disease Control and Prevention (NCHS/CDC). The page is on the official CDC site, provides current NCHS manuals, and gives an NCHS contact address.",
+      "rights": "U.S. public domain for this unmarked CDC/NCHS-authored page text. CDC says most information on CDC and ATSDR websites is public domain, with contractor, grantee, and third-party exceptions. The checked sentence has no separate copyright or third-party credit.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "source_sentence_sha256": "1ce27a4def460a02190ae0bf34607502933210b997a89bfa239b78c89a78c763",
+      "source_capture_note": "The complete sentence and position were checked in the official CDC page extraction on 2026-12-08, lines 27–28. The page extraction displays U+00A0 NO-BREAK SPACE between “to” and “aid”; this version preserves it. The source-text digest covers the sentence bytes in UTF-8, not the page HTML bytes. The common U+0020 spelling “to aid” may be used only as a non-scoring whitespace control.",
+      "source_spans_unicode_scalar_half_open": {
+        "full_agency_name": {
+          "start": 4,
+          "end": 41,
+          "text": "National Center for Health Statistics"
+        },
+        "agency_abbreviation": {
+          "start": 43,
+          "end": 47,
+          "text": "NCHS"
+        },
+        "complete_subject": {
+          "start": 0,
+          "end": 48,
+          "text": "The National Center for Health Statistics (NCHS)"
+        },
+        "production_predicate": {
+          "start": 49,
+          "end": 57,
+          "text": "produces"
+        },
+        "produced_object": {
+          "start": 58,
+          "end": 90,
+          "text": "a variety of instruction manuals"
+        },
+        "purpose_phrase": {
+          "start": 91,
+          "end": 199,
+          "text": "to aid mortality medical coders, nosologists, and other individuals responsible for processing vital records"
+        },
+        "first_beneficiary": {
+          "start": 98,
+          "end": 122,
+          "text": "mortality medical coders"
+        },
+        "second_beneficiary": {
+          "start": 124,
+          "end": 135,
+          "text": "nosologists"
+        },
+        "third_beneficiary": {
+          "start": 141,
+          "end": 199,
+          "text": "other individuals responsible for processing vital records"
+        }
+      },
+      "reference_zh_Hant": "美國國家衛生統計中心（NCHS）製作各類指導手冊，協助死因編碼人員、疾病分類專家，以及其他負責處理生命統計紀錄的人員。",
+      "meaning_checks": [
+        "Treat the complete official name and parenthesized NCHS as one agency subject; do not treat NCHS as a separate actor.",
+        "Keep produces as the agency's output action, with instruction manuals as its object.",
+        "Keep all three beneficiary groups: mortality medical coders, nosologists, and other people responsible for vital-record processing.",
+        "The source does not say that the manuals are produced by the listed beneficiaries.",
+        "The next sentence says these manuals are used by both state vital statistics programs and NCHS; this target sentence alone does not specify all users."
+      ],
+      "comparison_to_census_gap": "This is a distinct federal statistical agency, not the Census Bureau or Census Population Estimates Program. It tests the named-agency-plus-acronym subject and a production verb without adding a time-range condition.",
+      "provenance_limits": [
+        "This is one complete opening sentence from an official NCHS page, not a representative sample.",
+        "CDC agency-material policy has exceptions for marked third-party and contractor material; this proposal uses only the unmarked prose sentence and no images or linked materials.",
+        "The source text digest is reproducible from the checked sentence. No raw page-byte hash is claimed."
+      ],
+      "non_scoring_whitespace_control": "The same sentence with U+0020 between “to” and “aid” is a non-scoring control only. It is not an alternative source row.",
+      "rights_use_requirements": "Credit the developing agency (for example, Source: CDC or Materials developed by CDC) and state that the use does not imply endorsement by CDC, ATSDR, HHS, or the U.S. Government. Do not change the substantive content. The exact source material remains available from CDC at no charge.",
+      "role": "target"
+    }
+  ]
+}

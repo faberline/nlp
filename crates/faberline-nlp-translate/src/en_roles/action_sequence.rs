@@ -1,5 +1,7 @@
 //! Resolve written "then" as an ordered imperative only after parsing all actions.
 
+mod guidance;
+pub(crate) mod portal;
 mod vocabulary;
 mod walk;
 mod water;
@@ -58,6 +60,9 @@ fn boundary<'a, 'text>(words: &'a [Word<'text>]) -> Option<(&'a [Word<'text>], &
 pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() || !source.ends_with('.') {
         return None;
+    }
+    if let Some(directive) = guidance::translate(source) {
+        return Some(directive);
     }
     let words = tokenize_bounded(source, 64)?;
     let (before, after) = boundary(&words)?;

@@ -1,0 +1,65 @@
+{
+  "schema": "source-development-draft-v1",
+  "topic": "editorial_voice_tone_vs_auditory_voice_quality",
+  "status": "independently_adopted",
+  "examples": [
+    {
+      "id": "NIDCD-AUDITORY-VOICE-QUALITY-TONE-01",
+      "source_text": "The quality of your voice—its pitch, volume, and tone—is determined by the size and shape of the vocal folds and the resonating cavities.",
+      "source_url": "https://www.nidcd.nih.gov/health/taking-care-your-voice",
+      "title": "Taking Care of Your Voice, NIDCD",
+      "date": "NIDCD page marked last updated June 11, 2025; article footer also identifies NIH Publication No. 14-5160, updated March 2021.",
+      "locator": "Section 'What is voice?', the second sentence in the paragraph describing voice production.",
+      "source_author": "National Institute on Deafness and Other Communication Disorders (NIDCD), National Institutes of Health; official public health information page. No individual writer is credited in the page text.",
+      "rights_url": "https://www.nidcd.nih.gov/policies",
+      "rights": "NIDCD's copyright policy says that, unless otherwise stated, information on the site is not copyrighted and is in the public domain. The selected paragraph is presented as NIDCD health information; no third-party credit appears in this paragraph.",
+      "snapshot_path": "source-voice-timbre/nidcd-voice-health.html",
+      "snapshot_sha256": "f1da42e7abcd99b2e70df74c2f32347739cd5848bdc15aaa50b6a9121a61b2ea",
+      "rights_snapshot_path": "source-voice-timbre/nidcd-policies.html",
+      "rights_snapshot_sha256": "1c44ea47140077def5ccdccae7d23f4b44e9c91b0bdacb4f685b5a6c00a3a727",
+      "source_spans": {
+        "voice_quality": {
+          "start": 4,
+          "end": 25,
+          "text": "quality of your voice"
+        },
+        "acoustic_features": {
+          "start": 26,
+          "end": 53,
+          "text": "its pitch, volume, and tone"
+        },
+        "tone_word": {
+          "start": 49,
+          "end": 53,
+          "text": "tone"
+        },
+        "physical_basis_1": {
+          "start": 75,
+          "end": 108,
+          "text": "size and shape of the vocal folds"
+        },
+        "physical_basis_2": {
+          "start": 113,
+          "end": 136,
+          "text": "the resonating cavities"
+        }
+      },
+      "reference_zh_Hant": "聲音特質——音高、音量和音色——由聲帶與共鳴腔的大小和形狀決定。",
+      "meaning_checks": [
+        "此處 voice 和 tone 是生理與聽覺上的聲音品質，不是文章的文風或語氣。",
+        "保留 pitch、volume、tone 三個聲音特徵，以及聲帶與共鳴腔的大小和形狀兩項成因。",
+        "不要把 tone 單獨譯成說話者的情緒或態度；來源在聲音產生的生理說明中使用此詞。"
+      ]
+    }
+  ],
+  "notes": [
+    "This separable public-domain example anchors voice quality and tone in acoustic properties.",
+    "No translation engine was run."
+  ],
+  "adopted_source_sha256": "d1101ac27f96fbf76d1030d91205236254ae9bad9f0205e81b341744e0a7da7b",
+  "independent_review": {
+    "verdict": "PASS",
+    "scope": "source, rights, references; no engine execution",
+    "limitations": "Public topical convenience sample; not representative. NIDCD rights policy explicitly permits use unless otherwise stated. Federal agency source text reviewed separately; no claim of exhaustive deduplication."
+  }
+}

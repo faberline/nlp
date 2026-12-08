@@ -339,6 +339,15 @@ fn translate_document_inner(
             &mut planned,
             |raw, first| en_roles::project_passives::plan(raw, doc, first),
         );
+        plan_neighboring_english(
+            (&chars, doc),
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+            &mut planned,
+            |raw, _| en_roles::cause::plan_bulletin(raw),
+        );
         planned
     } else {
         HashMap::new()
@@ -1778,7 +1787,7 @@ fn translate_single_sentence(
                 .or_else(|| {
                     en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
                 })
-                .or_else(|| en_zh::voice_tone::translate_with_editorial_context(&raw_sent))
+                .or_else(|| en_zh::voice_tone::translate_with_context(&raw_sent))
         } else {
             en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
                 .or_else(|| {
@@ -1807,17 +1816,21 @@ fn translate_single_sentence(
         .or_else(|| {
             en_roles::conditional::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
         })
+        .or_else(|| en_roles::cause::translate(&raw_sent, sent_span, &doc.relations, &lock_table))
         .or_else(|| en_roles::event_time::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::attributed::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::compensation::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::coordination::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::action_sequence::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::action_sequence::portal::translate(&raw_sent, sent_span, &lock_table))
         .or_else(|| en_roles::relative_scope::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::locative_relative::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::recommendation::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::movement::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::shared_passive::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::statistical_source::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::agency_output::translate(&raw_sent, &lock_table))
         .or_else(|| {
             en_roles::receipt_deadline::translate(&raw_sent, sent_span, &doc.entities, &lock_table)
         });

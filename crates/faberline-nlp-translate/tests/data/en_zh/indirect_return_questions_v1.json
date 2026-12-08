@@ -1,0 +1,75 @@
+{
+  "status": "independently_adopted",
+  "adopted_source_sha256": [
+    "4b4075156a7ec1d8eb427e7fae736f0dd838d75a35fd18ac6f3f3aa4c4cd1b72",
+    "2362123f37397b91b690219908c66dc4786f4f818ea1f153c75f7e3de7324c24"
+  ],
+  "cases": [
+    {
+      "category": "safety procedure",
+      "credit": "National Park Service, Blue Ridge Parkway",
+      "id": "PUBLIC-COVERAGE-NPS-01",
+      "meaning_checks": [
+        "The person addressed informs a responsible person.",
+        "Preserve destination and planned return time; do not imply a fixed actual return."
+      ],
+      "reference_zh_Hant": "讓一位可靠的人知道你要去哪裡，以及你計畫何時返回。",
+      "rights_snapshot_sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "role": "target",
+      "section": "Your safety depends on your own good judgement, adequate preparation, and constant attention; first bullet sentence",
+      "snapshot_sha256": "5055c8b16b7e1205397b1bb9d0c72e330bb2acc8777d9669e11e57f87c2660b2",
+      "source_text": "Let a responsible person know where you are headed and when you plan to return.",
+      "source_url": "https://www.nps.gov/blri/planyourvisit/trail-safety.htm",
+      "source_spans": {
+        "recipient": {
+          "start": 4,
+          "end": 24,
+          "text": "a responsible person"
+        },
+        "destination": {
+          "start": 30,
+          "end": 50,
+          "text": "where you are headed"
+        },
+        "return_time": {
+          "start": 55,
+          "end": 78,
+          "text": "when you plan to return"
+        }
+      }
+    },
+    {
+      "id": "DIRECTION-BLM-INFORM-01",
+      "source_text": "Tell someone where you are going and when you expect to return.",
+      "source_url": "https://www.blm.gov/visit/sawtooth-canyon-campground",
+      "locator": "Sawtooth Canyon Campground, safety bullet in page body",
+      "credit": "U.S. Bureau of Land Management, Sawtooth Canyon Campground visitor guidance",
+      "snapshot_sha256": "0cc235691fa765b95093babb0bc35581d01578be0867e96fd14c8549edc7a80b",
+      "rights_url": "https://www.blm.gov/info/notices/drctp-policy",
+      "rights_snapshot_sha256": "ee932a1adbf7224ee5ac2e4de3d642bc07e00fc960d78d02f870fe6a54e53cd4",
+      "reference_zh_Hant": "告訴某個人你要去哪裡，以及你預計何時返回。",
+      "scope": "Tell is imperative; someone is the addressee of the information. Where concerns the destination, when concerns the expected return time. Do not turn expected return into an actual or mandatory return time.",
+      "contrast_to_adopted": "Different agency and wording from the NPS responsible-person / headed / plan case; structurally two indirect questions after an instruction.",
+      "role": "target",
+      "source_spans": {
+        "recipient": {
+          "start": 5,
+          "end": 12,
+          "text": "someone"
+        },
+        "destination": {
+          "start": 13,
+          "end": 32,
+          "text": "where you are going"
+        },
+        "return_time": {
+          "start": 37,
+          "end": 62,
+          "text": "when you expect to return"
+        }
+      }
+    }
+  ],
+  "scope": "The original source and reference are independently adopted. Source role offsets are added for the engine regression."
+}

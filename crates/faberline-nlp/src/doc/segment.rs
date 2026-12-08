@@ -793,6 +793,9 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
     if k == j && numeric_legal_reference(c, paragraph.start_char, word_start, word, j, end) {
         return (None, j);
     }
+    if k == j && word == "Mo" && place_reference_continues(c, paragraph, word_start, j) {
+        return (None, j);
+    }
     if single_upper
         || ABBREVIATIONS.contains(&lower.as_str())
         || (first_upper && CAP_ABBREVIATIONS.contains(&lower.as_str()))
@@ -830,6 +833,45 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         return (None, j);
     }
     (Some((k, k)), k)
+}
+
+// A state abbreviation can sit between a place and its parenthetical cross-reference.
+fn place_reference_continues(
+    c: &[char],
+    paragraph: Span,
+    marker_start: usize,
+    dot_end: usize,
+) -> bool {
+    let before = &c[paragraph.start_char..marker_start];
+    let Some(place_end) = before.strip_suffix(&[',', ' ']) else {
+        return false;
+    };
+    let name_start = place_end
+        .iter()
+        .rposition(|ch| !ch.is_ascii_alphabetic())
+        .map_or(0, |index| index + 1);
+    let (prefix, place) = place_end.split_at(name_start);
+    if !place.first().is_some_and(char::is_ascii_uppercase)
+        || !prefix.ends_with(&[' ', 'n', 'e', 'a', 'r', ' '])
+    {
+        return false;
+    }
+    let mut following = &c[dot_end..paragraph.end_char];
+    for marker in [" (lake ", "; fig. ", "; table "] {
+        if !starts_with_str(following, marker) {
+            return false;
+        }
+        following = &following[marker.len()..];
+        let digits = following
+            .iter()
+            .take_while(|ch| ch.is_ascii_digit())
+            .count();
+        if digits == 0 {
+            return false;
+        }
+        following = &following[digits..];
+    }
+    matches!(following, [')', ',', ' ', next, ..] if next.is_ascii_lowercase())
 }
 
 fn numeric_legal_reference(

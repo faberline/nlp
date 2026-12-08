@@ -1,10 +1,12 @@
 //! Source proof for passive actions that share a written subject and auxiliary.
 
 mod procedure;
+mod shared_complement;
 
 use faberline_nlp::{Span, doc::Upos};
 
 pub(super) use procedure::render as render_procedure;
+pub(super) use shared_complement::render as render_shared_complement;
 
 use super::{
     Agreement, RoleAdjunct, RoleAdjunctKind, RoleMode, RoleVoice, Word, by_role, envelope,

@@ -48,7 +48,9 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() {
         return None;
     }
-    let proof = coordinated_passive::analyze(source)?;
+    let Some(proof) = coordinated_passive::analyze(source) else {
+        return coordinated_passive::render_shared_complement(source);
+    };
     if let Some(translated) = coordinated_passive::render_procedure(source, &proof) {
         return Some(translated);
     }

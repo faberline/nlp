@@ -1,0 +1,127 @@
+{
+  "schema": "source-development-draft-v1",
+  "topic": "asymmetric_agent_and_recipient_in_coordinated_passives",
+  "status": "independently_adopted",
+  "examples": [
+    {
+      "id": "IRS-IRM-DISCLOSURE-ROUTE-01",
+      "source_text": "All Voluntary Disclosures are submitted to and processed by CI-Headquarters-Global Operations Policy & Support (CI-HQ-GO).",
+      "source_url": "https://www.irs.gov/irm/part9/irm_09-005-011",
+      "title": "Internal Revenue Manual 9.5.11, Other Investigations",
+      "date": "Subsection 9.5.11.9.2 header dated 11-19-2025",
+      "locator": "§ 9.5.11.9.2, item 1, “Designated Criminal Investigation Employees”. HTML line 1133 in checked live page.",
+      "source_author": "Internal Revenue Service, Internal Revenue Manual. Federal agency operational manual; published by IRS.",
+      "license": "Public domain for federal employee-created/maintained content per IRS reuse policy. IRS IRM 1.17.8.6 states IRS does not knowingly include copyrighted material without license or written permission. No third-party attribution appears at this subsection.",
+      "rights_url": "https://www.irs.gov/about-irs/use-of-content-from-irsgov",
+      "secondary_rights_evidence": "https://www.irs.gov/irm/part1/irm_01-017-008",
+      "snapshot_path": "source-irs/irs-irm-9-5-11.html",
+      "snapshot_sha256": "a20ad51a3ffd92b640552e2013a29fb28b30b9d2b8bc491d9cc6b4451e53da9e",
+      "roles": {
+        "patient": {
+          "start": 0,
+          "end": 25,
+          "text": "All Voluntary Disclosures"
+        },
+        "first_predicate": {
+          "start": 26,
+          "end": 39,
+          "text": "are submitted"
+        },
+        "recipient_marker": {
+          "start": 40,
+          "end": 42,
+          "text": "to"
+        },
+        "coordination": {
+          "start": 43,
+          "end": 46,
+          "text": "and"
+        },
+        "second_predicate": {
+          "start": 47,
+          "end": 56,
+          "text": "processed"
+        },
+        "agent_marker": {
+          "start": 57,
+          "end": 59,
+          "text": "by"
+        },
+        "recipient": {
+          "start": 60,
+          "end": 121,
+          "text": "CI-Headquarters-Global Operations Policy & Support (CI-HQ-GO)"
+        },
+        "agent": {
+          "start": 60,
+          "end": 121,
+          "text": "CI-Headquarters-Global Operations Policy & Support (CI-HQ-GO)"
+        }
+      },
+      "reference_zh_Hant": "所有自願揭露案件都送交 CI-Headquarters-Global Operations Policy & Support（CI-HQ-GO），並由該單位處理。",
+      "meaning_checks": [
+        "同一個受事是 All Voluntary Disclosures。",
+        "第一個被動動作 are submitted 帶有明示方向介詞 to；句末同一個機關名稱是 to 的收件者。",
+        "第二個被動動作 processed 帶有明示介詞 by；句末機關名稱也是處理施事。",
+        "這是「submitted to and processed by X」的共用名詞片語結構：同一個末尾 X 分別填入 to 與 by 兩個介詞角色。不可把第一動作的角色標成施事。",
+        "The item 2 immediately after target item 1 says that CI-HQ-GO employees input the request into the system after receipt; it supports the same office handling incoming requests, but adds no review, approval, deadline, or outcome to the target sentence.",
+        "保留專有單位名稱與代碼，避免臆造其中文正式名稱。"
+      ],
+      "document_context": "Upon receipt of a Form 14457 – Part I, the assigned CI-HQ-GO employees will input the request into CIMIS, assigning a voluntary disclosure number.",
+      "context_locator": "§ 9.5.11.9.2, item 2, directly after target item 1."
+    },
+    {
+      "id": "IRS-IRM-DISCLOSURE-ACTIVE-NEAR-CONTROL-01",
+      "source_text": "The CI-HQ-GO employee will review the request to verify all items are complete and every question is answered.",
+      "source_url": "https://www.irs.gov/irm/part9/irm_09-005-011",
+      "title": "Internal Revenue Manual 9.5.11, Other Investigations",
+      "date": "Subsection 9.5.11.9.2 header dated 11-19-2025",
+      "locator": "§ 9.5.11.9.2, item 3; item 2 lies between the target at item 1 and this control.",
+      "source_author": "Internal Revenue Service, Internal Revenue Manual.",
+      "license": "Same IRS government-work and reuse evidence as the target; this is official manual text.",
+      "rights_url": "https://www.irs.gov/about-irs/use-of-content-from-irsgov",
+      "snapshot_path": "source-irs/irs-irm-9-5-11.html",
+      "snapshot_sha256": "a20ad51a3ffd92b640552e2013a29fb28b30b9d2b8bc491d9cc6b4451e53da9e",
+      "roles": {
+        "agent_subject": {
+          "start": 0,
+          "end": 21,
+          "text": "The CI-HQ-GO employee"
+        },
+        "active_predicate": {
+          "start": 22,
+          "end": 33,
+          "text": "will review"
+        },
+        "object": {
+          "start": 34,
+          "end": 45,
+          "text": "the request"
+        },
+        "purpose": {
+          "start": 46,
+          "end": 109,
+          "text": "to verify all items are complete and every question is answered"
+        }
+      },
+      "reference_zh_Hant": "CI-HQ-GO 員工會審查該請求，確認所有項目都已填妥，而且每個問題都有作答。",
+      "meaning_checks": [
+        "This is an active-voice control: CI-HQ-GO employee is the reviewer and the request is the object.",
+        "Will marks the manual’s stated procedure; do not change it into a guarantee of outcome."
+      ]
+    }
+  ],
+  "source_snapshot_sha256": "a20ad51a3ffd92b640552e2013a29fb28b30b9d2b8bc491d9cc6b4451e53da9e",
+  "notes": [
+    "The target is a sharp match for the requested role contrast: the same patient is submitted to an explicit recipient and processed by an explicit agent.",
+    "The recipient and agent happen to be the same office here; role labels and the Chinese translation preserve their distinct grammatical functions.",
+    "This source is from a different publisher and topic family than the excluded NASA/NPS/USGS/CFR/NOAA/Senate examples. No engine measurement has been run.",
+    "The item 2 immediately after target item 1 supplies receiving/handling context. Item 3 is the near-control, with item 2 intervening; it is not immediately adjacent to the target."
+  ],
+  "independent_review": {
+    "reviewed_sha256": "e28e6ec492e31f308a2e1a45db06719165990b8caeda9619f3e79dc5fcb12c78",
+    "decision": "adopted",
+    "evidence": "Official IRS snapshot and rights policy, two exact source sentences, role scalar spans, distinct recipient and processor, and corrected item-3 locator reviewed.",
+    "limitations": "One target and one control from one agency; no engine run."
+  }
+}

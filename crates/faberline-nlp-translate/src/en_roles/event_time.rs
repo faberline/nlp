@@ -87,7 +87,7 @@ fn words_are(words: &[Word<'_>], phrase: &str) -> bool {
         .eq(phrase.split_ascii_whitespace())
 }
 
-fn calendar_date(words: &[Word<'_>]) -> Option<CalendarDate> {
+pub(super) fn calendar_date(words: &[Word<'_>]) -> Option<CalendarDate> {
     if calendar_prefix(words)? != words.len() {
         return None;
     }

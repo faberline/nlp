@@ -5,145 +5,42 @@ use faberline_nlp::Span;
 use crate::lock::SpanLockTable;
 
 use super::{
-    Agreement, RoleMode, RoleVoice, Word, envelope,
-    event_time::{CalendarDate, calendar_date},
-    nominal, parse, part, predicate, tokenize,
+    RoleMode,
+    coordinated_passive::{self, Attachment, Event, Receipt, Series},
+    event_time::CalendarDate,
+    part,
 };
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct PassiveEvent {
-    pub predicate: Span,
-    pub actor: Option<Span>,
-    pub lemma: String,
+struct SharedPassivePatient {
+    patient: Span,
+    first: Event,
+    connector: Span,
+    second: Event,
+    receipt: Receipt,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub struct RecipientReceipt {
-    pub recipient: Span,
-    pub relative_subject: Span,
-    pub predicate: Span,
-    pub object: Span,
-    pub time: Span,
-    pub date: CalendarDate,
-}
-
-/// Two passive actions share a patient and the first written auxiliary.
-/// The closing relative clause describes the recipient's receipt of that patient.
-#[derive(Debug, PartialEq, Eq)]
-pub struct SharedPassivePatient {
-    pub patient: Span,
-    pub first: PassiveEvent,
-    pub connector: Span,
-    pub second: PassiveEvent,
-    pub receipt: RecipientReceipt,
-}
-
-pub fn analyze_shared_passive_patient(source: &str) -> Option<SharedPassivePatient> {
-    if !source.ends_with('.') {
-        return None;
-    }
-    let words = tokenize(source)?;
-    let mut readings = words
-        .iter()
-        .enumerate()
-        .filter(|(_, word)| word.lower == "and")
-        .filter_map(|(link, _)| at_connector(&words, link));
-    let result = readings.next()?;
-    readings.next().is_none().then_some(result)
-}
-
-fn at_connector(words: &[Word<'_>], link: usize) -> Option<SharedPassivePatient> {
-    let first_words = &words[..link];
-    let mut first_events = (1..link).filter_map(|at| {
-        let (roles, _) = parse(first_words, at)?;
-        if roles.voice != RoleVoice::Passive
-            || roles.mode != RoleMode::Past
-            || roles.negative
-            || !roles.adjuncts.is_empty()
-        {
-            return None;
-        }
-        let actor = roles.actor?;
-        Some((roles, actor))
-    });
-    let (first, actor) = first_events.next()?;
-    if first_events.next().is_some() {
-        return None;
-    }
-
-    let [sent, to, tail @ ..] = &words[link + 1..] else {
+fn receipt_proof(proof: Series) -> Option<SharedPassivePatient> {
+    let [(connector, mut second)]: [(Span, Event); 1] = proof.coordinated.try_into().ok()?;
+    let Attachment::Receipt(receipt) = second.attachment.take()? else {
         return None;
     };
-    // The shared auxiliary and the recipient phrase select the irregular
-    // participle of "send" even when the token lexicon supplies another sense.
-    if sent.lower != "sent" || to.lower != "to" {
-        return None;
-    }
-
-    let mut recipients = tail.iter().enumerate().filter_map(|(at, word)| {
-        if word.lower != "," {
-            return None;
-        }
-        let recipient = &tail[..at];
-        let person = nominal(recipient)?;
-        if person.agreement == Agreement::Other || !person.human_or_organization {
-            return None;
-        }
-        receipt(&tail[at + 1..], envelope(recipient))
-    });
-    let receipt = recipients.next()?;
-    if recipients.next().is_some() {
-        return None;
-    }
-
-    Some(SharedPassivePatient {
-        patient: first.affected,
-        first: PassiveEvent {
-            predicate: first.predicate,
-            actor: Some(actor),
-            lemma: first.lemma,
-        },
-        connector: words[link].span,
-        second: PassiveEvent {
-            predicate: sent.span,
-            actor: None,
-            lemma: "send".to_owned(),
-        },
-        receipt,
-    })
-}
-
-fn receipt(words: &[Word<'_>], recipient: Span) -> Option<RecipientReceipt> {
-    let who = words.first()?;
-    if who.lower != "who" {
-        return None;
-    }
-    let received = predicate(words, 1, Agreement::Singular, false)?;
-    if received.voice != RoleVoice::Active
-        || received.mode != RoleMode::Past
-        || received.negative
-        || received.lemma != "receive"
+    if proof.mode != RoleMode::Past
+        || proof.first.actor.is_none()
+        || !proof.first.adjuncts.is_empty()
+        || proof.first.attachment.is_some()
+        || second.lemma != "send"
+        || second.actor.is_some()
+        || !second.adjuncts.is_empty()
     {
         return None;
     }
-    let time = &words[received.end..];
-    let [object, on, date @ ..] = time else {
-        return None;
-    };
-    if object.lower != "it" || on.lower != "on" {
-        return None;
-    }
-    let date = calendar_date(date)?;
-    if date.year.is_some() {
-        return None;
-    }
-    Some(RecipientReceipt {
-        recipient,
-        relative_subject: who.span,
-        predicate: envelope(&words[1..received.end]),
-        object: object.span,
-        time: envelope(&time[1..]),
-        date,
+    Some(SharedPassivePatient {
+        patient: proof.patient,
+        first: proof.first,
+        connector,
+        second,
+        receipt,
     })
 }
 
@@ -151,7 +48,11 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() {
         return None;
     }
-    let proof = analyze_shared_passive_patient(source)?;
+    let proof = coordinated_passive::analyze(source)?;
+    if let Some(translated) = coordinated_passive::render_procedure(source, &proof) {
+        return Some(translated);
+    }
+    let proof = receipt_proof(proof)?;
     let patient = match part(source, proof.patient)?.to_ascii_lowercase().as_str() {
         "his commission" => "他的任命狀",
         _ => return None,
@@ -195,7 +96,7 @@ mod tests {
         assert_eq!(fixture["status"], "independently_adopted");
         let case = &fixture["cases"][0];
         let source = case["source_text"].as_str().unwrap();
-        let proof = analyze_shared_passive_patient(source).unwrap();
+        let proof = receipt_proof(coordinated_passive::analyze(source).unwrap()).unwrap();
 
         assert_eq!(part(source, proof.patient), Some("His commission"));
         assert_eq!(part(source, proof.first.predicate), Some("was signed"));
@@ -253,6 +154,10 @@ mod tests {
         .unwrap();
         assert_eq!(fixture["status"], "independently_adopted");
         let source = fixture["cases"][0]["source_text"].as_str().unwrap();
-        assert!(analyze_shared_passive_patient(source).is_none());
+        assert!(
+            coordinated_passive::analyze(source)
+                .and_then(receipt_proof)
+                .is_none()
+        );
     }
 }

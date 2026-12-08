@@ -1,6 +1,6 @@
 //! Source-only proof for two distinct, explicitly named passive agents.
 use super::super::nominal_roles::tokenize_nominals;
-use super::super::{Agreement, RoleMode, RoleVoice, predicate};
+use super::super::{Agreement, RoleMode, coordinated_passive, nominal};
 use faberline_nlp::Span;
 
 #[derive(Debug)]
@@ -30,43 +30,20 @@ fn one(text: &str, base: usize, first: bool) -> Option<PassiveEvent> {
         return None;
     }
     let expected = if first { "design" } else { "build" };
-    let predicate_end = match predicate(&words, 1, Agreement::Singular, false) {
-        Some(action)
-            if action.voice == RoleVoice::Passive
-                && action.mode == RoleMode::Past
-                && !action.negative
-                && action.lemma == expected =>
-        {
-            action.end
-        }
-        // A written auxiliary followed by "built by" proves this irregular
-        // participle even when the word's lexical record has no lemma.
-        None if !first
-            && words
-                .get(1..3)
-                .is_some_and(|phrase| phrase[0].lower == "was" && phrase[1].lower == "built") =>
-        {
-            3
-        }
-        _ => return None,
-    };
-    if words.get(predicate_end)?.lower != "by" {
+    let head = coordinated_passive::written_head(&words, 1, Agreement::Singular)?;
+    if head.mode != RoleMode::Past || head.lemma != expected {
         return None;
     }
-    let agents = &words[predicate_end + 1..];
-    let name = agents.iter().map(|w| w.lower.as_str()).collect::<Vec<_>>();
-    let known = if first {
-        name == ["ewingcole", "architects"]
+    let predicate_end = head.end;
+    let actor = coordinated_passive::actor(&words[predicate_end..])?;
+    let location_proved = if first {
+        let (left, right) = location.split_once(" and ")?;
+        named_place(left) && named_place(right)
     } else {
-        name == ["the", "manhattan", "construction", "company"]
+        let (city, state) = location.split_once(", ")?;
+        state == "Va." && named_place(city)
     };
-    if !known {
-        return None;
-    }
-    if first && location != "Philadelphia and Washington" {
-        return None;
-    }
-    if !first && location != "Fairfax, Va." {
+    if !location_proved {
         return None;
     }
     let span = |start: usize, end: usize| {
@@ -82,11 +59,17 @@ fn one(text: &str, base: usize, first: bool) -> Option<PassiveEvent> {
             words[1].span.start_char,
             words[predicate_end - 1].span.end_char,
         )?,
-        agent: span(
-            agents.first()?.span.start_char,
-            agents.last()?.span.end_char,
-        )?,
+        agent: span(actor.start_char, actor.end_char)?,
         location: span(location_start, text.len())?,
+    })
+}
+
+fn named_place(source: &str) -> bool {
+    tokenize_nominals(source, 8).is_some_and(|words| {
+        words
+            .iter()
+            .all(|word| word.original.as_bytes()[0].is_ascii_uppercase() && !word.possessive)
+            && nominal(&words).is_some()
     })
 }
 

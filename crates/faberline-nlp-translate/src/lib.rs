@@ -1818,6 +1818,7 @@ fn translate_single_sentence(
         .or_else(|| en_roles::recommendation::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::movement::translate(&raw_sent, &lock_table))
         .or_else(|| en_roles::shared_passive::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::statistical_source::translate(&raw_sent, &lock_table))
         .or_else(|| {
             en_roles::receipt_deadline::translate(&raw_sent, sent_span, &doc.entities, &lock_table)
         });

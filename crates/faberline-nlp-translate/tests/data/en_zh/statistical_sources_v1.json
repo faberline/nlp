@@ -1,0 +1,107 @@
+{
+  "status": "independently_adopted",
+  "scope": "Two distinct federal statistics sources; one passive unspecified actor and one explicit agency data use. No engine run.",
+  "cases": [
+    {
+      "id": "DERIVED-CENSUS-01",
+      "role": "target",
+      "source_text": "Derived statistics are calculated from other statistical measures.",
+      "source_text_sha256": "89ca3236884a8b39346116d562da9965b14656964afd3aa5d0f5fff293b76a97",
+      "source_url": "https://www2.census.gov/about/policies/quality/quality-standards.pdf#page=195",
+      "source_snapshot": "sources/census-quality.pdf",
+      "source_snapshot_sha256": "a580675127d48da86245b7a659f7677afd89f476f60095bd5cabda1add9914c3",
+      "source_normalization": "PDF layout line breaks joined with spaces.",
+      "credit": "U.S. Census Bureau, Statistical Quality Standards, glossary.",
+      "rights": "First-party U.S. federal statistical method prose; public-domain government content, excluding third-party material. Individual author not inferred.",
+      "rights_snapshot": "sources/statistics-browser.txt",
+      "rights_snapshot_sha256": "30fa5765e0870a49b5bd7f5f35fd5f9b2a1970bf154d17cc3fef69d6b2675b81",
+      "rights_url": "https://www.census.gov/about/policies/privacy/data_stewardship.html",
+      "source_spans": {
+        "patient": {
+          "start": 0,
+          "end": 18,
+          "text": "Derived statistics"
+        },
+        "predicate": {
+          "start": 19,
+          "end": 33,
+          "text": "are calculated"
+        },
+        "source": {
+          "start": 34,
+          "end": 65,
+          "text": "from other statistical measures"
+        }
+      },
+      "reference_zh_Hant": "衍生統計數值由其他統計指標計算得出。",
+      "meaning_checks": [
+        "Preserve source data and stated predicate, including actors only if explicit.",
+        "Do not infer numerical results or a more specific method."
+      ]
+    },
+    {
+      "id": "DATA-USE-BLS-01",
+      "role": "target",
+      "source_text": "To estimate hours worked by unincorporated self-employed and unpaid family workers for more detailed industries, BLS uses employment and average weekly hours worked data from the CPS.",
+      "source_text_sha256": "a85e1afa97a3c17a1c3e3ae030e333156e4ec6cf10f39e5c9e54549950f16e56",
+      "source_url": "https://www.bls.gov/opub/hom/opt/data.htm",
+      "source_snapshot": "sources/statistics-browser.txt",
+      "source_snapshot_sha256": "30fa5765e0870a49b5bd7f5f35fd5f9b2a1970bf154d17cc3fef69d6b2675b81",
+      "source_normalization": "Official browser-rendered capture; direct retrieval returned 403.",
+      "credit": "U.S. Bureau of Labor Statistics, Handbook of Methods, productivity data sources.",
+      "rights": "First-party U.S. federal statistical method prose; public-domain government content, excluding third-party material. Individual author not inferred.",
+      "rights_snapshot": "sources/statistics-browser.txt",
+      "rights_snapshot_sha256": "30fa5765e0870a49b5bd7f5f35fd5f9b2a1970bf154d17cc3fef69d6b2675b81",
+      "rights_url": "https://www.bls.gov/bls/copyright.htm",
+      "source_spans": {
+        "purpose": {
+          "start": 0,
+          "end": 111,
+          "text": "To estimate hours worked by unincorporated self-employed and unpaid family workers for more detailed industries"
+        },
+        "actor": {
+          "start": 113,
+          "end": 116,
+          "text": "BLS"
+        },
+        "predicate": {
+          "start": 117,
+          "end": 121,
+          "text": "uses"
+        },
+        "data": {
+          "start": 122,
+          "end": 169,
+          "text": "employment and average weekly hours worked data"
+        },
+        "source": {
+          "start": 170,
+          "end": 182,
+          "text": "from the CPS"
+        }
+      },
+      "reference_zh_Hant": "為估計更細分產業中未成立法人的自營工作者及無酬家庭工作者的工作時數，勞工統計局使用現行人口調查的就業與平均每週工時資料。",
+      "meaning_checks": [
+        "Preserve source data and stated predicate, including actors only if explicit.",
+        "Do not infer numerical results or a more specific method."
+      ]
+    }
+  ],
+  "limitations": [
+    "Convenience sample; no representativeness claim.",
+    "BLS direct fetch blocked; independent reviewer must assess official browser capture and rights evidence.",
+    "Pending independent review."
+  ],
+  "adopted_source_sha256": "616d8c38c767f2c4734a7d124f5314d2e1373791390896d3159d86f32e64a073",
+  "independent_review": {
+    "verdict": "PASS",
+    "scope": "two official public cases; no engine execution",
+    "evidence": [
+      "Census official PDF physical page 195, glossary, confirms the exact sentence; PDF signed and issued by U.S. Census Bureau.",
+      "BLS official page full rendered section Data source limitations for output and hours worked, paragraph beginning Industry and hours data, confirms exact complete sentence; local direct HTTP 403 remains a limitation.",
+      "BLS official copyright notice https://www.bls.gov/opub/copyright-information.htm places published material in public domain except previously copyrighted photographs and illustrations; selected federal methodological text.",
+      "Census government-authored standards qualify under 17 USC 105; original data-stewardship page is not itself a copyright statement.",
+      "All source and snapshot SHA-256 and scalar slices checked. No actor inferred for Census; BLS is user of CPS data, not its originator."
+    ]
+  }
+}

@@ -29,6 +29,7 @@ pub(crate) mod relative_scope;
 pub(crate) mod scoped;
 pub(crate) mod shared;
 pub(crate) mod shared_passive;
+pub(crate) mod statistical_source;
 pub(crate) mod transfer;
 pub(crate) mod translate;
 pub(crate) mod written_style;

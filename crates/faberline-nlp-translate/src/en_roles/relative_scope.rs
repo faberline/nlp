@@ -1,6 +1,7 @@
 //! Keep noun-attached clauses and causal predicates within their proved scopes.
 
 mod areas;
+mod definition;
 mod forecast;
 mod forecast_reason;
 mod people;
@@ -48,4 +49,5 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
         .or_else(|| areas::translate(&words))
         .or_else(|| records::translate(&words))
         .or_else(|| forecast_reason::translate(&words))
+        .or_else(|| definition::translate(&words))
 }

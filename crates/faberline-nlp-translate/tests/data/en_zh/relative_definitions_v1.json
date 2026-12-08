@@ -1,0 +1,107 @@
+{
+  "status": "independently_adopted",
+  "adopted_source_sha256": [
+    "4b4075156a7ec1d8eb427e7fae736f0dd838d75a35fd18ac6f3f3aa4c4cd1b72",
+    "46b1275faab6a4156ab81c111239e9f06bf520c6bb97f9220e46e01e4c7fbf50"
+  ],
+  "cases": [
+    {
+      "category": "general explanation",
+      "credit": "National Weather Service Flagstaff",
+      "id": "PUBLIC-COVERAGE-NWS-01",
+      "meaning_checks": [
+        "Thunderstorm is the storm being defined.",
+        "Preserve both lightning and thunder."
+      ],
+      "reference_zh_Hant": "雷暴是一種會產生閃電和雷聲的局部風暴。",
+      "rights_basis": "NWS government-authored page prose, subject to independent review of exceptions.",
+      "rights_snapshot_sha256": "c08c1597ebd52b31e3ba749f76d2217c290dcd16dc894cb4c109655566ecbbd1",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "role": "target",
+      "section": "What is a Thunderstorm and How Does it Form?; first body sentence",
+      "snapshot_sha256": "6cec58edb6f1ff9fdf3e814e41f11bc468952a23db10d416591e15838ca6ff21",
+      "source_text": "A thunderstorm is a local storm that produces lightning and thunder.",
+      "url": "https://www.weather.gov/fgz/SevereWeather",
+      "source_url": "https://www.weather.gov/fgz/SevereWeather"
+    },
+    {
+      "id": "PUBLIC-DEFINITION-USGS-WATERSHED-01",
+      "category": "general science definition",
+      "source_text": "A watershed is an area of land that drains all the streams and rainfall to a common outlet such as the outflow of a reservoir, mouth of a bay, or any point along a stream channel.",
+      "url": "https://www.usgs.gov/water-science-school/science/watersheds-and-drainage-basins",
+      "location": "Opening definition paragraph, first sentence",
+      "first_party_credit": "U.S. Geological Survey, Water Science School. USGS citation guidance says the author of a USGS website is almost always the U.S. Geological Survey.",
+      "rights": "U.S. public domain for USGS-authored or produced information; cite the USGS as source. No image or other media is included.",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "authorship_support_url": "https://www.usgs.gov/faqs/how-should-i-cite-a-usgs-website-or-publication",
+      "source_text_sha256": "3fd712238f9caf465ece1b801a45fa16dd80c4b222763639492c8cb3fc565f68",
+      "source_capture_note": "The exact page sentence and rights statements were checked in the USGS page extraction on 2026-12-08. Direct curl capture returned HTTP 403, so this proposal does not claim to include or hash the original HTML bytes.",
+      "source_spans_unicode_scalar_half_open": {
+        "category_subject": {
+          "start": 0,
+          "end": 11,
+          "text": "A watershed"
+        },
+        "defining_predicate": {
+          "start": 12,
+          "end": 14,
+          "text": "is"
+        },
+        "defined_category": {
+          "start": 15,
+          "end": 30,
+          "text": "an area of land"
+        },
+        "relative_marker": {
+          "start": 31,
+          "end": 35,
+          "text": "that"
+        },
+        "relative_clause": {
+          "start": 31,
+          "end": 178,
+          "text": "that drains all the streams and rainfall to a common outlet such as the outflow of a reservoir, mouth of a bay, or any point along a stream channel"
+        },
+        "relative_head": {
+          "start": 26,
+          "end": 30,
+          "text": "land"
+        },
+        "relative_predicate": {
+          "start": 36,
+          "end": 42,
+          "text": "drains"
+        },
+        "coordinated_objects": {
+          "start": 43,
+          "end": 71,
+          "text": "all the streams and rainfall"
+        },
+        "destination": {
+          "start": 72,
+          "end": 90,
+          "text": "to a common outlet"
+        },
+        "destination_examples": {
+          "start": 91,
+          "end": 178,
+          "text": "such as the outflow of a reservoir, mouth of a bay, or any point along a stream channel"
+        }
+      },
+      "reference_zh_Hant": "集水區是一片土地，會把所有溪流和雨水引往共同出口，例如水庫出水口、海灣出口，或河道上的任何一點。",
+      "meaning_checks": [
+        "Define watershed as an area of land; the finite relative clause describes the land, rather than making watershed or streams the actor.",
+        "Keep drains as the relative-clause action and retain the coordinated objects: streams and rainfall.",
+        "Keep the shared destination and all listed examples. The source does not say the destination is only a river.",
+        "Do not add an unstated actor or claim that all rainfall always reaches the outlet; preserve the definition's wording and scope."
+      ],
+      "semantic_notes": "This differs from PUBLIC-COVERAGE-NWS-01 in source domain and relative meaning. The NWS row defines a storm that produces two effects; this row defines a land area that drains two coordinated inputs toward an outlet. The word 'all' is retained from the source; the reference does not expand it into an unbounded hydrological claim.",
+      "provenance_limits": [
+        "This is one complete opening definition sentence from a federal science page, not a representative sample.",
+        "USGS says most web content is public domain and USGS-authored or produced information can be freely used. The exact page contains third-party media elsewhere; none of that media or its caption is used here."
+      ],
+      "role": "target",
+      "source_url": "https://www.usgs.gov/water-science-school/science/watersheds-and-drainage-basins"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! Written English questions with source spans for inversion and open roles.
 
 mod exchange;
+mod indirect;
 mod render;
 
 use faberline_nlp::{Span, doc::Upos};
@@ -116,11 +117,9 @@ pub(crate) fn translate(source: &str, locks: &SpanLockTable) -> Option<String> {
     if !locks.is_empty() {
         return None;
     }
-    render::render(
-        source,
-        &analyze_english_question(source)?,
-        QuestionContext::Independent,
-    )
+    analyze_english_question(source)
+        .and_then(|question| render::render(source, &question, QuestionContext::Independent))
+        .or_else(|| indirect::translate(source))
 }
 
 pub(crate) fn translate_exchange(question: &str, answer: &str) -> Option<[String; 2]> {

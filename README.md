@@ -1,5 +1,22 @@
 # Faberline NLP
 
+## Artifacts
+
+Each release tag ships two artifacts.
+
+| Artifact | What it is | How to get it |
+|---|---|---|
+| Binary | The `nlp` command | Download it from the GitHub release. See [docs/releases/cpu-cli.md](docs/releases/cpu-cli.md). |
+| SDK | The Rust library crates | Add a Cargo git dependency on the release tag. See [docs/sdk.md](docs/sdk.md). |
+
+```toml
+[dependencies]
+faberline-nlp = { git = "https://github.com/faberline/nlp", tag = "v0.1.10" }
+faberline-nlp-translate = { git = "https://github.com/faberline/nlp", tag = "v0.1.10" }
+```
+
+The crates are not on crates.io.
+
 ## Unified command line
 
 Build the CPU command with `cargo build --release --locked -p faberline-nlp-cli`.

@@ -991,3 +991,85 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         "「I can’t say enough good things about this program,」 said Someone."
     );
 }
+
+#[test]
+fn english_indirect_reports_keep_the_speaker_and_importance() {
+    let fixture: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/indirect_reported_speech_v1.json"))
+            .expect("valid adopted indirect reports");
+    let glossary = TranslationGlossary::new();
+    let mut translated = 0;
+    let mut controls = 0;
+    for case in &fixture.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let automatic = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("automatic English indirect report");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("explicit English indirect report");
+        assert_eq!(automatic, explicit, "{}", case.id);
+        let [sentence] = automatic.sentences.as_slice() else {
+            panic!("expected one source sentence for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&automatic.target_text),
+            "{}",
+            case.id
+        );
+        if let Some(reference) = &case.reference {
+            translated += 1;
+            assert_eq!(&automatic.target_text, reference, "{}", case.id);
+            assert_eq!(
+                automatic.track,
+                TranslationTrack::VariantRule,
+                "{}",
+                case.id
+            );
+            assert!(automatic.unknown.is_empty(), "{}", case.id);
+        } else {
+            controls += 1;
+            let previous = case.text.replace('“', "「").replace('”', "」");
+            assert_eq!(automatic.target_text, previous, "{}", case.id);
+            assert_eq!(
+                automatic.track,
+                TranslationTrack::Passthrough,
+                "{}",
+                case.id
+            );
+            assert_eq!(automatic.unknown.len(), 1, "{}", case.id);
+            assert_eq!(
+                automatic.unknown[0].kind,
+                TranslateUnknownKind::NoModel,
+                "{}",
+                case.id
+            );
+        }
+    }
+    assert_eq!((translated, controls), (3, 3));
+
+    let named_report = fixture
+        .cases
+        .iter()
+        .find(|case| case.id == "NARA-REPORT-INDIRECT-02")
+        .unwrap();
+    let preceding = fixture
+        .cases
+        .iter()
+        .find(|case| case.id == "NARA-REPORT-CLAIM-CONTROL-03")
+        .unwrap();
+    let document = format!("{} {}", preceding.text, named_report.text);
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let result = analyze_and_translate(&document, &options, &glossary, None, Backend::Onnx)
+        .expect("translate an indirect report after a prior sentence");
+    let [first, second] = result.sentences.as_slice() else {
+        panic!("expected the prior report and the supported report");
+    };
+    assert_eq!(first.target_text, preceding.text);
+    assert_eq!(
+        second.source_span.start_char,
+        preceding.text.chars().count() + 1
+    );
+    assert_eq!(Some(&second.target_text), named_report.reference.as_ref());
+}

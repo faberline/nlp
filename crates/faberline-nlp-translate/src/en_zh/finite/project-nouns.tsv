@@ -1,0 +1,57 @@
+# English base and plural, Taiwan Traditional Chinese, role, classifier, public development evidence.
+national weather service	-	美國國家氣象局	org	家	LEXDEV-01
+warning	warnings	警報	notice	則	LEXDEV-01
+severe weather warning	severe weather warnings	劇烈天氣警報	notice	則	LEXDEV-01
+watch	watches	監視通報	weather_watch	則	LEXDEV-01
+advisory	advisories	注意報	notice	則	LEXDEV-01
+statement	statements	聲明	notice	則	LEXDEV-01
+event	events	事件	event	項	LEXDEV-02
+map	maps	地圖	display	張	LEXDEV-02
+color	colors	顏色	marker	種	LEXDEV-02
+universal time coordinated	-	協調世界時	convention	種	LEXDEV-04
+time convention	time conventions	時間制	convention	種	LEXDEV-04
+weather observation	weather observations	天氣觀測	observation	項	LEXDEV-04
+usgs scientist	usgs scientists	美國地質調查局的科學家	person	位	LEXDEV-05
+scientist	scientists	科學家	person	位	LEXDEV-05
+water quality sample	water quality samples	水質樣本	sample	個	LEXDEV-05
+sample	samples	樣本	sample	個	LEXDEV-17
+san francisco bay	-	舊金山灣	place	處	LEXDEV-05
+cruise day	cruise days	航行工作日	period	個	LEXDEV-06
+video	videos	影片	display	段	LEXDEV-07
+time-lapse	time-lapses	縮時畫面	sequence	段	LEXDEV-07
+image	images	影像	record	張	LEXDEV-07
+census bureau	-	美國人口普查局	org	家	LEXDEV-08
+federal government	-	聯邦政府	org	個	LEXDEV-08
+statistical agency	statistical agencies	統計機構	org	個	LEXDEV-08
+federal law	federal laws	聯邦法律	law	部	LEXDEV-09
+confidentiality	-	機密性	property	項	LEXDEV-09
+information	-	資訊	record	項	LEXDEV-09
+thomas jefferson	-	湯瑪斯·傑佛遜	person	位	LEXDEV-10
+census	censuses	人口普查	event	次	LEXDEV-10
+census act	-	《人口普查法》	law	部	LEXDEV-11
+establishment	establishments	設立	action	項	LEXDEV-11
+census office	-	人口普查辦公室	org	個	LEXDEV-11
+organization	organizations	機構	org	個	LEXDEV-12
+department of the interior	-	內政部	org	個	LEXDEV-12
+fact	facts	事實	record	項	LEXDEV-13
+figure	figures	數據	record	項	LEXDEV-13
+america	-	美國	place	個	LEXDEV-13
+people	-	人民	persons	群	LEXDEV-13
+economy	economies	經濟	topic	個	LEXDEV-13
+national archives	-	美國國家檔案館	org	家	LEXDEV-14
+access	-	查閱	action	項	LEXDEV-14
+record	records	紀錄	record	筆	LEXDEV-14
+shenandoah national park	-	仙納度國家公園	park_site	座	LEXDEV-15
+visitor center	visitor centers	遊客中心	artifact	座	LEXDEV-15
+park	parks	園區	place	座	LEXDEV-15
+location	locations	地點	place	處	LEXDEV-17
+privacy	-	隱私	property	項	LEXDEV-18
+visitor	visitors	訪客	person	位	LOC-PROHIBIT-01
+document	documents	文件	record	份	FC-06
+statistic	statistics	統計資料	record	項	FC-07
+form	forms	表單	record	份	ENP-C06
+application	applications	申請	record	份	MIN-DEADLINE-02
+request	requests	申請	record	份	FC-03
+report	reports	報告	record	份	RECUR-CONTROL-03
+data	-	資料	record	筆	EVT-DATE-END-CENSUS-YEARLESS-01
+public meeting	public meetings	公開會議	event	場	ENP-TS-01

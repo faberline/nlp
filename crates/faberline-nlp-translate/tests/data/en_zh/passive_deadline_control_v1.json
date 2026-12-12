@@ -1,0 +1,56 @@
+{
+  "status": "independently_adopted",
+  "scope": "Separate public government deadline control; no engine run.",
+  "cases": [
+    {
+      "id": "PASSIVE-BY-DEADLINE-NOAA-01",
+      "role": "control",
+      "source_text": "All applications and supporting materials must be received by January 31 at 11:59 PM EST.",
+      "source_text_sha256": "e265cf9a7c60f7a0f99af1b2f37d04597d1ccb3f9ae8269db1d01c3a74057e40",
+      "source_url": "https://www.noaa.gov/office-education/epp-msi/undergraduate-scholarship/prospective/faq",
+      "location": "Question 5, first paragraph; page obtained 2026-12-08.",
+      "source_snapshot": "sources/noaa-faq.html",
+      "source_snapshot_sha256": "2140f37a9c55e8e6c723a8d5450b38ae855ad61658bbbfed915d3b51927b5eb3",
+      "credit": "NOAA Office of Education, EPP/MSI Undergraduate Scholarship FAQ.",
+      "rights": "NOAA official Office of Education administrative FAQ; its website policy states agency-produced material is generally public domain, subject to third-party exceptions. Individual author not inferred.",
+      "rights_url": "https://www.noaa.gov/disclaimer",
+      "rights_snapshot": "sources/noaa-disclaimer.html",
+      "rights_snapshot_sha256": "ed57af6302f2c397bf3d20bab2ed8310a6926e32404a4dee79db36325884430c",
+      "source_spans": {
+        "subject": {
+          "start": 0,
+          "end": 41,
+          "text": "All applications and supporting materials"
+        },
+        "predicate": {
+          "start": 42,
+          "end": 58,
+          "text": "must be received"
+        },
+        "deadline": {
+          "start": 59,
+          "end": 88,
+          "text": "by January 31 at 11:59 PM EST"
+        }
+      },
+      "reference_zh_Hant": "所有申請及佐證資料最晚須於美東標準時間 1 月 31 日晚上 11 點 59 分送達。",
+      "meaning_checks": [
+        "Preserve all applications and supporting materials.",
+        "Must expresses requirement; deadline is receipt, not dispatch.",
+        "By specifies deadline, not actor or means.",
+        "Preserve date, clock time and EST without inventing a year."
+      ]
+    }
+  ],
+  "limitations": [
+    "One separate source-only control; historical/current application details must not be inferred.",
+    "Pending independent adoption; no engine execution."
+  ],
+  "revision_note": "Independent review: retain inclusive deadline with 最晚須於.",
+  "independent_review": {
+    "reviewed_sha256": "f02b63ae0f955d2791f6e9e9c8580932d6491587fcc210ef795acc167fa84088",
+    "decision": "adopted",
+    "evidence": "Official NOAA FAQ source and rights snapshot hashes, exact source and scalar spans verified; revised wording includes deadline instant and preserves receipt requirement.",
+    "limitations": "One public deadline control; no engine run."
+  }
+}

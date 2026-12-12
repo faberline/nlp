@@ -1,0 +1,87 @@
+{
+  "id": "MODAL-SCOPE-DURATION-SUPPLEMENT-01",
+  "status": "independently_adopted",
+  "purpose": "Public overnight duration example with a consecutive-night bound and a stricter named-site/shelter exception.",
+  "retrieved_on": "2026-12-08",
+  "span_convention": "All offsets are Unicode scalar indices into the exact source_text; ranges are half-open.",
+  "cases": [
+    {
+      "id": "MODAL-SCOPE-NPS-CONSECUTIVE-NIGHTS-01",
+      "role": "target",
+      "source_text": "You may not stay at any backcountry campsite for more than 3 consecutive nights. You may not stay consecutive nights at campsite 113 or at any shelter.",
+      "source_url": "https://www.nps.gov/grsm/planyourvisit/backcountry-camping.htm",
+      "source_title": "Backcountry Camping - Backpacking",
+      "location": "General Backcountry Regulations, item 2, both sentences.",
+      "first_party_credit": "National Park Service, Great Smoky Mountains National Park.",
+      "license": "Public domain. NPS states that material it creates and presents on its website is generally public domain unless otherwise indicated and requests source acknowledgement. The quoted regulation text has no separate copyright notice.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/nps-smokies.html",
+      "source_snapshot_sha256": "3cf26f1a3927b7240caccc580f3ea2ad966ce84583e45825a8d9ce35afb26cea",
+      "rights_snapshot": "sources/nps-rights.html",
+      "rights_snapshot_sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b",
+      "spans": {
+        "modal": [
+          4,
+          11
+        ],
+        "negation": [
+          8,
+          11
+        ],
+        "action": [
+          12,
+          16
+        ],
+        "site_scope": [
+          17,
+          44
+        ],
+        "duration_connector": [
+          45,
+          58
+        ],
+        "number": [
+          59,
+          60
+        ],
+        "duration_unit": [
+          61,
+          79
+        ],
+        "exception_sentence": [
+          81,
+          151
+        ],
+        "exception_modal": [
+          85,
+          92
+        ],
+        "exception_negation": [
+          89,
+          92
+        ],
+        "exception_action": [
+          93,
+          97
+        ],
+        "exception_scope": [
+          117,
+          150
+        ],
+        "exception_consecutive": [
+          98,
+          116
+        ]
+      },
+      "runtime_reference_zh_Hant": "任何後背區營地每次連續住宿不得超過3晚。不得在第113號營地或任何避難棚連續住宿。",
+      "meaning_checks": [
+        "Preserve may not as a prohibition and the maximum of 3 consecutive nights.",
+        "The three-night limit scopes to each backcountry campsite; do not turn it into a total park stay limit.",
+        "The next sentence gives a stricter exception for campsite 113 and every shelter: consecutive-night stays are barred there.",
+        "Do not infer that the camper must leave the park or specify a reset period; neither is stated here."
+      ],
+      "source_role": "positive_consecutive_overnight_limit"
+    }
+  ],
+  "adopted_source_sha256": "0e14f582eda4cf5d546a3ac64d5691d695f0f63b1e42ce6256799373ee576294"
+}

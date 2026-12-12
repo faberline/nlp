@@ -1,0 +1,98 @@
+{
+  "status": "independently_adopted",
+  "scope": "Two source-only targets (one active, one passive) and one by-method control from official agency prose. Browser-rendered snapshots, not raw documents; nonrandom convenience data, no model measurement.",
+  "cases": [
+    {
+      "id": "SHARED-REALIZATION-01",
+      "role": "target",
+      "source_text": "Agencies enter SES vacancy information, including job entries and full text vacancy announcements, directly into USAJOBS.",
+      "source_text_sha256": "bb64fbb5100ad6564df489529bf0d57d029f8eb91b1e767fe7c66313722f1dad",
+      "source_url": "https://piv.opm.gov/policy-data-oversight/senior-executive-service/ses-desk-guide/chapter-2-general-staffing-and-career-appointments/",
+      "source_snapshot": "/tmp/nlp-en-ja-parity/en-general-roles/shared-realization-dev/sources/opm-browser.txt",
+      "source_snapshot_sha256": "723c5bcf00b08a2f775ba16553517f500178f89ef980723ff84efd44598939aa",
+      "rights_basis": "U.S. federal agency authored public domain under 17 USC 105; source and official policy saved.",
+      "rights_snapshot": "/tmp/nlp-en-ja-parity/en-general-roles/shared-realization-dev/sources/opm-rights-browser.txt",
+      "rights_snapshot_sha256": "f79141cfeddfedf166669f5c01af3fd9248a4dea203b09372b3580c32fc61824",
+      "reference_zh_Hant": "機關會直接將高階主管職缺資訊輸入 USAJOBS，包括職務條目及完整的職缺公告。",
+      "meaning_checks": [
+        "Preserve the exact written subject and affected phrase, including modifiers, without inventing an unnamed actor.",
+        "Keep all written time, place, method, and direction qualifiers."
+      ],
+      "source_spans": {
+        "part_1": {
+          "start": 0,
+          "end": 8,
+          "text": "Agencies"
+        },
+        "part_2": {
+          "start": 9,
+          "end": 14,
+          "text": "enter"
+        },
+        "part_3": {
+          "start": 15,
+          "end": 38,
+          "text": "SES vacancy information"
+        },
+        "part_4": {
+          "start": 40,
+          "end": 97,
+          "text": "including job entries and full text vacancy announcements"
+        },
+        "part_5": {
+          "start": 99,
+          "end": 120,
+          "text": "directly into USAJOBS"
+        }
+      }
+    },
+    {
+      "id": "SHARED-REALIZATION-02",
+      "role": "target",
+      "source_text": "Water-quality samples were transported to a central processing location near the middle of each study reach as soon after collection as possible.",
+      "source_text_sha256": "c0bc2d75061bb70cdb4c5d5424e4b65f3f060d9ab5f94381554151f1518f7364",
+      "source_url": "https://pubs.usgs.gov/wri/wri024148/htdocs/sample_collection_and_analysis.htm",
+      "source_snapshot": "/tmp/nlp-en-ja-parity/en-general-roles/shared-realization-dev/sources/usgs2-browser.txt",
+      "source_snapshot_sha256": "635031f05a539457ef585bb42df139696b70fe512ffca917f4cfe619b7573618",
+      "rights_basis": "U.S. federal agency authored public domain under 17 USC 105; source and official policy saved.",
+      "rights_snapshot": "/tmp/nlp-en-ja-parity/en-general-roles/shared-realization-dev/sources/usgs-rights-browser.txt",
+      "rights_snapshot_sha256": "5777455959118a1d560cb89366ec2757b9fab5a66b301a0c00375eed7c5b017b",
+      "reference_zh_Hant": "水質樣本在採集後儘快運送至各研究河段中部附近的集中處理地點。",
+      "meaning_checks": [
+        "Preserve the exact written subject and affected phrase, including modifiers, without inventing an unnamed actor.",
+        "Keep all written time, place, method, and direction qualifiers."
+      ],
+      "source_spans": {
+        "part_1": {
+          "start": 0,
+          "end": 21,
+          "text": "Water-quality samples"
+        },
+        "part_2": {
+          "start": 22,
+          "end": 38,
+          "text": "were transported"
+        },
+        "part_3": {
+          "start": 39,
+          "end": 107,
+          "text": "to a central processing location near the middle of each study reach"
+        },
+        "part_4": {
+          "start": 108,
+          "end": 144,
+          "text": "as soon after collection as possible"
+        }
+      }
+    }
+  ],
+  "independent_review": {
+    "reviewed_sha256": "c6cda696d7224d619830c064054f1027468d41a2aa7691cc680cc0b9513d24db",
+    "decision": "two targets adopted",
+    "normalization": "OPM rendered source contains NBSP before USAJOBS; source sentence uses ASCII space. No word or punctuation changes. USGS target source matches browser snapshot.",
+    "roles": "OPM agency is explicit active actor; USGS transported samples have no specified actor. Preserve modifiers, destination and after-collection timing.",
+    "rights": "OPM administrative guidance and USGS report prose under agency government-publication scope; no blanket claim over third-party content.",
+    "excluded": "SHARED-REALIZATION-03 PDF and stored browser snapshot are inaccessible/internal error, so exact text and rights cannot independently be verified.",
+    "limitations": "Two targets, no control; no NLP measurement."
+  }
+}

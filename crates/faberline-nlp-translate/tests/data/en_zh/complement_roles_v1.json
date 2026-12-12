@@ -1,0 +1,180 @@
+{
+  "status": "independently_adopted",
+  "adoption_receipt_sha256": "d2d2c900c58270acecf77802c14bf2e843b936753f6d88625a34148fe547c966",
+  "scope": "A noun-attached where clause, a single how clause, two coordinated how clauses, and two unchanged controls.",
+  "cases": [
+    {
+      "id": "COMP-02",
+      "role": "target",
+      "source_text": "To protect worker health, NIOSH researchers are studying how nanoparticles may be toxic and how exposures can be controlled to safe levels.",
+      "source_url": "https://stacks.cdc.gov/view/cdc/6037/cdc_6037_DS1.pdf",
+      "location": "DHHS (NIOSH) Publication No. 2004-175, page 2",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "snapshot_sha256": "a0fb1f69512304873c71a54137cf8d10c901a6817221909b7d6c581a801a4ae4",
+      "subject": {
+        "start": 26,
+        "end": 43,
+        "text": "NIOSH researchers"
+      },
+      "finite_predicate": {
+        "start": 44,
+        "end": 56,
+        "text": "are studying"
+      },
+      "affected": {
+        "start": 57,
+        "end": 138,
+        "text": "how nanoparticles may be toxic and how exposures can be controlled to safe levels"
+      },
+      "embedded": {
+        "start": 92,
+        "end": 138,
+        "text": "how exposures can be controlled to safe levels"
+      },
+      "reference_zh_Hant": "為保護勞工健康，美國國家職業安全衛生研究所的研究人員正研究奈米粒子可能如何具有毒性，以及如何將暴露控制在安全水準。",
+      "meaning_checks": [
+        "Preserve two coordinated questions, possibility, and unspecified agent of controlling exposure."
+      ],
+      "credit": "DHHS (NIOSH) Publication No. 2004-175, page 2"
+    },
+    {
+      "id": "PROG-C01",
+      "role": "target",
+      "source_text": "NASA is studying new kinds of homes where astronauts could live in space.",
+      "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
+      "location": "Agency-authored article body; exact sentence.",
+      "credit": "NASA",
+      "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "license": "Public-domain U.S. federal text",
+      "source_snapshot_sha256": "874a5875c85001d824b3c9bf168b1feba97e564d935afa052d9710d45a8af52e",
+      "subject": {
+        "start": 0,
+        "end": 4,
+        "text": "NASA"
+      },
+      "finite_predicate": {
+        "start": 5,
+        "end": 16,
+        "text": "is studying"
+      },
+      "action": {
+        "start": 8,
+        "end": 16,
+        "text": "studying"
+      },
+      "affected": {
+        "start": 17,
+        "end": 72,
+        "text": "new kinds of homes where astronauts could live in space"
+      },
+      "tail": null,
+      "voice": "active",
+      "tense": "present progressive",
+      "reference_zh_Hant": "NASA 正在研究太空人能在太空中居住的新型住所。",
+      "meaning_checks": [
+        "Relative clause belongs to homes; preserve could."
+      ]
+    },
+    {
+      "id": "PROG-C02",
+      "role": "target",
+      "source_text": "Scientists are studying how people in space could grow plants for food.",
+      "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
+      "location": "Agency-authored article body; exact sentence.",
+      "credit": "NASA",
+      "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "license": "Public-domain U.S. federal text",
+      "source_snapshot_sha256": "874a5875c85001d824b3c9bf168b1feba97e564d935afa052d9710d45a8af52e",
+      "subject": {
+        "start": 0,
+        "end": 10,
+        "text": "Scientists"
+      },
+      "finite_predicate": {
+        "start": 11,
+        "end": 23,
+        "text": "are studying"
+      },
+      "action": {
+        "start": 15,
+        "end": 23,
+        "text": "studying"
+      },
+      "affected": {
+        "start": 24,
+        "end": 70,
+        "text": "how people in space could grow plants for food"
+      },
+      "tail": null,
+      "voice": "active",
+      "tense": "present progressive",
+      "reference_zh_Hant": "科學家正在研究太空中的人如何種植植物作為食物。",
+      "meaning_checks": [
+        "The object is an embedded question, not a simple noun phrase."
+      ]
+    },
+    {
+      "id": "COMP-CTRL-V3-01",
+      "role": "control",
+      "source_text": "Landing U.S. explorers on the moon will be a beginning, not an end.",
+      "source_url": "https://www.nasa.gov/wp-content/uploads/2024/01/presrep1961.pdf",
+      "location": "Report to Congress from the President of the United States, 1961, PDF page 7.",
+      "credit": "President of the United States, official report to Congress",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot_sha256": "b8c0ff027d0a20f04a07997a40cb1544c0df4d4ff2926f6542f07c68c0c127b5",
+      "subject": {
+        "start": 0,
+        "end": 34,
+        "text": "Landing U.S. explorers on the moon"
+      },
+      "predicate": {
+        "start": 35,
+        "end": 42,
+        "text": "will be"
+      },
+      "reference_zh_Hant": "讓美國探險家登上月球將是一個開始，而不是結束。",
+      "meaning_checks": [
+        "Gerund is a nominal subject; will be is copular, not progressive."
+      ],
+      "predicate_complement": {
+        "start": 43,
+        "end": 66,
+        "text": "a beginning, not an end"
+      },
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "COMP-CTRL-V3-02",
+      "role": "control",
+      "source_text": "During 1961, the Administration proposed, and Congress endorsed, accomplishment of the lunar mission before 1970 and a general acceleration and broadening of the nation's activities and goals in aeronautics and space.",
+      "source_url": "https://www.nasa.gov/wp-content/uploads/2024/01/presrep1961.pdf",
+      "location": "Report to Congress from the President of the United States, 1961, PDF page 7.",
+      "credit": "President of the United States, official report to Congress",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot_sha256": "b8c0ff027d0a20f04a07997a40cb1544c0df4d4ff2926f6542f07c68c0c127b5",
+      "subject": {
+        "start": 13,
+        "end": 31,
+        "text": "the Administration"
+      },
+      "predicate": {
+        "start": 32,
+        "end": 40,
+        "text": "proposed"
+      },
+      "affected": {
+        "start": 65,
+        "end": 216,
+        "text": "accomplishment of the lunar mission before 1970 and a general acceleration and broadening of the nation's activities and goals in aeronautics and space"
+      },
+      "reference_zh_Hant": "1961 年，政府提出並獲國會支持：在 1970 年前完成登月任務，並全面加速及擴展國家在航空與太空方面的活動和目標。",
+      "meaning_checks": [
+        "Two distinct actors and coordinated predicates share a complement; preserve time limits."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    }
+  ]
+}

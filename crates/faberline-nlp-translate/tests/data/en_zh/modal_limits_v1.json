@@ -1,0 +1,164 @@
+{
+  "id": "MODAL-SCOPE-PUBLIC-01",
+  "status": "independently_adopted",
+  "purpose": "Test explicit permission, prohibition, object scope, unknown passive actor, and a permitted-only control across archival, travel-policy, and weather-alert domains.",
+  "retrieved_on": "2026-12-08",
+  "span_convention": "All offsets are Unicode scalar indices into the exact source_text; ranges are half-open.",
+  "cases": [
+    {
+      "id": "MODAL-SCOPE-NARA-SCANNER-01",
+      "role": "target",
+      "source_text": "Personal computers, tape recorders, hand-held cameras, other audio-visual equipment, and typewriters may be brought into the research room only after inspection and only if their use will not disturb other researchers.",
+      "source_url": "https://narations.blogs.archives.gov/wp-content/uploads/sites/13/2011/09/researcher-application-form-original.pdf",
+      "source_title": "NARA Researcher Application, NA 14003 (front and back), OMB control 3095-0016",
+      "location": "PDF page 3 (zero-based PDF page 2), Research Room Rules paragraph 2, sentence 1. The PDF form is NA 14003 (8-05); its displayed OMB expiration date is September 30, 2011, so this is a historical example and not evidence of current rules.",
+      "first_party_credit": "National Archives and Records Administration (NARA), Scanning Documents in the Research Rooms.",
+      "license": "Public domain. NARA states that works it produces are public domain and may be copied and distributed without permission under CC0 1.0; its policy says NARA website content is generally public domain unless copyright is indicated. The cited NARA-authored prose has no separate copyright notice.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/nara-researcher-application-2011.pdf",
+      "source_snapshot_sha256": "e8578cac99e522ca20d2707a064651bca90d7812050c2ced459ec31d0afb4f7e",
+      "rights_snapshot": "sources/nara-rights.html",
+      "rights_snapshot_sha256": "ca3d66579adf82e30b6980aa7c5e66bd0f13d7726c6ba86a24c85a2aa0d9693c",
+      "spans": {
+        "subject": [
+          0,
+          100
+        ],
+        "modal": [
+          101,
+          104
+        ],
+        "action": [
+          105,
+          138
+        ],
+        "only_after": [
+          139,
+          160
+        ],
+        "only_if": [
+          165,
+          172
+        ],
+        "condition": [
+          173,
+          217
+        ],
+        "negation": [
+          188,
+          191
+        ]
+      },
+      "runtime_reference_zh_Hant": "個人電腦、錄音機、手持相機、其他影音設備和打字機，只有經檢查後，且使用時不會打擾其他研究人員，才可以帶進研究閱覽室。",
+      "meaning_checks": [
+        "Preserve permission, not obligation: the listed equipment may be brought in.",
+        "Both restrictions apply: inspection must happen first, and use must not disturb other researchers.",
+        "The non-disturbance condition is about using the equipment; it is not a condition on inspection.",
+        "Do not infer that all equipment is approved or that the user is required to bring it."
+      ],
+      "transcription_note": "PDF line-wraps joined; no lexical changes. The quoted sentence is on PDF page 3 (zero-based page 2).",
+      "source_role": "positive_authorized_condition"
+    },
+    {
+      "id": "MODAL-SCOPE-USGS-CHARGECARD-01",
+      "role": "target",
+      "source_text": "The Government charge card must not be used for any personal travel expenses.",
+      "source_url": "https://www.usgs.gov/survey-manual/im-ap-2025-01-personal-time-during-official-travel",
+      "source_title": "IM AP 2025-01 Personal Time During Official Travel",
+      "location": "Section 4, Policy > A. General Requirements > paragraph (3), final sentence.",
+      "first_party_credit": "U.S. Geological Survey, Survey Manual, Office of Administration and Policy Instructional Memorandum 2025-01, issued March 19, 2025; approving official Anne Barrett, Acting Deputy Director for Administration and Policy.",
+      "license": "Public domain. USGS states that USGS-authored or produced information is in the U.S. public domain and asks for source credit. This signed USGS directive contains no third-party copyright notice in the cited paragraph.",
+      "rights_url": "https://www.usgs.gov/faqs/are-usgs-reportspublications-copyrighted",
+      "source_snapshot": "sources/usgs-travel.html",
+      "source_snapshot_sha256": "081212dbe97811ccd14c69196ccd74ecb42ba32fe4bbf57f7cd43bb23dcb1064",
+      "spans": {
+        "subject": [
+          0,
+          26
+        ],
+        "modal": [
+          27,
+          35
+        ],
+        "negation": [
+          32,
+          35
+        ],
+        "action": [
+          36,
+          43
+        ],
+        "object": [
+          0,
+          26
+        ],
+        "purpose_scope": [
+          44,
+          76
+        ]
+      },
+      "runtime_reference_zh_Hant": "不得使用政府公務卡支付任何個人旅行費用。",
+      "meaning_checks": [
+        "Preserve must not as a prohibition, not a recommendation or permission.",
+        "The object barred from use is the Government charge card, and the restricted expense class is any personal travel expense.",
+        "The sentence does not state who might use the card; do not invent an actor.",
+        "Do not broaden the rule to all official travel expenses or all government payment methods."
+      ],
+      "source_role": "positive_passive_prohibition"
+    },
+    {
+      "id": "MODAL-SCOPE-NWS-EAS-CONTROL-01",
+      "role": "control",
+      "source_text": "Activation of EAS for NWS watches and warnings should only be done based on NOAA Weather Radio (NWR) Specific Area Message Encoding audio feed and on standard NWS text messages.",
+      "source_url": "https://www.weather.gov/documentation/services-web-alerts",
+      "source_title": "Alerts Web Service",
+      "location": "Using NWS CAP section > subsection “How is NWS CAP used with traditional and emerging technologies?”, second sentence.",
+      "first_party_credit": "National Weather Service, Alerts Web Service documentation.",
+      "license": "Public domain. NWS states that its web page information is public domain unless specifically noted otherwise and may be reused for lawful purposes with attribution and without implying endorsement. No separate copyright notice appears on this NWS-authored documentation page.",
+      "rights_url": "https://www.weather.gov/index.php/disclaimer",
+      "source_snapshot": "sources/nws-alerts.html",
+      "source_snapshot_sha256": "68dcfcdd3d1ef311568ff23da225864f4f5d836fd15a00b16c5ee3c00743b3ed",
+      "rights_snapshot": "sources/nws-rights.html",
+      "rights_snapshot_sha256": "971f21e70a525a56f1d75565517b8dd880b5441c4d1a1f54f6cabeb86b679f2e",
+      "spans": {
+        "subject": [
+          0,
+          46
+        ],
+        "modal": [
+          47,
+          53
+        ],
+        "restriction": [
+          54,
+          58
+        ],
+        "action": [
+          59,
+          66
+        ],
+        "basis": [
+          67,
+          176
+        ],
+        "basis_1": [
+          76,
+          142
+        ],
+        "basis_2": [
+          150,
+          176
+        ]
+      },
+      "runtime_reference_zh_Hant": "針對 NWS 的天氣警戒與警報啟動 EAS 時，應只依據 NOAA 氣象廣播（NWR）的特定區域訊息編碼音訊，以及標準 NWS 文字訊息。",
+      "meaning_checks": [
+        "This control states a recommended permitted basis, not a prohibition on using the listed feeds.",
+        "Keep should only: the wording is guidance, not must or may.",
+        "The allowed bases are the NOAA Weather Radio audio feed and standard NWS text messages; preserve both conjuncts.",
+        "Do not confuse this with the preceding rule that NWS CAP messages must not be used as EAS input."
+      ],
+      "source_role": "contrast_control_permitted_basis"
+    }
+  ],
+  "adopted_source_sha256": "a41328ca6a1ff4cd8928cb85b0c5cecdf7eaf42a382f0005bd789a7312a24b3a"
+}

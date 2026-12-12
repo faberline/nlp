@@ -641,6 +641,21 @@ fn zh_year(x: &Sent, i: usize) -> Option<(u64, usize)> {
     Some((value, i + 5))
 }
 
+/// End of a complete, valid English month, day, and year with a comma.
+pub(super) fn en_comma_date_end(t: &[char], start: usize, end: usize) -> Option<usize> {
+    let (month, month_end) = word_at(t, start, end)?;
+    let month = MONTHS.iter().position(|name| *name == month)? as u64 + 1;
+    if t.get(month_end) != Some(&' ') {
+        return None;
+    }
+    let (day, day_end) = digits_at(t, month_end + 1, end, 2)?;
+    if t.get(day_end..day_end + 2)? != [',', ' '] {
+        return None;
+    }
+    let (year, year_end) = year4_at(t, day_end + 2, end)?;
+    (year != 0 && valid(Some(year), month, day)).then_some(year_end)
+}
+
 /// `November 10, 2026`, `November 10 2026`, `Nov 10`, `May 2026`, `Sept. 3rd`.
 fn en_month_date(x: &Sent, i: usize) -> Option<Cand> {
     let (t, e) = (x.t, x.e);

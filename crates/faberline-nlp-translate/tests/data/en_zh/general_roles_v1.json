@@ -1,0 +1,311 @@
+{
+  "schema": "faberline.nlp.en-zh.general-roles.dev.v1",
+  "status": "independently_adopted",
+  "adoption": "https://github.com/faberline/nlp/issues/1070#issuecomment-7487643195",
+  "adopted_source_sha256": "2ffdf9d7dd937450eba4987481b97f56847f85c8af932c331e1916b53891ccb4",
+  "cases": [
+    {
+      "id": "ROLE-DRAFT-01",
+      "role": "target",
+      "source_text": "Proclamation 6194 was signed by President George Bush on October 3, 1990, in a Rose Garden ceremony.",
+      "source_url": "https://www.archives.gov/presidential-libraries/events/german-reunification",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Archives",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/nara.html",
+      "source_snapshot_sha256": "4e69626a1ada24174eb4e7ddc58b6773e5c1f2e05db372eaf527260986d6d54f",
+      "subject": {
+        "start": 0,
+        "end": 17,
+        "text": "Proclamation 6194"
+      },
+      "predicate": {
+        "start": 18,
+        "end": 28,
+        "text": "was signed"
+      },
+      "object_or_agent": {
+        "start": 32,
+        "end": 53,
+        "text": "President George Bush"
+      },
+      "construction": "passive past",
+      "reference_zh_Hant": "第 6194 號公告由喬治·布希總統於 1990 年 10 月 3 日在玫瑰園典禮中簽署。",
+      "meaning_checks": [
+        "Explicit signer, date and setting."
+      ]
+    },
+    {
+      "id": "ROLE-DRAFT-02",
+      "role": "target",
+      "source_text": "German Ambassador Wolfgang Ischinger gives remarks.",
+      "source_url": "https://www.archives.gov/presidential-libraries/events/german-reunification",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Archives",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/nara.html",
+      "source_snapshot_sha256": "4e69626a1ada24174eb4e7ddc58b6773e5c1f2e05db372eaf527260986d6d54f",
+      "subject": {
+        "start": 0,
+        "end": 36,
+        "text": "German Ambassador Wolfgang Ischinger"
+      },
+      "predicate": {
+        "start": 37,
+        "end": 42,
+        "text": "gives"
+      },
+      "object_or_agent": {
+        "start": 43,
+        "end": 50,
+        "text": "remarks"
+      },
+      "construction": "active present",
+      "reference_zh_Hant": "德國大使沃夫岡·伊辛格致詞。",
+      "meaning_checks": [
+        "The ambassador gives remarks."
+      ]
+    },
+    {
+      "id": "ROLE-DRAFT-03",
+      "role": "target",
+      "source_text": "The National Weather Service provides science-based forecasts and warnings to protect life and property.",
+      "source_url": "https://beta.weather.gov/",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Weather Service",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "3ae87f7ebce8e6c3204f6771ae263ef92532b5497a554bc5f36c3ab427d6e337",
+      "subject": {
+        "start": 0,
+        "end": 28,
+        "text": "The National Weather Service"
+      },
+      "predicate": {
+        "start": 29,
+        "end": 37,
+        "text": "provides"
+      },
+      "object_or_agent": {
+        "start": 38,
+        "end": 74,
+        "text": "science-based forecasts and warnings"
+      },
+      "construction": "active present",
+      "reference_zh_Hant": "美國國家氣象局提供以科學為基礎的預報和警報，以保護生命與財產。",
+      "meaning_checks": [
+        "Preserve both provided products and purpose."
+      ]
+    },
+    {
+      "id": "ROLE-DRAFT-04",
+      "role": "target",
+      "source_text": "Your household or business may be selected to participate in a survey.",
+      "source_url": "https://www.census.gov/programs-surveys/surveyhelp/faqs.html",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "Census Bureau",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "c3a68b8ae5ec8f173ff8396aa979a97348899750ce10fdcc62e64423f7f1f556",
+      "subject": {
+        "start": 0,
+        "end": 26,
+        "text": "Your household or business"
+      },
+      "predicate": {
+        "start": 27,
+        "end": 42,
+        "text": "may be selected"
+      },
+      "object_or_agent": null,
+      "construction": "passive modal",
+      "reference_zh_Hant": "你的家庭或企業可能被選中參加調查。",
+      "meaning_checks": [
+        "Possibility, not certainty; selecting actor unspecified."
+      ]
+    },
+    {
+      "id": "ROLE-DRAFT-05",
+      "role": "target",
+      "source_text": "Your response to the 2020 Census cannot replace your answers to these other surveys.",
+      "source_url": "https://www.census.gov/programs-surveys/surveyhelp/faqs.html",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "Census Bureau",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "c3a68b8ae5ec8f173ff8396aa979a97348899750ce10fdcc62e64423f7f1f556",
+      "subject": {
+        "start": 0,
+        "end": 32,
+        "text": "Your response to the 2020 Census"
+      },
+      "predicate": {
+        "start": 33,
+        "end": 47,
+        "text": "cannot replace"
+      },
+      "object_or_agent": {
+        "start": 48,
+        "end": 83,
+        "text": "your answers to these other surveys"
+      },
+      "construction": "active negative modal",
+      "reference_zh_Hant": "你對 2020 年人口普查的回覆無法取代你對這些其他調查的回答。",
+      "meaning_checks": [
+        "Keep both sets of answers and inability."
+      ]
+    },
+    {
+      "id": "ROLE-DRAFT-06",
+      "role": "control",
+      "source_text": "This site is under development.",
+      "source_url": "https://beta.weather.gov/",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Weather Service",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "3ae87f7ebce8e6c3204f6771ae263ef92532b5497a554bc5f36c3ab427d6e337",
+      "subject": {
+        "start": 0,
+        "end": 9,
+        "text": "This site"
+      },
+      "predicate": {
+        "start": 10,
+        "end": 12,
+        "text": "is"
+      },
+      "object_or_agent": null,
+      "construction": "state",
+      "reference_zh_Hant": "此網站正在開發中。",
+      "meaning_checks": [
+        "Copular state; no asserted passive event or agent."
+      ],
+      "review_note": "Corrected offset: original substring matched letters inside subject, not copula.",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "ROLE-DRAFT-07",
+      "role": "control",
+      "source_text": "We make sure important weather information reaches the broadest possible audience.",
+      "source_url": "https://beta.weather.gov/",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Weather Service",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "3ae87f7ebce8e6c3204f6771ae263ef92532b5497a554bc5f36c3ab427d6e337",
+      "subject": {
+        "start": 0,
+        "end": 2,
+        "text": "We"
+      },
+      "predicate": {
+        "start": 3,
+        "end": 12,
+        "text": "make sure"
+      },
+      "object_or_agent": null,
+      "construction": "embedded clause",
+      "reference_zh_Hant": "我們確保重要天氣資訊能傳達給盡可能廣泛的受眾。",
+      "meaning_checks": [
+        "Keep the embedded event and audience."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "ROLE-DRAFT-08",
+      "role": "control",
+      "source_text": "The Economic Census and other business surveys are authorized under Title 13.",
+      "source_url": "https://www.census.gov/programs-surveys/surveyhelp/faqs.html",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "Census Bureau",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "c3a68b8ae5ec8f173ff8396aa979a97348899750ce10fdcc62e64423f7f1f556",
+      "subject": {
+        "start": 0,
+        "end": 46,
+        "text": "The Economic Census and other business surveys"
+      },
+      "predicate": {
+        "start": 47,
+        "end": 61,
+        "text": "are authorized"
+      },
+      "object_or_agent": null,
+      "construction": "passive coordination",
+      "reference_zh_Hant": "經濟普查及其他企業調查依據美國法典第 13 編獲得授權。",
+      "meaning_checks": [
+        "Do not treat authority as an agent or drop a subject."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "ROLE-DRAFT-09",
+      "role": "control",
+      "source_text": "The OFR is responsible for publishing Executive orders in the Federal Register as signed by the President.",
+      "source_url": "https://www.archives.gov/federal-register/faqs",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "National Archives",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/nara-faq.html",
+      "source_snapshot_sha256": "e66d7babd7c4811dbbdd9efcf078220d8314726b69e4f9266cb8126917957400",
+      "subject": {
+        "start": 0,
+        "end": 7,
+        "text": "The OFR"
+      },
+      "predicate": {
+        "start": 8,
+        "end": 22,
+        "text": "is responsible"
+      },
+      "object_or_agent": null,
+      "construction": "embedded passive",
+      "reference_zh_Hant": "聯邦公報辦公室負責將總統簽署的行政命令刊登於《聯邦公報》。",
+      "meaning_checks": [
+        "Explicit signer belongs to embedded signing, not publication."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "ROLE-DRAFT-10",
+      "role": "control",
+      "source_text": "These tabulations are used to determine how many representatives each state has in Congress.",
+      "source_url": "https://www.census.gov/programs-surveys/surveyhelp/faqs.html",
+      "location": "Agency page body, exact sentence.",
+      "first_party_credit": "Census Bureau",
+      "license": "Proposed public domain agency-authored text; independent verification required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "c3a68b8ae5ec8f173ff8396aa979a97348899750ce10fdcc62e64423f7f1f556",
+      "subject": {
+        "start": 0,
+        "end": 17,
+        "text": "These tabulations"
+      },
+      "predicate": {
+        "start": 18,
+        "end": 26,
+        "text": "are used"
+      },
+      "object_or_agent": null,
+      "construction": "passive nested question",
+      "reference_zh_Hant": "這些統計結果用來決定各州在國會有多少名代表。",
+      "meaning_checks": [
+        "Preserve embedded question; user of results unspecified."
+      ],
+      "review_note": "Do not infer a specific chamber from the standalone sentence.",
+      "expected_behavior": "preserve_existing_baseline"
+    }
+  ]
+}

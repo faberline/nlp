@@ -1,0 +1,230 @@
+{
+  "id": "locative-relative-public-coverage-v1",
+  "split": "development",
+  "status": "independently_adopted",
+  "retrieved_on": "2026-12-08",
+  "source_normalization": "None. The English strings retain source punctuation, capitalization, and contractions. Source excerpt files include page/date provenance and exact sentence text. Scalar spans count Unicode scalar values and were verified against each source_text.",
+  "cases": [
+    {
+      "id": "LOC-CENSUS-GROUP-QUARTERS-01",
+      "role": "target",
+      "source_text": "A group quarters is a place where people live or stay other than the usual house, apartment, or mobile home.",
+      "url": "https://www.census.gov/programs-surveys/popest/about/glossary/housing.html",
+      "location": "Group Quarters and Housing Unit Estimates Terms and Definitions > Group Quarters, first definition sentence; page last revised October 8, 2021.",
+      "credit": "U.S. Census Bureau, Population and Housing Unit Estimates glossary.",
+      "license": "U.S. Government work; public domain under 17 U.S.C. §105. Attribute to the Census Bureau.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17.htm#section-105",
+      "reference_zh_Hant": "團體住所是人們居住或暫住的場所，不包括一般住宅、公寓或行動住宅。",
+      "meaning_checks": [
+        "Group quarters are identified as a place.",
+        "People, not the group quarters, are the subject of live or stay.",
+        "The place excludes usual houses, apartments, and mobile homes."
+      ],
+      "source_spans": {
+        "subject": {
+          "start": 0,
+          "end": 16,
+          "text": "A group quarters"
+        },
+        "copula": {
+          "start": 17,
+          "end": 19,
+          "text": "is"
+        },
+        "location_head": {
+          "start": 20,
+          "end": 27,
+          "text": "a place"
+        },
+        "where_relative": {
+          "start": 28,
+          "end": 53,
+          "text": "where people live or stay"
+        },
+        "relative_subject": {
+          "start": 34,
+          "end": 40,
+          "text": "people"
+        },
+        "relative_predicate": {
+          "start": 41,
+          "end": 53,
+          "text": "live or stay"
+        },
+        "exclusion": {
+          "start": 54,
+          "end": 107,
+          "text": "other than the usual house, apartment, or mobile home"
+        }
+      },
+      "source_text_sha256": "8b83469e352cea3d8588f308a3f6e4c0d10e81f89ef063dcb763cca81b831b4c",
+      "snapshot_sha256": "8b83469e352cea3d8588f308a3f6e4c0d10e81f89ef063dcb763cca81b831b4c",
+      "snapshot": "sources/census-group-quarters.txt",
+      "snapshot_file_sha256": "c891151154da105e191469abb553a885af6986875c1f4044be219f3a0bcb38e6",
+      "original_subgroup": "positive_copular_location"
+    },
+    {
+      "id": "LOC-USFA-SLEEPING-PLACE-01",
+      "role": "target",
+      "source_text": "Because both ionization and photoelectric smoke alarms are better at detecting distinctly different yet potentially fatal fires, and because no one can predict what type of fire might start in a home, the USFA recommends that every home and place where people sleep be equipped with either (a) both ionization and photoelectric smoke alarms, or (b) dual sensor smoke alarms (which contain both ionization and photoelectric smoke sensors).",
+      "url": "https://www.usfa.fema.gov/about/position-statements/",
+      "location": "U.S. Fire Administration Position Statements > Smoke Alarms, guidance bullet beginning “Because both ionization and photoelectric smoke alarms…”.",
+      "credit": "U.S. Fire Administration (USFA), Federal Emergency Management Agency.",
+      "license": "U.S. Government work; public domain under 17 U.S.C. §105. USFA says its publications are public domain except one named kit; this is USFA-authored web guidance.",
+      "rights_url": "https://apps.usfa.fema.gov/publications/help",
+      "reference_zh_Hant": "由於離子式和光電式煙霧警報器較擅長偵測不同且可能致命的火災，而且無人能預知住家可能發生哪一種火災，USFA 建議每個住宅和有人睡覺的場所都裝設下列其中一種：離子式與光電式兩種警報器，或含有這兩種感測器的雙感測器警報器。",
+      "meaning_checks": [
+        "USFA recommends the installation; this is not phrased as a legal requirement.",
+        "The coordinated locations are every home and every place where people sleep.",
+        "Either of the two listed equipment choices is recommended.",
+        "The dual-sensor option contains both ionization and photoelectric sensors.",
+        "Keep both stated reasons and do not invent an alarm installer."
+      ],
+      "source_spans": {
+        "reason_one": {
+          "start": 0,
+          "end": 127,
+          "text": "Because both ionization and photoelectric smoke alarms are better at detecting distinctly different yet potentially fatal fires"
+        },
+        "reason_two": {
+          "start": 133,
+          "end": 199,
+          "text": "because no one can predict what type of fire might start in a home"
+        },
+        "matrix_subject": {
+          "start": 201,
+          "end": 209,
+          "text": "the USFA"
+        },
+        "matrix_predicate": {
+          "start": 210,
+          "end": 220,
+          "text": "recommends"
+        },
+        "recommended_clause": {
+          "start": 221,
+          "end": 437,
+          "text": "that every home and place where people sleep be equipped with either (a) both ionization and photoelectric smoke alarms, or (b) dual sensor smoke alarms (which contain both ionization and photoelectric smoke sensors)"
+        },
+        "coordinated_hosts": {
+          "start": 226,
+          "end": 246,
+          "text": "every home and place"
+        },
+        "location_head": {
+          "start": 241,
+          "end": 246,
+          "text": "place"
+        },
+        "where_relative": {
+          "start": 247,
+          "end": 265,
+          "text": "where people sleep"
+        },
+        "relative_subject": {
+          "start": 253,
+          "end": 259,
+          "text": "people"
+        },
+        "relative_predicate": {
+          "start": 260,
+          "end": 265,
+          "text": "sleep"
+        },
+        "option_a": {
+          "start": 294,
+          "end": 340,
+          "text": "both ionization and photoelectric smoke alarms"
+        },
+        "option_b": {
+          "start": 349,
+          "end": 437,
+          "text": "dual sensor smoke alarms (which contain both ionization and photoelectric smoke sensors)"
+        }
+      },
+      "source_text_sha256": "a14dbb4f552eec1599f4b5a87cd4dac83eea8ecc43e95482b593e8e7414f6cab",
+      "snapshot_sha256": "a14dbb4f552eec1599f4b5a87cd4dac83eea8ecc43e95482b593e8e7414f6cab",
+      "snapshot": "sources/fema-usfa-text.txt",
+      "snapshot_file_sha256": "ed5e20bdca102ce3346c656fb0fd1a4aa92dfb49128fd22b60ef55a213978159",
+      "original_subgroup": "positive_noun_relative_with_recommendation"
+    },
+    {
+      "id": "LOC-CDC-WHERE-COMPLEMENT-CONTROL",
+      "role": "control",
+      "source_text": "Understanding where germs live and how they spread can help you recognize risks and take the right infection control actions.",
+      "url": "https://www.cdc.gov/project-firstline/about/",
+      "location": "Infection Control in Health Care: An Overview > Key points, bullet 2 (page dated February 7, 2024).",
+      "credit": "Centers for Disease Control and Prevention (CDC), Project Firstline.",
+      "license": "CDC says most website information is public domain; attribute to CDC and use a non-endorsement disclaimer.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "reference_zh_Hant": "了解病菌生活在哪裡及如何傳播，可以幫助你辨識風險並採取適當的感染管制措施。",
+      "meaning_checks": [
+        "Where germs live is the content of understanding, not a relative clause attached to a place noun.",
+        "The main clause says this understanding can help the reader recognize risks and take infection-control actions."
+      ],
+      "source_spans": {
+        "matrix_subject": {
+          "start": 0,
+          "end": 50,
+          "text": "Understanding where germs live and how they spread"
+        },
+        "matrix_predicate": {
+          "start": 51,
+          "end": 59,
+          "text": "can help"
+        },
+        "embedded_where": {
+          "start": 14,
+          "end": 30,
+          "text": "where germs live"
+        },
+        "second_embedded_clause": {
+          "start": 35,
+          "end": 50,
+          "text": "how they spread"
+        },
+        "complement": {
+          "start": 60,
+          "end": 124,
+          "text": "you recognize risks and take the right infection control actions"
+        }
+      },
+      "source_text_sha256": "233ff453af2b82c3e5621d65a60c6d851236dc718679e35979cb3c5d9aab06fd",
+      "snapshot_sha256": "233ff453af2b82c3e5621d65a60c6d851236dc718679e35979cb3c5d9aab06fd",
+      "snapshot": "sources/cdc-brief-and-control.txt",
+      "snapshot_file_sha256": "03e8fb581a4e9b441693916bb78d5e8c15a9d4a9154145dcfaff6a1bda164f8a",
+      "original_subgroup": "near_control_embedded_where_complement"
+    }
+  ],
+  "coverage_design": {
+    "target": [
+      "LOC-CENSUS-GROUP-QUARTERS-01",
+      "LOC-USFA-SLEEPING-PLACE-01"
+    ],
+    "control": [
+      "LOC-CDC-WHERE-COMPLEMENT-CONTROL"
+    ]
+  },
+  "overlap_check": "No exact source sentence matches the two adopted cases in locative-relative-dev/independently-adopted.json or the three V23 cases in locative-transfer-dev/fixture-v3.json. No test-row or sealed data was inspected.",
+  "limitations": [
+    "The Census and CDC content is government-produced prose; third-party imagery is outside these cases.",
+    "The Ready.gov PDF includes a separately credited FCC source elsewhere; the selected sentence is from FEMA’s July 2015 plan body, not the FCC-referenced tip.",
+    "USFA says its publications are public domain except its one named kit; this excerpt is direct USFA web guidance.",
+    "This is a fixed convenience diagnostic proposal, not a comprehensive duplicate audit of all project fixture files.",
+    "No NLP was run."
+  ],
+  "review_corrections": [
+    "USFA option_a now refers to the occurrence inside the option.",
+    "CDC control reference retains you and possibility."
+  ],
+  "independent_review": {
+    "original_fixture_sha256": "c01a144fc2a235382c0e91b347f62dc05f77f99d7dce991f677ac3899ad7305c",
+    "corrected_pending_sha256": "a9f9277bd9af28abf5a4050675cdef23016dc186a6fd20aef344303071ff6441",
+    "excluded": {
+      "LOC-CDC-USUAL-CARE-01": "Official sentence includes a figure/table citation before the period; proposed exact-source string silently omits it. Reference also changed and to or.",
+      "LOC-FEMA-NEIGHBORHOOD-MEETING-01": "Primary PDF could not be retrieved for independent source and provenance review; text-only excerpt is insufficient.",
+      "LOC-NWS-RIDE-OUT-CONTROL": "Exact sentence not independently located in cited live page during this review."
+    },
+    "limits": "Two targets and one control, convenience sample, no exhaustive deduplication. No NLP executed."
+  }
+}

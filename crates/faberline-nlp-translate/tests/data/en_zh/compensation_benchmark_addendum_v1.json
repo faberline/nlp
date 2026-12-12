@@ -1,0 +1,25 @@
+{
+  "status": "independently_reviewed_public_reference_addendum",
+  "broad_fixture_sha256": "25a11f48b5d61c0d0fdbd4049ca69a67eda3aa0af288aad4ec15fb72150b5fd7",
+  "source_url": "https://guides.18f.org/ux-guide/participant-agreement/#with-participant-compensation",
+  "rights_url": "https://github.com/18F/guides#public-domain",
+  "scope": "Single-sentence translations only; broader page refers to research but these sentences do not themselves specify it. Original benchmark remains unchanged; no engine measured.",
+  "cases": [
+    {
+      "id": "ROLE-18F-COMPENSATE",
+      "source_text": "We’ll compensate you for joining us for the session.",
+      "proposed_zh_Hant": "你和我們一起參加這次活動，我們會給你報酬。",
+      "semantic_verdict": "pass",
+      "taiwan_naturalness": "pass",
+      "review_note": "保留我們為參與活動提供報酬及參與者為受領人；不加入句外研究性質。"
+    },
+    {
+      "id": "ROLE-18F-RECEIVE",
+      "source_text": "You’d still receive compensation if you end the session early.",
+      "proposed_zh_Hant": "即使你提早結束這次活動，仍會收到報酬。",
+      "semantic_verdict": "pass",
+      "taiwan_naturalness": "pass",
+      "review_note": "保留提早結束條件和仍可收到報酬，付款方未明示；不加入句外研究性質。"
+    }
+  ]
+}

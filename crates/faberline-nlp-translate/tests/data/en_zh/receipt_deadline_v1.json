@@ -1,0 +1,65 @@
+{
+  "status": "independently_adopted",
+  "scope": "Public development positive: deadline by date, clock and time zone; distinct source from NOAA. No model run.",
+  "cases": [
+    {
+      "id": "PASSIVE-BY-NTIS-COMMENTS-01",
+      "role": "target",
+      "source_text": "Comments must be received by 11:59 p.m. Eastern Time on November 16, 2026.",
+      "source_text_sha256": "f551d2b71b1a2057092c3cba3ad403beca2716ce89102e28c85cec28b930b690",
+      "source_url": "https://www.govinfo.gov/content/pkg/FR-2026-09-30/html/2026-20023.htm",
+      "location": "Federal Register volume 91 issue 188, NTIS notice FR Doc 2026-20023, DATES first sentence; display line wrap joined with one space.",
+      "source_snapshot": "sources/ntis-2026-20023.html",
+      "source_snapshot_sha256": "3103a1dd3e7323c343d08d928ffd28adc8105015e0c5acde05c00b807c9a4c90",
+      "credit": "National Technical Information Service, U.S. Department of Commerce; official Federal Register notice.",
+      "rights": "Official federal agency notice, government edict public domain; selected notice text, not third-party submissions.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "rights_snapshot": "sources/govinfo-policy.html",
+      "rights_snapshot_sha256": "d9e3a2f1cb4486ab4ecc4eff640f94f9a9bb8655ca71ff00694b236e7011ad1c",
+      "source_spans": {
+        "subject": {
+          "start": 0,
+          "end": 8,
+          "text": "Comments"
+        },
+        "predicate": {
+          "start": 9,
+          "end": 25,
+          "text": "must be received"
+        },
+        "deadline": {
+          "start": 26,
+          "end": 73,
+          "text": "by 11:59 p.m. Eastern Time on November 16, 2026"
+        },
+        "time": {
+          "start": 29,
+          "end": 39,
+          "text": "11:59 p.m."
+        },
+        "zone": {
+          "start": 40,
+          "end": 52,
+          "text": "Eastern Time"
+        },
+        "date": {
+          "start": 56,
+          "end": 73,
+          "text": "November 16, 2026"
+        }
+      },
+      "reference_zh_Hant": "意見最晚須於美東時間 2026 年 11 月 16 日晚上 11 點 59 分送達。",
+      "meaning_checks": [
+        "Comments, not other submissions, must be received.",
+        "Preserve inclusive deadline, exact date, clock and Eastern Time; do not add a year or infer daylight versus standard.",
+        "By introduces a deadline, not an agent or transport method; no recipient or sender is stated.",
+        "Requirement concerns receipt, not merely dispatch."
+      ]
+    }
+  ],
+  "limitations": [
+    "Historical government notice; not current advice. One source-only positive, no representativeness or exhaustive dedup claim.",
+    "Pending independent adoption; no engine run."
+  ],
+  "adopted_source_sha256": "02b3beafe5dfe26467ac9fc13d4c62b6b0dd2ebb4c6376d95c16670d8d3259a8"
+}

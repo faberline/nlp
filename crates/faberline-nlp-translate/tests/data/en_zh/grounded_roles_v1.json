@@ -1,0 +1,221 @@
+{
+  "status": "independently_adopted",
+  "adoption_receipt_sha256": "821bafe73c00f22b95ebd4b4927ae5c45c2443dfdce98a79bfa3dd60f101d548",
+  "scope": "Four adopted English role targets and two controls from first-party U.S. agencies.",
+  "cases": [
+    {
+      "id": "RT-01",
+      "role": "target",
+      "source_text": "The OFR assigns public law numbers in sequential order, based on signing date.",
+      "source_url": "https://www.archives.gov/federal-register/faqs",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "National Archives, Office of the Federal Register",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "e66d7babd7c4811dbbdd9efcf078220d8314726b69e4f9266cb8126917957400",
+      "subject": {
+        "start": 0,
+        "end": 7,
+        "text": "The OFR"
+      },
+      "predicate": {
+        "start": 8,
+        "end": 15,
+        "text": "assigns"
+      },
+      "direct_object": {
+        "start": 16,
+        "end": 34,
+        "text": "public law numbers"
+      },
+      "adjunct": {
+        "start": 35,
+        "end": 77,
+        "text": "in sequential order, based on signing date"
+      },
+      "construction": "active present",
+      "agent_status": "explicit grammatical subject",
+      "reference_zh_Hant": "聯邦公報辦公室根據簽署日期，按順序編配公法編號。",
+      "meaning_checks": [
+        "Preserve order and date basis."
+      ]
+    },
+    {
+      "id": "RT-02",
+      "role": "target",
+      "source_text": "Census Bureau conducts this survey under the authority of Title 13, United States Code (U.S.C.), Section 8.",
+      "source_url": "https://www.census.gov/programs-surveys/ce.html",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "U.S. Census Bureau",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "de54946abf5f17ac50cd347f53ddc4a6c7124417211591b4bda259e2cff87344",
+      "subject": {
+        "start": 0,
+        "end": 13,
+        "text": "Census Bureau"
+      },
+      "predicate": {
+        "start": 14,
+        "end": 22,
+        "text": "conducts"
+      },
+      "direct_object": {
+        "start": 23,
+        "end": 34,
+        "text": "this survey"
+      },
+      "adjunct": {
+        "start": 35,
+        "end": 106,
+        "text": "under the authority of Title 13, United States Code (U.S.C.), Section 8"
+      },
+      "construction": "active present",
+      "agent_status": "explicit grammatical subject",
+      "reference_zh_Hant": "人口普查局依美國法典第 13 編第 8 條的授權執行這項調查。",
+      "meaning_checks": [
+        "Preserve legal authority and section."
+      ]
+    },
+    {
+      "id": "RT-03",
+      "role": "target",
+      "source_text": "The NWS does not currently provide e-mailed warnings, mostly due to problems with timeliness.",
+      "source_url": "https://www.weather.gov/oun/faq",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "5f5bfcf525c39128e2d5131326a336631703c6e41a8edd3c1c1b285051dc08f3",
+      "subject": {
+        "start": 0,
+        "end": 7,
+        "text": "The NWS"
+      },
+      "predicate": {
+        "start": 8,
+        "end": 34,
+        "text": "does not currently provide"
+      },
+      "direct_object": {
+        "start": 35,
+        "end": 52,
+        "text": "e-mailed warnings"
+      },
+      "adjunct": {
+        "start": 54,
+        "end": 92,
+        "text": "mostly due to problems with timeliness"
+      },
+      "construction": "active present negative",
+      "agent_status": "explicit grammatical subject",
+      "reference_zh_Hant": "美國國家氣象局目前不提供電子郵件警報，主要是因為時效性問題。",
+      "meaning_checks": [
+        "Retain negation and qualified cause."
+      ]
+    },
+    {
+      "id": "RT-04",
+      "role": "target",
+      "source_text": "When a job opening (vacancy) occurs within the National Weather Service, a vacancy announcement is published with specific information on the job opening, duties, pay and location.",
+      "source_url": "https://www.weather.gov/oun/faq",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "5f5bfcf525c39128e2d5131326a336631703c6e41a8edd3c1c1b285051dc08f3",
+      "subject": {
+        "start": 73,
+        "end": 95,
+        "text": "a vacancy announcement"
+      },
+      "predicate": {
+        "start": 96,
+        "end": 108,
+        "text": "is published"
+      },
+      "direct_object": null,
+      "adjunct": {
+        "start": 0,
+        "end": 71,
+        "text": "When a job opening (vacancy) occurs within the National Weather Service"
+      },
+      "construction": "passive present with temporal when clause",
+      "agent_status": "not specified",
+      "reference_zh_Hant": "美國國家氣象局出現職缺時，會發布職缺公告，列出職位、職責、薪資和地點的具體資訊。",
+      "meaning_checks": [
+        "Keep condition and all announcement details; publisher unspecified."
+      ]
+    },
+    {
+      "id": "RT-05",
+      "role": "control",
+      "source_text": "If you know that it has an EO number, then it was published.",
+      "source_url": "https://www.archives.gov/federal-register/faqs",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "National Archives, Office of the Federal Register",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "e66d7babd7c4811dbbdd9efcf078220d8314726b69e4f9266cb8126917957400",
+      "subject": {
+        "start": 43,
+        "end": 45,
+        "text": "it"
+      },
+      "predicate": {
+        "start": 46,
+        "end": 59,
+        "text": "was published"
+      },
+      "direct_object": null,
+      "adjunct": {
+        "start": 0,
+        "end": 36,
+        "text": "If you know that it has an EO number"
+      },
+      "construction": "passive condition",
+      "agent_status": "not specified",
+      "reference_zh_Hant": "如果你知道它有行政命令編號，那麼它已經刊登。",
+      "meaning_checks": [
+        "Pronoun needs context; preserve conditional and unspecified publisher."
+      ]
+    },
+    {
+      "id": "RT-06",
+      "role": "control",
+      "source_text": "The NWS does not encourage \"pursuit\" of potentially lethal weather since its mission is the protection of life and property.",
+      "source_url": "https://www.weather.gov/oun/faq",
+      "location": "Agency official FAQ or survey description; exact sentence.",
+      "credit": "National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Public-domain U.S. federal agency text",
+      "snapshot_sha256": "5f5bfcf525c39128e2d5131326a336631703c6e41a8edd3c1c1b285051dc08f3",
+      "subject": {
+        "start": 0,
+        "end": 7,
+        "text": "The NWS"
+      },
+      "predicate": {
+        "start": 8,
+        "end": 26,
+        "text": "does not encourage"
+      },
+      "direct_object": {
+        "start": 27,
+        "end": 66,
+        "text": "\"pursuit\" of potentially lethal weather"
+      },
+      "adjunct": {
+        "start": 67,
+        "end": 123,
+        "text": "since its mission is the protection of life and property"
+      },
+      "construction": "active negative cause",
+      "agent_status": "explicit grammatical subject",
+      "reference_zh_Hant": "美國國家氣象局不鼓勵「追逐」可能致命的天氣，因為其任務是保護生命和財產。",
+      "meaning_checks": [
+        "Keep source quotation and cause; no fabricated actor."
+      ]
+    }
+  ]
+}

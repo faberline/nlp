@@ -1,0 +1,17 @@
+{
+  "status": "independently_adopted_reference_addendum",
+  "source_fixture_sha256": "c257b50087ed40a747a68148fc5b24c51f81d614c162bb60a32e6eb1576bbbea",
+  "cases": [
+    {
+      "id": "EVENT-TIME-01",
+      "reference_zh_Hant": "所有持有目前有效污水污泥許可證的 TWTDS，必須在現有許可證到期前至少 180 天提交新申請。",
+      "criteria": [
+        "明確保留 sewage sludge 為污水污泥，不以泛稱污泥省去來源。",
+        "只涵蓋持有目前有效許可證的 TWTDS。",
+        "保留 mandatory、現有許可證到期前至少 180 天與新申請；允許更早提交。"
+      ],
+      "evidence": "https://www.epa.gov/sites/default/files/documents/40CFR501.pdf#page=4"
+    }
+  ],
+  "limits": "Supplemental public reference only. Original fixture, baseline and quality gates unchanged. No engine run."
+}

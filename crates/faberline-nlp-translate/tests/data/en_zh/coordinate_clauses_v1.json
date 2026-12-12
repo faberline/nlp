@@ -1,0 +1,203 @@
+{
+  "schema": "public-development-fixture-v1",
+  "topic": "coordinate_clauses_distinct_subjects_and_time_scope",
+  "status": "independently_adopted",
+  "rights_scope": "U.S. federal agency-authored page text only; no media or third-party excerpt is included.",
+  "cases": [
+    {
+      "id": "COORD-CLAUSE-DENALI-01",
+      "source_text": "In a typical year, the road is plowed and visitors can drive up to 30 miles into the park by late April.",
+      "source": {
+        "publisher": "U.S. National Park Service, Denali National Park & Preserve",
+        "title": "Operating Hours & Seasons",
+        "url": "https://www.nps.gov/dena/planyourvisit/hours.htm",
+        "locator": "Spring and Fall → Spring: April to May 19, paragraph 1; page line 54. Page last updated November 3, 2026.",
+        "credit": "National Park Service, U.S. Department of the Interior.",
+        "rights": "NPS states that material it created is generally public domain unless otherwise noted. This is page prose; no image or third-party material is used.",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm"
+      },
+      "meaning_checks": [
+        "Clause 1 subject is the road; it says the road is plowed, in passive voice. The source does not name the person or machine that plows it.",
+        "Clause 2 has a different subject, visitors. It says they can drive up to 30 miles into the park by late April.",
+        "“By late April” appears at the end of clause 2. Its local attachment is to the visitors’ driving clause, but the sentence does not rule out a wider scope over both coordinated clauses. Do not assign a separate, exact plowing date.",
+        "Preserve can as ability or access, not a requirement or promise that every visitor will drive."
+      ],
+      "zh_Hant": "一般年份裡，道路會清雪，而遊客最晚到 4 月下旬就可以開車深入園區最多 30 英里。",
+      "scalar_spans": {
+        "front_scope": {
+          "start": 0,
+          "end": 17,
+          "text": "In a typical year"
+        },
+        "subject_1": {
+          "start": 19,
+          "end": 27,
+          "text": "the road"
+        },
+        "predicate_1": {
+          "start": 28,
+          "end": 37,
+          "text": "is plowed"
+        },
+        "connector": {
+          "start": 38,
+          "end": 41,
+          "text": "and"
+        },
+        "subject_2": {
+          "start": 42,
+          "end": 50,
+          "text": "visitors"
+        },
+        "modal_2": {
+          "start": 51,
+          "end": 54,
+          "text": "can"
+        },
+        "action_2": {
+          "start": 55,
+          "end": 60,
+          "text": "drive"
+        },
+        "distance": {
+          "start": 61,
+          "end": 75,
+          "text": "up to 30 miles"
+        },
+        "destination": {
+          "start": 76,
+          "end": 89,
+          "text": "into the park"
+        },
+        "time_2": {
+          "start": 90,
+          "end": 103,
+          "text": "by late April"
+        }
+      },
+      "role": "target"
+    },
+    {
+      "id": "COORD-CLAUSE-USGS-01",
+      "source_text": "About 90% of the rain falls from June to September, but the lake doesn’t rise until November.",
+      "source": {
+        "publisher": "U.S. Geological Survey, Earth Resources Observation and Science (EROS) Center",
+        "title": "Seasonal Variations",
+        "url": "https://eros.usgs.gov/earthshots/seasonal-variations",
+        "locator": "Seasonal Variations, paragraph 2, sentence 2; page line 12.",
+        "credit": "U.S. Geological Survey, U.S. Department of the Interior.",
+        "rights": "USGS states that USGS-authored or produced information is in the U.S. public domain. No image or other third-party content is used.",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      },
+      "meaning_checks": [
+        "First clause subject is rain: about 90% falls from June to September.",
+        "Second clause subject is the lake: it does not rise until November. Keep the contrast but from but.",
+        "Do not apply the June-to-September period to the lake clause; the lake clause has its own until-November boundary.",
+        "Preserve doesn’t as a negative statement and until as a later threshold."
+      ],
+      "zh_Hant": "約 90% 的雨水會在 6 月至 9 月降下，但湖水要到 11 月才會上升。",
+      "scalar_spans": {
+        "quantity": {
+          "start": 0,
+          "end": 9,
+          "text": "About 90%"
+        },
+        "subject_1": {
+          "start": 13,
+          "end": 21,
+          "text": "the rain"
+        },
+        "action_1": {
+          "start": 22,
+          "end": 27,
+          "text": "falls"
+        },
+        "time_1": {
+          "start": 28,
+          "end": 50,
+          "text": "from June to September"
+        },
+        "connector": {
+          "start": 52,
+          "end": 55,
+          "text": "but"
+        },
+        "subject_2": {
+          "start": 56,
+          "end": 64,
+          "text": "the lake"
+        },
+        "negative_predicate_2": {
+          "start": 65,
+          "end": 77,
+          "text": "doesn’t rise"
+        },
+        "time_2": {
+          "start": 78,
+          "end": 92,
+          "text": "until November"
+        }
+      },
+      "role": "target"
+    },
+    {
+      "id": "COORD-CLAUSE-USGS-CONTROL-01",
+      "source_text": "In this series of Landsat images from 2017–2018, the water rises through February and then tapers off slowly for several months.",
+      "source": {
+        "publisher": "U.S. Geological Survey, Earth Resources Observation and Science (EROS) Center",
+        "title": "Seasonal Variations",
+        "url": "https://eros.usgs.gov/earthshots/seasonal-variations",
+        "locator": "Seasonal Variations, paragraph 3, sentence 1; page line 14.",
+        "credit": "U.S. Geological Survey, U.S. Department of the Interior.",
+        "rights": "USGS states that USGS-authored or produced information is in the U.S. public domain. No image or other third-party content is used.",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      },
+      "meaning_checks": [
+        "Near control: both predicates have the same written subject, the water. Do not create a second subject for the tapering action.",
+        "The series phrase gives the image time range; the water rises through February and then tapers off slowly for several months.",
+        "The source does not state that the water falls. “Tapers off” can describe a trend or rate easing; keep the later change direction-neutral.",
+        "Preserve then, the slow change, and its several-month duration."
+      ],
+      "zh_Hant": "在這組 2017 至 2018 年的 Landsat 影像中，水位上升至 2 月，之後數月的變化逐漸趨緩。",
+      "scalar_spans": {
+        "context": {
+          "start": 0,
+          "end": 47,
+          "text": "In this series of Landsat images from 2017–2018"
+        },
+        "subject": {
+          "start": 49,
+          "end": 58,
+          "text": "the water"
+        },
+        "predicate_1": {
+          "start": 59,
+          "end": 81,
+          "text": "rises through February"
+        },
+        "connector": {
+          "start": 82,
+          "end": 90,
+          "text": "and then"
+        },
+        "predicate_2": {
+          "start": 91,
+          "end": 127,
+          "text": "tapers off slowly for several months"
+        },
+        "sequence": {
+          "start": 86,
+          "end": 90,
+          "text": "then"
+        },
+        "duration": {
+          "start": 109,
+          "end": 127,
+          "text": "for several months"
+        }
+      },
+      "role": "control"
+    }
+  ],
+  "adopted_source_sha256": "308b001a7138e738cee0ff79757ba5d57e1672d40c1442f3096b67cc91ef4203"
+}

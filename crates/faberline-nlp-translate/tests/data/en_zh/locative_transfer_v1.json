@@ -1,0 +1,186 @@
+{
+  "id": "locative-relative-transfer-public-v1",
+  "status": "independently_adopted",
+  "retrieved_on": "2026-12-08",
+  "source_normalization": "None. Source sentences are reproduced as shown on the cited pages. The stored source excerpts include provenance headers; hashes are supplied for each exact source sentence and snapshot text.",
+  "cases": [
+    {
+      "id": "LOC-USGS-SURFACE-WATER-01",
+      "role": "target",
+      "source_text": "Areas where water is at the surface as springs, seeps, swamps, or lakes reflect the presence of groundwater, although not necessarily in large quantities or of usable quality.",
+      "url": "https://www.usgs.gov/water-science-school/science/how-do-hydrologists-locate-groundwater",
+      "location": "How Do Hydrologists Locate Groundwater? > How Do Hydrologists Locate Groundwater? section, paragraph 2, sentence 2 (page currently labels the article September 17, 2026).",
+      "credit": "U.S. Geological Survey, Water Science School. The page credits the Water Science School team; USGS guidance says most USGS website information is public domain, while some third-party media may be restricted. This excerpt is body text, not linked media.",
+      "license": "U.S. public domain; attribution requested.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "rights_basis": "USGS says USGS-authored or produced information is public domain; its site policy warns that some material can be third party. The exact excerpt is in the USGS Water Science School body text and has no separate third-party copyright notice.",
+      "reference_zh_Hant": "水以泉水、滲水、沼澤或湖泊形式出現在地表的區域，顯示有地下水；但地下水量未必大，也未必適合使用。",
+      "meaning_checks": [
+        "The location subject is areas.",
+        "Water is the subject of the finite where clause and is at the surface in the listed forms.",
+        "Those areas indicate presence of groundwater.",
+        "The sentence does not say that groundwater is necessarily abundant or usable."
+      ],
+      "source_spans": {
+        "location_head": {
+          "start": 0,
+          "end": 5,
+          "text": "Areas"
+        },
+        "relative_clause": {
+          "start": 6,
+          "end": 71,
+          "text": "where water is at the surface as springs, seeps, swamps, or lakes"
+        },
+        "relative_subject": {
+          "start": 12,
+          "end": 17,
+          "text": "water"
+        },
+        "relative_predicate": {
+          "start": 18,
+          "end": 35,
+          "text": "is at the surface"
+        },
+        "main_predicate": {
+          "start": 72,
+          "end": 79,
+          "text": "reflect"
+        },
+        "main_object": {
+          "start": 80,
+          "end": 107,
+          "text": "the presence of groundwater"
+        },
+        "qualification": {
+          "start": 109,
+          "end": 174,
+          "text": "although not necessarily in large quantities or of usable quality"
+        }
+      },
+      "source_text_sha256": "c34c90a55fd29bc9c328819c07ffcc94ea140d8bb3a88e3276cf956cc2350c92",
+      "snapshot": "sources/usgs-water-science-school-excerpts.txt",
+      "snapshot_sha256": "7219ec7cb8320d4c162df23937952136f3e6a53ad2a716776f6f92b512150124"
+    },
+    {
+      "id": "LOC-CDC-RESIDENCE-VS-DEATH-01",
+      "role": "target",
+      "source_text": "Death data is displayed by the census tract location of the residence of the person who died, which might not necessarily be the location where the person died.",
+      "url": "https://www.cdc.gov/injury-violence-data/about/index.html",
+      "location": "About the Data > Grouped census tracts, paragraph 1, sentence 1 (page date Feb. 23, 2026).",
+      "credit": "Centers for Disease Control and Prevention, Injury and Violence Prevention; CDC identifies this as its dashboard methodology page.",
+      "license": "U.S. public domain; attribution and non-endorsement disclaimer required by CDC reuse policy.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "rights_basis": "CDC says most CDC website information is public domain and may be reused, subject to attribution and non-endorsement; this is CDC methodology body text without a third-party credit.",
+      "reference_zh_Hant": "死亡資料依死亡者居住地所在的普查區呈現；死亡者的居住地可能不一定是其死亡地。",
+      "meaning_checks": [
+        "The mapped location is derived from where the person lived, not necessarily where the death occurred.",
+        "The relative where clause gives the event location; do not treat residence and death location as the same place.",
+        "The outer which clause expresses possibility, not certainty, of a difference.",
+        "The subject of died is the person; no actor or cause of death is stated."
+      ],
+      "source_spans": {
+        "location_description": {
+          "start": 27,
+          "end": 92,
+          "text": "the census tract location of the residence of the person who died"
+        },
+        "outer_relative": {
+          "start": 94,
+          "end": 159,
+          "text": "which might not necessarily be the location where the person died"
+        },
+        "where_relative": {
+          "start": 138,
+          "end": 159,
+          "text": "where the person died"
+        },
+        "where_subject": {
+          "start": 144,
+          "end": 154,
+          "text": "the person"
+        },
+        "where_predicate": {
+          "start": 155,
+          "end": 159,
+          "text": "died"
+        }
+      },
+      "source_text_sha256": "77f7bc683f24ba2860224d790d275aaa522575cce0900c1c1979fd927135d5fc",
+      "snapshot": "sources/cdc-about-data-excerpt.txt",
+      "snapshot_sha256": "15fc0fad2b4de9a900b776cee42c289e5a2615a59d6dd8f4f27ae8626b06cded"
+    },
+    {
+      "id": "LOC-USGS-MAP-SHOW-WHERE-CONTROL",
+      "role": "control",
+      "source_text": "As a first step in locating ground water, the hydrologist prepares a geologic map showing where the different kinds of rock come to the land surface.",
+      "url": "https://www.usgs.gov/water-science-school/science/how-do-hydrologists-locate-groundwater",
+      "location": "How Do Hydrologists Locate Groundwater? > Locating groundwater, paragraph 4, sentence 1 (page currently labels the article September 17, 2026).",
+      "credit": "U.S. Geological Survey, Water Science School. The page credits the Water Science School team; USGS guidance says most USGS website information is public domain, while some third-party media may be restricted. This excerpt is body text, not linked media.",
+      "license": "U.S. public domain; attribution requested.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "rights_basis": "USGS says USGS-authored or produced information is public domain; its site policy warns that some material can be third party. The exact excerpt is in the USGS Water Science School body text and has no separate third-party copyright notice.",
+      "reference_zh_Hant": "尋找地下水的第一步，水文學家會繪製地質圖，標示不同岩石種類出露地表的位置。",
+      "meaning_checks": [
+        "Here where is the content shown on the map, not a relative clause modifying an explicit location noun.",
+        "The rock types are the subject of come to the land surface.",
+        "This is a near control for complement versus noun-attached location-relative analysis."
+      ],
+      "source_spans": {
+        "matrix_predicate": {
+          "start": 58,
+          "end": 66,
+          "text": "prepares"
+        },
+        "matrix_object": {
+          "start": 67,
+          "end": 81,
+          "text": "a geologic map"
+        },
+        "participial_complement": {
+          "start": 82,
+          "end": 148,
+          "text": "showing where the different kinds of rock come to the land surface"
+        },
+        "where_clause": {
+          "start": 90,
+          "end": 148,
+          "text": "where the different kinds of rock come to the land surface"
+        },
+        "where_subject": {
+          "start": 96,
+          "end": 123,
+          "text": "the different kinds of rock"
+        },
+        "where_predicate": {
+          "start": 124,
+          "end": 148,
+          "text": "come to the land surface"
+        }
+      },
+      "source_text_sha256": "432f623736c4c0abc55adedfb26c20889e438f1618949f9f80df8e1fbcd2d8a4",
+      "snapshot": "sources/usgs-water-science-school-excerpts.txt",
+      "snapshot_sha256": "7219ec7cb8320d4c162df23937952136f3e6a53ad2a716776f6f92b512150124"
+    }
+  ],
+  "comparison_to_adopted_public_locative_cases": "The adopted public locative-relative fixture contains two NPS cases: a park-only viewpoint with a guided-tour exception and a visitor-center place with three visitor actions. These new cases are distinct source text and test groundwater-area indication, contrast between residence and event location, and a map-showing where complement. No exact text overlap.",
+  "limits": [
+    "The CDC case is structurally nested and should not be treated as an uncomplicated where-only example.",
+    "The USGS page is dated and marked as body content from the Water Science School; nearby image/media has separate usage labels.",
+    "Proposal only; no translation engine was run and no case is adopted or measured."
+  ],
+  "revision_note": "Corrects the CDC where-clause subject/predicate scalar spans and preserves the purpose phrase in the USGS control reference. Source text, source URLs, rights, and all other provenance remain unchanged from fixture-v2.",
+  "independent_review": {
+    "reviewed_fixture_sha256": "fec3462c06dff94af0730a11826d50e4b7c7ea3267c57b97de5ce2494b7b7c55",
+    "decision": "adopted",
+    "checks": [
+      "Corrected CDC subject and predicate belong to the where clause.",
+      "Control reference preserves the purpose of locating groundwater.",
+      "Source text, snapshot digests and all scalar spans verified.",
+      "CDC methodology and USGS agency body prose only; exclude third-party media.",
+      "Modal possibility, evidential indication and both groundwater qualifications retained."
+    ],
+    "limits": "Two targets and one fallback diagnostic; no population coverage or exhaustive semantic deduplication claim.",
+    "measurement": "Not measured."
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "public-dev-context-target-v1",
+  "status": "independently_adopted",
+  "purpose": "One official CMS paragraph where a bare tone statement becomes a written-style claim from local context. No engine was run.",
+  "cases": [
+    {
+      "id": "VOICE-CONTEXT-CMS-TONE-AMBIG-01",
+      "role": "target",
+      "source_text": "Use the same words your audience does. Replace complex words with simple ones. Conversational tone is easier to understand. This is especially important with web writing, as simple words are often common search terms that enhance SEO.",
+      "source_text_sha256": "4ba533b680e362bb2005d8f9ff384e1ab75255c888b42344c4753084248801ce",
+      "source_url": "https://www.cms.gov/training-education/learn/find-tools-to-help-you-help-others/guidelines-for-effective-writing",
+      "source_title": "Guidelines for effective writing",
+      "source_date": "Page last modified 2026-03-04, as displayed by CMS.",
+      "locator": "Section 'Use common, everyday words'; one complete HTML paragraph, preserving sentence order. The preceding heading is included as structural context in metadata, not inserted into source_text.",
+      "context_heading": "Use common, everyday words",
+      "context_spans": [
+        {
+          "kind": "previous_context",
+          "span": {
+            "start": 0,
+            "end": 38
+          },
+          "text": "Use the same words your audience does."
+        },
+        {
+          "kind": "previous_context",
+          "span": {
+            "start": 39,
+            "end": 78
+          },
+          "text": "Replace complex words with simple ones."
+        },
+        {
+          "kind": "target",
+          "span": {
+            "start": 79,
+            "end": 123
+          },
+          "text": "Conversational tone is easier to understand."
+        },
+        {
+          "kind": "following_confirmation",
+          "span": {
+            "start": 124,
+            "end": 234
+          },
+          "text": "This is especially important with web writing, as simple words are often common search terms that enhance SEO."
+        }
+      ],
+      "credit": "Centers for Medicare & Medicaid Services (CMS). The page is on cms.gov and its footer identifies CMS as the site manager and payer. No individual author is listed on the page.",
+      "rights": "Candidate public domain. CMS's Link to Us policy describes CMS.gov as a public domain website. The target page is CMS first-party guidance, with no external credit or copyright notice in the inspected page body. Reviewer should confirm this site-wide statement covers this guidance page.",
+      "rights_url": "https://www.cms.gov/about-cms/web-policies-important-links/about-website/link-to-us",
+      "rights_evidence": "The CMS policy says CMS.gov is the official CMS website and is a public domain website. The page footer says the federal government website is managed and paid for by CMS.",
+      "source_snapshot": "sources/cms-effective-writing.html",
+      "source_snapshot_sha256": "f0df14b504041464daca6fdd4f11adbae22170f9c81f1ed27c89da6020e6f5de",
+      "rights_snapshot": "sources/cms-link-to-us.html",
+      "rights_snapshot_sha256": "c78391e4bd885668341aee1b12bf6f48ad556f81a7170f14de2dc69c9f6cb482",
+      "snapshot_normalization": "The paragraph was copied from the page's HTML text with HTML tags removed and whitespace runs normalized to one space. The fixture does not change wording or punctuation.",
+      "source_roles": [
+        {
+          "span": {
+            "start": 0,
+            "end": 38
+          },
+          "text": "Use the same words your audience does.",
+          "role": "word-choice instruction in a writing guide"
+        },
+        {
+          "span": {
+            "start": 39,
+            "end": 78
+          },
+          "text": "Replace complex words with simple ones.",
+          "role": "the immediate preceding sentence; it narrows the local topic to choosing words"
+        },
+        {
+          "span": {
+            "start": 79,
+            "end": 123
+          },
+          "text": "Conversational tone is easier to understand.",
+          "role": "ambiguous target: without context, 'conversational tone' can describe spoken manner or a conversational written style"
+        },
+        {
+          "span": {
+            "start": 124,
+            "end": 169
+          },
+          "text": "This is especially important with web writing",
+          "role": "following sentence explicitly names web writing; This refers at least to the preceding simple-word guidance, without claiming a uniquely resolved antecedent"
+        }
+      ],
+      "reference_zh_Hant": "使用受眾熟悉的詞語。把複雜的詞換成簡單的詞。口語化的文風較容易理解。這對網頁寫作尤其重要，因為簡單的詞常是常見搜尋詞，有助於搜尋引擎最佳化。",
+      "meaning_checks": [
+        "Resolve the target's conversational tone as a feature of written web content, not a speaker's pitch, volume, speed, or body language.",
+        "Preserve the advice to use familiar, simple words and the following reason about search terms and SEO.",
+        "The full local paragraph, including the following sentence, establishes web-writing context; do not claim the preceding sentence alone explicitly names writing."
+      ],
+      "cross_sentence_value": "USEFUL BUT NOT PERFECT FOR A STRICT PREVIOUS-SENTENCE TEST. The target itself contains no writing, reader, speaker, vocal, pitch, or body-language cue. Its immediate previous sentence is word-choice advice, while the section heading identifies common words and the following sentence explicitly says web writing. A test that permits the complete adjacent paragraph can use this as a context target. If the requirement is that the previous sentence alone explicitly state the writing context, this source does not meet it.",
+      "overlap_check": "No exact text overlap with the reviewed 18F, BTS, NIDCD, CDC, USWDS, or NASA voice-context excerpts. The general writing-tone phenomenon is related, but this row's value is a bare target resolved by local prose context."
+    }
+  ],
+  "independent_review": {
+    "reviewed_sha256": "8244020069f2ef1bdf31f7f72954354aee7efecd359b464c6e444e289db08c30",
+    "decision": "adopted",
+    "rights": "CMS official guide and site public-domain policy; page is CMS first-party guidance with no identified third-party attribution. Individual author is not inferred.",
+    "scope": "Whole HTML paragraph exactly matches source under stated whitespace normalization. Test only full local paragraph, including following sentence; not previous-sentence-only disambiguation. This antecedent not uniquely asserted.",
+    "correction": "Source role span end fixed to 169, not 154; target and context spans otherwise retained.",
+    "measurement": "No NLP run."
+  }
+}

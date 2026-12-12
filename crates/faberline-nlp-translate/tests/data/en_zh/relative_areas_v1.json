@@ -1,0 +1,153 @@
+{
+  "schema": "public-development-fixture-v1",
+  "topic": "relative_clause_scope_nested_and_finite_that_control",
+  "status": "independently_adopted",
+  "limitations": "One public-domain NPS positive with a relative clause attached to “areas”, plus one finite content-clause control. NASA material is excluded. No engine measurement.",
+  "rights_scope": "Only official National Park Service policy prose is included; no third-party quotation, image, figure, or media is used.",
+  "cases": [
+    {
+      "id": "REL-SCOPE-NPS-AREAS-01",
+      "role": "target",
+      "source_text": "Park visitors must assume a substantial degree of risk and responsibility for their own safety when visiting areas that are managed and maintained as natural, cultural, or recreational environments.",
+      "source": {
+        "publisher": "National Park Service, U.S. Department of the Interior",
+        "title": "Management Policies 2006, Chapter 8: Use of the Parks",
+        "url": "https://www.nps.gov/subjects/policy/mp-8-use-of-parks.htm",
+        "locator": "Section 8.2.5.1, Visitor Safety; sentence beginning “Park visitors must assume”.",
+        "credit": "National Park Service, U.S. Department of the Interior",
+        "rights": "NPS says material it created and presents on its website is generally public domain unless otherwise indicated. This is policy prose without third-party quotation or media.",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+        "normalization": "None; source_text matches sentence in downloaded HTML text.",
+        "source_snapshot": "sources/nps-policy.html",
+        "source_snapshot_sha256": "96526a69cee401496c0c9c1dc9d211afba0adda1918b3f335fb80e267b251306",
+        "rights_snapshot": "sources/nps-rights.html",
+        "rights_snapshot_sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b"
+      },
+      "structure": {
+        "matrix_subject": {
+          "start": 0,
+          "end": 13,
+          "text": "Park visitors"
+        },
+        "matrix_predicate": {
+          "start": 14,
+          "end": 25,
+          "text": "must assume"
+        },
+        "matrix_object": {
+          "start": 26,
+          "end": 73,
+          "text": "a substantial degree of risk and responsibility"
+        },
+        "safety_purpose": {
+          "start": 74,
+          "end": 94,
+          "text": "for their own safety"
+        },
+        "visiting_clause": {
+          "start": 95,
+          "end": 197,
+          "text": "when visiting areas that are managed and maintained as natural, cultural, or recreational environments"
+        },
+        "relative_head": {
+          "start": 109,
+          "end": 114,
+          "text": "areas"
+        },
+        "relative_marker": {
+          "start": 115,
+          "end": 119,
+          "text": "that"
+        },
+        "relative_clause": {
+          "start": 115,
+          "end": 197,
+          "text": "that are managed and maintained as natural, cultural, or recreational environments"
+        },
+        "relative_predicate": {
+          "start": 120,
+          "end": 146,
+          "text": "are managed and maintained"
+        }
+      },
+      "reference_zh_Hant": "遊客造訪那些作為自然、文化或遊憩環境來管理及維護的區域時，必須為自身安全承擔相當程度的風險與責任。",
+      "meaning_checks": [
+        "Park visitors are the matrix subject; they must assume risk and responsibility.",
+        "The “that” clause modifies “areas” inside the when-visiting adjunct.",
+        "The relative clause is passive and does not name who manages or maintains the areas.",
+        "The phrase “as natural, cultural, or recreational environments” describes how the areas are managed and maintained; it does not say the areas consist of these environments."
+      ]
+    },
+    {
+      "id": "REL-SCOPE-NPS-CONTENT-THAT-CONTROL-01",
+      "role": "control",
+      "source_text": "The Service recognizes that the park resources it protects are not only visitor attractions, but that they may also be potentially hazardous.",
+      "source": {
+        "publisher": "National Park Service, U.S. Department of the Interior",
+        "title": "Management Policies 2006, Chapter 8: Use of the Parks",
+        "url": "https://www.nps.gov/subjects/policy/mp-8-use-of-parks.htm",
+        "locator": "Section 8.2.5.1, Visitor Safety; paragraph beginning “The Service recognizes”.",
+        "credit": "National Park Service, U.S. Department of the Interior",
+        "rights": "NPS says material it created and presents on its website is generally public domain unless otherwise indicated. This is policy prose without third-party quotation or media.",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+        "normalization": "None; source_text matches sentence in downloaded HTML text.",
+        "source_snapshot": "sources/nps-policy.html",
+        "source_snapshot_sha256": "96526a69cee401496c0c9c1dc9d211afba0adda1918b3f335fb80e267b251306",
+        "rights_snapshot": "sources/nps-rights.html",
+        "rights_snapshot_sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b"
+      },
+      "structure": {
+        "matrix_subject": {
+          "start": 0,
+          "end": 11,
+          "text": "The Service"
+        },
+        "matrix_predicate": {
+          "start": 12,
+          "end": 22,
+          "text": "recognizes"
+        },
+        "zero_relative_head": {
+          "start": 32,
+          "end": 46,
+          "text": "park resources"
+        },
+        "zero_relative_clause": {
+          "start": 47,
+          "end": 58,
+          "text": "it protects"
+        },
+        "second_content_predicate": {
+          "start": 102,
+          "end": 140,
+          "text": "they may also be potentially hazardous"
+        },
+        "first_content_complementizer": {
+          "start": 23,
+          "end": 27,
+          "text": "that"
+        },
+        "second_content_complementizer": {
+          "start": 97,
+          "end": 101,
+          "text": "that"
+        }
+      },
+      "reference_zh_Hant": "國家公園管理局認為，它所保護的園區資源不只是遊客景點，也可能具有潛在危險。",
+      "meaning_checks": [
+        "Both exact “that” tokens introduce finite content clauses after “recognizes”; neither token introduces a relative clause.",
+        "“It protects” is a zero relative clause modifying “park resources”.",
+        "“But” links two claims about the same park resources, not a new actor."
+      ]
+    }
+  ],
+  "rights_evidence": [
+    {
+      "source": "NPS disclaimer",
+      "url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot": "sources/nps-rights.html",
+      "sha256": "22a45f3db2dad4253d4eba7c6535206865df4f8ec47e01e17823baf77765eb7b"
+    }
+  ],
+  "adopted_source_sha256": "fc74cf9fabfbc05c03d86e5f33ba0aac8649183b52043a17482a8e8d77531744"
+}

@@ -1,0 +1,76 @@
+{
+  "status": "independently_adopted",
+  "scope": "Public development proposal, one historical source-only passive coordinated event. No model execution.",
+  "cases": [
+    {
+      "id": "PASSIVE-ORDER-SENATE-01",
+      "role": "target",
+      "source_text": "His commission was signed by the President and sent to his wife, who received it on October 21.",
+      "source_text_sha256": "250b1f27254447c1a86f796458bfad3fd74ae2b06274d0dc4a0f7286ff0bab78",
+      "source_url": "https://www.govinfo.gov/content/pkg/SERIALSET-07591_00_00-066-0170-0000/pdf/SERIALSET-07591_00_00-066-0170-0000.pdf#page=1",
+      "location": "66th Congress, Senate Report No. 170, September 5, 1919, PDF page 1. PDF layout newline normalized to space.",
+      "source_snapshot": "sources/senate-report.pdf",
+      "source_snapshot_sha256": "c934dcc9630f32ee9d4666918105d8b11a9a3b21f0db02409d31502f7fcc39e3",
+      "credit": "U.S. Senate Committee on Military Affairs, Senate Report 170.",
+      "rights": "1919 official U.S. Senate report; public-domain government report and 1919 published work. Distinguish legislative report text from any separately attributed external material.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "rights_snapshot": "sources/govinfo-policy.html",
+      "rights_snapshot_sha256": "d9e3a2f1cb4486ab4ecc4eff640f94f9a9bb8655ca71ff00694b236e7011ad1c",
+      "source_spans": {
+        "subject": {
+          "start": 0,
+          "end": 14,
+          "text": "His commission"
+        },
+        "first_passive": {
+          "start": 15,
+          "end": 25,
+          "text": "was signed"
+        },
+        "first_explicit_actor": {
+          "start": 26,
+          "end": 42,
+          "text": "by the President"
+        },
+        "second_passive": {
+          "start": 47,
+          "end": 63,
+          "text": "sent to his wife"
+        },
+        "recipient": {
+          "start": 55,
+          "end": 63,
+          "text": "his wife"
+        },
+        "relative": {
+          "start": 65,
+          "end": 94,
+          "text": "who received it on October 21"
+        },
+        "receiving_date": {
+          "start": 81,
+          "end": 94,
+          "text": "on October 21"
+        }
+      },
+      "reference_zh_Hant": "他的任命狀由總統簽署，並寄給他的妻子；她於 10 月 21 日收到。",
+      "meaning_checks": [
+        "The President is explicitly the signer; no sender is named for the coordinated sent event.",
+        "His commission is the shared patient; his wife receives it on October 21.",
+        "The receiving date applies to receipt; no year is present in the sentence.",
+        "Preserve coordinated signing and sending without asserting an explicit temporal sequence; sender remains unspecified."
+      ]
+    }
+  ],
+  "limitations": [
+    "One historical Senate report; convenience sample only. No claim of representativeness or broad deduplication.",
+    "Pending independent source/rights/meaning review. No engine run."
+  ],
+  "revision_note": "Independent reviewer corrected reference: and does not explicitly establish after.",
+  "independent_review": {
+    "reviewed_sha256": "ad952bd85d2138437e57b6e2bf34dbf1da1ce9e9eccadf391ad4b2c17687fd73",
+    "decision": "adopted",
+    "evidence": "PDF page 1 text, source and rights snapshot hashes, scalar spans and neutral coordinated reference verified; sender unspecified.",
+    "limitations": "One historical government report; convenience sample; no engine run."
+  }
+}

@@ -30,6 +30,20 @@ fn whole_span(text: &str) -> Span {
     }
 }
 
+fn add_promoted_fixture(pilot: &mut Pilot, adopted: Pilot, prior_id: &str, adopted_id: &str) {
+    // Keep earlier fixtures intact. The next fixture can add a reference to the same source.
+    let prior = pilot.cases.iter().find(|case| case.id == prior_id).unwrap();
+    let replacement = adopted
+        .cases
+        .iter()
+        .find(|case| case.id == adopted_id)
+        .unwrap();
+    assert_eq!(prior.text, replacement.text);
+    assert!(prior.reference.is_none() && replacement.reference.is_some());
+    pilot.cases.retain(|case| case.id != prior_id);
+    pilot.cases.extend(adopted.cases);
+}
+
 #[test]
 fn public_english_cases_translate_or_keep_their_fallback() {
     let mut pilot: Pilot = serde_json::from_str(include_str!("data/en_zh/plain_writing_v1.json"))
@@ -49,21 +63,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         ),
     ] {
         let adopted: Pilot = serde_json::from_str(fixture).expect("valid public pilot fixture");
-        // Keep earlier fixtures intact. The next fixture can add a reference to the same source.
-        let prior = pilot
-            .cases
-            .iter()
-            .find(|case| case.id == promoted_id)
-            .unwrap();
-        let replacement = adopted
-            .cases
-            .iter()
-            .find(|case| case.id == promoted_id)
-            .unwrap();
-        assert_eq!(prior.text, replacement.text);
-        assert!(prior.reference.is_none() && replacement.reference.is_some());
-        pilot.cases.retain(|case| case.id != promoted_id);
-        pilot.cases.extend(adopted.cases);
+        add_promoted_fixture(&mut pilot, adopted, promoted_id, promoted_id);
     }
     let event_times: Pilot =
         serde_json::from_str(include_str!("data/en_zh/event_start_time_v1.json"))
@@ -97,6 +97,15 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let minimum_deadline: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/minimum_deadline_v1.json"))
+            .expect("valid adopted minimum deadline examples");
+    add_promoted_fixture(
+        &mut pilot,
+        minimum_deadline,
+        "DUR-RANGE-NPS-DEADLINE-CONTROL-01",
+        "MIN-DEADLINE-04",
+    );
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +159,7 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (55, 32));
 }
 
 #[test]

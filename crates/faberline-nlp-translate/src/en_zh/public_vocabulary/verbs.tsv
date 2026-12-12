@@ -1,0 +1,32 @@
+# base	present 3sg	past	participle	zh-Hant	actor roles	patient roles	evidence
+begin	begins	began	begun	開始	event	-	ENP-TS-01|EVT-DATE-BEGIN-CENSUS-1950-01
+check	checks	checked	checked	查看	human,org	info	EN-REQ-C02
+close	closes	closed	closed	閉館	@visitor center	-	MIN-DEADLINE-01
+collect	collects	collected	collected	採集	human,org	@sample,@water sample	USGS-ROLE-ACTIVE-01|USGS-ROLE-PASSIVE-01
+collect	collects	collected	collected	蒐集	human,org	info	FC-07
+complete	completes	completed	completed	完成	human,org	@study,@form,@application,@report	DUR-RANGE-NPS-01|COMPENSATION-02
+contact	contacts	contacted	contacted	聯絡	human,org	human,org	COND-CFTC-01|CTRL-DIGITAL-WHEN-01
+download	downloads	downloaded	downloaded	下載	human,org	@table,@document,@file,@form,@report	FC-C03
+end	ends	ended	ended	結束	event	-	EVT-DATE-END-CENSUS-HPS-01
+file	files	filed	filed	提交	human,org	@report,@request,@application,@form,@tax return	EN-DATE-C02|MIN-DEADLINE-03
+include	includes	included	included	包含	@foia request,@request,@report,@form,@description	text,info	FC-02
+install	installs	installed	installed	安裝	human,org	@insulation	DOE-COND-BASEMENT
+keep	keeps	kept	kept	保存	human,org	@document,@important document,@record,@file	FC-06
+leave	leaves	left	left	留下	human	@rope,@trip plan	FC-04|FC-05
+omit	omits	omitted	omitted	省略	human	@word,@sentence	ENP-03|ENP-05
+open	opens	opened	opened	打開	@door	-	ENP-TS-C02
+pollute	pollutes	polluted	polluted	污染	human,org	@lake	EN-ROLE-01A
+produce	produces	produced	produced	編製	human,org	@statistics	FC-07
+propose	proposes	proposed	proposed	提出	human,org	@regulation	EN-ROLE-02A
+provide	provides	provided	provided	提供	human,org	text,info,@blank paper,@pencil	FC-09|FC-10
+read	reads	read	read	閱讀	human	text	LINK-SEQ-03
+receive	receives	received	received	收到	human,org	@payment,@bonus,@pension,@child support,@medical insurance benefits	COMPENSATION-02|COMPENSATION-03
+require	requires	required	required	需要	org,@campsite,@event,@application,@permit	@permit,@document,@application	EN-PERM-P02|PERMIT-CONTROL-01
+return	returns	returned	returned	歸還	human,org	@chair,@document,@record	MIN-DEADLINE-01|MIN-DEADLINE-CONTROL-01
+review	reviews	reviewed	reviewed	審查	human,org	text	COND-ROLES-CONTROL-02
+save	saves	saved	saved	儲存	human,org	@file,@document	LINK-SEQ-01
+select	selects	selected	selected	選擇	human,org	@value,@location	LINK-SEQ-01|LINK-SEQ-02
+sign	signs	signed	signed	簽署	human,org	text	LINK-SEQ-03
+start	starts	started	started	開始	event	-	ENP-TS-04
+submit	submits	submitted	submitted	送交	human,org	@document,@form,@report,@foia request,@request,@application,@record	FC-01|FC-03
+write	writes	wrote	written	撰寫	human	text	ENP-01|ENP-10

@@ -1,0 +1,214 @@
+{
+  "id": "en-zh-hant-park-access-v1",
+  "status": "independently_adopted",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "summary": "Official park questions and rules covering authorization scope, coordinated allowed actors, and separate overnight limits.",
+  "cases": [
+    {
+      "id": "PARK-QUESTION-01",
+      "role": "positive",
+      "source_text": "Can I drive my own vehicle into the park?",
+      "source_url": "https://www.nps.gov/yose/faqs.htm",
+      "location": "Frequently Asked Questions, complete question heading about driving one's own vehicle.",
+      "first_party_credit": "National Park Service, Yosemite National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "我可以開自己的車進園區嗎？",
+      "allowed_wording_zh_Hant": [
+        "我可以開自己的車進入園區嗎？"
+      ],
+      "meaning_checks": [
+        "Keep the speaker and the ownership of the vehicle.",
+        "The question is about going into the park. Do not supply an answer."
+      ]
+    },
+    {
+      "id": "PARK-QUESTION-02",
+      "role": "positive",
+      "source_text": "Can I drive my two-wheel-drive vehicle on ORV routes?",
+      "source_url": "https://www.nps.gov/caha/planyourvisit/orv_faq.htm",
+      "location": "Off-road Vehicle Frequently Asked Questions, complete question immediately before the answer on two-wheel-drive vehicles.",
+      "first_party_credit": "National Park Service, Cape Hatteras National Seashore.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "我可以開自己的兩輪驅動車走越野車路線嗎？",
+      "allowed_wording_zh_Hant": [
+        "我可以開自己的兩輪驅動車在越野車路線上行駛嗎？"
+      ],
+      "meaning_checks": [
+        "Keep this as a permission question about the speaker's two-wheel-drive vehicle.",
+        "Keep off-road vehicle routes as the destination. Do not add any condition from the separate answer."
+      ]
+    },
+    {
+      "id": "PARK-ONLY-01",
+      "role": "positive",
+      "source_text": "Vehicles from NPS and emergency vehicles (police/firefighting/ambulance) have access to all tracts.",
+      "source_url": "https://parkplanning.nps.gov/showFile.cfm?projectID=97189&sfid=739018#page=111",
+      "location": "May 2024 Off-Road Vehicle Management Environmental Assessment, Appendix D, D-1, PDF page 111, paragraph preceding the vehicle category table.",
+      "first_party_credit": "National Park Service, Fire Island National Seashore.",
+      "license": "Public domain: first-party National Park Service historical environmental assessment text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "國家公園管理局的車輛及緊急應變車輛（警車、消防車、救護車）可進入所有區段。",
+      "allowed_wording_zh_Hant": [
+        "國家公園管理局車輛和緊急應變車輛（警車、消防車及救護車）可通行所有區段。"
+      ],
+      "meaning_checks": [
+        "Keep NPS vehicles and the emergency vehicle category with the written police, firefighting and ambulance examples.",
+        "All tracts are accessible to these categories. The sentence does not claim that these are the only authorized users."
+      ]
+    },
+    {
+      "id": "PARK-ONLY-02",
+      "role": "positive",
+      "source_text": "Only the authorized holder and their employee(s) may conduct business under this permit.",
+      "source_url": "https://www.nps.gov/yose/getinvolved/dobusinesswithus.htm",
+      "location": "Business Permits and Commercial Use Authorizations, Chain Sales, Authorized Activity, second sentence.",
+      "first_party_credit": "National Park Service, Yosemite National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "只有獲授權的持有人及其員工可以依這份許可營業。",
+      "allowed_wording_zh_Hant": [
+        "依這份許可，僅獲授權的持有人及其員工可以營業。"
+      ],
+      "meaning_checks": [
+        "Only the authorized holder and employees of that holder may conduct business.",
+        "This permission applies under the specified permit. Do not extend it to all employees or people outside that permit."
+      ]
+    },
+    {
+      "id": "PARK-ONLY-03",
+      "role": "positive",
+      "source_text": "The permit is only for use of the specific area and time period designated on the permit.",
+      "source_url": "https://home.nps.gov/hosp/planyourvisit/guidelines-for-first-amendment-activities.htm",
+      "location": "Guidelines for First Amendment Activities, permit terms, first sentence of the bullet on designated area and time.",
+      "first_party_credit": "National Park Service, Hot Springs National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "這份許可只適用於許可證上指定的區域與時段。",
+      "allowed_wording_zh_Hant": [
+        "此許可僅限在許可證指定的區域及時段內使用。"
+      ],
+      "meaning_checks": [
+        "Only limits the authorized area and time period, not a person or vehicle.",
+        "Both limits come from the permit. Do not imply that the holder has exclusive use."
+      ]
+    },
+    {
+      "id": "PARK-STAY-01",
+      "role": "positive",
+      "source_text": "Persons may not stay more than one (1) night in a row at any backcountry shelter or campsite.",
+      "source_url": "https://www.nps.gov/grsm/learn/management/compendium.htm",
+      "location": "Superintendent's Compendium, §2.10 Camping and food storage, backcountry stay limits, first sentence after the label.",
+      "first_party_credit": "National Park Service, Great Smoky Mountains National Park, Superintendent's Compendium.",
+      "license": "Public domain: first-party National Park Service regulation text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "不得在野外的任何避難小屋或營地連住超過一晚。",
+      "allowed_wording_zh_Hant": [
+        "在任何野外避難小屋或營地，最多只能連住一晚。"
+      ],
+      "meaning_checks": [
+        "The rule applies at any backcountry shelter or campsite and covers both kinds of place.",
+        "More than one night in a row is prohibited. The statement does not prohibit a single overnight stay."
+      ]
+    },
+    {
+      "id": "PARK-STAY-02",
+      "role": "positive",
+      "source_text": "Campers can move to another backcountry site for the fourth night, but no more than 7 consecutive nights per permit.",
+      "source_url": "https://www.nps.gov/havo/planyourvisit/hike_bc.htm",
+      "location": "Backcountry Hiking, paragraph about the eight backcountry campsites, second sentence.",
+      "first_party_credit": "National Park Service, Hawaiʻi Volcanoes National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "露營者第四晚可以換到另一處野外營地，但每張許可證最多可連住7晚。",
+      "allowed_wording_zh_Hant": [
+        "露營者可在第四晚換到另一個野外營地，但每張許可證不得連住超過7晚。"
+      ],
+      "meaning_checks": [
+        "Moving to another backcountry site for the fourth night is allowed, not required.",
+        "The total limit is 7 consecutive nights per permit. Do not apply seven nights separately to each site."
+      ]
+    },
+    {
+      "id": "PARK-STAY-03",
+      "role": "positive",
+      "source_text": "Backcountry camping may not exceed 2 nights in one campsite location or 14 consecutive nights in the backcountry.",
+      "source_url": "https://home.nps.gov/shen/planyourvisit/backcountry-regulations.htm",
+      "location": "Backcountry Permit & Regulations, first sentence of the paragraph on the length of stay.",
+      "first_party_credit": "National Park Service, Shenandoah National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "野外露營時，在同一處營地不得住超過2晚，在野外也不得連住超過14晚。",
+      "allowed_wording_zh_Hant": [
+        "野外露營在同一處營地最多可住2晚，在野外則最多可連住14晚。"
+      ],
+      "meaning_checks": [
+        "The two-night limit applies to one campsite location. The source does not apply the word consecutive to that limit.",
+        "The fourteen-consecutive-night limit applies in the backcountry overall. Both restrictions apply."
+      ]
+    },
+    {
+      "id": "PARK-STAY-04",
+      "role": "positive",
+      "source_text": "There is a maximum of 2 consecutive nights at any one site, 3 nights on Jackson Lake.",
+      "source_url": "https://home.nps.gov/grte/planyourvisit/backcountry-faqs.htm",
+      "location": "Backcountry Camping FAQs, separate reservations per night question, third sentence of the answer.",
+      "first_party_credit": "National Park Service, Grand Teton National Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "每處營地最多可連住2晚，傑克遜湖則最多可住3晚。",
+      "allowed_wording_zh_Hant": [
+        "同一處營地最多連住2晚，Jackson Lake 則最多3晚。"
+      ],
+      "meaning_checks": [
+        "Any one site has a general maximum of two consecutive nights.",
+        "Jackson Lake has the stated three-night exception. Do not apply it to every site or treat it as a minimum."
+      ]
+    },
+    {
+      "id": "PARK-CONTROL-01",
+      "role": "fallback_control",
+      "source_text": "Permits cannot be issued for more than 3 consecutive nights",
+      "source_url": "https://www.nps.gov/blri/planyourvisit/backcountry-camping.htm",
+      "location": "Backcountry Camping, permit conditions, full bullet with no terminal punctuation.",
+      "first_party_credit": "National Park Service, Blue Ridge Parkway.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior output. It has no target reference.",
+        "The limit applies to permit issuance. Do not recast it as a stay limit at one campsite."
+      ]
+    },
+    {
+      "id": "PARK-CONTROL-02",
+      "role": "fallback_control",
+      "source_text": "EPMADs may be used only on Park roads, in parking areas, and on routes designated as open to motor vehicles.",
+      "source_url": "https://home.nps.gov/goga/learn/management/superintendents-compendium.htm",
+      "location": "Superintendent's Compendium, EPMAD use, the bullet listing park roads, parking areas and routes open to motor vehicles.",
+      "first_party_credit": "National Park Service, Golden Gate National Recreation Area.",
+      "license": "Public domain: first-party National Park Service regulation text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior output. It has no target reference.",
+        "Only limits three locations for the activity. Do not infer three permitted actor groups or drop a location."
+      ]
+    },
+    {
+      "id": "PARK-CONTROL-03",
+      "role": "fallback_control",
+      "source_text": "Other areas of access are restricted to authorized and emergency vehicles and personnel only.",
+      "source_url": "https://www.nps.gov/prwi/faqs.htm?fullweb=1",
+      "location": "Frequently Asked Questions, General, “Where is the park entrance?”, second sentence of the answer.",
+      "first_party_credit": "National Park Service, Prince William Forest Park.",
+      "license": "Public domain: first-party National Park Service website text. Excludes images, marks and third-party material.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior output. It has no target reference.",
+        "The coordination of authorized and emergency vehicles and personnel is ambiguous in the standalone sentence. Do not guess which adjective governs personnel."
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "2f1c39e41db129dc816ec71815c046cf5728e8bb05d39394799c7f17bc1f30fb",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1023#issuecomment-7466190655"
+}

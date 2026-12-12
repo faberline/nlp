@@ -1,0 +1,353 @@
+{
+  "id": "en-zh-hant-availability-location-public-dev-v1",
+  "status": "independently_adopted",
+  "purpose": "Standalone service availability and location statements and questions, plus scope controls.",
+  "rights_limit": "Only cited agency page prose is proposed. Exclude images, logos and third-party content; independent review must establish federal authorship.",
+  "snapshot_date": "2026-12-07",
+  "cases": [
+    {
+      "id": "AV-01",
+      "role": "target",
+      "source_text": "Accessible restrooms are available at all visitor information stations and most campgrounds.",
+      "source_url": "https://www.nps.gov/noca/planyourvisit/accessibility.htm",
+      "location": "Accessibility, opening",
+      "source_date": "2020-08-07",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/noca.html",
+      "source_snapshot_sha256": "542704d52e886def11ec9b670ca0fa1bb9f1dbb4ff315272f5c47fea7a48f760",
+      "meaning_checks": [
+        "保留所有資訊站與大多數露營區，兩者的範圍不同。"
+      ],
+      "runtime_reference_zh_Hant": "所有遊客資訊站和大多數露營區都有無障礙廁所。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-02",
+      "role": "target",
+      "source_text": "There is a ramp into the center and an elevator inside.",
+      "source_url": "https://www.nps.gov/noca/planyourvisit/accessibility.htm",
+      "location": "Accessibility, opening",
+      "source_date": "2020-08-07",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/noca.html",
+      "source_snapshot_sha256": "542704d52e886def11ec9b670ca0fa1bb9f1dbb4ff315272f5c47fea7a48f760",
+      "meaning_checks": [
+        "坡道通往中心，電梯位於裡面。"
+      ],
+      "runtime_reference_zh_Hant": "進入中心有坡道，內部有電梯。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-03",
+      "role": "target",
+      "source_text": "Several wheelchair-accessible restrooms are available.",
+      "source_url": "https://www.nps.gov/dena/planyourvisit/physicalmobility.htm",
+      "location": "West of Savage River, Toklat River, Restrooms",
+      "source_date": "2025-05-28",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/dena.html",
+      "source_snapshot_sha256": "4dd476c998785ebdd3f0146559e29c5f39a8920c5e083ff6868c8892bc3616c2",
+      "meaning_checks": [
+        "保留數量為幾間及輪椅可使用。"
+      ],
+      "runtime_reference_zh_Hant": "有幾間輪椅可使用的無障礙廁所。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-04",
+      "role": "target",
+      "source_text": "There are no shower facilities.",
+      "source_url": "https://www.nps.gov/dena/planyourvisit/physicalmobility.htm",
+      "location": "Campgrounds, Savage River Campground, Restrooms / showers",
+      "source_date": "2025-05-28",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/dena.html",
+      "source_snapshot_sha256": "4dd476c998785ebdd3f0146559e29c5f39a8920c5e083ff6868c8892bc3616c2",
+      "meaning_checks": [
+        "保留不存在的否定，不推斷廁所也沒有。"
+      ],
+      "runtime_reference_zh_Hant": "沒有淋浴設施。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-05",
+      "role": "target",
+      "source_text": "There are no public water sources available outside the visitor center.",
+      "source_url": "https://www.nps.gov/acad/planyourvisit/accessibility.htm",
+      "location": "Visitor center, Water",
+      "source_date": "2026-09-23",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/acad.html",
+      "source_snapshot_sha256": "2038b3184fc112b61068a7b59570efeb3733a4798b720f98deddb98127e8c688",
+      "meaning_checks": [
+        "否定限定在遊客中心外的公共水源。"
+      ],
+      "runtime_reference_zh_Hant": "遊客中心外沒有供公眾使用的水源。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-06",
+      "role": "target",
+      "source_text": "There is no outdoor seating available at the rear entrance to the visitor center.",
+      "source_url": "https://www.nps.gov/acad/planyourvisit/accessibility.htm",
+      "location": "Visitor center, Benches/Seating",
+      "source_date": "2026-09-23",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/acad.html",
+      "source_snapshot_sha256": "2038b3184fc112b61068a7b59570efeb3733a4798b720f98deddb98127e8c688",
+      "meaning_checks": [
+        "保留後門、戶外與沒有座位。"
+      ],
+      "runtime_reference_zh_Hant": "遊客中心後門沒有戶外座位。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-07",
+      "role": "target",
+      "source_text": "There is a picnic area next to the visitor center parking lot.",
+      "source_url": "https://www.nps.gov/hafe/planyourvisit/physical-mobility.htm",
+      "location": "Picnic Area",
+      "source_date": "2026-07-16",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/hafe.html",
+      "source_snapshot_sha256": "ef5e1563035d2f9405309a3f498120c5659b5e093174e28088f084876a21cc41",
+      "meaning_checks": [
+        "野餐區在停車場旁，不是在中心內。"
+      ],
+      "runtime_reference_zh_Hant": "遊客中心停車場旁有一處野餐區。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-08",
+      "role": "target",
+      "source_text": "Men’s and women’s restrooms are in the building next to the visitor center.",
+      "source_url": "https://www.nps.gov/hafe/planyourvisit/physical-mobility.htm",
+      "location": "Restrooms",
+      "source_date": "2026-07-16",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/hafe.html",
+      "source_snapshot_sha256": "ef5e1563035d2f9405309a3f498120c5659b5e093174e28088f084876a21cc41",
+      "meaning_checks": [
+        "男女廁所在中心旁的建築物內。"
+      ],
+      "runtime_reference_zh_Hant": "男女廁所在遊客中心旁的建築物內。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-09",
+      "role": "target",
+      "source_text": "There are two drinking fountains with water bottle fillers outside of the visitor center.",
+      "source_url": "https://www.nps.gov/hafe/planyourvisit/physical-mobility.htm",
+      "location": "Drinking Fountains",
+      "source_date": "2026-07-16",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/hafe.html",
+      "source_snapshot_sha256": "ef5e1563035d2f9405309a3f498120c5659b5e093174e28088f084876a21cc41",
+      "meaning_checks": [
+        "保留兩座、裝水設備及中心外。"
+      ],
+      "runtime_reference_zh_Hant": "遊客中心外有兩座附設水瓶裝水設備的飲水機。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-10",
+      "role": "target",
+      "source_text": "There is no parking available at the National Archives.",
+      "source_url": "https://visit.archives.gov/visit/location-parking-amenities",
+      "location": "Parking",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "National Archives and Records Administration",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/archives.html",
+      "source_snapshot_sha256": "afd8c15ce34b42db31cad1f9701efd28397d7b477d1c4a20060af339f9cee0aa",
+      "meaning_checks": [
+        "僅否定館內停車，不推定周邊停車。"
+      ],
+      "runtime_reference_zh_Hant": "國家檔案館沒有提供停車位。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-11",
+      "role": "target",
+      "source_text": "Limited street parking is available on 7th Street and Constitution Avenue and throughout the neighborhood.",
+      "source_url": "https://visit.archives.gov/visit/location-parking-amenities",
+      "location": "Parking",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "National Archives and Records Administration",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/archives.html",
+      "source_snapshot_sha256": "afd8c15ce34b42db31cad1f9701efd28397d7b477d1c4a20060af339f9cee0aa",
+      "meaning_checks": [
+        "保留有限數量及三個地點範圍。"
+      ],
+      "runtime_reference_zh_Hant": "第七街、憲法大道及附近街區有數量有限的路邊停車位。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-12",
+      "role": "target",
+      "source_text": "Are wheelchairs available for use in Library of Congress buildings?",
+      "source_url": "https://www.loc.gov/accessibility/frequently-asked-questions/",
+      "location": "Accessibility FAQ, wheelchairs",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "Library of Congress",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.loc.gov/legal/security-copyright-and-privacy/understanding-copyright/",
+      "source_snapshot": "sources/loc.html",
+      "source_snapshot_sha256": "a8f92a974ec61897cba2ba257866f1ded6a4f9dd30b4731c610c8d525fc4690d",
+      "meaning_checks": [
+        "保留是非問句，不憑答案推定可用。"
+      ],
+      "runtime_reference_zh_Hant": "美國國會圖書館的建築物內有輪椅可供使用嗎？",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-13",
+      "role": "target",
+      "source_text": "Does the Library of Congress have accessible restrooms?",
+      "source_url": "https://www.loc.gov/accessibility/frequently-asked-questions/",
+      "location": "Accessibility FAQ, restrooms",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "Library of Congress",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.loc.gov/legal/security-copyright-and-privacy/understanding-copyright/",
+      "source_snapshot": "sources/loc.html",
+      "source_snapshot_sha256": "a8f92a974ec61897cba2ba257866f1ded6a4f9dd30b4731c610c8d525fc4690d",
+      "meaning_checks": [
+        "保留是非問句，不補答案。"
+      ],
+      "runtime_reference_zh_Hant": "美國國會圖書館有無障礙廁所嗎？",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-14",
+      "role": "target",
+      "source_text": "Where are the accessible restrooms located?",
+      "source_url": "https://www.nps.gov/subjects/accessibility/physical-mobility.htm",
+      "location": "Physical mobility, Restrooms",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/mobility.html",
+      "source_snapshot_sha256": "c2de2eb213a8a3d44deef26476889cc3ea48c5c4355e57da5ba16a6fab6ad28f",
+      "meaning_checks": [
+        "保留地點開放問句。"
+      ],
+      "runtime_reference_zh_Hant": "無障礙廁所位於哪裡？",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "AV-C01",
+      "role": "control",
+      "source_text": "The visitor center doors can be opened automatically using the push buttons next to the doors.",
+      "source_url": "https://www.nps.gov/hafe/planyourvisit/physical-mobility.htm",
+      "location": "Inside the Visitor Center",
+      "source_date": "2026-07-16",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/hafe.html",
+      "source_snapshot_sha256": "ef5e1563035d2f9405309a3f498120c5659b5e093174e28088f084876a21cc41",
+      "meaning_checks": [
+        "被動能力與按鈕手段；不得當作位置陳述。"
+      ],
+      "runtime_reference_zh_Hant": null,
+      "allowed_wording_zh_Hant": [],
+      "illustrative_zh_Hant": "遊客中心的門可使用門旁按鈕自動開啟。",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "AV-C02",
+      "role": "control",
+      "source_text": "The approach to the Golden West Visitor Center is an unpaved, sloping path which can be negotiated with assistance.",
+      "source_url": "https://www.nps.gov/noca/planyourvisit/accessibility.htm",
+      "location": "Accessibility, opening",
+      "source_date": "2020-08-07",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/noca.html",
+      "source_snapshot_sha256": "542704d52e886def11ec9b670ca0fa1bb9f1dbb4ff315272f5c47fea7a48f760",
+      "meaning_checks": [
+        "保留斜坡、未鋪面與需協助的能力。"
+      ],
+      "runtime_reference_zh_Hant": null,
+      "allowed_wording_zh_Hant": [],
+      "illustrative_zh_Hant": "通往 Golden West 遊客中心的是未鋪面的斜坡步道，可在協助下通行。",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "AV-C03",
+      "role": "control",
+      "source_text": "None of the sites are specifically designated as accessible, though most sites are level, and vehicle-accessible.",
+      "source_url": "https://www.nps.gov/dena/planyourvisit/physicalmobility.htm",
+      "location": "Campgrounds, Savage River Campground, Site accessibility",
+      "source_date": "2025-05-28",
+      "first_party_credit": "National Park Service",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/dena.html",
+      "source_snapshot_sha256": "4dd476c998785ebdd3f0146559e29c5f39a8920c5e083ff6868c8892bc3616c2",
+      "meaning_checks": [
+        "保留沒有特別指定與多數平坦可通車的轉折。"
+      ],
+      "runtime_reference_zh_Hant": null,
+      "allowed_wording_zh_Hant": [],
+      "illustrative_zh_Hant": "沒有營位被特別指定為無障礙營位，不過大多數營位地面平坦且車輛可到達。",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "AV-C04",
+      "role": "control",
+      "source_text": "Tickets are not required to visit the National Archives Museum but will enhance the visitor experience.",
+      "source_url": "https://visit.archives.gov/visit/location-parking-amenities",
+      "location": "Admission",
+      "source_date": "undated; snapshot 2026-12-07",
+      "first_party_credit": "National Archives and Records Administration",
+      "license": "Proposed US government public-domain text; individual authorship independent review required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/archives.html",
+      "source_snapshot_sha256": "afd8c15ce34b42db31cad1f9701efd28397d7b477d1c4a20060af339f9cee0aa",
+      "meaning_checks": [
+        "保留不需要和改善體驗的對比。"
+      ],
+      "runtime_reference_zh_Hant": null,
+      "allowed_wording_zh_Hant": [],
+      "illustrative_zh_Hant": "參觀國家檔案館博物館不需要門票，但門票會改善參觀體驗。",
+      "expected_behavior": "preserve_existing_baseline"
+    }
+  ],
+  "original_fixture_sha256": "4223a1372f0ec544a1448907dbfa36a44b41e9b77187bffd05a4f219ddd0ddbd",
+  "adoption_scope": "NPS and NARA agency visitor-service prose only; exclude images, third-party materials and scripts. Institutional authorship supported by NPS web-author documentation and National Archives Web Team; individual authorship not established. LOC institutional visitor FAQ questions added after additional scoped rights review; excludes collections and third-party content.",
+  "rights_evidence": [
+    "https://www.doi.gov/sites/default/files/uploads/nps-gov-pia.pdf",
+    "https://www.nps.gov/subjects/developer/cms-elements-structured-data.htm",
+    "https://www.nps.gov/aboutus/disclaimer.htm",
+    "https://www.archives.gov/research/start/faqs.html",
+    "https://www.archives.gov/global-pages/privacy.html",
+    "https://www.loc.gov/legal/security-copyright-and-privacy/understanding-copyright/"
+  ],
+  "excluded": [],
+  "review": "Independent review: source snapshots and text match; references preserve availability, accessibility, locations and control scope. No runtime measurement. LOC questions retain interrogative force, no answer inference; source and reference verified. Institutional authorship inferred from official administrative FAQ; individual author not independently identified."
+}

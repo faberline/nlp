@@ -7,6 +7,7 @@ pub(super) mod calendar_dates;
 pub(super) mod complete_clause;
 pub(super) mod direct_speech;
 pub(super) mod duration_range;
+pub(super) mod floor_insulation;
 pub(super) mod initial_condition;
 pub(super) mod locative_prohibition;
 pub(super) mod participant_roles;

@@ -58,21 +58,36 @@ pub(crate) fn translate_initial_condition(
     let comma = sentence.start_char + condition.len();
     // Require the relation to cover both full clauses of this sentence. A
     // relation alone does not establish that either clause can be translated.
-    let proven_boundary = relations.iter().any(|relation| {
-        relation.kind == RelationKind::Condition
-            && relation.level == RelationLevel::Clause
-            && relation.correlate.is_none()
-            && relation.connector.start_char == sentence.start_char
-            && relation.connector.end_char == sentence.start_char + 2
-            && relation.arg1.start_char == sentence.start_char
-            && relation.arg1.end_char == comma
-            && relation.arg2.start_char == comma + 2
-            && relation.arg2.end_char == sentence.end_char
-    });
-    if !proven_boundary {
+    if !has_initial_if_boundary(
+        sentence.start_char,
+        comma,
+        Span {
+            start_char: comma + 2,
+            end_char: sentence.end_char,
+        },
+        relations,
+    ) {
         return None;
     }
     let condition = Condition::parse(&condition.to_ascii_lowercase())?;
     let main_clause = consequence(&main_clause.to_ascii_lowercase(), condition)?;
     Some(format!("如果{}，{main_clause}。", condition.render()))
+}
+
+pub(super) fn has_initial_if_boundary(
+    sentence_start: usize,
+    condition_end: usize,
+    consequence: Span,
+    relations: &[Relation],
+) -> bool {
+    relations.iter().any(|relation| {
+        relation.kind == RelationKind::Condition
+            && relation.level == RelationLevel::Clause
+            && relation.correlate.is_none()
+            && relation.connector.start_char == sentence_start
+            && relation.connector.end_char == sentence_start + 2
+            && relation.arg1.start_char == sentence_start
+            && relation.arg1.end_char == condition_end
+            && relation.arg2 == consequence
+    })
 }

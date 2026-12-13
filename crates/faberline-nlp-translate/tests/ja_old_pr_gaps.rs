@@ -149,3 +149,37 @@ fn a_two_digit_class_period_is_one_ordinal() {
         "第十二節次是音樂。",
     );
 }
+
+#[test]
+fn shikumi_is_a_noun_where_a_particle_says_so() {
+    for (source, word) in [
+        ("電車のしくみを説明しました。", "電車的構造"),
+        ("時計の仕組みを説明しました。", "構造"),
+        ("社会のしくみを学びます。", "社會的機制"),
+        ("このしくみは簡単です。", "機制"),
+        ("新しいしくみが必要です。", "機制"),
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(
+            target.contains(word) && !target.contains("しくみ") && !target.contains("仕組み"),
+            "{source}: {target}"
+        );
+    }
+    // Here しくむ is the verb.
+    for source in [
+        "彼らは計画をしくみました。",
+        "悪事をしくみ、町を去りました。",
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(
+            !target.contains("機制") && !target.contains("構造"),
+            "{source}: {target}"
+        );
+    }
+    let locked = run(
+        "電車のしくみを説明しました。",
+        &[(GlossaryKind::DomainTerm, "しくみ", "運作原理")],
+    );
+    assert!(locked.target_text.contains("運作原理"));
+    assert_eq!(locked.glossary_hits.len(), 1);
+}

@@ -45,6 +45,7 @@ mod household_entry;
 mod lesson_start;
 pub(crate) mod letter_deadline;
 mod lighting_replacement;
+mod mechanism;
 mod meeting_deadline;
 mod meeting_voice;
 pub(crate) mod naide_locks;
@@ -696,6 +697,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if target == TargetVariant::ZhHant {
         copular_time::mark_starts(&mut atoms, doc);
+        mechanism::mark(&mut atoms);
     }
     honorifics.enter_sentence(
         doc.segmentation.sentences[sentence_idx].paragraph,
@@ -31525,6 +31527,9 @@ fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upo
         return reading.to_owned();
     }
     if let Some(reading) = floor_reference::render(surface, lemma) {
+        return reading.to_owned();
+    }
+    if let Some(reading) = mechanism::gloss(lemma) {
         return reading.to_owned();
     }
     if lemma == Some(ohanashi::CONVERSE) {

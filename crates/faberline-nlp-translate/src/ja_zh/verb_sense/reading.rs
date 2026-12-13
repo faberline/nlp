@@ -111,8 +111,10 @@ fn describes_book_topic(topic: &[Atom], book: &Atom) -> Option<String> {
             let mechanism = matches!(head.surface.as_str(), "しくみ" | "仕組み");
             // The kana noun may be analyzed as the verb しくむ. In this
             // object phrase, the two case links prove the nominal reading.
-            let repaired_owner =
-                mechanism && head.lemma.as_deref() == Some("しくむ") && linked(owner, book, "nmod");
+            let repaired_owner = mechanism
+                && (head.lemma.as_deref() == Some("しくむ")
+                    || crate::ja_zh::mechanism::gloss(head.lemma.as_deref()).is_some())
+                && linked(owner, book, "nmod");
             if !(linked(owner, head, "nmod") || repaired_owner) {
                 return None;
             }

@@ -185,6 +185,22 @@ class B1GlossTest(unittest.TestCase):
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", pos, pos)), gloss)
 
+    def test_other_reviewed_glosses_keep_the_common_sense(self):
+        for surface, decided, mask, gloss in (
+            ("消飛ぶ", "VERB", "VERB", "消失無蹤"),
+            ("大昔", "-", "ADV|NOUN", "很久以前"),
+            ("献杯", "-", "NOUN|VERB", "舉杯悼念"),
+            ("うらがれる", "VERB", "VERB", "枝葉從尖端枯萎"),
+            ("待ち侘る", "VERB", "VERB", "苦苦等候"),
+            ("にょきにょき", "ADV", "ADV", "接連冒出"),
+            ("ピカッと", "ADV", "ADV", "閃一下"),
+            ("グツグツ", "ADV", "ADV", "咕嘟"),
+            ("トビ", "NOUN", "NOUN", "老鷹"),
+            ("ワークブック", "NOUN", "NOUN", "習作簿"),
+        ):
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", decided, mask)), gloss)
+
     def test_deferred_entries_keep_their_original_lexicon_rows(self):
         for surface in ("まんざら", "あながち", "かならずしも", "滅多に", "浜", "濱", "石垣"):
             with self.subTest(surface=surface):

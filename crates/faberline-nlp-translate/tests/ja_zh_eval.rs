@@ -16,8 +16,8 @@ mod ja_zh_chrf;
 
 use faberline_nlp::doc::model::Backend;
 use faberline_nlp_translate::{
-    TargetVariant, TranslateOptions, TranslationGlossary, TranslationTrack, analyze_and_translate,
-    sha256_hex,
+    GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslationGlossary,
+    TranslationTrack, analyze_and_translate, sha256_hex,
 };
 use ja_zh_chrf::chrf;
 
@@ -35,6 +35,7 @@ enum Split {
     Test,
 }
 
+#[derive(Clone)]
 struct Row {
     id: String,
     set: Split,
@@ -462,6 +463,137 @@ const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不�
 
 fn challenge_with(row: &str) -> String {
     format!("{HEADER}\n{row}\n")
+}
+
+const SHIPPING_RECIPIENT_HEADER: &str =
+    "id\tset\tgenre\tphenomenon\tja\tzh_hant\tgloss_surface\tgloss_target";
+const SHIPPING_RECIPIENT_GROUPS: [&str; 2] = ["shipping_recipient", "shipping_recipient_control"];
+
+struct ShippingRecipientRow {
+    row: Row,
+    glossary_surface: Option<String>,
+    glossary_target: Option<String>,
+}
+
+fn parse_shipping_recipient_dev(text: &str) -> Result<Vec<ShippingRecipientRow>, String> {
+    if text.lines().skip(1).any(|line| {
+        !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev")
+    }) {
+        return Err("expected only dev rows".to_owned());
+    }
+    let mut lines = text.lines();
+    if lines.next() != Some(SHIPPING_RECIPIENT_HEADER) {
+        return Err("shipping_recipient_dev.tsv header mismatch".to_owned());
+    }
+    let mut seen = HashSet::new();
+    let mut groups = BTreeMap::<String, usize>::new();
+    let mut rows = Vec::new();
+    for (index, line) in lines.enumerate() {
+        if line.trim().is_empty() { continue; }
+        let columns: Vec<_> = line.split('\t').collect();
+        if columns.len() != 8 {
+            return Err(format!("line {}: expected 8 columns", index + 2));
+        }
+        if !seen.insert(columns[0].to_owned()) { return Err("duplicate id".to_owned()); }
+        if !SHIPPING_RECIPIENT_GROUPS.contains(&columns[3]) {
+            return Err(format!("unknown group {:?}", columns[3]));
+        }
+        if columns[4].trim().is_empty() || columns[5].trim().is_empty() {
+            return Err("source and reference are required".to_owned());
+        }
+        let surface = (!columns[6].is_empty()).then(|| columns[6].to_owned());
+        let target = (!columns[7].is_empty()).then(|| columns[7].to_owned());
+        if surface.is_some() != target.is_some() { return Err("incomplete glossary pair".to_owned()); }
+        if let (Some(surface), Some(target)) = (&surface, &target) {
+            if columns[4].matches(surface).count() != 1 {
+                return Err("glossary surface must occur exactly once in source".to_owned());
+            }
+            if !columns[5].contains(target) {
+                return Err("reference must contain glossary target".to_owned());
+            }
+        }
+        *groups.entry(columns[3].to_owned()).or_default() += 1;
+        rows.push(ShippingRecipientRow {
+            row: Row { id: columns[0].to_owned(), set: Split::Dev,
+                phenomenon: columns[3].to_owned(), ja: columns[4].to_owned(),
+                refs: vec![columns[5].to_owned()] },
+            glossary_surface: surface,
+            glossary_target: target,
+        });
+    }
+    if rows.len() != 16 || SHIPPING_RECIPIENT_GROUPS.iter().any(|group| groups.get(*group) != Some(&8)) {
+        return Err("expected exactly 8 rows in each shipping recipient group".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn shipping_recipient_dev_bank_rejects_bad_splits_groups_counts_and_glossaries() {
+    let focus = "sr01\tdev\tdaily\tshipping_recipient\t私は田中さんへ荷物を送りました。\t我把包裹寄給田中先生。\t田中さん\t田中先生";
+    let control = "sc01\tdev\tdaily\tshipping_recipient_control\t私は田中さんに荷物を送りました。\t我把包裹寄給田中先生。\t\t";
+    let valid = format!("{SHIPPING_RECIPIENT_HEADER}\n{focus}\n{control}\n");
+    assert!(parse_shipping_recipient_dev(&valid).is_err(), "requires eight rows per group");
+    assert!(parse_shipping_recipient_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let unknown = control.replace("shipping_recipient_control", "other");
+    assert!(parse_shipping_recipient_dev(&format!("{valid}{unknown}\n")).is_err());
+    let miss = focus.replace("田中さん\t田中先生", "\t田中先生");
+    assert!(parse_shipping_recipient_dev(&format!("{SHIPPING_RECIPIENT_HEADER}\n{miss}\n")).is_err());
+    let misplaced = focus.replace("\t我把包裹寄給田中先生。", "\t我把包裹寄給人物。" );
+    assert!(parse_shipping_recipient_dev(&format!("{SHIPPING_RECIPIENT_HEADER}\n{misplaced}\n")).is_err());
+}
+
+#[test]
+fn ja_zh_hant_shipping_recipient_dev_report() {
+    let path = data_dir().join("shipping_recipient_dev.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read shipping_recipient_dev.tsv");
+    let examples = parse_shipping_recipient_dev(&bank)
+        .unwrap_or_else(|error| panic!("shipping_recipient_dev.tsv: {error}"));
+    let rows: Vec<_> = examples.iter().map(|example| example.row.clone()).collect();
+    let empty = TranslationGlossary::new();
+    let mut glossary = TranslationGlossary::new();
+    let mut config = String::new();
+    for example in &examples {
+        if let (Some(surface), Some(target)) = (&example.glossary_surface, &example.glossary_target) {
+            writeln!(config, "{surface}\t{target}").unwrap();
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: surface.clone(), surfaces: vec![surface.clone()],
+                targets: [(TargetVariant::ZhHant, target.clone())].into(), ..Default::default()
+            });
+        }
+    }
+    let empty_scores: Vec<_> = rows.iter().map(|row| score_row(row, &empty)).collect();
+    let glossary_scores: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    println!("report\tshipping_recipient_bank_sha256\t{}", sha256_hex(&bank));
+    println!("report\tshipping_recipient_glossary_sha256\t{}", sha256_hex(&config));
+    for (name, scores) in [("empty", empty_scores), ("fixed_glossary", glossary_scores)] {
+        for (key, aggregate) in aggregate(&rows, &scores) {
+            if key.starts_with("dev/shipping_recipient") {
+                println!("report\t{name}/{key}\tn={}\tchrF={:.2}\texact={}/{}", aggregate.n,
+                    aggregate.chrf(), aggregate.exact, aggregate.n);
+                assert_eq!(aggregate.errors, 0, "translation errors in {name}/{key}");
+            }
+        }
+    }
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut hits = 0;
+    for example in examples.iter().filter(|row| row.glossary_surface.is_some()) {
+        let doc = analyze_and_translate(&example.row.ja, &options, &glossary, None, Backend::Onnx)
+            .expect("translation for glossary-hit report");
+        let surface = example.glossary_surface.as_deref().unwrap();
+        let target = example.glossary_target.as_deref().unwrap();
+        let matching: Vec<_> = doc.glossary_hits.iter()
+            .filter(|hit| hit.kind == GlossaryKind::DomainTerm && hit.canonical == surface).collect();
+        assert_eq!(matching.len(), 1, "specified name must have exactly one glossary hit");
+        let hit = matching[0];
+        let source: String = example.row.ja.chars().skip(hit.source_span.start_char)
+            .take(hit.source_span.end_char - hit.source_span.start_char).collect();
+        let output: String = doc.target_text.chars().skip(hit.target_span.start_char)
+            .take(hit.target_span.end_char - hit.target_span.start_char).collect();
+        assert_eq!(source, surface);
+        assert_eq!(output, target);
+        hits += 1;
+    }
+    println!("report\tshipping_recipient_glossary_hits\t{hits}");
 }
 
 #[test]

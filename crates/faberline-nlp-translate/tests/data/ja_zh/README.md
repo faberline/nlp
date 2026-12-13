@@ -71,7 +71,7 @@ ichidan verb, duration without `も`, degree `十分に`, and `も` outside the 
 
 The runner validates unique IDs, `dev`-only rows, the two known groups, and eight rows per
 group. It prints the bank SHA-256 and each group's row count, chrF, and exact-match count.
-Build each revision separately with the same release settings. Run it with:
+Build each revision separately with the same release settings.
 
 ```bash
 cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked -- ja_zh_hant_duration_mo_dev_report --exact --nocapture

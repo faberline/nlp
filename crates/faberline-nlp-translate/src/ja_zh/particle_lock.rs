@@ -56,14 +56,21 @@ fn argument(chars: &[char], sentence: Span, lock: &LockedSpan) -> Option<Argumen
     }
     match (kind, chars.get(span.end_char - 1)) {
         (GlossaryKind::Object | GlossaryKind::DomainTerm, Some('を')) => Some(Argument::Object),
-        // A label that already says "at" stands for the particle too.
-        (GlossaryKind::Place, Some('で'))
-            if !lock.replacement.trim_start().starts_with(['在', '於']) =>
-        {
+        (GlossaryKind::Place, Some('で')) if !replacement_covers_de(&lock.replacement) => {
             Some(Argument::Venue)
         }
         _ => None,
     }
+}
+
+fn replacement_covers_de(replacement: &str) -> bool {
+    let replacement = replacement.trim_start();
+    // A location or means marker supplied by the caller already covers で.
+    // A bare 用 or 以 can also begin place names such as 用餐區 or 以色列.
+    replacement.starts_with(['在', '於'])
+        || ["透過", "通過", "經由", "藉由", "藉助", "借助", "憑藉"]
+            .into_iter()
+            .any(|preposition| replacement.starts_with(preposition))
 }
 
 /// A copy of the locks for rendering, with each such particle left unlocked.

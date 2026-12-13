@@ -9,7 +9,6 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
-- `duration_focus_dev.tsv`: development examples for duration scope and contrast controls.
 
 ## `challenge.tsv` format
 
@@ -111,6 +110,21 @@ stores its SHA-256), or when `baseline.tsv` does not contain exactly one finite 
 aggregate key (`overall`, `set/dev`, `set/test`, and one `dev/<phenomenon>` per phenomenon), with
 no duplicate or unknown keys.
 
+### Duration focus report
+
+This separate development bank has 16 original sentences. It measures Japanese duration phrases
+with `だけ` and includes eight `duration_focus` examples and eight `duration_focus_control` rows.
+The controls cover plain duration, non-time `だけ`, and degree `十分に`. Some rows keep the same
+object and action while removing the duration restriction.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_focus_dev_report -- --exact --nocapture
+```
+
+Record the bank SHA-256, each group's count, chrF and exact-match count when comparing named
+revisions. The report scores only these dev rows. Run the challenge ratchet as part of the same
+check.
+
 ### Direct prohibition report
 
 The separate development bank uses the same columns and metric as the challenge.
@@ -125,21 +139,6 @@ For a direct prohibition rule change, run this report on the named main and cand
 revisions with the same bank hash. Record both group scores. The prohibition score
 must rise and the control score may drop by at most 0.5 points. Run the challenge
 ratchet as part of the same check.
-
-### Duration focus report
-
-This separate development bank measures Japanese duration phrases with `だけ` and controls.
-It has two groups: `duration_focus` for a time span restricted by `だけ`, and
-`duration_focus_control` for ordinary duration, non-time `だけ`, and degree `十分に`.
-The eight source sentences and Traditional Chinese references were written for this repository.
-
-```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_focus_dev_report -- --exact --nocapture
-```
-
-Record the bank SHA-256, each group's count, chrF and exact-match count when comparing named
-revisions. The report scores only these dev rows. Run the challenge ratchet as part of the same
-check.
 
 ## How to update the baseline
 

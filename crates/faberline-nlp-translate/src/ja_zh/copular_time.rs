@@ -1,8 +1,8 @@
-//! Render a schedule ending at a time: 会議は五時までです.
+//! Render a schedule with a starting or ending time.
 use super::{
-    Atom, CLOCK_ATOM, Document, TargetVariant, Upos, deadline_weekday, group_into_bunsetsus,
-    is_daypart_surface, merge_adnominal_bunsetsus, render_bunsetsu_np, render_clock_surface,
-    render_temporal_made_atom,
+    Atom, CLOCK_ATOM, Document, TargetVariant, Upos, core_non_punct, deadline_weekday,
+    group_into_bunsetsus, is_daypart_surface, merge_adnominal_bunsetsus, render_bunsetsu_np,
+    render_clock_surface, render_temporal_made_atom,
 };
 
 const LOCKED_QUESTION: &str = "__ja_copular_time_question";
@@ -20,15 +20,20 @@ fn time_question(source: &str) -> Option<&'static str> {
 // The caller supplies the display text. Preserve the question only when the
 // complete source question word was protected by a glossary entry.
 pub(super) fn mark_questions(atoms: &mut [Atom], chars: &[char], locks: &super::SpanLockTable) {
-    if locks.locks.is_empty() || !atoms.iter().any(|a| a.surface == "まで") {
+    if locks.locks.is_empty() {
         return;
     }
+    let has_end = atoms.iter().any(|a| a.surface == "まで");
     for i in 1..atoms.len() {
         if !atoms[i].is_locked
             && atoms[i].deprel == "case"
             && matches!(atoms[i].surface.as_str(), "まで" | "から")
             && atoms[i - 1].is_locked
             && atoms[i - 1].doc_tok_idx == atoms[i].head
+            && (has_end
+                || atoms.get(i + 1).is_some_and(|copula| {
+                    !copula.is_locked && copula.deprel == "cop" && copula.head == atoms[i].head
+                }))
             && let Some(lock) = locks
                 .locks
                 .iter()
@@ -57,20 +62,44 @@ fn clock_label(label: String) -> String {
 fn clock(words: &[Atom], doc: &Document) -> Option<(String, bool)> {
     let first = words.first()?;
     let last = words.last()?;
-    if words.len() == 1 && first.lemma.as_deref() == Some(LOCKED_QUESTION) {
+    if words.len() == 1
+        && matches!(
+            first.lemma.as_deref(),
+            Some(LOCKED_QUESTION | super::calendar::CLOCK_QUESTION)
+        )
+    {
         return Some((first.surface.clone(), true));
     }
     if words.len() == 1 && first.lemma.as_deref() == Some(CLOCK_ATOM) {
         return Some((clock_label(first.surface.clone()), false));
     }
-    if words
-        .iter()
-        .any(|a| a.is_locked && !matches!(a.lemma.as_deref(), Some(CLOCK_ATOM | LOCKED_QUESTION)))
-        || !words
-            .windows(2)
-            .all(|p| p[0].span.end_char == p[1].span.start_char)
+    if words.iter().any(|a| {
+        a.is_locked
+            && !matches!(
+                a.lemma.as_deref(),
+                Some(CLOCK_ATOM | LOCKED_QUESTION | super::calendar::DATE)
+            )
+    }) || !words
+        .windows(2)
+        .all(|p| p[0].span.end_char == p[1].span.start_char)
     {
         return None;
+    }
+    if let Some(date) = written_date(words) {
+        return Some((date, false));
+    }
+    // 十月五日の夜八時: a written date, then any time this rule reads.
+    for at in 1..words.len() {
+        let (day, rest) = words.split_at(at);
+        let rest = match rest {
+            [no, rest @ ..] if no.surface == "の" && !rest.is_empty() => rest,
+            _ => rest,
+        };
+        if let Some(date) = written_date(day)
+            && let Some((time, wh)) = clock(rest, doc)
+        {
+            return Some((format!("{date}{time}"), wh));
+        }
     }
     if let [day, no, rest @ ..] = words
         && no.surface == "の"
@@ -91,6 +120,9 @@ fn clock(words: &[Atom], doc: &Document) -> Option<(String, bool)> {
         return Some((time.to_owned(), true));
     }
     if let Some((time, false)) = render_clock_surface(&spelling) {
+        return Some((clock_label(time), false));
+    }
+    if let Some(time) = super::render_minute_clock_surface(&spelling) {
         return Some((clock_label(time), false));
     }
     if spelling == "一時" {
@@ -142,6 +174,105 @@ fn linked_time(words: &[Atom], case: &Atom, doc: &Document) -> Option<(String, b
         return None;
     }
     clock(words, doc)
+}
+
+fn subject_marker(prefix: &[Atom]) -> Option<usize> {
+    prefix.iter().position(|a| {
+        !a.is_locked && a.deprel == "case" && matches!(a.surface.as_str(), "は" | "も" | "が")
+    })
+}
+
+const SCHEDULE_START: &str = "__ja_schedule_start";
+
+/// Label each から that marks the time a schedule starts and is followed by the
+/// copula closing the sentence. Only the zh-Hant schedule rule reads the label.
+/// The label must not be given to a shape that rule cannot render, or the
+/// sentence loses its から.
+pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document, sentence: usize) {
+    for i in 1..atoms.len().saturating_sub(1) {
+        let (case, copula) = (&atoms[i], &atoms[i + 1]);
+        if case.is_locked
+            || case.surface != "から"
+            || copula.is_locked
+            || copula.deprel != "cop"
+            || copula.head != case.head
+            || case.span.end_char != copula.span.start_char
+            || !closes_sentence(&atoms[i + 2..])
+        {
+            continue;
+        }
+        let clause = atoms[..i]
+            .iter()
+            .rposition(|a| !a.is_locked && matches!(a.surface.as_str(), "、" | "。"))
+            .map_or(0, |at| at + 1);
+        if render(
+            core_non_punct(&atoms[clause..]),
+            doc,
+            sentence,
+            TargetVariant::ZhHant,
+        )
+        .is_some()
+        {
+            atoms[i].lemma = Some(SCHEDULE_START.to_owned());
+        }
+    }
+}
+
+/// Japanese can end a tentative schedule question with a full stop.
+pub(super) fn localize_tentative_question_stops(
+    atoms: &mut [Atom],
+    doc: &Document,
+    sentence: usize,
+) {
+    for end in 2..atoms.len() {
+        let (ka, ne, stop) = (&atoms[end - 2], &atoms[end - 1], &atoms[end]);
+        if stop.is_locked
+            || stop.surface != "。"
+            || !discourse_particle(ka, "か")
+            || !discourse_particle(ne, "ね")
+            || ne.span.end_char != stop.span.start_char
+        {
+            continue;
+        }
+        let start = atoms[..end - 2]
+            .iter()
+            .rposition(super::is_punct_atom)
+            .map_or(0, |at| at + 1);
+        if render(&atoms[start..end], doc, sentence, TargetVariant::ZhHant).is_some() {
+            atoms[end].surface = "？".to_owned();
+        }
+    }
+}
+
+fn discourse_particle(atom: &Atom, surface: &str) -> bool {
+    !atom.is_locked && atom.surface == surface && atom.deprel == "discourse"
+}
+
+fn closes_sentence(rest: &[Atom]) -> bool {
+    rest.iter().all(|a| {
+        !a.is_locked && matches!(a.surface.as_str(), "か" | "ね" | "よ" | "。" | "？" | "?")
+    })
+}
+
+/// A calendar date that names its day, such as 三月五日.
+fn written_date(words: &[Atom]) -> Option<String> {
+    if let [date] = words
+        && date.lemma.as_deref() == Some(super::calendar::DATE)
+    {
+        return Some(date.surface.clone());
+    }
+    if words.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let spelling: String = words.iter().map(|a| a.surface.as_str()).collect();
+    if !spelling.contains('月') {
+        return None;
+    }
+    super::calendar::spelled_report_day(&spelling)
+}
+
+pub(super) fn is_schedule_start(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(SCHEDULE_START)
 }
 
 fn subject(
@@ -207,19 +338,15 @@ pub(super) fn render(
 ) -> Option<String> {
     let at = atoms
         .iter()
-        .rposition(|a| !a.is_locked && a.surface == "まで")?;
+        .rposition(|a| !a.is_locked && matches!(a.surface.as_str(), "まで" | "から"))?;
     let (prefix, suffix) = atoms.split_at(at);
-    let (made, suffix) = suffix.split_first()?;
+    let (boundary, suffix) = suffix.split_first()?;
     let (suffix, ending) = match suffix {
-        [words @ .., yo, ne]
-            if !yo.is_locked
-                && !ne.is_locked
-                && yo.surface == "よ"
-                && ne.surface == "ね"
-                && yo.deprel == "discourse"
-                && ne.deprel == "discourse" =>
+        [words @ .., part, ne]
+            if (discourse_particle(part, "か") || discourse_particle(part, "よ"))
+                && discourse_particle(ne, "ね") =>
         {
-            (words, "呢")
+            (words, if part.surface == "か" { "嗎" } else { "呢" })
         }
         [words @ .., part] if !part.is_locked && part.deprel == "discourse" => (
             words,
@@ -260,13 +387,11 @@ pub(super) fn render(
     };
     let mut text = String::new();
     let mut wh = false;
-    let time_words = if let Some(i) = prefix.iter().position(|a| {
-        !a.is_locked && a.deprel == "case" && matches!(a.surface.as_str(), "は" | "も" | "が")
-    }) {
+    let time_words = if let Some(i) = subject_marker(prefix) {
         let head = prefix.get(i.checked_sub(1)?)?;
         if head.deprel != "nsubj"
             || prefix[i].head != head.doc_tok_idx
-            || !(head.head == made.head || suffix.iter().any(|a| a.doc_tok_idx == head.head))
+            || !(head.head == boundary.head || suffix.iter().any(|a| a.doc_tok_idx == head.head))
         {
             return None;
         }
@@ -289,19 +414,26 @@ pub(super) fn render(
         prefix
     };
     text.push_str(tense);
-    let end_words = if let Some(i) = time_words
-        .iter()
-        .position(|a| !a.is_locked && a.surface == "から")
-    {
-        let (start, asks) = linked_time(&time_words[..i], &time_words[i], doc)?;
-        text.push_str(&format!("從{start}"));
-        wh |= asks;
-        &time_words[i + 1..]
+    let asks = if boundary.surface == "から" {
+        let (time, asks) = linked_time(time_words, boundary, doc)?;
+        text.push_str(&format!("從{time}開始"));
+        asks
     } else {
-        time_words
+        let end_words = if let Some(i) = time_words
+            .iter()
+            .position(|a| !a.is_locked && a.surface == "から")
+        {
+            let (start, asks) = linked_time(&time_words[..i], &time_words[i], doc)?;
+            text.push_str(&format!("從{start}"));
+            wh |= asks;
+            &time_words[i + 1..]
+        } else {
+            time_words
+        };
+        let (time, asks) = linked_time(end_words, boundary, doc)?;
+        text.push_str(&format!("到{time}"));
+        asks
     };
-    let (time, asks) = linked_time(end_words, made, doc)?;
-    text.push_str(&format!("到{time}"));
     if ending != "嗎" || !(wh || asks) {
         text.push_str(ending);
     }
@@ -359,6 +491,26 @@ mod tests {
             spatial.contains("東京") && !spatial.contains("點"),
             "{spatial}"
         );
+    }
+
+    #[test]
+    fn a_tentative_schedule_question_keeps_its_time_boundary() {
+        let glossary = TranslationGlossary::new();
+        for (jp, zh) in [
+            ("会議は三時からですかね？", "會議從三點開始嗎？"),
+            (
+                "会議は十二月三日の三時からですかね？",
+                "會議從十二月三日三點開始嗎？",
+            ),
+            (
+                "会議は十二月三日の何時からですかね？",
+                "會議從十二月三日幾點開始？",
+            ),
+            ("会議は五時までですかね？", "會議到五點嗎？"),
+            ("会議は三時ですかね？", "會議是三點呢？"),
+        ] {
+            assert_eq!(translate(jp, &glossary), zh, "{jp}");
+        }
     }
 
     #[test]

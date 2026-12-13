@@ -33,6 +33,8 @@ pub(super) struct PredicateTerm {
     pub(super) has_negation: bool,
     pub(super) has_past: bool,
     pub(super) has_result_link: bool,
+    /// The term already says "after", so it follows what it acted on.
+    pub(super) has_after: bool,
     pub(super) includes_native_object: bool,
     pub(super) has_uncovered_origin_modifier: bool,
 }
@@ -70,24 +72,19 @@ impl PredicateTerms {
 
     pub(super) fn add(&mut self, verb: Span, lock: &LockedSpan, coverage: Coverage) {
         let target = lock.replacement.trim();
-        let request = ["請", "麻煩", "拜託"]
-            .into_iter()
-            .find_map(|prefix| target.strip_prefix(prefix));
-        let action = request.unwrap_or(target).trim_start();
+        let (has_request, action) = request_action(target);
         self.terms.push(PredicateTerm {
             verb,
             placeholder: lock.placeholder.clone(),
             coverage,
             has_affirmation: target.starts_with('有'),
-            has_request: request.is_some(),
-            has_negation: action.starts_with(['沒', '未', '不', '無', '別', '勿'])
-                || ["尚未", "還沒", "從未", "禁止"]
-                    .iter()
-                    .any(|prefix| action.starts_with(prefix)),
+            has_request,
+            has_negation: action_has_negation(action),
             has_past: target.ends_with(['了', '過'])
                 || target.starts_with(['已', '曾'])
                 || target.starts_with("未曾"),
             has_result_link: coverage == Coverage::Complete && target.ends_with('就'),
+            has_after: coverage == Coverage::Complete && target.ends_with(['後', '后']),
             includes_native_object: false,
             has_uncovered_origin_modifier: false,
         });
@@ -479,6 +476,38 @@ fn linked_destination(
     (!terms.is_empty()).then_some((render, terms))
 }
 
+/// Separate the caller's request phrase before checking the action's polarity.
+fn request_action(label: &str) -> (bool, &str) {
+    let label = label.trim();
+    let request = ["請", "麻煩", "拜託"]
+        .into_iter()
+        .find_map(|prefix| label.strip_prefix(prefix));
+    (request.is_some(), request.unwrap_or(label).trim_start())
+}
+
+fn action_has_negation(action: &str) -> bool {
+    action.starts_with(['沒', '未', '不', '無', '別', '勿', '毋'])
+        || [
+            "尚未", "還沒", "從未", "禁止", "嚴禁", "避免", "謝絕", "切勿", "切莫",
+        ]
+        .into_iter()
+        .any(|prefix| action.starts_with(prefix))
+}
+
+fn can_render_short_request(label: &str) -> bool {
+    let (has_request, action) = request_action(label);
+    if has_request && action_has_negation(action) {
+        return true;
+    }
+    // A bare avoidance word uses the existing request path. A caller's
+    // full request above can supply both the request and the negation.
+    ![
+        "避", "嚴禁", "禁", "謝絕", "停", "戒", "免", "忌", "拒", "切", "莫",
+    ]
+    .into_iter()
+    .any(|word| action.starts_with(word))
+}
+
 fn polite_request(
     atoms: &[Atom],
     locks: &SpanLockTable,
@@ -496,8 +525,17 @@ fn polite_request(
     let (noun, marker) = object(before, verb)?;
     let (mut render, mut terms) = separate_verbs(locks, &[(verb.span, through(verb, request))]);
     // ください lies outside the shorter match and still supplies the request.
+    // The term may stop at ない or at its で; ください supplies the request.
+    let before_request = through(verb, connector);
+    let without_connector = Span {
+        start_char: before_request.start_char,
+        end_char: connector.span.start_char,
+    };
     if let Some(index) = render.locks.iter().position(|lock| {
-        kind(lock) == Some(GlossaryKind::DomainTerm) && lock.source_span == through(verb, connector)
+        kind(lock) == Some(GlossaryKind::DomainTerm)
+            && (lock.source_span == before_request
+                || lock.source_span == without_connector
+                    && can_render_short_request(&lock.replacement))
     }) {
         let lock = render.locks.remove(index);
         terms.add(verb.span, &lock, Coverage::BeforeRequest);

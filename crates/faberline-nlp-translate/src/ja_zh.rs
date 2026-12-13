@@ -46,6 +46,7 @@ mod household_entry;
 mod lesson_start;
 pub(crate) mod letter_deadline;
 mod lighting_replacement;
+mod mechanism;
 mod meeting_deadline;
 mod meeting_voice;
 pub(crate) mod naide_locks;
@@ -57,6 +58,7 @@ mod omitted_departure;
 mod order_noun;
 mod ordinary_quote;
 mod outward_look;
+mod particle_lock;
 pub(crate) mod partitive;
 mod payment_potential;
 mod permitted_channel_scope;
@@ -644,6 +646,33 @@ pub(crate) fn translate_ja_sentence<'source>(
                     &locks.table,
                 )
             });
+    let particle_free = (target == TargetVariant::ZhHant
+        && predicate_terms.is_none()
+        && direct_quote.is_none()
+        && particle_lock::may_restore(chars, sent_span, lock_table))
+    .then(|| {
+        particle_lock::give_back(chars, sent_span, doc, lock_table)
+            .map(|locks| (doc, None, locks))
+            .or_else(|| {
+                // A hint can keep the noun and its particle in one token.
+                let source = unhinted_source()?;
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let end = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
+                let locks = particle_lock::give_back(chars, sent_span, source, lock_table)?;
+                Some((source, Some(tokens), locks))
+            })
+    })
+    .flatten();
+    let (doc, sent_tokens, lock_table) = particle_free
+        .as_ref()
+        .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
+            (*source, tokens.as_deref().unwrap_or(sent_tokens), locks)
+        });
     let protected_time = (target == TargetVariant::ZhHant
         && predicate_terms.is_none()
         && direct_quote.is_none()
@@ -651,6 +680,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && doc.options.cpu_syntax
         && doc.options.enrich_morphology
         && temporal_glossary::may_restore(
+            doc,
             chars,
             &chars[sent_span.start_char..sent_span.end_char],
             lock_table,
@@ -694,6 +724,11 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none()
     {
         ohanashi::normalize(&mut atoms);
+    }
+    if target == TargetVariant::ZhHant {
+        copular_time::mark_starts(&mut atoms, doc, sentence_idx);
+        copular_time::localize_tentative_question_stops(&mut atoms, doc, sentence_idx);
+        mechanism::mark(&mut atoms);
     }
     direct_prohibition::mark(&mut atoms, chars);
     honorifics.enter_sentence(
@@ -1017,6 +1052,9 @@ pub(crate) fn translate_ja_sentence<'source>(
         (names_enabled && sentence_idx == 0 && atoms.iter().any(|a| a.surface == "電話"))
             .then(|| atoms.clone());
     let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table, names_enabled);
+    if let Some((_, _, locks)) = handover.as_ref() {
+        locks.apply_bound_names(&mut atoms);
+    }
     if let Some(source_atoms) = source_atoms.as_deref()
         && let Some(result) = honorifics.ambiguous_relative_call(
             source_atoms,
@@ -3157,6 +3195,32 @@ fn render_clock_surface(text: &str) -> Option<(String, bool)> {
     ))
 }
 
+/// A clock with minutes, such as 三時十五分, for the rules that have already
+/// decided the phrase names a time.
+fn render_minute_clock_surface(text: &str) -> Option<String> {
+    let text = text.strip_suffix('に').unwrap_or(text);
+    let (hour, minute) = text.strip_suffix('分')?.split_once('時')?;
+    let minute = bounded_clock_number(minute, 59)?;
+    // The half hour has the same period and hour words as any other minute.
+    let (half, _) = render_clock_surface(&format!("{hour}時半"))?;
+    Some(format!(
+        "{}{}分",
+        half.strip_suffix('半')?,
+        clock_minute_text(minute)
+    ))
+}
+
+fn clock_minute_text(minute: u32) -> String {
+    const DIGITS: [&str; 10] = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    let (tens, ones) = (minute as usize / 10, minute as usize % 10);
+    let ones_text = if ones == 0 { "" } else { DIGITS[ones] };
+    match tens {
+        0 => DIGITS[ones].to_owned(),
+        1 => format!("十{ones_text}"),
+        _ => format!("{}十{ones_text}", DIGITS[tens]),
+    }
+}
+
 // A glossary is transparent source text with a mandatory replacement. Inline
 // opaque contents are never inspected. Match only whole clock components.
 fn normalize_glossary_clocks(atoms: &[Atom], chars: &[char], locks: &SpanLockTable) -> Vec<Atom> {
@@ -3531,6 +3595,34 @@ fn normalize_clock_atoms(atoms: &[Atom]) -> Vec<Atom> {
     out
 }
 
+/// A domain term that replaced only a verb stem.
+fn is_verb_stem_term(chars: &[char], doc: &Document, lock: &LockedSpan) -> bool {
+    predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+        && doc
+            .tokens
+            .iter()
+            .position(|token| token.span == lock.source_span)
+            .is_some_and(|id| is_polite_verb_stem(chars, doc, id))
+}
+
+/// A verb stem that ます or ました follows. A term on the stem replaces the
+/// word, not the grammar of the verb.
+fn is_polite_verb_stem(chars: &[char], doc: &Document, id: usize) -> bool {
+    let (Some(verb), Some(next)) = (doc.tokens.get(id), doc.tokens.get(id + 1)) else {
+        return false;
+    };
+    verb.upos == Some(Upos::Verb)
+        && next.span.start_char == verb.span.end_char
+        && matches!(
+            chars.get(next.span.start_char..next.span.end_char),
+            Some(['ま', 'す' | 'し' | 'せ', ..])
+        )
+        && doc
+            .syntax
+            .get(id + 1)
+            .is_some_and(|node| node.deprel == "aux" && node.head == Some(id))
+}
+
 fn build_sentence_atoms(
     sentence_idx: usize,
     chars: &[char],
@@ -3637,7 +3729,14 @@ fn build_sentence_atoms(
                         ) => Some(LOCKED_OBJECT_ATOM.to_owned()),
                         _ => None,
                     },
-                    upos: Some(Upos::Propn),
+                    upos: if whole_lock
+                        && predicate_glossary::kind(lk) == Some(GlossaryKind::DomainTerm)
+                        && doc_tok_idx.is_some_and(|id| is_polite_verb_stem(chars, doc, id))
+                    {
+                        Some(Upos::Verb)
+                    } else {
+                        Some(Upos::Propn)
+                    },
                     doc_tok_idx,
                     head,
                     deprel,
@@ -6037,13 +6136,15 @@ fn direct_ka_before_period(clause: &[Atom], end: &Atom, doc: &Document) -> bool 
         && ka.head.is_some()
         && body.iter().any(|a| {
             // Normalizing 五時 can hide the original root token of 五時までですか.
-            if a.lemma.as_deref() == Some(CLOCK_ATOM)
-                && let Some(head) = ka.head.and_then(|idx| doc.tokens.get(idx))
+            if matches!(
+                a.lemma.as_deref(),
+                Some(CLOCK_ATOM | calendar::CLOCK_QUESTION)
+            ) && let Some(head) = ka.head.and_then(|idx| doc.tokens.get(idx))
                 && a.span.start_char <= head.span.start_char
                 && head.span.end_char <= a.span.end_char
                 && body.windows(2).any(|p| {
                     !p[0].is_locked
-                        && p[0].surface == "まで"
+                        && matches!(p[0].surface.as_str(), "まで" | "から")
                         && p[0].head == ka.head
                         && !p[1].is_locked
                         && p[1].deprel == "cop"
@@ -6845,8 +6946,9 @@ fn split_ja_atoms(
             && atoms[i + 1..]
                 .iter()
                 .any(|later| !later.is_locked && later.surface == "過言");
-        // Keep source-plus-copula endings on the boundary path. Grouping `からです`
-        // into one bunsetsu would classify the source phrase as a predicate and lose `從`.
+        // Keep a source and its copula apart, or the source phrase would be
+        // read as a predicate and lose `從`. A starting time stays with its
+        // copula for the schedule rule.
         let next_is_copula = atoms.get(i + 1).is_some_and(|next| {
             !next.is_locked
                 && matches!(
@@ -6857,9 +6959,10 @@ fn split_ja_atoms(
         let is_source_kara = a.surface == "から"
             && a.upos == Some(Upos::Adp)
             && i > 0
-            && !next_is_copula
+            && (!next_is_copula || copular_time::is_schedule_start(a))
             && !has_temporal_te_kara_tail(&current)
-            && !matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Adj | Upos::Aux));
+            && (copular_time::is_schedule_start(a)
+                || !matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Adj | Upos::Aux)));
         if !a.is_locked
             && !is_obligation_nara
             && !is_proportional_ba
@@ -17873,7 +17976,10 @@ fn translate_clause_bunsetsus(
             && post_verb_mods.is_empty()
             && !passive_agent_needed
     });
-    if completed_prior_meal {
+    // A term such as 吃完後 carries both the aspect and the order itself.
+    let meal_term_has_after =
+        completed_prior_meal && ctx.predicate_term.is_some_and(|term| term.has_after);
+    if completed_prior_meal && !meal_term_has_after {
         post_verb_mods.push("了".to_owned());
     }
     for m in pre_verb_mods.drain(..) {
@@ -18631,6 +18737,9 @@ fn translate_clause_bunsetsus(
             parts.push(format!("從{origin}"));
             objs.clear();
         }
+        if meal_term_has_after {
+            parts.append(&mut objs);
+        }
         parts.push(term.placeholder.clone());
     } else if !verb_core.is_empty() {
         parts.push(verb_core);
@@ -18705,7 +18814,7 @@ fn translate_clause_bunsetsus(
     parts.extend(event_counts);
     parts.extend(counted_arrival);
     parts.extend(objs);
-    if completed_prior_meal {
+    if completed_prior_meal && !meal_term_has_after {
         parts.push("後".to_owned());
     }
     parts.extend(elapsed_duration);
@@ -22664,7 +22773,10 @@ fn classify_bunsetsu(atoms: Vec<Atom>, doc: &Document, sentence_idx: usize) -> B
         // glossary covers it.
         has_verb_or_adj |= a.deprel == direct_prohibition::PROHIBITIVE;
         if a.is_locked {
-            if !a.surface.starts_with("[[PH") && matches!(a.upos, Some(Upos::Verb | Upos::Adj)) {
+            // A term that replaced only a verb stem keeps the verb's grammar.
+            if a.upos == Some(Upos::Verb)
+                || !a.surface.starts_with("[[PH") && a.upos == Some(Upos::Adj)
+            {
                 has_verb_or_adj = true;
             }
             continue;
@@ -31599,6 +31711,9 @@ fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upo
         return reading.to_owned();
     }
     if let Some(reading) = floor_reference::render(surface, lemma) {
+        return reading.to_owned();
+    }
+    if let Some(reading) = mechanism::gloss(lemma) {
         return reading.to_owned();
     }
     if lemma == Some(ohanashi::CONVERSE) {

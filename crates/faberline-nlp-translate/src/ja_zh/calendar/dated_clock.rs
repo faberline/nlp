@@ -1,7 +1,10 @@
 //! Bind a calendar day and a clock only when their source relation makes
 //! them one time argument of the event.
 use super::{Atom, Upos, dates::spelled_report_day, month_text, normalize_decimal_digits};
-use crate::ja_zh::{CLOCK_ATOM, LockOrigin, SpanLockTable, is_clock_atom, render_clock_surface};
+use crate::ja_zh::{
+    CLOCK_ATOM, LockOrigin, SpanLockTable, is_clock_atom, render_clock_surface,
+    render_minute_clock_surface,
+};
 use faberline_nlp::doc::Document;
 
 pub(in crate::ja_zh) const QUESTION: &str = "__ja_dated_clock_question";
@@ -29,7 +32,8 @@ fn label(
     };
     let time_text = time_question
         .map(str::to_owned)
-        .or_else(|| render_clock_surface(&time).map(|(s, _)| s))?;
+        .or_else(|| render_clock_surface(&time).map(|(s, _)| s))
+        .or_else(|| render_minute_clock_surface(&time))?;
     let asks = date_question.is_some() || time_question.is_some();
     if parts.len() == 1 && first.is_locked {
         return Some((first.surface.clone(), asks));
@@ -91,7 +95,7 @@ fn bind_case(
     if !end
         .checked_sub(1)
         .and_then(|i| source.get(i))
-        .is_some_and(|c| matches!(c, '時' | '半'))
+        .is_some_and(|c| matches!(c, '時' | '半' | '分'))
     {
         return false;
     }
@@ -134,11 +138,15 @@ fn bind_case(
             && wa.head == Some(clock_id)
             && wa.span.start_char == atoms[after_case - 1].span.end_char
     });
-    let copular_end = clock.deprel == "root"
-        && marker.surface == "まで"
-        && atoms[case + 1..]
-            .iter()
-            .any(|a| a.deprel == "cop" && a.head == Some(clock_id));
+    let clock_copula = |a: &Atom| a.deprel == "cop" && a.head == Some(clock_id);
+    let copular_boundary = clock.deprel == "root"
+        && match marker.surface.as_str() {
+            "まで" => atoms[case + 1..].iter().any(clock_copula),
+            "から" => atoms.get(case + 1).is_some_and(|a| {
+                !a.is_locked && a.span.start_char == marker.span.end_char && clock_copula(a)
+            }),
+            _ => false,
+        };
     let nominal = marker.surface == "の"
         && clock.deprel == "nmod"
         && atoms[case + 1..].iter().any(|a| {
@@ -148,7 +156,7 @@ fn bind_case(
     if marker.surface == "の" && !nominal {
         return false;
     }
-    if !copular_end
+    if !copular_boundary
         && !nominal
         && !(topic && clock.deprel == "nsubj")
         && (!matches!(clock.deprel.as_str(), "obl" | "advmod" | "iobj") || clock.head.is_none())
@@ -208,10 +216,25 @@ fn bind_case(
                 } else {
                     day.deprel == "advmod"
                 })
-                && day
-                    .head
-                    .and_then(|h| doc.tokens.get(h))
-                    .is_some_and(|h| start_clock <= h.span.start_char && h.span.end_char <= end)
+                && (day.head.is_some_and(|head| {
+                    doc.tokens.get(head).is_some_and(|token| {
+                        // A fused clock host such as 時に also holds its case particle.
+                        start_clock <= token.span.start_char
+                            && (token.span.end_char <= end || fused_ni && head == clock_id)
+                    })
+                })
+                // A day written directly before the clock can instead share
+                // the clock's own governor.
+                    || (!genitive
+                        && (clock.span.start_char == start_clock
+                            // 零時 split as the number 零 before the host 時.
+                            || doc.syntax.iter().any(|number| {
+                                number.span.start_char == start_clock
+                                    && number.deprel == "nummod"
+                                    && number.head == Some(clock_id)
+                            }))
+                        && clock.head.is_some()
+                        && day.head == clock.head))
         });
         if !whole && !attached {
             continue;

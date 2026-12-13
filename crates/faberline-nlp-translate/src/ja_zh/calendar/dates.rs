@@ -69,7 +69,7 @@ fn render(day: &NumberedDay) -> String {
     )
 }
 
-pub(super) fn spelled_report_day(spelling: &str) -> Option<String> {
+pub(in crate::ja_zh) fn spelled_report_day(spelling: &str) -> Option<String> {
     let raw = spelling.strip_suffix('日')?;
     let (month, number) = if let Some((month, day)) = raw.split_once('月') {
         (

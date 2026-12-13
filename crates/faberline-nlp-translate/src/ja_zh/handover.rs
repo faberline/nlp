@@ -27,6 +27,7 @@ pub(super) struct HandoverRenderLocks {
     course_time: Option<(Span, usize)>,
     subject_pause: Option<Span>,
     teacher: Option<Span>,
+    names_with_suffix: Vec<Span>,
 }
 
 impl HandoverRenderLocks {
@@ -41,6 +42,17 @@ impl HandoverRenderLocks {
                 && atom.is_locked
             {
                 daytime::mark_locked_course_time(atom, governor);
+            }
+        }
+    }
+
+    /// A lock on a name followed by さん names the same person as the source.
+    pub(super) fn apply_bound_names(&self, atoms: &mut [Atom]) {
+        for atom in atoms {
+            if self.names_with_suffix.contains(&atom.span)
+                && honorific::is_glossary_person_with_suffix(atom)
+            {
+                atom.lemma = Some(LOCKED_RESIDENT_ATOM.to_owned());
             }
         }
     }
@@ -107,14 +119,15 @@ pub(super) fn handover_render_locks(
         course_time: None,
         subject_pause: None,
         teacher: None,
+        names_with_suffix: Vec::new(),
     };
     for lock in &mut render.table.locks {
-        let LockOrigin::Glossary { kind, .. } = lock.origin else {
+        let LockOrigin::Glossary { kind, .. } = &mut lock.origin else {
             return None;
         };
         let span = lock.source_span;
-        if kind == GlossaryKind::DomainTerm {
-            let full = original.iter().enumerate().find_map(|(i, noun)| {
+        if *kind == GlossaryKind::DomainTerm
+            && let Some(full) = original.iter().enumerate().find_map(|(i, noun)| {
                 if noun.span.start_char != span.start_char {
                     return None;
                 }
@@ -125,7 +138,8 @@ pub(super) fn handover_render_locks(
                     start_char: span.start_char,
                     end_char: end.span.end_char,
                 })
-            })?;
+            })
+        {
             if render.course_time.replace((full, verb)).is_some() {
                 return None;
             }
@@ -148,8 +162,32 @@ pub(super) fn handover_render_locks(
         {
             return None;
         }
+        let with_suffix = lock.mandatory
+            && matches!(*kind, GlossaryKind::Actor | GlossaryKind::DomainTerm)
+            && covered.len() == 1
+            && original
+                .iter()
+                .position(|atom| atom.doc_tok_idx == Some(last))
+                .is_some_and(|name| {
+                    original.get(name + 1).is_some_and(|suffix| {
+                        suffix.doc_tok_idx == Some(last + 1)
+                            && honorific::is_linked_person_suffix(
+                                &original[..=name],
+                                suffix,
+                                source,
+                            )
+                            && !locks.locks.iter().any(|other| {
+                                other.source_span.start_char < suffix.span.end_char
+                                    && suffix.span.start_char < other.source_span.end_char
+                            })
+                    })
+                });
+        let last = last + usize::from(with_suffix);
         let tail = source.syntax.get(last)?;
-        if tail.token != last || tail.sentence != sentence || tail.span != covered.last()?.span {
+        if tail.token != last
+            || tail.sentence != sentence
+            || tail.span != source.tokens.get(last)?.span
+        {
             return None;
         }
         let (head, absorbed) = if tail.deprel == "case" {
@@ -181,14 +219,44 @@ pub(super) fn handover_render_locks(
                     && node.span.start_char == head.span.end_char
             })
         })?;
-        if head.span.end_char != case.span.start_char
-            || !matches!(
-                (kind, head.deprel.as_str(), written_case(chars, case.span)),
-                (GlossaryKind::Object, "obj", Some('を'))
-                    | (GlossaryKind::Actor, "nsubj", Some('は' | 'が'))
-                    | (GlossaryKind::Actor, "obl" | "iobj", Some('に' | 'へ'))
-            )
-        {
+        if head.span.end_char != case.span.start_char {
+            return None;
+        }
+        let role = match (head.deprel.as_str(), written_case(chars, case.span)) {
+            ("obj", Some('を')) => GlossaryKind::Object,
+            ("nsubj", Some('は' | 'が')) | ("obl" | "iobj", Some('に' | 'へ')) => {
+                GlossaryKind::Actor
+            }
+            _ => return None,
+        };
+        if with_suffix && role != GlossaryKind::Actor {
+            return None;
+        }
+        // A domain term does not say its role, so the case particle does.
+        // Only a person can take the actor's place.
+        if *kind == GlossaryKind::DomainTerm {
+            if !lock.mandatory {
+                return None;
+            }
+            // A title inside a longer name is not the whole person: 佐藤先生.
+            if source.syntax.iter().any(|node| {
+                node.sentence == sentence
+                    && node.head == Some(head.token)
+                    && node.token < first
+                    && matches!(node.deprel.as_str(), "compound" | "flat" | "nmod")
+                    && node.span.end_char == span.start_char
+            }) {
+                return None;
+            }
+            if role == GlossaryKind::Actor && !with_suffix {
+                let argument = original
+                    .iter()
+                    .find(|atom| atom.doc_tok_idx == Some(head.token))?;
+                if !human_recipient(span.start_char, argument, token, source) {
+                    return None;
+                }
+            }
+        } else if *kind != role {
             return None;
         }
         // The caller may wrap a whole relative clause, name, or compound.
@@ -223,7 +291,17 @@ pub(super) fn handover_render_locks(
         }) {
             return None;
         }
-        lock.source_span.end_char = head.span.end_char;
+        // Only the render copy uses the proven source role. The caller still
+        // receives the original glossary kind and span.
+        *kind = role;
+        if with_suffix {
+            render.names_with_suffix.push(Span {
+                start_char: span.start_char,
+                end_char: head.span.end_char,
+            });
+        } else {
+            lock.source_span.end_char = head.span.end_char;
+        }
         if head.deprel == "nsubj"
             && let Some(pause) = teacher_pause
             && original[pause].span.start_char == case.span.end_char
@@ -346,7 +424,7 @@ fn finite_handover(groups: &[Bunsetsu], doc: &Document) -> Option<(usize, &'stat
     }
 }
 
-fn human_recipient(group: &Bunsetsu, head: &Atom, token: &Token, doc: &Document) -> bool {
+fn human_recipient(start_char: usize, head: &Atom, token: &Token, doc: &Document) -> bool {
     if head.is_locked && head.surface.starts_with("[[PH") {
         return whole_glossary_atom(head, LOCKED_RESIDENT_ATOM, doc);
     }
@@ -356,7 +434,7 @@ fn human_recipient(group: &Bunsetsu, head: &Atom, token: &Token, doc: &Document)
         entity.kind == EntityKind::Name
             && entity.sentence == token.sentence
             && entity.span.end_char == head.span.end_char
-            && entity.span.start_char >= group.atoms[0].span.start_char
+            && entity.span.start_char >= start_char
             && entity.span.start_char <= token.span.start_char
     });
     if head.is_locked {
@@ -629,7 +707,12 @@ pub(super) fn before_travel(
     };
     let mover = nominal(speaker, topic, BunsetsuRole::Subj);
     let item = nominal(object, wo, BunsetsuRole::Obj);
-    if !human_recipient(&mover, speaker, written_head(speaker, doc)?, doc) {
+    if !human_recipient(
+        mover.atoms[0].span.start_char,
+        speaker,
+        written_head(speaker, doc)?,
+        doc,
+    ) {
         return None;
     }
     let render_person = |group, atom: &Atom| {
@@ -657,7 +740,12 @@ pub(super) fn before_travel(
             || !matches!(dative.surface.as_str(), "に" | "へ")
             || !dasu_case_link(receiver, dative)
             || written_head(dative, doc).is_none()
-            || !human_recipient(&recipient, receiver, written_head(receiver, doc)?, doc)
+            || !human_recipient(
+                recipient.atoms[0].span.start_char,
+                receiver,
+                written_head(receiver, doc)?,
+                doc,
+            )
         {
             return None;
         }
@@ -788,7 +876,7 @@ pub(super) fn resolve(
             }
         } else if !matches!(head.deprel.as_str(), "obl" | "iobj") {
             return None;
-        } else if human_recipient(group, head, token, doc) {
+        } else if human_recipient(group.atoms[0].span.start_char, head, token, doc) {
             if recipient_group.replace(index).is_some() {
                 return None;
             }

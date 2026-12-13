@@ -742,6 +742,45 @@ fn a_request_adds_negation_only_when_the_gloss_lacks_it() {
 }
 
 #[test]
+fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
+    check_terms(
+        "ここでたばこを吸わないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "たばこを", "菸"),
+            (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
+        ],
+        "請在此處禁止抽菸。",
+    );
+    check_terms(
+        "この部屋でたばこを吸わないでください。",
+        &[
+            (GlossaryKind::Place, "この部屋で", "這個房間"),
+            (GlossaryKind::Object, "たばこを", "菸"),
+            (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
+        ],
+        "請在這個房間禁止抽菸。",
+    );
+    check_terms(
+        "ここで写真を撮らないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "写真を", "照"),
+            (GlossaryKind::DomainTerm, "撮らない", "避免拍照"),
+        ],
+        "請在此處避免拍照。",
+    );
+
+    let control = run(
+        "ここで傘を持たないでください。",
+        &[(GlossaryKind::DomainTerm, "持たない", "禁止抽菸")],
+    );
+    assert!(!control.target_text.contains("禁止抽菸"));
+    assert_eq!(control.glossary_hits.len(), 1);
+    assert_eq!(control.glossary_hits[0].canonical, "持たない");
+}
+
+#[test]
 fn spacing_after_the_request_still_exposes_the_negative_gloss() {
     let source = "ここで写真を撮らないでください。";
     let translation = run(

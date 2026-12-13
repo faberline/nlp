@@ -19,7 +19,9 @@ fn translate(source: &str) -> String {
 }
 
 fn before(text: &str, first: &str, second: &str) {
-    let first = text.find(first).unwrap_or_else(|| panic!("{first:?} missing from {text:?}"));
+    let first = text
+        .find(first)
+        .unwrap_or_else(|| panic!("{first:?} missing from {text:?}"));
     let second = text
         .find(second)
         .unwrap_or_else(|| panic!("{second:?} missing from {text:?}"));
@@ -50,7 +52,10 @@ fn a_non_time_location_remains_a_return_endpoint() {
 #[test]
 fn published_clock_time_and_dial_controls_keep_their_roles() {
     let twelve_position = translate("時計の長針は十二時に戻りました。");
-    assert!(twelve_position.contains("十二點鐘的位置"), "{twelve_position}");
+    assert!(
+        twelve_position.contains("十二點鐘的位置"),
+        "{twelve_position}"
+    );
     assert!(!twelve_position.contains("在十二點"), "{twelve_position}");
 
     let morning_time = translate("時計の針は今朝六時に戻りました。");
@@ -60,11 +65,26 @@ fn published_clock_time_and_dial_controls_keep_their_roles() {
 
     let separate_return_point =
         translate("時計の針は昨夜九時に戻りました。戻った先は十二の位置です。");
-    assert!(separate_return_point.contains("昨夜"), "{separate_return_point}");
-    assert!(separate_return_point.contains("九點"), "{separate_return_point}");
-    assert!(separate_return_point.contains("回來"), "{separate_return_point}");
-    assert!(!separate_return_point.contains("九點鐘的位置"), "{separate_return_point}");
-    assert!(separate_return_point.contains("十二的位置"), "{separate_return_point}");
+    assert!(
+        separate_return_point.contains("昨夜"),
+        "{separate_return_point}"
+    );
+    assert!(
+        separate_return_point.contains("九點"),
+        "{separate_return_point}"
+    );
+    assert!(
+        separate_return_point.contains("回來"),
+        "{separate_return_point}"
+    );
+    assert!(
+        !separate_return_point.contains("九點鐘的位置"),
+        "{separate_return_point}"
+    );
+    assert!(
+        separate_return_point.contains("十二的位置"),
+        "{separate_return_point}"
+    );
 
     let noon_and_dial = translate("正午に時計の針が六時の位置に戻りました。");
     before(&noon_and_dial, "正午", "回到");

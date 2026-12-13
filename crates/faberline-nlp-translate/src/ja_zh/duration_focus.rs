@@ -243,6 +243,230 @@ mod tests {
     }
 
     #[test]
+    fn negative_emphasis_on_an_adjacent_duration_keeps_its_scope() {
+        assert_eq!(
+            translate("三十分間も待てませんでした。"),
+            "連三十分鐘都沒辦法等。"
+        );
+
+        let ordinary_negative = translate("三十分間待ちませんでした。");
+        assert_eq!(ordinary_negative, "沒有等待三十分鐘。");
+
+        let emphasized_ordinary_negative = translate("三十分間も待ちませんでした。");
+        assert!(!emphasized_ordinary_negative.contains("連"));
+        assert!(!emphasized_ordinary_negative.contains("足足"));
+        assert!(emphasized_ordinary_negative.contains("沒有等待"));
+        assert!(!emphasized_ordinary_negative.contains("辦法"));
+
+        let short_negative = translate("一分も待てない。");
+        assert_eq!(short_negative, "連一分鐘都等不了。");
+
+        let positive = translate("三十分間も待ちました。");
+        assert!(positive.contains("足足三十分鐘"), "{positive}");
+
+        let person_also = translate("先生も三十分間待ちました。");
+        assert!(person_also.contains("老師也"), "{person_also}");
+        assert!(person_also.contains("三十分鐘"), "{person_also}");
+        assert!(!person_also.contains("足足"), "{person_also}");
+    }
+
+    #[test]
+    fn negative_ability_focus_follows_place_and_partner_order() {
+        for (source, expected) in [
+            (
+                "四十分間も駅で待てませんでした。",
+                "在車站連四十分鐘都沒辦法等。",
+            ),
+            (
+                "駅で四十分間も待てませんでした。",
+                "在車站連四十分鐘都沒辦法等。",
+            ),
+            (
+                "五分間も友達と待てませんでした。",
+                "跟朋友連五分鐘都沒辦法等。",
+            ),
+            ("二時間も友人と待てない。", "跟朋友連兩個小時都等不了。"),
+        ] {
+            assert_eq!(translate(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn negative_ability_keeps_a_partner_before_the_duration() {
+        assert_eq!(
+            translate("友達と五分間も待てませんでした。"),
+            "跟朋友連五分鐘都沒辦法等。"
+        );
+        assert_eq!(
+            translate("先生と五分間も待てませんでした。"),
+            "跟老師連五分鐘都沒辦法等。"
+        );
+        assert_eq!(
+            translate("友人と二時間も待てない。"),
+            "跟朋友連兩個小時都等不了。"
+        );
+    }
+
+    #[test]
+    fn negative_five_stem_ability_keeps_person_and_polarity() {
+        assert_eq!(
+            translate("彼は三十分間も歩けませんでした。"),
+            "他連三十分鐘都沒辦法走。"
+        );
+        assert_eq!(
+            translate("彼は三十分間も歩けなかった。"),
+            "他連三十分鐘都沒辦法走。"
+        );
+        assert_eq!(translate("三十分間も歩けない。"), "連三十分鐘都走不了。");
+
+        let ordinary_negative = translate("三十分間も歩きませんでした。");
+        assert!(!ordinary_negative.contains("沒辦法"), "{ordinary_negative}");
+        assert!(!ordinary_negative.contains("等不了"), "{ordinary_negative}");
+
+        for source in [
+            "窓を三十分間も開けなかった。",
+            "荷物を三十分間も届けなかった。",
+        ] {
+            let ordinary_ichidan = translate(source);
+            assert!(
+                !ordinary_ichidan.contains("沒辦法"),
+                "{source}: {ordinary_ichidan}"
+            );
+            assert!(
+                !ordinary_ichidan.contains("不了"),
+                "{source}: {ordinary_ichidan}"
+            );
+        }
+
+        let passive = translate("彼は三十分間も先生に褒められませんでした。");
+        assert!(!passive.contains("沒辦法"), "{passive}");
+        assert!(!passive.contains("走不了"), "{passive}");
+    }
+
+    #[test]
+    fn ordinary_negative_verbs_with_duration_mo_do_not_become_inability() {
+        for source in [
+            "雪は三十分間も溶けなかった。",
+            "氷は三十分間も溶けなかった。",
+            "雪が三十分間も溶けませんでした。",
+            "三十分間も開けなかった。",
+            "三十分間も続けなかった。",
+            "彼は三十分間も止めなかった。",
+            "三十分間も止めませんでした。",
+        ] {
+            let text = translate(source);
+            assert!(!text.contains("沒辦法"), "{source}: {text}");
+            assert!(!text.contains("不了"), "{source}: {text}");
+        }
+    }
+
+    #[test]
+    fn negative_duration_keeps_glossary_terms_in_place() {
+        let mut glossary = TranslationGlossary::new();
+        let entry = |source: &str, target: &str| crate::schema::GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..Default::default()
+        };
+        glossary.places.push(entry("駅", "指定車站"));
+        glossary.actors.push(entry("友達", "指定朋友"));
+
+        let station = analyze_and_translate(
+            "四十分間も駅で待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(station.target_text, "在指定車站連四十分鐘都沒辦法等。");
+        let [station_hit] = station.glossary_hits.as_slice() else {
+            panic!("expected one station glossary hit");
+        };
+        assert_eq!(
+            (
+                station_hit.source_span.start_char,
+                station_hit.source_span.end_char
+            ),
+            (5, 6)
+        );
+        assert_eq!(
+            (
+                station_hit.target_span.start_char,
+                station_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
+
+        let friend = analyze_and_translate(
+            "五分間も友達と待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(friend.target_text, "跟指定朋友連五分鐘都沒辦法等。");
+        let [friend_hit] = friend.glossary_hits.as_slice() else {
+            panic!("expected one friend glossary hit");
+        };
+        assert_eq!(
+            (
+                friend_hit.source_span.start_char,
+                friend_hit.source_span.end_char
+            ),
+            (4, 6)
+        );
+        assert_eq!(
+            (
+                friend_hit.target_span.start_char,
+                friend_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
+
+        let friend_first = analyze_and_translate(
+            "友達と五分間も待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(friend_first.target_text, "跟指定朋友連五分鐘都沒辦法等。");
+        let [friend_first_hit] = friend_first.glossary_hits.as_slice() else {
+            panic!("expected one friend glossary hit");
+        };
+        assert_eq!(
+            (
+                friend_first_hit.source_span.start_char,
+                friend_first_hit.source_span.end_char
+            ),
+            (0, 2)
+        );
+        assert_eq!(
+            (
+                friend_first_hit.target_span.start_char,
+                friend_first_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
+    }
+
+    #[test]
+    fn negative_duration_before_a_following_action_stays_on_the_negative_clause() {
+        assert_eq!(
+            translate("四十分間も待たずに帰りました。"),
+            "還沒等滿四十分鐘就回去了。"
+        );
+        assert_eq!(
+            translate("二十分間も待たずに出発しました。"),
+            "還沒等滿二十分鐘就出發了。"
+        );
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

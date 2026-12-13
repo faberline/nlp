@@ -16774,8 +16774,9 @@ fn translate_clause_bunsetsus(
             BunsetsuRole::Adv => {
                 let s = render_bunsetsu_np(&b, target);
                 if !s.is_empty() {
-                    if (b.atoms.len() == 1
-                        && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
+                    if target == TargetVariant::ZhHant && relative_iru_time(&b.atoms, doc)
+                        || (b.atoms.len() == 1
+                            && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
                         || (b.atoms.len() == 1 && common_noun_sense::is_after_work(&b.atoms[0]))
                         || matches!(
                             s.as_str(),
@@ -16800,28 +16801,38 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::IObj => {
-                let s = render_bunsetsu_iobj(&b, target);
+                let relative_time =
+                    target == TargetVariant::ZhHant && relative_iru_time(&b.atoms, doc);
+                let s = if relative_time {
+                    render_bunsetsu_np(&b, target)
+                } else {
+                    render_bunsetsu_iobj(&b, target)
+                };
                 if !s.is_empty() {
-                    iobjs.push(PlacedArg {
-                        text: s,
-                        case_particle: b.case_particle.clone(),
-                        is_instrument_de: false,
-                        is_progressive_place: false,
-                        is_relative_iru_location: false,
-                        is_spatial_made: false,
-                        temporal_made_time: None,
-                        is_event_time: false,
-                        is_building_floor: b.atoms.iter().any(is_building_floor),
-                        deadline_endpoint: DeadlineEndpoint::Calendar,
-                        deadline_has_detached_negation: false,
-                        is_event_time_ni: false,
-                        transfer_dative: b.case_particle.as_deref() == Some("に")
-                            && !is_time_or_place_bunsetsu(&b.atoms),
-                        physical_goal_head: physical_goal_head(&b),
-                        household_goal_head: bare_household_goal_head(&b),
-                        focused_goal_head: focused_goal(&b),
-                        completed_go_place,
-                    });
+                    if relative_time {
+                        temporal_others.push(s);
+                    } else {
+                        iobjs.push(PlacedArg {
+                            text: s,
+                            case_particle: b.case_particle.clone(),
+                            is_instrument_de: false,
+                            is_progressive_place: false,
+                            is_relative_iru_location: false,
+                            is_spatial_made: false,
+                            temporal_made_time: None,
+                            is_event_time: false,
+                            is_building_floor: b.atoms.iter().any(is_building_floor),
+                            deadline_endpoint: DeadlineEndpoint::Calendar,
+                            deadline_has_detached_negation: false,
+                            is_event_time_ni: false,
+                            transfer_dative: b.case_particle.as_deref() == Some("に")
+                                && !is_time_or_place_bunsetsu(&b.atoms),
+                            physical_goal_head: physical_goal_head(&b),
+                            household_goal_head: bare_household_goal_head(&b),
+                            focused_goal_head: focused_goal(&b),
+                            completed_go_place,
+                        });
+                    }
                 }
             }
             BunsetsuRole::Obj => {
@@ -16996,17 +17007,17 @@ fn translate_clause_bunsetsus(
                 })
         });
     if relative_iru_negative {
-        for location in obliques
+        let mut locations = obliques
             .iter_mut()
-            .filter(|arg| arg.is_relative_iru_location)
+            .filter(|arg| arg.is_relative_iru_location);
+        if let (Some(location), None) = (locations.next(), locations.next())
+            && let Some(place) = location.text.strip_prefix("在")
         {
-            if let Some(place) = location.text.strip_prefix("在") {
-                location.text = format!("不在{place}");
-            }
+            location.text = format!("不在{place}");
+            pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
+            post_verb_mods.retain(|modifier| modifier != "了");
+            verb_core.clear();
         }
-        pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
-        post_verb_mods.retain(|modifier| modifier != "了");
-        verb_core.clear();
     }
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
@@ -23040,6 +23051,9 @@ fn classify_bunsetsu(atoms: Vec<Atom>, doc: &Document, sentence_idx: usize) -> B
 }
 
 fn relative_iru_location(atoms: &[Atom], doc: &Document) -> bool {
+    if atoms.iter().any(is_relative_iru_time_atom) {
+        return false;
+    }
     let Some(case) = atoms.iter().find(|a| {
         !a.is_locked && a.surface == "に" && a.upos == Some(Upos::Adp) && a.deprel == "case"
     }) else {
@@ -23073,6 +23087,63 @@ fn relative_iru_location(atoms: &[Atom], doc: &Document) -> bool {
                 matches!(token.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
             })
         })
+}
+
+fn relative_iru_time(atoms: &[Atom], doc: &Document) -> bool {
+    atoms.iter().any(|time| {
+        if !is_relative_iru_time_atom(time) || time.is_locked {
+            return false;
+        }
+        let Some(predicate_id) = time.head else {
+            return false;
+        };
+        if !matches!(time.deprel.as_str(), "obl" | "advmod")
+            || !doc
+                .tokens
+                .get(predicate_id)
+                .is_some_and(|token| token.lemma.as_deref() == Some("いる"))
+        {
+            return false;
+        }
+        doc.syntax
+            .iter()
+            .find(|edge| edge.token == predicate_id)
+            .is_some_and(|relative| {
+                relative.deprel == "acl"
+                    && relative.head.is_some_and(|head| {
+                        doc.tokens.get(head).is_some_and(|token| {
+                            matches!(token.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+                        })
+                    })
+            })
+    })
+}
+
+fn is_relative_iru_time_atom(atom: &Atom) -> bool {
+    calendar::is_date(atom)
+        || calendar::is_interval(atom)
+        || class_period::is_period(atom)
+        || is_clock_atom(atom)
+        || matches!(
+            atom.surface.as_str(),
+            "今" | "昨日"
+                | "今日"
+                | "明日"
+                | "明後日"
+                | "今朝"
+                | "昨夜"
+                | "昨晩"
+                | "先週"
+                | "今週"
+                | "来週"
+                | "週末"
+                | "先月"
+                | "今月"
+                | "来月"
+                | "去年"
+                | "今年"
+                | "来年"
+        )
 }
 
 fn is_place_location_bunsetsu(atoms: &[Atom]) -> bool {
@@ -26241,6 +26312,10 @@ mod clock_rule_tests {
             ),
             (
                 "先月受付にいなかった職員が今月書類を提出しました。",
+                "上個月不在櫃檯的職員這個月提出了書類。",
+            ),
+            (
+                "先月に受付にいなかった職員が今月書類を提出しました。",
                 "上個月不在櫃檯的職員這個月提出了書類。",
             ),
         ] {

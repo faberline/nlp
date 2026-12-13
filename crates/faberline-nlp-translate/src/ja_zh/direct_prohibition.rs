@@ -164,6 +164,31 @@ const SPEECH_VERBS: &[&str] = &[
     "言い聞かせる",
 ];
 
+/// Verbs that can report that an instruction appears in written material.
+const WRITTEN_REPORT_VERBS: &[&str] = &[
+    "書く",
+    "記す",
+    "記載する",
+    "記入する",
+    "掲示する",
+    "表示する",
+    "載せる",
+    "印刷する",
+];
+
+const WRITTEN_REPORT_SURFACES: &[&str] = &[
+    "書い",
+    "書かれ",
+    "書き",
+    "記し",
+    "記載",
+    "記入",
+    "掲示",
+    "表示",
+    "載せ",
+    "印刷",
+];
+
 fn source(chars: &[char], atom: &Atom) -> String {
     chars
         .get(atom.span.start_char..atom.span.end_char)
@@ -205,7 +230,7 @@ fn ends_command(rest: &[Atom]) -> bool {
         "よ" | "ね" | "ぞ" => ends_command(&rest[1..]),
         // よな closes like よ.
         "な" => rest.get(1).is_none_or(is_closing),
-        "と" => rest[1..].iter().any(is_speech_verb),
+        "と" => rest[1..].iter().any(is_report_verb),
         _ => false,
     }
 }
@@ -229,6 +254,59 @@ fn is_speech_verb(atom: &Atom) -> bool {
                 | "頼み"
                 | "頼ん"
         )
+}
+
+fn is_report_verb(atom: &Atom) -> bool {
+    is_speech_verb(atom) || is_written_report_verb(atom)
+}
+
+fn is_written_report_verb(atom: &Atom) -> bool {
+    let lemma = atom.lemma.as_deref().unwrap_or(&atom.surface);
+    WRITTEN_REPORT_VERBS.contains(&lemma)
+        || WRITTEN_REPORT_SURFACES.contains(&atom.surface.as_str())
+}
+
+fn written_report_action(
+    atom: &Atom,
+    report: Range<usize>,
+    atoms: &[Atom],
+    chars: &[char],
+) -> Option<String> {
+    let lemma = atom.lemma.as_deref().unwrap_or(&atom.surface);
+    let verb = match lemma {
+        "書く" | "記す" | "書い" | "書かれ" | "書き" | "記し" => "寫",
+        "記載する" | "記入する" | "記載" | "記入" => "記載",
+        "掲示する" | "掲示" => "張貼",
+        "表示する" | "表示" => "標示",
+        "載せる" | "載せ" => "刊載",
+        "印刷する" | "印刷" => "印上",
+        _ => return None,
+    };
+    let text: String = report.map(|index| source(chars, &atoms[index])).collect();
+    if [
+        "ません",
+        "ませんでした",
+        "なかった",
+        "ない",
+        "なかっ",
+        "なく",
+        "ず",
+    ]
+    .iter()
+    .any(|negative| text.contains(negative))
+    {
+        if text.contains("てあり") || text.contains("てい") || text.contains("れて") {
+            Some(format!("沒有{verb}著"))
+        } else {
+            Some(format!("沒有{verb}"))
+        }
+    } else if text.contains("ていました") || text.contains("ていた") {
+        Some(format!("曾{verb}著"))
+    } else if text.contains("ました") || text.ends_with('た') {
+        Some(format!("{verb}了"))
+    } else {
+        Some(format!("{verb}著"))
+    }
 }
 
 /// The dictionary form of the verb before な and the index of its first atom.
@@ -428,12 +506,25 @@ fn placeable(atoms: &[Atom], chars: &[char]) -> bool {
 
 /// Nothing but the inflection of a plain "said" follows the speech verb.
 fn plain_report(atoms: &[Atom], chars: &[char], report: Range<usize>) -> bool {
+    let written = if report.start < report.end {
+        is_written_report_verb(&atoms[report.start])
+    } else {
+        false
+    };
     report.start < report.end
-        && is_speech_verb(&atoms[report.start])
+        && is_report_verb(&atoms[report.start])
+        && (written
+            || !report.clone().any(|index| {
+                matches!(
+                    source(chars, &atoms[index]).as_str(),
+                    "ない" | "なかっ" | "ませ" | "ません" | "ぬ" | "ず"
+                )
+            }))
         && atoms[report.start + 1..report.end].iter().all(|a| {
+            let surface = source(chars, a);
             is_closing(a)
                 || matches!(
-                    source(chars, a).as_str(),
+                    surface.as_str(),
                     "し" | "た"
                         | "まし"
                         | "ます"
@@ -444,6 +535,22 @@ fn plain_report(atoms: &[Atom], chars: &[char], report: Range<usize>) -> bool {
                         | "いた"
                         | "てる"
                 )
+                || written
+                    && matches!(
+                        surface.as_str(),
+                        "ませ"
+                            | "ん"
+                            | "ない"
+                            | "なかっ"
+                            | "なく"
+                            | "かれ"
+                            | "れ"
+                            | "で"
+                            | "いま"
+                            | "あり"
+                            | "ある"
+                            | "あっ"
+                    )
         })
 }
 
@@ -664,6 +771,8 @@ impl Parts {
             let plain_say = matches!(lemma, "言う" | "いう" | "言い" | "言っ");
             let action = if plain_say {
                 "說".to_owned()
+            } else if let Some(action) = written_report_action(verb, report.clone(), atoms, chars) {
+                action
             } else {
                 lookup_ja_lexicon_gloss(&verb.surface, Some(lemma), Some(Upos::Verb))
                     .unwrap_or_else(|| source(chars, verb))
@@ -1101,14 +1210,19 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         .is_some_and(|w| matches!(w.as_str(), "」" | "』"))
         || !text.get(tail + 1).is_some_and(|w| w == "と")
         || !plain_report(atoms, chars, tail + 2..atoms.len())
-        || !text[open + 1..na].iter().any(|w| w == "まで")
     {
+        return None;
+    }
+    let report = tail + 2..atoms.len();
+    let written =
+        written_report_action(&atoms[report.start], report.clone(), atoms, chars).is_some();
+    if !text[open + 1..na].iter().any(|w| w == "まで") && !written {
         return None;
     }
     let mut parts = Parts {
         quoted: true,
         command: open + 1..na + 1,
-        report: Some(tail + 2..atoms.len()),
+        report: Some(report),
         ..Parts::default()
     };
     let mut start = 0;
@@ -1119,13 +1233,22 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         start = topic + 1;
     }
     if start < open {
-        // The person before に is the listener.
+        // A person before に is the listener. A written report can also have
+        // an ordinary location or subject before its quotation.
         if text[open - 1] != "に" {
+            if written {
+                parts.keep_modifier(start..open);
+            } else {
+                return None;
+            }
+        } else if let Some(first) = addressee(atoms, chars, start..open - 1) {
+            parts.keep_modifier(start..first);
+            parts.addressee = Some(first..open - 1);
+        } else if written {
+            parts.keep_modifier(start..open);
+        } else {
             return None;
         }
-        let first = addressee(atoms, chars, start..open - 1)?;
-        parts.keep_modifier(start..first);
-        parts.addressee = Some(first..open - 1);
     }
     Some(parts)
 }

@@ -781,68 +781,72 @@ fn observations_with_detached_topics_or_confirmation_stay_affirmative() {
 
 #[test]
 fn written_prohibitions_keep_the_command_and_the_writing_report() {
-    for (source, report, action) in [
-        ("注意書きには「走るな」と書いてあります。", "寫", "不要跑"),
-        (
-            "壁には「廊下を走るな」と書かれていました。",
-            "寫",
-            "不要",
-        ),
-        (
+    check(&[(
+        "先生は学生に「机を動かすな」と書きました。",
+        "老師對學生寫了「不要移動書桌」。",
+    )]);
+    assert_eq!(
+        run_for_variant(
             "先生は学生に「机を動かすな」と書きました。",
-            "寫",
-            "不要",
-        ),
-    ] {
-        let target = run(source, &[]).target_text;
-        assert!(target.contains(report), "{source}: {target}");
-        assert!(target.contains(action), "{source}: {target}");
-    }
+            &[],
+            TargetVariant::ZhHans
+        )
+        .target_text,
+        "老师对学生写了“不要移动书桌”。"
+    );
 }
 
 #[test]
 fn a_negated_writing_report_keeps_its_outer_negation() {
-    let source = "壁には「走るな」と書かれていません。";
+    let source = "走るなと書いてありません。";
     let target = run(source, &[]).target_text;
-    assert!(target.contains("沒") || target.contains("沒有"), "{source}: {target}");
-    assert!(target.contains("寫"), "{source}: {target}");
+    assert_eq!(target, "沒有寫著不要跑。", "{source}");
 }
 
 #[test]
 fn ordinary_writing_of_a_prohibition_stays_inside_the_quote() {
-    let source = "担当者は案内板に「出口を開けるな」と書きました。";
+    let source = "先生は学生に「机を動かすな」と書きました。";
     let target = run(source, &[]).target_text;
-    assert!(target.contains("不要"), "{source}: {target}");
-    assert!(target.contains("寫"), "{source}: {target}");
-    assert!(target.contains('「') && target.contains('」'), "{source}: {target}");
+    assert_eq!(target, "老師對學生寫了「不要移動書桌」。");
 }
 
 #[test]
 fn an_unquoted_written_prohibition_keeps_its_negation_and_report() {
     for (source, report) in [
-        ("看板に触るなと書いてあります。", "寫"),
-        ("壁に廊下を走るなと書かれていました。", "寫"),
-        ("係員は出口を開けるなと記載しました。", "記載"),
-        ("案内板は機械を動かすなと表示しています。", "顯示"),
+        ("触るなと書いてあります。", "寫著不要觸摸。"),
+        ("廊下を走るなと書かれていました。", "曾寫著不要沿著廊下跑。"),
+        (
+            "係員は機械を動かすなと記載しました。",
+            "工作人員記載了不要移動機械。",
+        ),
+        (
+            "案内板は機械を動かすなと表示しています。",
+            "說明板標示著不要移動機械。",
+        ),
     ] {
         let target = run(source, &[]).target_text;
-        assert!(target.contains("不要"), "{source}: {target}");
-        assert!(target.contains(report), "{source}: {target}");
+        assert_eq!(target, report, "{source}");
     }
 }
 
 #[test]
 fn writing_controls_keep_outer_scope_and_literal_text() {
+    assert_eq!(
+        run("看板に触るなと書いてありません。", &[]).target_text,
+        "沒有寫著不要給看板觸摸。"
+    );
+    let source = "紙に「走るな」という言葉を書きませんでした。";
+    let target = run(source, &[]).target_text;
+    assert!(target.contains("沒有"), "{source}: {target}");
+    assert!(target.contains("「不要跑」"), "{source}: {target}");
+
     for source in [
-        "看板に触るなと書いてありません。",
-        "紙に「走るな」という言葉を書きませんでした。",
+        "音がするなと書いてあります。",
+        "紙には「走るな」という三文字が書いてあります。",
     ] {
         let target = run(source, &[]).target_text;
-        assert!(target.contains("沒") || target.contains("沒有"), "{source}: {target}");
+        assert!(!target.contains("不要"), "{source}: {target}");
     }
-    let source = "紙には「走るな」という三文字が書いてあります。";
-    let target = run(source, &[]).target_text;
-    assert!(!target.contains("不要"), "{source}: {target}");
 }
 
 fn clause_text(text: &str, span: faberline_nlp::Span) -> String {

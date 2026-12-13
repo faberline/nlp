@@ -8,6 +8,10 @@ use faberline_nlp_translate::{
 type Term = (GlossaryKind, &'static str, &'static str);
 
 fn run(source: &str, terms: &[Term]) -> TranslatedDocument {
+    run_for_variant(source, terms, TargetVariant::ZhHant)
+}
+
+fn run_for_variant(source: &str, terms: &[Term], variant: TargetVariant) -> TranslatedDocument {
     let mut glossary = TranslationGlossary::new();
     for &(kind, term, target) in terms {
         let entries = match kind {
@@ -19,11 +23,11 @@ fn run(source: &str, terms: &[Term]) -> TranslatedDocument {
         entries.push(GlossaryEntry {
             canonical: term.to_owned(),
             surfaces: vec![term.to_owned()],
-            targets: [(TargetVariant::ZhHant, target.to_owned())].into(),
+            targets: [(variant, target.to_owned())].into(),
             ..Default::default()
         });
     }
-    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let options = TranslateOptions::new(variant);
     analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap()
 }
 
@@ -74,12 +78,12 @@ fn a_reported_prohibition_names_the_person_told() {
 }
 
 #[test]
-fn a_time_limit_stays_outside_the_prohibition() {
+fn a_time_limit_stays_with_the_command_it_modifies() {
     check(&[
         ("君は暗くなるまで山を下るな。", "變得昏暗之前你不要下山。"),
         (
             "上司は部下に会議が終わるまで帰るなと言いました。",
-            "會議結束之前上司叫部下不要回去。",
+            "上司叫部下會議結束之前不要回去。",
         ),
     ]);
 }
@@ -282,4 +286,159 @@ fn a_prohibited_action_is_not_shown_as_ongoing() {
         output.contains("不要") && !output.contains("正在"),
         "{output}"
     );
+}
+
+#[test]
+fn an_inverted_report_keeps_the_speaker_listener_and_manner() {
+    check(&[
+        ("開けるな、と先生は学生に言った。", "老師叫學生不要打開。"),
+        ("触るな、と監督は大声で言った。", "監督大聲說不要觸摸。"),
+        ("先生は学生に言った、走るなと。", "老師叫學生不要跑。"),
+        ("閉めるな、と大声で言った。", "大聲說不要關上。"),
+    ]);
+    let source = "開けるな、と先生は学生に言わなかった。";
+    let target = run(source, &[]).target_text;
+    assert!(!target.contains("不要"), "{source}: {target}");
+}
+
+#[test]
+fn an_inanimate_topic_can_be_an_observation() {
+    for source in [
+        "新型の電車は静かに走るな。",
+        "機械は静かに動くな。",
+        "俺ならここに座るな。",
+        "意外と早く終わるな。",
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(!target.contains("不要"), "{source}: {target}");
+    }
+
+    let source = "君は静かに走るな。";
+    let target = run(source, &[]).target_text;
+    assert!(target.contains("不要"), "{source}: {target}");
+}
+
+#[test]
+fn a_report_preserves_the_speech_verb_and_the_scope_of_the_deadline() {
+    check(&[
+        ("終わるまで立つなと言いました。", "說結束之前不要站。"),
+        ("父は扉を開けるなと怒鳴った。", "父親大吼不要打開門扇。"),
+        ("父は扉を開けるなと言った。", "父親說不要打開門扇。"),
+    ]);
+    check(&[("係員は客に触るなと警告した。", "工作人員警告客不要觸摸。")]);
+}
+
+#[test]
+fn a_role_ending_in_te_can_be_the_listener() {
+    check(&[(
+        "警官は運転手に車を止めるなと言いました。",
+        "警官叫運轉手不要停止車。",
+    )]);
+
+    let source = "父は右手にナイフを持つなと言った。";
+    let target = run(source, &[]).target_text;
+    assert!(
+        target.starts_with("父親說不要") && target.contains("右手"),
+        "{source}: {target}"
+    );
+}
+
+#[test]
+fn a_prohibition_after_a_deadline_aligns_both_clauses() {
+    let source = "雨が止むまで、外に出るな。";
+    let doc = run(source, &[]);
+    let [limit, command] = doc.clause_alignments.as_slice() else {
+        panic!("{source}: {} {:?}", doc.target_text, doc.clause_alignments);
+    };
+    assert_eq!((limit.clause, command.clause), (0, 1));
+    assert_eq!((limit.sentence, command.sentence), (0, 0));
+    assert_eq!(
+        (limit.source_span.start_char, limit.source_span.end_char),
+        (0, 6)
+    );
+    assert_eq!(
+        (command.source_span.start_char, command.source_span.end_char),
+        (7, 13)
+    );
+    assert_eq!(limit.target_span.start_char, 0);
+    assert!(limit.target_span.end_char <= command.target_span.start_char);
+    assert_eq!(
+        command.target_span.end_char,
+        doc.target_text.chars().count()
+    );
+
+    let target_limit = clause_text(&doc.target_text, limit.target_span);
+    let target_command = clause_text(&doc.target_text, command.target_span);
+    assert!(
+        target_limit.contains('雨') && target_limit.contains("之前"),
+        "{target_limit}"
+    );
+    assert!(
+        target_command.contains("不要") && target_command.contains('出'),
+        "{target_command}"
+    );
+
+    let plain = run("外に出るな。", &[]);
+    let [clause] = plain.clause_alignments.as_slice() else {
+        panic!("{:?}", plain.clause_alignments);
+    };
+    assert_eq!(
+        (clause.source_span.start_char, clause.source_span.end_char),
+        (0, 6)
+    );
+    assert_eq!(clause.target_span.start_char, 0);
+    assert_eq!(
+        clause.target_span.end_char,
+        plain.target_text.chars().count()
+    );
+}
+
+#[test]
+fn a_report_uses_the_requested_script() {
+    let source = "先生はドアを開けるなと言いました。";
+    assert_eq!(
+        run_for_variant(source, &[], TargetVariant::ZhHans).target_text,
+        "老师说不要打开门。"
+    );
+    assert_eq!(
+        run_for_variant(source, &[], TargetVariant::ZhHant).target_text,
+        "老師說不要打開門。"
+    );
+}
+
+#[test]
+fn clause_alignment_follows_the_reordered_report_and_command() {
+    let source = "開けるな、と先生は学生に言った。";
+    let doc = run(source, &[]);
+    let [command, report] = doc.clause_alignments.as_slice() else {
+        panic!("{source}: {} {:?}", doc.target_text, doc.clause_alignments);
+    };
+    assert_eq!((command.clause, report.clause), (0, 1));
+    assert_eq!((command.sentence, report.sentence), (0, 0));
+    assert_eq!(clause_text(source, command.source_span), "開けるな");
+    assert_eq!(
+        clause_text(source, report.source_span),
+        "と先生は学生に言った。"
+    );
+    assert_eq!(report.target_span.start_char, 0);
+    assert_eq!(report.target_span.end_char, command.target_span.start_char);
+    assert_eq!(
+        command.target_span.end_char,
+        doc.target_text.chars().count()
+    );
+    assert_eq!(
+        clause_text(&doc.target_text, report.target_span),
+        "老師叫學生"
+    );
+    assert_eq!(
+        clause_text(&doc.target_text, command.target_span),
+        "不要打開。"
+    );
+}
+
+fn clause_text(text: &str, span: faberline_nlp::Span) -> String {
+    text.chars()
+        .skip(span.start_char)
+        .take(span.end_char - span.start_char)
+        .collect()
 }

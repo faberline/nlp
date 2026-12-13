@@ -265,6 +265,14 @@ mod tests {
     }
 
     #[test]
+    fn negative_duration_before_a_following_action_stays_on_the_negative_clause() {
+        assert_eq!(
+            translate("四十分間も待たずに帰りました。"),
+            "連四十分鐘都沒等就回去了。"
+        );
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

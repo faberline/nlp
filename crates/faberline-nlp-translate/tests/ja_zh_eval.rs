@@ -620,6 +620,23 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
 }
 
 #[test]
+fn written_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
+    let positive = "wp1\tdev\texpository\twritten_prohibition\t彼は「ここを離れるな」と紙に書いた。\t他在紙上寫著「不要離開這裡」。";
+    let control = "wp2\tdev\texpository\twritten_prohibition_control\t彼はここを離れないと紙に書いた。\t他在紙上寫著不會離開這裡。";
+    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+    let rows = parse_direct_prohibition_dev(&valid).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(parse_direct_prohibition_dev(&challenge_with(positive)).is_err());
+    assert!(parse_direct_prohibition_dev(&challenge_with(control)).is_err());
+    assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let mixed = format!(
+        "{HEADER}\n{positive}\n{}\n",
+        "wp3\tdev\texpository\tdirect_prohibition_control\t彼は外に出てもいいと紙に書いた。\t他在紙上寫著可以出去。"
+    );
+    assert!(parse_direct_prohibition_dev(&mixed).is_err());
+}
+
+#[test]
 fn ja_zh_hant_direct_prohibition_dev_report() {
     let path = data_dir().join("direct_prohibition_dev.tsv");
     let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");

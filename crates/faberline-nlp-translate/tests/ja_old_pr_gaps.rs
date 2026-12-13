@@ -1,5 +1,6 @@
 //! Japanese behaviour redone from older branches, one test group per gap.
-use faberline_nlp::doc::model::Backend;
+use faberline_nlp::doc::{Upos, model::Backend};
+use faberline_nlp::lexicon::ja::lookup_ja_gloss;
 use faberline_nlp_translate::{
     GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslatedDocument,
     TranslationGlossary, analyze_and_translate,
@@ -615,6 +616,12 @@ fn a_venue_in_a_relative_clause_stays_with_its_own_action() {
 
 #[test]
 fn proven_manner_or_means_keep_their_exact_gloss() {
+    // The B1 lexicon adds a gloss for the noun 試し that the request can use.
+    let trial = match lookup_ja_gloss("試し", Some(Upos::Noun)) {
+        None => "請免費測試。",
+        Some("嘗試") => "請免費嘗試。",
+        gloss => panic!("unexpected gloss for 試し: {gloss:?}"),
+    };
     for (term, label, action, expected) in [
         ("自分で", "自行", "鍵を開けて", "請自行打開鑰匙。"),
         ("自力で", "靠自己", "鍵を開けて", "請靠自己打開鑰匙。"),
@@ -623,7 +630,7 @@ fn proven_manner_or_means_keep_their_exact_gloss() {
         ("全員で", "全體一起", "集まって", "請全體一起集合。"),
         ("二人で", "兩人一起", "待って", "請兩人一起等待。"),
         ("急ぎで", "趕快", "返事をして", "請趕快做返事。"),
-        ("無料で", "免費", "試して", "請免費測試。"),
+        ("無料で", "免費", "試して", trial),
         ("電話で", "用電話", "連絡して", "請用電話聯絡。"),
         ("日本語で", "用日文", "話して", "請用日文說。"),
         ("バスで", "搭公車", "来て", "請搭公車來。"),
@@ -655,10 +662,16 @@ fn a_place_label_with_its_own_preposition_keeps_it() {
         &[(GlossaryKind::Place, "ネットで", "透過網路")],
         "請透過網路調べ。",
     );
+    // B1 identifies the complete noun 手続き, including its final kana.
+    let procedures = match lookup_ja_gloss("手続き", Some(Upos::Noun)) {
+        None => "請透過學校做手続き。",
+        Some("手續") => "請透過學校做手續。",
+        gloss => panic!("unexpected gloss for 手続き: {gloss:?}"),
+    };
     check_terms(
         "学校で手続きをしてください。",
         &[(GlossaryKind::Place, "学校で", "透過學校")],
-        "請透過學校做手続き。",
+        procedures,
     );
     for label in [
         "透過櫃檯",
@@ -674,6 +687,20 @@ fn a_place_label_with_its_own_preposition_keeps_it() {
             &format!("請{label}結帳。"),
         );
     }
+}
+
+#[test]
+fn request_labels_keep_their_exact_meaning_with_fixed_vocabulary() {
+    check_terms(
+        "無料で使ってください。",
+        &[(GlossaryKind::Place, "無料で", "免費")],
+        "請免費使用。",
+    );
+    check_terms(
+        "学校で確認してください。",
+        &[(GlossaryKind::Place, "学校で", "透過學校")],
+        "請透過學校確認。",
+    );
 }
 
 #[test]

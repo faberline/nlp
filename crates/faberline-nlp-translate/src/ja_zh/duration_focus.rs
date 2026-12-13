@@ -190,6 +190,43 @@ mod tests {
     }
 
     #[test]
+    fn multi_digit_durations_with_mo_keep_the_complete_amount_and_arguments() {
+        assert_eq!(
+            translate("三十分間も待ちました。"),
+            "等待了足足三十分鐘。"
+        );
+
+        for source in [
+            "図書館で二十分間も勉強しました。",
+            "二十分間も図書館で勉強しました。",
+        ] {
+            let text = translate(source);
+            assert!(text.contains("圖書館"), "{source}: {text}");
+            assert!(text.contains("學習"), "{source}: {text}");
+            assert!(text.contains("足足二十分鐘"), "{source}: {text}");
+        }
+
+        for source in [
+            "先生と三十分間も話しました。",
+            "三十分間も先生と話しました。",
+        ] {
+            assert_eq!(
+                translate(source),
+                "跟老師說了足足三十分鐘。",
+                "{source}"
+            );
+        }
+
+        for source in [
+            "三十分間待ちました。",
+            "先生と三十分間話しました。",
+            "三十分間先生と話しました。",
+        ] {
+            assert!(!translate(source).contains("足足"), "{source}");
+        }
+    }
+
+    #[test]
     fn mo_on_a_person_still_means_also() {
         let person_also = translate("先生も話しました。");
         assert_eq!(person_also, "老師也說了。");

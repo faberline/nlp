@@ -620,6 +620,34 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
 }
 
 #[test]
+fn duration_particle_mo_dev_bank_validates_groups_split_ids_and_balance() {
+    let emphasis = (1..=8)
+        .map(|i| format!("em{i}\tdev\tdaily\tduration_mo_emphasis\t{idx}分も待った。\t居然等了{idx}分鐘。", idx = i * 11))
+        .collect::<Vec<_>>();
+    let control = (1..=8)
+        .map(|i| format!("ct{i}\tdev\tdaily\tduration_mo_control\t{idx}分待った。\t等了{idx}分鐘。", idx = i * 13))
+        .collect::<Vec<_>>();
+    let valid = format!("{HEADER}\n{}\n{}\n", emphasis.join("\n"), control.join("\n"));
+    let parsed = parse_duration_particle_mo_dev(&valid).unwrap();
+    assert_eq!(parsed.len(), 16);
+
+    let unknown = valid.replace("duration_mo_control", "unknown_group");
+    assert!(parse_duration_particle_mo_dev(&unknown).unwrap_err().contains("unknown group"));
+
+    let non_dev = valid.replacen("\tdev\t", "\ttest\t", 1);
+    assert!(parse_duration_particle_mo_dev(&non_dev).unwrap_err().contains("dev rows"));
+
+    let duplicate = valid.replace("ct1\tdev", "em1\tdev");
+    assert!(parse_duration_particle_mo_dev(&duplicate).unwrap_err().contains("duplicate id"));
+
+    let missing_group = format!("{HEADER}\n{}\n", emphasis.join("\n"));
+    assert!(parse_duration_particle_mo_dev(&missing_group).unwrap_err().contains("expected both groups"));
+
+    let imbalance = format!("{HEADER}\n{}\n{}\n", emphasis.join("\n"), control[..7].join("\n"));
+    assert!(parse_duration_particle_mo_dev(&imbalance).unwrap_err().contains("expected 8 rows per group"));
+}
+
+#[test]
 fn ja_zh_hant_direct_prohibition_dev_report() {
     let path = data_dir().join("direct_prohibition_dev.tsv");
     let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");

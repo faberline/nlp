@@ -540,3 +540,45 @@ fn other_named_meals_also_come_before_the_trip() {
         assert!(!before.is_empty(), "{source}: {output}");
     }
 }
+
+#[test]
+fn a_schedule_question_that_cannot_render_keeps_its_start() {
+    for source in [
+        "会議は三時からですかね？",
+        "会議は十二月三日の三時からですかね？",
+        "先生と学生は三時からです。",
+    ] {
+        let output = run(source, &[]).target_text;
+        assert!(output.contains('從'), "{source}: {output}");
+    }
+    check(&[
+        ("会議は三時からですか。", "會議從三點開始嗎？"),
+        ("会議は三時からですよね。", "會議從三點開始呢。"),
+        ("会議は三時ですかね？", "會議是三點呢？"),
+    ]);
+}
+
+#[test]
+fn place_entries_cannot_turn_manner_into_a_venue() {
+    let mut wrong = Vec::new();
+    for (term, label) in [
+        ("自分で", "自行"),
+        ("手作業で", "手動"),
+        ("みんなで", "大家一起"),
+        ("全員で", "全體一起"),
+    ] {
+        let source = format!("{term}鍵を開けてください。");
+        let output = run(&source, &[(GlossaryKind::Place, term, label)]);
+        assert_eq!(output.glossary_hits.len(), 1, "{source}");
+        if !output.target_text.starts_with(&format!("請{label}")) {
+            wrong.push((source, output.target_text));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+
+    check_terms(
+        "入口で待ってください。",
+        &[(GlossaryKind::Place, "入口で", "指定入口")],
+        "請在指定入口等待。",
+    );
+}

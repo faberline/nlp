@@ -645,26 +645,28 @@ pub(crate) fn translate_ja_sentence<'source>(
                     &locks.table,
                 )
             });
-    let particle_free =
-        (target == TargetVariant::ZhHant && predicate_terms.is_none() && direct_quote.is_none())
-            .then(|| {
-                particle_lock::give_back(chars, sent_span, doc, lock_table)
-                    .map(|locks| (doc, None, locks))
-                    .or_else(|| {
-                        // A hint can keep the noun and its particle in one token.
-                        let source = unhinted_source()?;
-                        let first = source
-                            .tokens
-                            .partition_point(|token| token.sentence < sentence_idx);
-                        let end = source
-                            .tokens
-                            .partition_point(|token| token.sentence <= sentence_idx);
-                        let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
-                        let locks = particle_lock::give_back(chars, sent_span, source, lock_table)?;
-                        Some((source, Some(tokens), locks))
-                    })
+    let particle_free = (target == TargetVariant::ZhHant
+        && predicate_terms.is_none()
+        && direct_quote.is_none()
+        && particle_lock::may_restore(chars, sent_span, lock_table))
+    .then(|| {
+        particle_lock::give_back(chars, sent_span, doc, lock_table)
+            .map(|locks| (doc, None, locks))
+            .or_else(|| {
+                // A hint can keep the noun and its particle in one token.
+                let source = unhinted_source()?;
+                let first = source
+                    .tokens
+                    .partition_point(|token| token.sentence < sentence_idx);
+                let end = source
+                    .tokens
+                    .partition_point(|token| token.sentence <= sentence_idx);
+                let tokens = source.tokens[first..end].iter().collect::<Vec<_>>();
+                let locks = particle_lock::give_back(chars, sent_span, source, lock_table)?;
+                Some((source, Some(tokens), locks))
             })
-            .flatten();
+    })
+    .flatten();
     let (doc, sent_tokens, lock_table) = particle_free
         .as_ref()
         .map_or((doc, sent_tokens, lock_table), |(source, tokens, locks)| {
@@ -723,7 +725,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         ohanashi::normalize(&mut atoms);
     }
     if target == TargetVariant::ZhHant {
-        copular_time::mark_starts(&mut atoms, doc);
+        copular_time::mark_starts(&mut atoms, doc, sentence_idx);
         mechanism::mark(&mut atoms);
     }
     honorifics.enter_sentence(

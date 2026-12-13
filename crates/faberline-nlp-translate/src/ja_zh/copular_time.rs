@@ -1,8 +1,8 @@
 //! Render a schedule with a starting or ending time.
 use super::{
-    Atom, CLOCK_ATOM, Document, TargetVariant, Upos, deadline_weekday, group_into_bunsetsus,
-    is_daypart_surface, merge_adnominal_bunsetsus, render_bunsetsu_np, render_clock_surface,
-    render_temporal_made_atom,
+    Atom, CLOCK_ATOM, Document, TargetVariant, Upos, core_non_punct, deadline_weekday,
+    group_into_bunsetsus, is_daypart_surface, merge_adnominal_bunsetsus, render_bunsetsu_np,
+    render_clock_surface, render_temporal_made_atom,
 };
 
 const LOCKED_QUESTION: &str = "__ja_copular_time_question";
@@ -188,7 +188,7 @@ const SCHEDULE_START: &str = "__ja_schedule_start";
 /// copula closing the sentence. Only the zh-Hant schedule rule reads the label.
 /// The label must not be given to a shape that rule cannot render, or the
 /// sentence loses its から.
-pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
+pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document, sentence: usize) {
     for i in 1..atoms.len().saturating_sub(1) {
         let (case, copula) = (&atoms[i], &atoms[i + 1]);
         if case.is_locked
@@ -205,9 +205,14 @@ pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
             .iter()
             .rposition(|a| !a.is_locked && matches!(a.surface.as_str(), "、" | "。"))
             .map_or(0, |at| at + 1);
-        let prefix = &atoms[clause..i];
-        let time = &prefix[subject_marker(prefix).map_or(0, |at| at + 1)..];
-        if linked_time(time, case, doc).is_some() {
+        if render(
+            core_non_punct(&atoms[clause..]),
+            doc,
+            sentence,
+            TargetVariant::ZhHant,
+        )
+        .is_some()
+        {
             atoms[i].lemma = Some(SCHEDULE_START.to_owned());
         }
     }

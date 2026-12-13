@@ -6,7 +6,63 @@ use faberline_nlp::doc::SemanticClass;
 use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::GlossaryKind;
 
-use super::{Document, Span, Upos};
+use super::{Atom, Document, Span, Upos, is_floor_facility, return_endpoint, spatial_route_marker};
+
+#[derive(Clone, Copy)]
+enum Argument {
+    Object,
+    Venue,
+}
+
+/// Check the request and its locks before asking for an unhinted parse.
+pub(super) fn may_restore(chars: &[char], sentence: Span, locks: &SpanLockTable) -> bool {
+    if locks.is_empty() {
+        return false;
+    }
+    let Some(words) = chars.get(sentence.start_char..sentence.end_char) else {
+        return false;
+    };
+    let Some(end) = words
+        .iter()
+        .rposition(|ch| !matches!(ch, '。' | '！' | '!' | '\n' | ' ' | '\u{3000}'))
+    else {
+        return false;
+    };
+    let request = &words[..=end];
+    // くださいね and くださいよ ask in the same way.
+    let request = request
+        .strip_suffix(&['ね'])
+        .or_else(|| request.strip_suffix(&['よ']))
+        .unwrap_or(request);
+    request.ends_with(&['く', 'だ', 'さ', 'い'])
+        && locks
+            .locks
+            .iter()
+            .any(|lock| argument(chars, sentence, lock).is_some())
+}
+
+fn argument(chars: &[char], sentence: Span, lock: &LockedSpan) -> Option<Argument> {
+    let LockOrigin::Glossary { kind, .. } = lock.origin else {
+        return None;
+    };
+    let span = lock.source_span;
+    if !lock.mandatory
+        || span.end_char < span.start_char + 2
+        || !return_endpoint::contains_span(sentence, span)
+    {
+        return None;
+    }
+    match (kind, chars.get(span.end_char - 1)) {
+        (GlossaryKind::Object | GlossaryKind::DomainTerm, Some('を')) => Some(Argument::Object),
+        // A label that already says "at" stands for the particle too.
+        (GlossaryKind::Place, Some('で'))
+            if !lock.replacement.trim_start().starts_with(['在', '於']) =>
+        {
+            Some(Argument::Venue)
+        }
+        _ => None,
+    }
+}
 
 /// A copy of the locks for rendering, with each such particle left unlocked.
 /// The caller's own table still records the full match.
@@ -16,24 +72,12 @@ pub(super) fn give_back(
     doc: &Document,
     locks: &SpanLockTable,
 ) -> Option<SpanLockTable> {
-    // Other sentence shapes have their own handling of these terms.
-    let words = chars.get(sentence.start_char..sentence.end_char)?;
-    let end = words
-        .iter()
-        .rposition(|ch| !matches!(ch, '。' | '！' | '!' | '\n' | ' ' | '\u{3000}'))?;
-    let request = &words[..=end];
-    // くださいね and くださいよ ask in the same way.
-    let request = request
-        .strip_suffix(&['ね'])
-        .or_else(|| request.strip_suffix(&['よ']))
-        .unwrap_or(request);
-    if !request.ends_with(&['く', 'だ', 'さ', 'い']) {
-        return None;
-    }
     let mut render = locks.clone();
     let mut changed = false;
     for lock in &mut render.locks {
-        if marks_argument(chars, doc, lock) {
+        if let Some(role) = argument(chars, sentence, lock)
+            && marks_argument(chars, doc, lock.source_span, role)
+        {
             lock.source_span.end_char -= 1;
             changed = true;
         }
@@ -41,14 +85,7 @@ pub(super) fn give_back(
     changed.then_some(render)
 }
 
-fn marks_argument(chars: &[char], doc: &Document, lock: &LockedSpan) -> bool {
-    let LockOrigin::Glossary { kind, .. } = lock.origin else {
-        return false;
-    };
-    let span = lock.source_span;
-    if !lock.mandatory || span.end_char < span.start_char + 2 {
-        return false;
-    }
+fn marks_argument(chars: &[char], doc: &Document, span: Span, role: Argument) -> bool {
     let Some(particle) = doc.tokens.iter().position(|token| {
         token.span.start_char + 1 == span.end_char && token.span.end_char == span.end_char
     }) else {
@@ -73,20 +110,31 @@ fn marks_argument(chars: &[char], doc: &Document, lock: &LockedSpan) -> bool {
     {
         return false;
     }
-    match (kind, chars.get(span.end_char - 1)) {
-        (GlossaryKind::Object | GlossaryKind::DomainTerm, Some('を')) => link.deprel == "obj",
-        // A label that already says "at" stands for the particle too. A tool
-        // marked with で is not a venue.
-        (GlossaryKind::Place, Some('で')) => {
-            link.deprel == "obl"
-                // 一人で says how, not where.
-                && !chars
-                    .get(token.span.start_char..token.span.end_char)
-                    .is_some_and(|noun| noun.ends_with(&['人']))
-                && !lock.replacement.trim_start().starts_with(['在', '於'])
-                && token.sem_class != Some(SemanticClass::Artifact)
+    match role {
+        Argument::Object => link.deprel == "obj",
+        Argument::Venue => {
+            // Both venues and manner phrases can have the generic oblique link.
+            if link.deprel != "obl" || token.sem_class == Some(SemanticClass::Artifact) {
+                return false;
+            }
+            let head = Atom {
+                span: token.span,
+                surface: chars[token.span.start_char..token.span.end_char]
+                    .iter()
+                    .collect(),
+                lemma: token.lemma.clone(),
+                upos: token.upos,
+                doc_tok_idx: Some(noun),
+                head: link.head,
+                deprel: link.deprel.clone(),
+                is_locked: false,
+            };
+            token.sem_class == Some(SemanticClass::Location)
+                || return_endpoint::is_place(&head)
+                || is_floor_facility(&head, doc)
+                || spatial_route_marker(&head.surface).is_some()
+                || matches!(head.surface.as_str(), "入口" | "出口")
         }
-        _ => false,
     }
 }
 

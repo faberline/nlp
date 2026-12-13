@@ -252,6 +252,12 @@ mod tests {
         let ordinary_negative = translate("三十分間待ちませんでした。");
         assert_eq!(ordinary_negative, "沒有等待三十分鐘。");
 
+        let emphasized_ordinary_negative = translate("三十分間も待ちませんでした。");
+        assert!(!emphasized_ordinary_negative.contains("連"));
+        assert!(!emphasized_ordinary_negative.contains("足足"));
+        assert!(emphasized_ordinary_negative.contains("沒有等待"));
+        assert!(!emphasized_ordinary_negative.contains("辦法"));
+
         let short_negative = translate("一分も待てない。");
         assert_eq!(short_negative, "連一分鐘都等不了。");
 
@@ -268,7 +274,11 @@ mod tests {
     fn negative_duration_before_a_following_action_stays_on_the_negative_clause() {
         assert_eq!(
             translate("四十分間も待たずに帰りました。"),
-            "連四十分鐘都沒等就回去了。"
+            "還沒等滿四十分鐘就回去了。"
+        );
+        assert_eq!(
+            translate("二十分間も待たずに出発しました。"),
+            "還沒等滿二十分鐘就出發了。"
         );
     }
 

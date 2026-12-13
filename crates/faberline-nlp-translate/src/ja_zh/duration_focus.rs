@@ -103,13 +103,38 @@ mod tests {
     #[test]
     fn duration_focus_keeps_partner_and_phone_method_with_the_action() {
         let focused = translate("鈴木さんと一時間だけ電話で話しました。");
-        assert_eq!(focused, "跟鈴木用電話只說了一個小時。");
+        assert_eq!(focused, "用電話跟鈴木只說了一個小時。");
 
         let ordinary = translate("鈴木さんと一時間電話で話しました。");
         assert!(ordinary.contains("鈴木"), "{ordinary}");
         assert!(ordinary.contains("電話"), "{ordinary}");
         assert!(ordinary.contains("一個小時"), "{ordinary}");
         assert!(!ordinary.contains("只"), "{ordinary}");
+
+        let focused_at_library = translate("一時間だけ図書館で勉強しました。");
+        assert!(
+            focused_at_library.contains("圖書館"),
+            "{focused_at_library}"
+        );
+        assert!(
+            focused_at_library.contains("一個小時"),
+            "{focused_at_library}"
+        );
+        assert!(focused_at_library.contains("只"), "{focused_at_library}");
+
+        let ordinary_at_library = translate("一時間図書館で勉強しました。");
+        assert!(
+            ordinary_at_library.contains("圖書館"),
+            "{ordinary_at_library}"
+        );
+        assert!(
+            ordinary_at_library.contains("一個小時"),
+            "{ordinary_at_library}"
+        );
+        assert!(!ordinary_at_library.contains("只"), "{ordinary_at_library}");
+
+        let deadline = translate("一時間で仕事が終わりました。");
+        assert!(!deadline.contains("一個小時"), "{deadline}");
     }
 
     #[test]
@@ -163,7 +188,13 @@ mod tests {
         let [hit] = result.glossary_hits.as_slice() else {
             panic!("expected one glossary hit");
         };
-        assert_eq!((hit.source_span.start_char, hit.source_span.end_char), (0, 2));
-        assert_eq!((hit.target_span.start_char, hit.target_span.end_char), (1, 4));
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (0, 2)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (1, 4)
+        );
     }
 }

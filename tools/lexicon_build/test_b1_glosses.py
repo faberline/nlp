@@ -155,6 +155,36 @@ class B1GlossTest(unittest.TestCase):
                 self.assertEqual(self.source.get((surface, "ja", "ADV", "ADV")), gloss)
         self.assertEqual(self.source.get(("毛頭ない", "ja", "ADJ", "ADJ")), "毫無")
 
+    def test_beginning_of_an_action_is_retained(self):
+        for surface, gloss in {
+            "あばれだす": "開始大鬧",
+            "暴れだす": "開始大鬧",
+            "暴れ出す": "開始大鬧",
+            "さわぎだす": "鬧起來",
+            "よみだす": "開始讀",
+            "読み出す": "開始讀",
+            "鳴り出す": "響起",
+            "聞出す": "問出",
+            "差出す": "遞交",
+            "飛びだす": "衝出",
+        }.items():
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", "VERB", "VERB")), gloss)
+
+    def test_newly_reviewed_glosses_keep_their_specific_action(self):
+        for surface, pos, gloss in (
+            ("ドバっと", "ADV", "一下子大量湧出"),
+            ("振かざす", "VERB", "高舉"),
+            ("振りかざす", "VERB", "高舉"),
+            ("振り翳す", "VERB", "高舉"),
+            ("振り回す", "VERB", "揮舞"),
+            ("ふくまる", "VERB", "包含在內"),
+            ("そめわける", "VERB", "分別染成不同顏色"),
+            ("染め分ける", "VERB", "分別染成不同顏色"),
+        ):
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", pos, pos)), gloss)
+
     def test_deferred_entries_keep_their_original_lexicon_rows(self):
         for surface in ("まんざら", "あながち", "かならずしも", "滅多に", "浜", "濱", "石垣"):
             with self.subTest(surface=surface):

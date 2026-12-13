@@ -271,6 +271,92 @@ mod tests {
     }
 
     #[test]
+    fn negative_ability_focus_follows_place_and_partner_order() {
+        for (source, expected) in [
+            (
+                "四十分間も駅で待てませんでした。",
+                "在車站連四十分鐘都沒辦法等。",
+            ),
+            (
+                "駅で四十分間も待てませんでした。",
+                "在車站連四十分鐘都沒辦法等。",
+            ),
+            (
+                "五分間も友達と待てませんでした。",
+                "跟朋友連五分鐘都沒辦法等。",
+            ),
+            (
+                "二時間も友人と待てない。",
+                "跟朋友連兩個小時都等不了。",
+            ),
+        ] {
+            assert_eq!(translate(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn negative_five_stem_ability_keeps_person_and_polarity() {
+        assert_eq!(
+            translate("彼は三十分間も歩けませんでした。"),
+            "他連三十分鐘都沒辦法走。"
+        );
+        assert_eq!(
+            translate("彼は三十分間も歩けなかった。"),
+            "他連三十分鐘都走不了。"
+        );
+        assert_eq!(
+            translate("三十分間も歩けない。"),
+            "連三十分鐘都走不了。"
+        );
+
+        let ordinary_negative = translate("三十分間も歩きませんでした。");
+        assert!(!ordinary_negative.contains("沒辦法"), "{ordinary_negative}");
+        assert!(!ordinary_negative.contains("等不了"), "{ordinary_negative}");
+
+        let passive = translate("彼は三十分間も先生に褒められませんでした。");
+        assert!(!passive.contains("沒辦法"), "{passive}");
+        assert!(!passive.contains("走不了"), "{passive}");
+    }
+
+    #[test]
+    fn negative_duration_keeps_glossary_terms_in_place() {
+        let mut glossary = TranslationGlossary::new();
+        let entry = |source: &str, target: &str| crate::schema::GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                target.to_owned(),
+            )]),
+            ..Default::default()
+        };
+        glossary.places.push(entry("駅", "指定車站"));
+        glossary.actors.push(entry("友達", "指定朋友"));
+
+        let station = analyze_and_translate(
+            "四十分間も駅で待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(station.target_text, "在指定車站連四十分鐘都沒辦法等。");
+        assert_eq!(station.glossary_hits.len(), 1);
+
+        let friend = analyze_and_translate(
+            "五分間も友達と待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(friend.target_text, "跟指定朋友連五分鐘都沒辦法等。");
+        assert_eq!(friend.glossary_hits.len(), 1);
+    }
+
+    #[test]
     fn negative_duration_before_a_following_action_stays_on_the_negative_clause() {
         assert_eq!(
             translate("四十分間も待たずに帰りました。"),

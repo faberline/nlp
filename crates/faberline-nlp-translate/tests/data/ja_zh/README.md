@@ -158,12 +158,12 @@ References are written before running the engine, and are never edited to match 
 
 `glossary_prohibition_dev.tsv` contains only development sentences. Each row gives separate
 references for the empty-glossary control and the specified glossary. The parser checks that the
-term surface occurs in the Japanese source and every non-empty specified-glossary reference
-contains the full specified rendering. The report scores each reference group with the original
-chrF metric. It prints the bank hash and a separate hash of the sorted glossary configuration so
-the scores can be checked against the same inputs. It also reports actual term hits and checks
-whether each hit points to the expected source surface and target rendering. Hit counts are a
-measurement and are not a pass condition.
+term surface occurs exactly once in each Japanese source and every non-empty specified-glossary
+reference contains the full specified rendering. The report scores each reference group with the
+original chrF metric. It prints the bank hash and a separate hash of the sorted glossary
+configuration. These hashes identify the evaluation inputs. It also reports actual term hits and
+checks whether each hit points to the expected source surface and target rendering. Hit counts are
+a measurement and are not a pass condition.
 
 ```bash
 cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_glossary_prohibition_dev_report -- --exact --nocapture

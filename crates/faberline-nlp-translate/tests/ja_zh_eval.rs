@@ -865,9 +865,9 @@ fn parse_glossary_prohibition_dev(text: &str) -> Result<Vec<GlossaryProhibitionR
                 "glossary_prohibition_dev.tsv line {lineno}: required value is blank"
             ));
         }
-        if !cols[3].contains(cols[8]) {
+        if cols[3].matches(cols[8]).count() != 1 {
             return Err(format!(
-                "glossary_prohibition_dev.tsv line {lineno}: term surface is missing from the Japanese source"
+                "glossary_prohibition_dev.tsv line {lineno}: expected exactly one term surface in the Japanese source"
             ));
         }
         if !glossary

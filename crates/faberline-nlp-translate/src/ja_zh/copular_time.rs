@@ -312,15 +312,15 @@ pub(super) fn render(
     let (prefix, suffix) = atoms.split_at(at);
     let (boundary, suffix) = suffix.split_first()?;
     let (suffix, ending) = match suffix {
-        [words @ .., yo, ne]
-            if !yo.is_locked
+        [words @ .., part, ne]
+            if !part.is_locked
                 && !ne.is_locked
-                && yo.surface == "よ"
+                && matches!(part.surface.as_str(), "か" | "よ")
                 && ne.surface == "ね"
-                && yo.deprel == "discourse"
+                && part.deprel == "discourse"
                 && ne.deprel == "discourse" =>
         {
-            (words, "呢")
+            (words, if part.surface == "か" { "嗎" } else { "呢" })
         }
         [words @ .., part] if !part.is_locked && part.deprel == "discourse" => (
             words,

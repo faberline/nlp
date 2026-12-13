@@ -1,10 +1,10 @@
 id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
-moe01	dev	daily	duration_particle_mo_emphasis	会場の外で、開場まで三時間も待った。	我在會場外足足等了三個小時才開場。
+moe01	dev	daily	duration_particle_mo_emphasis	会場の外で、開場まで三時間も待った。	在會場外足足等了三個小時才開場。
 moe02	dev	daily	duration_particle_mo_emphasis	駅から港まで百二十五分間も歩いた。	從車站到港口足足走了一百二十五分鐘。
 moe03	dev	daily	duration_particle_mo_emphasis	会議室で同僚と二時間も話した。	居然在會議室和同事聊了整整兩個小時。
 moe04	dev	daily	duration_particle_mo_emphasis	この荷物を倉庫まで四十五分も運んだ。	把這件行李運到倉庫竟然花了四十五分鐘。
 moe05	dev	daily	duration_particle_mo_emphasis	展示室で写真を見て、九十分も過ごした。	在展示室看照片，竟然看了九十分鐘。
-moe06	dev	daily	duration_particle_mo_emphasis	駅で十分間も待った。	在車站居然等了整整十分鐘。
+moe06	dev	daily	duration_particle_mo_emphasis	駅で十分間も待った。	在車站足足等了十分鐘。
 moe07	dev	daily	duration_particle_mo_emphasis	川沿いの道を二時間半も走った。	沿著河邊居然跑了整整兩個半小時。
 moe08	dev	daily	duration_particle_mo_emphasis	台北の支店で新人に手順を十八分も説明した。	我居然在台北分店花了十八分鐘向新人說明流程。
 moe09	dev	daily	duration_particle_mo_control	会場の外で、開場まで三時間待った。	在會場外等了三個小時才開場。

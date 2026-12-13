@@ -91,7 +91,7 @@ challenge ratchet.
 Run the report on a named main or candidate revision:
 
 ```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_particle_mo_dev_report -- --exact --nocapture
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_particle_mo_dev_report --release --locked -- --exact --nocapture
 ```
 
 The report prints the bank SHA-256, then each group's row count, mean chrF and

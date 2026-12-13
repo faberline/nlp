@@ -15415,6 +15415,7 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
             break;
         };
         let action = cursor + offset;
+        let negative_potential = elapsed_negative_potential(source, id).is_some();
         if !source[action].is_locked
             && source[action].upos == Some(Upos::Verb)
             && elapsed_argument_ends(source, action, id)
@@ -15424,7 +15425,8 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
                         return false;
                     }
                     let amount = &source[start..end];
-                    let allow_emphasis = !action_has_negative_marker(source, action);
+                    let allow_emphasis =
+                        !action_has_negative_marker(source, action) || negative_potential;
                     let (duration, focus) = duration_focus::amount_atoms(amount, allow_emphasis);
                     duration
                         .iter()

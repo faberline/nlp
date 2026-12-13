@@ -1,4 +1,4 @@
-//! Render a schedule ending at a time: 会議は五時までです.
+//! Render a schedule with a starting or ending time.
 use super::{
     Atom, CLOCK_ATOM, Document, TargetVariant, Upos, deadline_weekday, group_into_bunsetsus,
     is_daypart_surface, merge_adnominal_bunsetsus, render_bunsetsu_np, render_clock_surface,
@@ -20,15 +20,20 @@ fn time_question(source: &str) -> Option<&'static str> {
 // The caller supplies the display text. Preserve the question only when the
 // complete source question word was protected by a glossary entry.
 pub(super) fn mark_questions(atoms: &mut [Atom], chars: &[char], locks: &super::SpanLockTable) {
-    if locks.locks.is_empty() || !atoms.iter().any(|a| a.surface == "まで") {
+    if locks.locks.is_empty() {
         return;
     }
+    let has_end = atoms.iter().any(|a| a.surface == "まで");
     for i in 1..atoms.len() {
         if !atoms[i].is_locked
             && atoms[i].deprel == "case"
             && matches!(atoms[i].surface.as_str(), "まで" | "から")
             && atoms[i - 1].is_locked
             && atoms[i - 1].doc_tok_idx == atoms[i].head
+            && (has_end
+                || atoms.get(i + 1).is_some_and(|copula| {
+                    !copula.is_locked && copula.deprel == "cop" && copula.head == atoms[i].head
+                }))
             && let Some(lock) = locks
                 .locks
                 .iter()
@@ -144,6 +149,45 @@ fn linked_time(words: &[Atom], case: &Atom, doc: &Document) -> Option<(String, b
     clock(words, doc)
 }
 
+fn subject_marker(prefix: &[Atom]) -> Option<usize> {
+    prefix.iter().position(|a| {
+        !a.is_locked && a.deprel == "case" && matches!(a.surface.as_str(), "は" | "も" | "が")
+    })
+}
+
+const SCHEDULE_START: &str = "__ja_schedule_start";
+
+/// Label each から that marks the time a schedule starts and is followed by the
+/// copula closing the clause. Only the zh-Hant schedule rule reads the label.
+pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
+    for i in 1..atoms.len().saturating_sub(1) {
+        let (case, copula) = (&atoms[i], &atoms[i + 1]);
+        if case.is_locked
+            || case.surface != "から"
+            || copula.is_locked
+            || copula.deprel != "cop"
+            || copula.head != case.head
+            || case.span.end_char != copula.span.start_char
+        {
+            continue;
+        }
+        let clause = atoms[..i]
+            .iter()
+            .rposition(|a| !a.is_locked && matches!(a.surface.as_str(), "、" | "。"))
+            .map_or(0, |at| at + 1);
+        let prefix = &atoms[clause..i];
+        let time = &prefix[subject_marker(prefix).map_or(0, |at| at + 1)..];
+        // A date may still precede the clock here; its last words name the time.
+        if (0..time.len()).any(|from| linked_time(&time[from..], case, doc).is_some()) {
+            atoms[i].lemma = Some(SCHEDULE_START.to_owned());
+        }
+    }
+}
+
+pub(super) fn is_schedule_start(atom: &Atom) -> bool {
+    atom.lemma.as_deref() == Some(SCHEDULE_START)
+}
+
 fn subject(
     words: &[Atom],
     doc: &Document,
@@ -207,9 +251,9 @@ pub(super) fn render(
 ) -> Option<String> {
     let at = atoms
         .iter()
-        .rposition(|a| !a.is_locked && a.surface == "まで")?;
+        .rposition(|a| !a.is_locked && matches!(a.surface.as_str(), "まで" | "から"))?;
     let (prefix, suffix) = atoms.split_at(at);
-    let (made, suffix) = suffix.split_first()?;
+    let (boundary, suffix) = suffix.split_first()?;
     let (suffix, ending) = match suffix {
         [words @ .., yo, ne]
             if !yo.is_locked
@@ -260,13 +304,11 @@ pub(super) fn render(
     };
     let mut text = String::new();
     let mut wh = false;
-    let time_words = if let Some(i) = prefix.iter().position(|a| {
-        !a.is_locked && a.deprel == "case" && matches!(a.surface.as_str(), "は" | "も" | "が")
-    }) {
+    let time_words = if let Some(i) = subject_marker(prefix) {
         let head = prefix.get(i.checked_sub(1)?)?;
         if head.deprel != "nsubj"
             || prefix[i].head != head.doc_tok_idx
-            || !(head.head == made.head || suffix.iter().any(|a| a.doc_tok_idx == head.head))
+            || !(head.head == boundary.head || suffix.iter().any(|a| a.doc_tok_idx == head.head))
         {
             return None;
         }
@@ -289,19 +331,26 @@ pub(super) fn render(
         prefix
     };
     text.push_str(tense);
-    let end_words = if let Some(i) = time_words
-        .iter()
-        .position(|a| !a.is_locked && a.surface == "から")
-    {
-        let (start, asks) = linked_time(&time_words[..i], &time_words[i], doc)?;
-        text.push_str(&format!("從{start}"));
-        wh |= asks;
-        &time_words[i + 1..]
+    let asks = if boundary.surface == "から" {
+        let (time, asks) = linked_time(time_words, boundary, doc)?;
+        text.push_str(&format!("從{time}開始"));
+        asks
     } else {
-        time_words
+        let end_words = if let Some(i) = time_words
+            .iter()
+            .position(|a| !a.is_locked && a.surface == "から")
+        {
+            let (start, asks) = linked_time(&time_words[..i], &time_words[i], doc)?;
+            text.push_str(&format!("從{start}"));
+            wh |= asks;
+            &time_words[i + 1..]
+        } else {
+            time_words
+        };
+        let (time, asks) = linked_time(end_words, boundary, doc)?;
+        text.push_str(&format!("到{time}"));
+        asks
     };
-    let (time, asks) = linked_time(end_words, made, doc)?;
-    text.push_str(&format!("到{time}"));
     if ending != "嗎" || !(wh || asks) {
         text.push_str(ending);
     }

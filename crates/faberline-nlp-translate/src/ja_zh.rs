@@ -694,6 +694,9 @@ pub(crate) fn translate_ja_sentence<'source>(
     {
         ohanashi::normalize(&mut atoms);
     }
+    if target == TargetVariant::ZhHant {
+        copular_time::mark_starts(&mut atoms, doc);
+    }
     honorifics.enter_sentence(
         doc.segmentation.sentences[sentence_idx].paragraph,
         sent_span,
@@ -5990,7 +5993,7 @@ fn direct_ka_before_period(clause: &[Atom], end: &Atom, doc: &Document) -> bool 
                 && head.span.end_char <= a.span.end_char
                 && body.windows(2).any(|p| {
                     !p[0].is_locked
-                        && p[0].surface == "まで"
+                        && matches!(p[0].surface.as_str(), "まで" | "から")
                         && p[0].head == ka.head
                         && !p[1].is_locked
                         && p[1].deprel == "cop"
@@ -6792,8 +6795,9 @@ fn split_ja_atoms(
             && atoms[i + 1..]
                 .iter()
                 .any(|later| !later.is_locked && later.surface == "過言");
-        // Keep source-plus-copula endings on the boundary path. Grouping `からです`
-        // into one bunsetsu would classify the source phrase as a predicate and lose `從`.
+        // Keep a source and its copula apart, or the source phrase would be
+        // read as a predicate and lose `從`. A starting time stays with its
+        // copula for the schedule rule.
         let next_is_copula = atoms.get(i + 1).is_some_and(|next| {
             !next.is_locked
                 && matches!(
@@ -6804,7 +6808,7 @@ fn split_ja_atoms(
         let is_source_kara = a.surface == "から"
             && a.upos == Some(Upos::Adp)
             && i > 0
-            && !next_is_copula
+            && (!next_is_copula || copular_time::is_schedule_start(a))
             && !has_temporal_te_kara_tail(&current)
             && !matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Adj | Upos::Aux));
         if !a.is_locked

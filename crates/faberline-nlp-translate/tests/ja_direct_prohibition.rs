@@ -472,6 +472,74 @@ fn a_reordered_report_keeps_alignments_inside_its_command() {
     );
 }
 
+#[test]
+fn a_report_keeps_a_condition_and_its_recipient_inside_the_command() {
+    check(&[
+        (
+            "先生は駅に着いたら友達に電話するなと言った。",
+            "老師說如果抵達到車站，不要給朋友打電話。",
+        ),
+        (
+            "先生は駅に着いてから友達に電話するなと言った。",
+            "老師說抵達到車站後，不要給朋友打電話。",
+        ),
+        (
+            "父は家に帰ったら友達に電話するなと言った。",
+            "父親說如果回到家，不要給朋友打電話。",
+        ),
+        (
+            "先生は学生に駅に着いたら友達に電話するなと言った。",
+            "老師叫學生如果抵達到車站，不要給朋友打電話。",
+        ),
+    ]);
+}
+
+#[test]
+fn a_deadline_preserves_its_internal_clause_spans() {
+    let source = "明日の朝、雨が止むまで、外に出るな。";
+    let doc = run(source, &[]);
+    let [time, limit, command] = doc.clause_alignments.as_slice() else {
+        panic!("{source}: {} {:?}", doc.target_text, doc.clause_alignments);
+    };
+    assert_eq!((time.clause, limit.clause, command.clause), (0, 1, 2));
+    for (clause, source_text, target_text) in [
+        (time, "明日の朝", "明天早上，"),
+        (limit, "雨が止むまで", "雨停歇之前"),
+        (command, "外に出るな。", "不要給外面出去。"),
+    ] {
+        assert_eq!(clause_text(source, clause.source_span), source_text);
+        assert_eq!(
+            clause_text(&doc.target_text, clause.target_span),
+            target_text
+        );
+    }
+    assert_eq!(time.target_span.start_char, 0);
+    assert_eq!(time.target_span.end_char, limit.target_span.start_char);
+    assert_eq!(limit.target_span.end_char, command.target_span.start_char);
+    assert_eq!(
+        command.target_span.end_char,
+        doc.target_text.chars().count()
+    );
+}
+
+#[test]
+fn observations_with_detached_topics_or_confirmation_stay_affirmative() {
+    check(&[
+        (
+            "あっ、この端末、ちゃんと動くな。",
+            "あっ，這端末，好好地移動。",
+        ),
+        (
+            "確かにその新型ロボットは速く動くな。",
+            "確實的那個的新型機器人快快地移動。",
+        ),
+        ("自分なら右へ曲がるな。", "如果自己，往右彎曲。"),
+        ("俺なら、ここに座るな。", "如果我，坐到這裡。"),
+        ("動くな。", "不要移動。"),
+        ("君ならとにかく右へ曲がるな。", "如果你，總之不要往右彎曲。"),
+    ]);
+}
+
 fn clause_text(text: &str, span: faberline_nlp::Span) -> String {
     text.chars()
         .skip(span.start_char)

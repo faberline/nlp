@@ -149,7 +149,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 あのように	ja	ADV	ADV	那樣
 あばきだす	ja	VERB	VERB	揭發
 あばく	ja	VERB	VERB	揭露
-あばれだす	ja	VERB	VERB	大鬧
+あばれだす	ja	VERB	VERB	開始大鬧
 あばれまくる	ja	VERB	VERB	大鬧
 あばれまわる	ja	VERB	VERB	大鬧
 あばれる	ja	VERB	VERB	大鬧
@@ -706,7 +706,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 うらがえす	ja	VERB	VERB	翻面
 うらがえる	ja	VERB	VERB	翻轉
 うらがなしい	ja	ADJ	ADJ	憂傷
-うらがれる	ja	VERB	VERB	枯萎
+うらがれる	ja	VERB	VERB	枝葉從尖端枯萎
 うらぎる	ja	VERB	VERB	背叛
 うらさびしい	ja	ADJ	ADJ	孤寂
 うらづける	ja	VERB	VERB	佐證
@@ -717,7 +717,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 うらわかい	ja	ADJ	ADJ	年輕
 うら寂しい	ja	ADJ	ADJ	寂寞
 うら悲しい	ja	ADJ	ADJ	悲傷
-うら枯れる	ja	VERB	VERB	枯萎
+うら枯れる	ja	VERB	VERB	枝葉從尖端枯萎
 うら淋しい	ja	ADJ	ADJ	寂寞
 うら若い	ja	ADJ	ADJ	年輕
 うりあげる	ja	VERB	VERB	售出
@@ -816,7 +816,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 おおせつける	ja	VERB	VERB	吩咐
 おおせる	ja	VERB	VERB	完成
 おおはばに	ja	ADV	ADV	大幅
-おおむかし	ja	-	ADV|NOUN	遠古
+おおむかし	ja	-	ADV|NOUN	很久以前
 おおむね	ja	ADV	ADV	大致
 おおよそ	ja	ADV	ADV	大約
 おかえり	ja	INTJ	INTJ	歡迎回來
@@ -1827,9 +1827,9 @@ surface	variant	decided_upos	upos_mask	counterpart
 けがれる	ja	VERB	VERB	變髒
 けしかける	ja	VERB	VERB	慫恿
 けしきばむ	ja	VERB	VERB	動怒
-けしとぶ	ja	VERB	VERB	消散
+けしとぶ	ja	VERB	VERB	消失無蹤
 けしとめる	ja	VERB	VERB	滅火
-けし飛ぶ	ja	VERB	VERB	消散
+けし飛ぶ	ja	VERB	VERB	消失無蹤
 けずりとる	ja	VERB	VERB	削去
 けたおす	ja	VERB	VERB	踢倒
 けたたましい	ja	ADJ	ADJ	刺耳
@@ -2260,7 +2260,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 さわがす	ja	VERB	VERB	擾亂
 さわがせる	ja	VERB	VERB	擾亂
 さわぎたてる	ja	VERB	VERB	吵鬧
-さわぎだす	ja	VERB	VERB	吵鬧
+さわぎだす	ja	VERB	VERB	鬧起來
 さわぐ	ja	VERB	VERB	吵鬧
 さわげる	ja	VERB	VERB	能吵鬧
 さわる	ja	VERB	VERB	觸摸
@@ -2828,7 +2828,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 そめかえす	ja	VERB	VERB	重染
 そめなおす	ja	VERB	VERB	重染
 そめる	ja	VERB	VERB	染
-そめわける	ja	VERB	VERB	分染
+そめわける	ja	VERB	VERB	分別染成不同顏色
 そやす	ja	VERB	VERB	吹捧
 そよぐ	ja	VERB	VERB	搖曳
 そよそよ	ja	ADV	ADV	輕輕
@@ -3974,7 +3974,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 にぶい	ja	ADJ	ADJ	遲鈍
 にぶる	ja	VERB	VERB	變鈍
 にやりと	ja	ADV	ADV	奸笑
-にょきにょき	ja	ADV	ADV	冒出
+にょきにょき	ja	ADV	ADV	接連冒出
 にらみあう	ja	VERB	VERB	互瞪
 にらみあわせる	ja	VERB	VERB	比照
 にらみつける	ja	VERB	VERB	瞪視
@@ -4675,7 +4675,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 ふき替える	ja	VERB	VERB	配音
 ふき清める	ja	VERB	VERB	擦淨
 ふくぶくしい	ja	ADJ	ADJ	豐滿
-ふくまる	ja	VERB	VERB	包含
+ふくまる	ja	VERB	VERB	包含在內
 ふくむ	ja	VERB	VERB	含有
 ふくめる	ja	VERB	VERB	包括
 ふくらす	ja	VERB	VERB	鼓起
@@ -4764,7 +4764,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 ふりかえる	ja	VERB	VERB	回頭
 ふりかかる	ja	VERB	VERB	遭遇
 ふりかける	ja	VERB	VERB	撒
-ふりかざす	ja	VERB	VERB	揮舞
+ふりかざす	ja	VERB	VERB	高舉
 ふりかぶる	ja	VERB	VERB	掄起
 ふりきる	ja	VERB	VERB	甩開
 ふりこむ	ja	VERB	VERB	匯入
@@ -5125,7 +5125,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 まちどおしい	ja	ADJ	ADJ	迫不及待
 まちのぞむ	ja	VERB	VERB	期盼
 まちぶせる	ja	VERB	VERB	埋伏
-まちわびる	ja	VERB	VERB	盼望
+まちわびる	ja	VERB	VERB	苦苦等候
 まぢかい	ja	ADJ	ADJ	近
 まっくろい	ja	ADJ	ADJ	漆黑
 まっさかり	ja	-	ADV|NOUN	最盛
@@ -5898,7 +5898,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 よみこなせる	ja	VERB	VERB	能讀懂
 よみこむ	ja	VERB	VERB	讀入
 よみこめる	ja	VERB	VERB	能讀入
-よみだす	ja	VERB	VERB	讀出
+よみだす	ja	VERB	VERB	開始讀
 よみつぐ	ja	VERB	VERB	續讀
 よみとおす	ja	VERB	VERB	讀完
 よみとく	ja	VERB	VERB	解讀
@@ -7630,8 +7630,8 @@ surface	variant	decided_upos	upos_mask	counterpart
 キョトン	ja	ADV	ADV	發愣
 キョトンと	ja	ADV	ADV	呆呆
 キョーミ	ja	NOUN	NOUN	興趣
-キラキラ	ja	ADV	ADV	閃亮
-キラリ	ja	ADV	ADV	閃亮
+キラキラ	ja	ADV	ADV	閃閃發亮
+キラリ	ja	ADV	ADV	閃一下
 キラー	ja	NOUN	NOUN	殺手
 キリカエ	ja	NOUN	NOUN	切換
 キリキリ舞い	ja	NOUN	NOUN	團團轉
@@ -11313,7 +11313,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 ドップリ	ja	ADV	ADV	沉浸
 ドナー	ja	NOUN	NOUN	捐贈者
 ドナーカード	ja	NOUN	NOUN	捐贈卡
-ドバっと	ja	ADV	ADV	大量
+ドバっと	ja	ADV	ADV	一下子大量湧出
 ドバト	ja	NOUN	NOUN	家鴿
 ドブネズミ	ja	NOUN	NOUN	溝鼠
 ドミノ	ja	NOUN	NOUN	骨牌
@@ -12315,9 +12315,9 @@ surface	variant	decided_upos	upos_mask	counterpart
 ピアニシモ	ja	NOUN	NOUN	極弱
 ピアニスト	ja	NOUN	NOUN	鋼琴家
 ピエロ	ja	NOUN	NOUN	小丑
-ピカッと	ja	ADV	ADV	閃亮
+ピカッと	ja	ADV	ADV	閃一下
 ピカピカ	ja	ADV	ADV	亮晶晶
-ピカリと	ja	ADV	ADV	閃亮
+ピカリと	ja	ADV	ADV	閃一下
 ピカ一	ja	NOUN	NOUN	出類拔萃
 ピクセル	ja	NOUN	NOUN	像素
 ピクチャ	ja	NOUN	NOUN	圖片
@@ -17693,7 +17693,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 大差	ja	NOUN	NOUN	大差距
 大息	ja	-	NOUN|VERB	長嘆
 大損	ja	-	NOUN|VERB	大虧
-大昔	ja	-	ADV|NOUN	太古
+大昔	ja	-	ADV|NOUN	很久以前
 大暑	ja	NOUN	NOUN	大暑
 大枠	ja	NOUN	NOUN	大框架
 大根	ja	NOUN	NOUN	白蘿蔔
@@ -19100,10 +19100,10 @@ surface	variant	decided_upos	upos_mask	counterpart
 待ちかまえる	ja	VERB	VERB	守候
 待ちくたびれる	ja	VERB	VERB	等到不耐煩
 待ちこがれる	ja	VERB	VERB	期盼
-待ちわびる	ja	VERB	VERB	盼望
+待ちわびる	ja	VERB	VERB	苦苦等候
 待ち伏せる	ja	VERB	VERB	埋伏
-待ち侘びる	ja	VERB	VERB	盼望
-待ち侘る	ja	VERB	VERB	盼望
+待ち侘びる	ja	VERB	VERB	苦苦等候
+待ち侘る	ja	VERB	VERB	苦苦等候
 待ち兼ねる	ja	VERB	VERB	等不及
 待ち兼る	ja	VERB	VERB	等不及
 待ち受ける	ja	VERB	VERB	等候
@@ -19117,11 +19117,11 @@ surface	variant	decided_upos	upos_mask	counterpart
 待ち草臥れる	ja	VERB	VERB	等到不耐煩
 待ち遠しい	ja	ADJ	ADJ	迫不及待
 待てる	ja	VERB	VERB	能等
-待わびる	ja	VERB	VERB	盼望
+待わびる	ja	VERB	VERB	苦苦等候
 待伏せる	ja	VERB	VERB	伏擊
 待伏る	ja	VERB	VERB	伏擊
-待侘びる	ja	VERB	VERB	盼望
-待侘る	ja	VERB	VERB	盼望
+待侘びる	ja	VERB	VERB	苦苦等候
+待侘る	ja	VERB	VERB	苦苦等候
 待兼ねる	ja	VERB	VERB	等不及
 待兼る	ja	VERB	VERB	等不及
 待受ける	ja	VERB	VERB	等候
@@ -20300,7 +20300,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 振い落す	ja	VERB	VERB	抖落
 振い落せる	ja	VERB	VERB	能抖落
 振える	ja	VERB	VERB	發抖
-振かざす	ja	VERB	VERB	揮舞
+振かざす	ja	VERB	VERB	高舉
 振かぶる	ja	VERB	VERB	掄起
 振こう	ja	-	NOUN|VERB	振興
 振しぼる	ja	VERB	VERB	竭盡
@@ -20310,7 +20310,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 振むく	ja	VERB	VERB	回頭
 振りあげる	ja	VERB	VERB	舉起
 振りかける	ja	VERB	VERB	撒
-振りかざす	ja	VERB	VERB	揮舞
+振りかざす	ja	VERB	VERB	高舉
 振りかぶる	ja	VERB	VERB	掄起
 振りさけみる	ja	VERB	VERB	仰望
 振りしぼる	ja	VERB	VERB	竭盡
@@ -20344,7 +20344,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 振り立てる	ja	VERB	VERB	揮舞
 振り立る	ja	VERB	VERB	揮舞
 振り絞る	ja	VERB	VERB	竭盡
-振り翳す	ja	VERB	VERB	揮舞
+振り翳す	ja	VERB	VERB	高舉
 振り落す	ja	VERB	VERB	抖落
 振り落せる	ja	VERB	VERB	能抖落
 振り落とす	ja	VERB	VERB	抖落
@@ -20379,7 +20379,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 振立てる	ja	VERB	VERB	揮舞
 振立る	ja	VERB	VERB	揮舞
 振絞る	ja	VERB	VERB	竭盡
-振翳す	ja	VERB	VERB	揮舞
+振翳す	ja	VERB	VERB	高舉
 振落す	ja	VERB	VERB	抖落
 振落せる	ja	VERB	VERB	能抖落
 振落とせる	ja	VERB	VERB	能抖落
@@ -21289,10 +21289,10 @@ surface	variant	decided_upos	upos_mask	counterpart
 暴あつ	ja	-	NOUN|VERB	壓制
 暴き出す	ja	VERB	VERB	揭露
 暴く	ja	VERB	VERB	揭露
-暴れだす	ja	VERB	VERB	大鬧
+暴れだす	ja	VERB	VERB	開始大鬧
 暴れまくる	ja	VERB	VERB	大鬧
 暴れる	ja	VERB	VERB	撒野
-暴れ出す	ja	VERB	VERB	大鬧
+暴れ出す	ja	VERB	VERB	開始大鬧
 暴圧	ja	-	NOUN|VERB	壓制
 暴戻	ja	-	ADJ|NOUN	暴戾
 暴落	ja	-	NOUN|VERB	暴跌
@@ -21446,7 +21446,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 未来永劫	ja	-	ADV|NOUN	永遠
 末位	ja	NOUN	NOUN	末位
 末弟	ja	NOUN	NOUN	么弟
-末枯れる	ja	VERB	VERB	枯萎
+末枯れる	ja	VERB	VERB	枝葉從尖端枯萎
 末永い	ja	ADJ	ADJ	長久
 末葉	ja	-	ADV|NOUN	末期
 末頼もしい	ja	ADJ	ADJ	前途可期
@@ -21538,10 +21538,10 @@ surface	variant	decided_upos	upos_mask	counterpart
 染み透る	ja	VERB	VERB	滲透
 染めあげる	ja	VERB	VERB	染好
 染めかえす	ja	VERB	VERB	重染
-染めわける	ja	VERB	VERB	分染
+染めわける	ja	VERB	VERB	分別染成不同顏色
 染め上がる	ja	VERB	VERB	染好
 染め上げる	ja	VERB	VERB	染好
-染め分ける	ja	VERB	VERB	分染
+染め分ける	ja	VERB	VERB	分別染成不同顏色
 染め物	ja	-	NOUN|VERB	染布
 染め直す	ja	VERB	VERB	重染
 染め直せる	ja	VERB	VERB	能重染
@@ -21550,7 +21550,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 染上げる	ja	VERB	VERB	染好
 染付く	ja	VERB	VERB	沾染
 染入る	ja	VERB	VERB	滲入
-染分ける	ja	VERB	VERB	分染
+染分ける	ja	VERB	VERB	分別染成不同顏色
 染抜き	ja	-	NOUN|VERB	去污
 染物	ja	-	NOUN|VERB	染布
 染直す	ja	VERB	VERB	重染
@@ -22310,7 +22310,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 消え果てる	ja	VERB	VERB	消失
 消え果る	ja	VERB	VERB	消失
 消し止める	ja	VERB	VERB	滅火
-消し飛ぶ	ja	VERB	VERB	吹飛
+消し飛ぶ	ja	VERB	VERB	消失無蹤
 消はてる	ja	VERB	VERB	消失
 消印	ja	NOUN	NOUN	郵戳
 消去	ja	-	NOUN|VERB	刪除
@@ -22325,7 +22325,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 消灯	ja	-	NOUN|VERB	熄燈
 消磁	ja	NOUN	NOUN	消磁
 消音	ja	-	NOUN|VERB	消音
-消飛ぶ	ja	VERB	VERB	吹飛
+消飛ぶ	ja	VERB	VERB	消失無蹤
 涌かす	ja	VERB	VERB	燒開
 涌き出る	ja	VERB	VERB	湧出
 涌出	ja	-	NOUN|VERB	湧出
@@ -22514,7 +22514,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 溶かせる	ja	VERB	VERB	能溶解
 溶きほぐす	ja	VERB	VERB	打散
 溶けあう	ja	VERB	VERB	融合
-溶けだす	ja	VERB	VERB	融化
+溶けだす	ja	VERB	VERB	開始融化
 溶け合う	ja	VERB	VERB	融合
 溶け込める	ja	VERB	VERB	能融入
 溶け込る	ja	VERB	VERB	融入
@@ -23080,8 +23080,8 @@ surface	variant	decided_upos	upos_mask	counterpart
 猪	ja	NOUN	NOUN	野豬
 献呈	ja	-	NOUN|VERB	獻呈
 献本	ja	-	NOUN|VERB	贈書
-献杯	ja	-	NOUN|VERB	敬酒
-献盃	ja	-	NOUN|VERB	敬酒
+献杯	ja	-	NOUN|VERB	舉杯悼念
+献盃	ja	-	NOUN|VERB	舉杯悼念
 献納	ja	-	NOUN|VERB	捐獻
 献花	ja	-	NOUN|VERB	獻花
 献言	ja	-	NOUN|VERB	建議

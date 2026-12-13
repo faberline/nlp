@@ -246,7 +246,7 @@
 あばきだす	ja	1439	VERB	VERB	-	揭發	infl=godan_sa;src=first_party_mit
 あばく	ja	1439	VERB	VERB	-	揭露	infl=godan_ka;src=first_party_mit
 あばける	ja	1439	VERB	VERB	-	-	infl=ichidan
-あばれだす	ja	1439	VERB	VERB	-	大鬧	infl=godan_sa;src=first_party_mit
+あばれだす	ja	1439	VERB	VERB	-	開始大鬧	infl=godan_sa;src=first_party_mit
 あばれまくる	ja	1439	VERB	VERB	-	大鬧	infl=godan_ra;src=first_party_mit
 あばれまわる	ja	1439	VERB	VERB	-	大鬧	infl=godan_ra;src=first_party_mit
 あばれる	ja	1439	VERB	VERB	-	大鬧	infl=ichidan;src=first_party_mit
@@ -1159,7 +1159,7 @@
 うらがえせる	ja	1439	VERB	VERB	-	-	infl=ichidan
 うらがえる	ja	1439	VERB	VERB	-	翻轉	infl=godan_ra;src=first_party_mit
 うらがなしい	ja	1018	ADJ	ADJ	-	憂傷	infl=adj_i;src=first_party_mit
-うらがれる	ja	1439	VERB	VERB	-	枯萎	infl=ichidan;src=first_party_mit
+うらがれる	ja	1439	VERB	VERB	-	枝葉從尖端枯萎	infl=ichidan;src=first_party_mit
 うらぎる	ja	1439	VERB	VERB	-	背叛	infl=godan_ra;src=first_party_mit
 うらぎれる	ja	1439	VERB	VERB	-	-	infl=ichidan
 うらさびしい	ja	1018	ADJ	ADJ	-	孤寂	infl=adj_i;src=first_party_mit
@@ -1177,7 +1177,7 @@
 うら寂しい	ja	1018	ADJ	ADJ	-	寂寞	infl=adj_i;src=first_party_mit
 うら恥しい	ja	1018	ADJ	ADJ	-	-	infl=adj_i
 うら悲しい	ja	1018	ADJ	ADJ	-	悲傷	infl=adj_i;src=first_party_mit
-うら枯れる	ja	1439	VERB	VERB	-	枯萎	infl=ichidan;src=first_party_mit
+うら枯れる	ja	1439	VERB	VERB	-	枝葉從尖端枯萎	infl=ichidan;src=first_party_mit
 うら淋しい	ja	1018	ADJ	ADJ	-	寂寞	infl=adj_i;src=first_party_mit
 うら若い	ja	1018	ADJ	ADJ	-	年輕	infl=adj_i;src=first_party_mit
 うりあげる	ja	1439	VERB	VERB	-	售出	infl=ichidan;src=first_party_mit
@@ -1346,7 +1346,7 @@
 おおせつける	ja	1439	VERB	VERB	-	吩咐	infl=ichidan;src=first_party_mit
 おおせる	ja	1439	VERB	VERB	-	完成	infl=ichidan;src=first_party_mit
 おおはばに	ja	875	ADV	ADV	-	大幅	src=first_party_mit
-おおむかし	ja	1123	-	ADV|NOUN	-	遠古	src=first_party_mit
+おおむかし	ja	1123	-	ADV|NOUN	-	很久以前	src=first_party_mit
 おおむね	ja	875	ADV	ADV	-	大致	src=first_party_mit
 おおよう	ja	875	ADV	ADV	-	-	-
 おおよそ	ja	875	ADV	ADV	-	大約	src=first_party_mit
@@ -3025,9 +3025,9 @@
 けがれる	ja	1439	VERB	VERB	-	變髒	infl=ichidan;src=first_party_mit
 けしかける	ja	1439	VERB	VERB	-	慫恿	infl=ichidan;src=first_party_mit
 けしきばむ	ja	1439	VERB	VERB	-	動怒	infl=godan_ma;src=first_party_mit
-けしとぶ	ja	1439	VERB	VERB	-	消散	infl=godan_ba;src=first_party_mit
+けしとぶ	ja	1439	VERB	VERB	-	消失無蹤	infl=godan_ba;src=first_party_mit
 けしとめる	ja	1439	VERB	VERB	-	滅火	infl=ichidan;src=first_party_mit
-けし飛ぶ	ja	1439	VERB	VERB	-	消散	infl=godan_ba;src=first_party_mit
+けし飛ぶ	ja	1439	VERB	VERB	-	消失無蹤	infl=godan_ba;src=first_party_mit
 けす	ja	1442	VERB	VERB	-	-	infl=godan_sa
 けずりたおす	ja	1439	VERB	VERB	-	-	infl=godan_sa
 けずりたおせる	ja	1439	VERB	VERB	-	-	infl=ichidan
@@ -3763,7 +3763,7 @@
 さわがす	ja	1439	VERB	VERB	-	擾亂	infl=godan_sa;src=first_party_mit
 さわがせる	ja	1434	VERB	VERB	-	擾亂	infl=ichidan;src=first_party_mit
 さわぎたてる	ja	1439	VERB	VERB	-	吵鬧	infl=ichidan;src=first_party_mit
-さわぎだす	ja	1439	VERB	VERB	-	吵鬧	infl=godan_sa;src=first_party_mit
+さわぎだす	ja	1439	VERB	VERB	-	鬧起來	infl=godan_sa;src=first_party_mit
 さわぐ	ja	1439	VERB	VERB	-	吵鬧	infl=godan_ga;src=first_party_mit
 さわげる	ja	1439	VERB	VERB	-	能吵鬧	infl=ichidan;src=first_party_mit
 さわす	ja	1439	VERB	VERB	-	-	infl=godan_sa
@@ -4816,7 +4816,7 @@
 そめなおせる	ja	1439	VERB	VERB	-	-	infl=ichidan
 そめぬく	ja	1439	VERB	VERB	-	-	infl=godan_ka
 そめる	ja	1439	VERB	VERB	-	染	infl=ichidan;src=first_party_mit
-そめわける	ja	1439	VERB	VERB	-	分染	infl=ichidan;src=first_party_mit
+そめわける	ja	1439	VERB	VERB	-	分別染成不同顏色	infl=ichidan;src=first_party_mit
 そもさん	ja	875	ADV	ADV	-	-	-
 そもそも	ja	785	CCONJ	CCONJ	-	-	-
 そやさかい	ja	802	CCONJ	CCONJ	-	-	-
@@ -6867,7 +6867,7 @@
 にやにや	ja	875	ADV	ADV	-	竊笑	src=first_party_mit
 にやりと	ja	875	ADV	ADV	-	奸笑	src=first_party_mit
 にゅっと	ja	875	ADV	ADV	-	-	-
-にょきにょき	ja	875	ADV	ADV	-	冒出	src=first_party_mit
+にょきにょき	ja	875	ADV	ADV	-	接連冒出	src=first_party_mit
 にょろにょろ	ja	875	ADV	ADV	-	-	-
 によって	ja	521	ADP	ADP	-	-	-
 により	ja	604	ADP	ADP	-	-	-
@@ -8131,7 +8131,7 @@
 ふくする	ja	1439	VERB	VERB	-	-	infl=sahen
 ふくせる	ja	1439	VERB	VERB	-	-	infl=ichidan
 ふくぶくしい	ja	1017	ADJ	ADJ	-	豐滿	infl=adj_i;src=first_party_mit
-ふくまる	ja	1439	VERB	VERB	-	包含	infl=godan_ra;src=first_party_mit
+ふくまる	ja	1439	VERB	VERB	-	包含在內	infl=godan_ra;src=first_party_mit
 ふくむ	ja	1439	VERB	VERB	-	含有	infl=godan_ma;src=first_party_mit
 ふくめる	ja	1439	VERB	VERB	-	包括	infl=ichidan;src=first_party_mit
 ふくらす	ja	1439	VERB	VERB	-	鼓起	infl=godan_sa;src=first_party_mit
@@ -8252,7 +8252,7 @@
 ふりかえる	ja	1438	VERB	VERB	-	回頭	infl=ichidan;src=first_party_mit
 ふりかかる	ja	1439	VERB	VERB	-	遭遇	infl=godan_ra;src=first_party_mit
 ふりかける	ja	1435	VERB	VERB	-	撒	infl=ichidan;src=first_party_mit
-ふりかざす	ja	1439	VERB	VERB	-	揮舞	infl=godan_sa;src=first_party_mit
+ふりかざす	ja	1439	VERB	VERB	-	高舉	infl=godan_sa;src=first_party_mit
 ふりかぶる	ja	1439	VERB	VERB	-	掄起	infl=godan_ra;src=first_party_mit
 ふりきる	ja	1439	VERB	VERB	-	甩開	infl=godan_ra;src=first_party_mit
 ふりきれる	ja	1439	VERB	VERB	-	-	infl=ichidan
@@ -8884,7 +8884,7 @@
 まちのぞむ	ja	1439	VERB	VERB	-	期盼	infl=godan_ma;src=first_party_mit
 まちぶせる	ja	1438	VERB	VERB	-	埋伏	infl=ichidan;src=first_party_mit
 まちもうける	ja	1439	VERB	VERB	-	-	infl=ichidan
-まちわびる	ja	1439	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
+まちわびる	ja	1439	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
 まぢかい	ja	1017	ADJ	ADJ	-	近	infl=adj_i;src=first_party_mit
 まっくろい	ja	1018	ADJ	ADJ	-	漆黑	infl=adj_i;src=first_party_mit
 まっこうくさい	ja	1018	ADJ	ADJ	-	-	infl=adj_i
@@ -9990,7 +9990,7 @@
 よみこめる	ja	1439	VERB	VERB	-	能讀入	infl=ichidan;src=first_party_mit
 よみさす	ja	1439	VERB	VERB	-	-	infl=godan_sa
 よみする	ja	1439	VERB	VERB	-	-	infl=sahen
-よみだす	ja	1439	VERB	VERB	-	讀出	infl=godan_sa;src=first_party_mit
+よみだす	ja	1439	VERB	VERB	-	開始讀	infl=godan_sa;src=first_party_mit
 よみつぐ	ja	1439	VERB	VERB	-	續讀	infl=godan_ga;src=first_party_mit
 よみとおす	ja	1439	VERB	VERB	-	讀完	infl=godan_sa;src=first_party_mit
 よみとく	ja	1439	VERB	VERB	-	解讀	infl=godan_ka;src=first_party_mit
@@ -15088,10 +15088,10 @@
 キヨ子	ja	682	PROPN	PROPN	-	-	sem=person
 キラ	ja	525	NOUN	NOUN	-	-	-
 キラウエア	ja	642	PROPN	PROPN	-	-	sem=location
-キラキラ	ja	637	ADV	ADV	-	閃亮	src=first_party_mit
+キラキラ	ja	637	ADV	ADV	-	閃閃發亮	src=first_party_mit
 キラコタン岬	ja	541	PROPN	PROPN	-	-	-
 キラボシ	ja	533	NOUN	NOUN	-	-	-
-キラリ	ja	298	ADV	ADV	-	閃亮	src=first_party_mit
+キラリ	ja	298	ADV	ADV	-	閃一下	src=first_party_mit
 キラン	ja	533	NOUN	NOUN	-	-	-
 キラー	ja	533	NOUN	NOUN	-	殺手	src=first_party_mit
 キラ星	ja	533	NOUN	NOUN	-	-	-
@@ -24487,7 +24487,7 @@
 ドナーカード	ja	531	NOUN	NOUN	-	捐贈卡	src=first_party_mit
 ドニエプル	ja	642	PROPN	PROPN	-	-	sem=location
 ドバ	ja	533	NOUN	NOUN	-	-	-
-ドバっと	ja	637	ADV	ADV	-	大量	src=first_party_mit
+ドバっと	ja	637	ADV	ADV	-	一下子大量湧出	src=first_party_mit
 ドバイ	ja	642	PROPN	PROPN	-	-	sem=location
 ドバト	ja	533	NOUN	NOUN	-	家鴿	src=first_party_mit
 ドビニン	ja	673	PROPN	PROPN	-	-	sem=person
@@ -27259,9 +27259,9 @@
 ピカ	ja	548	PROPN	PROPN	-	-	-
 ピカイチ	ja	537	NOUN	NOUN	-	-	-
 ピカソ	ja	673	PROPN	PROPN	-	-	sem=person
-ピカッと	ja	637	ADV	ADV	-	閃亮	src=first_party_mit
+ピカッと	ja	637	ADV	ADV	-	閃一下	src=first_party_mit
 ピカピカ	ja	637	ADV	ADV	-	亮晶晶	src=first_party_mit
-ピカリと	ja	637	ADV	ADV	-	閃亮	src=first_party_mit
+ピカリと	ja	637	ADV	ADV	-	閃一下	src=first_party_mit
 ピカ一	ja	537	NOUN	NOUN	-	出類拔萃	src=first_party_mit
 ピギイバック	ja	533	NOUN	NOUN	-	-	-
 ピクセル	ja	533	NOUN	NOUN	-	像素	src=first_party_mit
@@ -43533,7 +43533,7 @@
 大方	ja	923	-	ADV|NOUN	-	大方	-
 大方向	ja	850	NOUN	NOUN	-	大方向	-
 大方法	ja	850	NOUN	NOUN	-	大方法	-
-大昔	ja	893	-	ADV|NOUN	-	太古	src=first_party_mit
+大昔	ja	893	-	ADV|NOUN	-	很久以前	src=first_party_mit
 大時間	ja	850	NOUN	NOUN	-	大時間	-
 大暑	ja	1038	NOUN	NOUN	-	大暑	src=first_party_mit
 大暗号	ja	850	NOUN	NOUN	-	大加密	-
@@ -47269,12 +47269,12 @@
 待ちかまえる	ja	1162	VERB	VERB	-	守候	infl=ichidan;src=first_party_mit
 待ちくたびれる	ja	1162	VERB	VERB	-	等到不耐煩	infl=ichidan;src=first_party_mit
 待ちこがれる	ja	1162	VERB	VERB	-	期盼	infl=ichidan;src=first_party_mit
-待ちわびる	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
+待ちわびる	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
 待ち付ける	ja	1162	VERB	VERB	-	-	infl=ichidan
 待ち伏せる	ja	1160	VERB	VERB	-	埋伏	infl=ichidan;src=first_party_mit
 待ち伏る	ja	1162	VERB	VERB	-	-	infl=ichidan
-待ち侘びる	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
-待ち侘る	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
+待ち侘びる	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
+待ち侘る	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
 待ち兼ねる	ja	1162	VERB	VERB	-	等不及	infl=ichidan;src=first_party_mit
 待ち兼る	ja	1162	VERB	VERB	-	等不及	infl=ichidan;src=first_party_mit
 待ち受ける	ja	1159	VERB	VERB	-	等候	infl=ichidan;src=first_party_mit
@@ -47296,11 +47296,11 @@
 待つ	ja	1076	VERB	VERB	-	等	infl=godan_ta
 待てる	ja	1173	VERB	VERB	-	能等	infl=ichidan;src=first_party_mit
 待る	ja	1190	VERB	VERB	-	-	infl=ichidan
-待わびる	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
+待わびる	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
 待伏せる	ja	1161	VERB	VERB	-	伏擊	infl=ichidan;src=first_party_mit
 待伏る	ja	1161	VERB	VERB	-	伏擊	infl=ichidan;src=first_party_mit
-待侘びる	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
-待侘る	ja	1162	VERB	VERB	-	盼望	infl=ichidan;src=first_party_mit
+待侘びる	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
+待侘る	ja	1162	VERB	VERB	-	苦苦等候	infl=ichidan;src=first_party_mit
 待兼ねる	ja	1162	VERB	VERB	-	等不及	infl=ichidan;src=first_party_mit
 待兼る	ja	1162	VERB	VERB	-	等不及	infl=ichidan;src=first_party_mit
 待受ける	ja	1161	VERB	VERB	-	等候	infl=ichidan;src=first_party_mit
@@ -50078,7 +50078,7 @@
 振い落せる	ja	1162	VERB	VERB	-	能抖落	infl=ichidan;src=first_party_mit
 振う	ja	1226	VERB	VERB	-	-	infl=godan_wa
 振える	ja	1161	VERB	VERB	-	發抖	infl=ichidan;src=first_party_mit
-振かざす	ja	1162	VERB	VERB	-	揮舞	infl=godan_sa;src=first_party_mit
+振かざす	ja	1162	VERB	VERB	-	高舉	infl=godan_sa;src=first_party_mit
 振かぶる	ja	1162	VERB	VERB	-	掄起	infl=godan_ra;src=first_party_mit
 振こう	ja	710	-	NOUN|VERB	-	振興	src=first_party_mit
 振さけみる	ja	1162	VERB	VERB	-	-	infl=ichidan
@@ -50090,7 +50090,7 @@
 振り	ja	996	NOUN	NOUN	-	-	-
 振りあげる	ja	1162	VERB	VERB	-	舉起	infl=ichidan;src=first_party_mit
 振りかける	ja	1161	VERB	VERB	-	撒	infl=ichidan;src=first_party_mit
-振りかざす	ja	1162	VERB	VERB	-	揮舞	infl=godan_sa;src=first_party_mit
+振りかざす	ja	1162	VERB	VERB	-	高舉	infl=godan_sa;src=first_party_mit
 振りかぶる	ja	1162	VERB	VERB	-	掄起	infl=godan_ra;src=first_party_mit
 振りさけみる	ja	1162	VERB	VERB	-	仰望	infl=ichidan;src=first_party_mit
 振りしぼる	ja	1162	VERB	VERB	-	竭盡	infl=godan_ra;src=first_party_mit
@@ -50133,7 +50133,7 @@
 振り立てる	ja	1162	VERB	VERB	-	揮舞	infl=ichidan;src=first_party_mit
 振り立る	ja	1162	VERB	VERB	-	揮舞	infl=ichidan;src=first_party_mit
 振り絞る	ja	1162	VERB	VERB	-	竭盡	infl=godan_ra;src=first_party_mit
-振り翳す	ja	1162	VERB	VERB	-	揮舞	infl=godan_sa;src=first_party_mit
+振り翳す	ja	1162	VERB	VERB	-	高舉	infl=godan_sa;src=first_party_mit
 振り落す	ja	1162	VERB	VERB	-	抖落	infl=godan_sa;src=first_party_mit
 振り落せる	ja	1162	VERB	VERB	-	能抖落	infl=ichidan;src=first_party_mit
 振り落とす	ja	1162	VERB	VERB	-	抖落	infl=godan_sa;src=first_party_mit
@@ -50186,7 +50186,7 @@
 振立てる	ja	1162	VERB	VERB	-	揮舞	infl=ichidan;src=first_party_mit
 振立る	ja	1162	VERB	VERB	-	揮舞	infl=ichidan;src=first_party_mit
 振絞る	ja	1162	VERB	VERB	-	竭盡	infl=godan_ra;src=first_party_mit
-振翳す	ja	1162	VERB	VERB	-	揮舞	infl=godan_sa;src=first_party_mit
+振翳す	ja	1162	VERB	VERB	-	高舉	infl=godan_sa;src=first_party_mit
 振興	ja	492	-	NOUN|VERB	-	振興	-
 振舞う	ja	1162	VERB	VERB	-	表現	infl=godan_wa;src=first_party_mit
 振舞える	ja	1162	VERB	VERB	-	-	infl=ichidan
@@ -52482,10 +52482,10 @@
 暴く	ja	1162	VERB	VERB	-	揭露	infl=godan_ka;src=first_party_mit
 暴ける	ja	1162	VERB	VERB	-	-	infl=ichidan
 暴れ	ja	787	-	NOUN|VERB	-	-	-
-暴れだす	ja	1162	VERB	VERB	-	大鬧	infl=godan_sa;src=first_party_mit
+暴れだす	ja	1162	VERB	VERB	-	開始大鬧	infl=godan_sa;src=first_party_mit
 暴れまくる	ja	1162	VERB	VERB	-	大鬧	infl=godan_ra;src=first_party_mit
 暴れる	ja	1149	VERB	VERB	-	撒野	infl=ichidan;src=first_party_mit
-暴れ出す	ja	1162	VERB	VERB	-	大鬧	infl=godan_sa;src=first_party_mit
+暴れ出す	ja	1162	VERB	VERB	-	開始大鬧	infl=godan_sa;src=first_party_mit
 暴圧	ja	763	-	NOUN|VERB	-	壓制	src=first_party_mit
 暴悪	ja	812	-	ADJ|NOUN	-	-	-
 暴慢	ja	812	-	ADJ|NOUN	-	-	-
@@ -53166,7 +53166,7 @@
 末日	ja	1004	NOUN	NOUN	-	末日	-
 末期	ja	1007	NOUN	NOUN	-	末期	-
 末末	ja	893	-	ADV|NOUN	-	-	-
-末枯れる	ja	1162	VERB	VERB	-	枯萎	infl=ichidan;src=first_party_mit
+末枯れる	ja	1162	VERB	VERB	-	枝葉從尖端枯萎	infl=ichidan;src=first_party_mit
 末永い	ja	760	ADJ	ADJ	-	長久	infl=adj_i;src=first_party_mit
 末端	ja	1014	NOUN	NOUN	-	末端	-
 末葉	ja	893	-	ADV|NOUN	-	末期	src=first_party_mit
@@ -53460,14 +53460,14 @@
 染めあげる	ja	1162	VERB	VERB	-	染好	infl=ichidan;src=first_party_mit
 染めかえす	ja	1162	VERB	VERB	-	重染	infl=godan_sa;src=first_party_mit
 染める	ja	1159	VERB	VERB	-	染色	infl=ichidan;src=first_party_mit
-染めわける	ja	1162	VERB	VERB	-	分染	infl=ichidan;src=first_party_mit
+染めわける	ja	1162	VERB	VERB	-	分別染成不同顏色	infl=ichidan;src=first_party_mit
 染め上がる	ja	1161	VERB	VERB	-	染好	infl=godan_ra;src=first_party_mit
 染め上げる	ja	1162	VERB	VERB	-	染好	infl=ichidan;src=first_party_mit
 染め付ける	ja	1162	VERB	VERB	-	-	infl=ichidan
 染め付る	ja	1162	VERB	VERB	-	-	infl=ichidan
 染め出す	ja	1162	VERB	VERB	-	-	infl=godan_sa
 染め出せる	ja	1162	VERB	VERB	-	-	infl=ichidan
-染め分ける	ja	1162	VERB	VERB	-	分染	infl=ichidan;src=first_party_mit
+染め分ける	ja	1162	VERB	VERB	-	分別染成不同顏色	infl=ichidan;src=first_party_mit
 染め抜く	ja	1162	VERB	VERB	-	-	infl=godan_ka
 染め物	ja	763	-	NOUN|VERB	-	染布	src=first_party_mit
 染め直す	ja	1162	VERB	VERB	-	重染	infl=godan_sa;src=first_party_mit
@@ -53483,7 +53483,7 @@
 染入る	ja	1162	VERB	VERB	-	滲入	infl=godan_ra;src=first_party_mit
 染出す	ja	1162	VERB	VERB	-	-	infl=godan_sa
 染出せる	ja	1162	VERB	VERB	-	-	infl=ichidan
-染分ける	ja	1162	VERB	VERB	-	分染	infl=ichidan;src=first_party_mit
+染分ける	ja	1162	VERB	VERB	-	分別染成不同顏色	infl=ichidan;src=first_party_mit
 染抜き	ja	763	-	NOUN|VERB	-	去污	src=first_party_mit
 染抜く	ja	1162	VERB	VERB	-	-	infl=godan_ka
 染物	ja	763	-	NOUN|VERB	-	染布	src=first_party_mit
@@ -55319,7 +55319,7 @@
 消え残る	ja	1162	VERB	VERB	-	-	infl=godan_ra
 消か	ja	731	-	NOUN|VERB	-	-	-
 消し止める	ja	1162	VERB	VERB	-	滅火	infl=ichidan;src=first_party_mit
-消し飛ぶ	ja	1162	VERB	VERB	-	吹飛	infl=godan_ba;src=first_party_mit
+消し飛ぶ	ja	1162	VERB	VERB	-	消失無蹤	infl=godan_ba;src=first_party_mit
 消じん	ja	763	-	NOUN|VERB	-	-	-
 消す	ja	1164	VERB	VERB	-	消除	infl=godan_sa
 消せる	ja	1135	VERB	VERB	-	-	infl=ichidan
@@ -55359,7 +55359,7 @@
 消防	ja	942	NOUN	NOUN	-	消防	-
 消防署	ja	760	NOUN	NOUN	-	消防局	-
 消音	ja	763	-	NOUN|VERB	-	消音	src=first_party_mit
-消飛ぶ	ja	1162	VERB	VERB	-	吹飛	infl=godan_ba;src=first_party_mit
+消飛ぶ	ja	1162	VERB	VERB	-	消失無蹤	infl=godan_ba;src=first_party_mit
 涌かす	ja	1165	VERB	VERB	-	燒開	infl=godan_sa;src=first_party_mit
 涌き出る	ja	1162	VERB	VERB	-	湧出	infl=ichidan;src=first_party_mit
 涌く	ja	1140	VERB	VERB	-	湧出	infl=godan_ka;src=first_party_mit
@@ -55801,7 +55801,7 @@
 溶く	ja	1184	VERB	VERB	-	化開	infl=godan_ka;src=first_party_mit
 溶け	ja	1018	NOUN	NOUN	-	-	-
 溶けあう	ja	1162	VERB	VERB	-	融合	infl=godan_wa;src=first_party_mit
-溶けだす	ja	1161	VERB	VERB	-	融化	infl=godan_sa;src=first_party_mit
+溶けだす	ja	1161	VERB	VERB	-	開始融化	infl=godan_sa;src=first_party_mit
 溶ける	ja	1151	VERB	VERB	-	溶化	infl=ichidan;src=first_party_mit
 溶け合う	ja	1162	VERB	VERB	-	融合	infl=godan_wa;src=first_party_mit
 溶け込む	ja	1158	VERB	VERB	-	融入	infl=godan_ma;src=first_party_mit
@@ -57206,9 +57206,9 @@
 献上	ja	762	-	NOUN|VERB	-	獻上	-
 献呈	ja	762	-	NOUN|VERB	-	獻呈	src=first_party_mit
 献本	ja	763	-	NOUN|VERB	-	贈書	src=first_party_mit
-献杯	ja	763	-	NOUN|VERB	-	敬酒	src=first_party_mit
+献杯	ja	763	-	NOUN|VERB	-	舉杯悼念	src=first_party_mit
 献灯	ja	1013	NOUN	NOUN	-	-	-
-献盃	ja	763	-	NOUN|VERB	-	敬酒	src=first_party_mit
+献盃	ja	763	-	NOUN|VERB	-	舉杯悼念	src=first_party_mit
 献策	ja	763	-	NOUN|VERB	-	獻策	-
 献納	ja	763	-	NOUN|VERB	-	捐獻	src=first_party_mit
 献花	ja	746	-	NOUN|VERB	-	獻花	src=first_party_mit

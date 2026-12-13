@@ -420,3 +420,45 @@ fn a_negative_term_without_de_keeps_the_link_to_the_departure() {
         "雨具未攜帶，出門了嗎？",
     );
 }
+
+#[test]
+fn a_schedule_the_rule_cannot_render_keeps_its_from() {
+    for source in [
+        "会議は明日三時からです。",
+        "会議は毎朝九時からです。",
+        "会議は十日三時からです。",
+        "会議は三時からですが、遅れます。",
+        "会議は本当に三時からですか。",
+        "会議は九時と二時からです。",
+    ] {
+        let output = run(source, &[]).target_text;
+        assert!(output.contains('從'), "{source}: {output}");
+    }
+}
+
+#[test]
+fn a_label_that_already_forbids_is_not_negated_again() {
+    check_terms(
+        "写真を撮らないでください。",
+        &[(GlossaryKind::DomainTerm, "撮らない", "避免")],
+        "請避免照片。",
+    );
+}
+
+#[test]
+fn a_title_inside_a_name_does_not_move_the_recipient() {
+    let output = run(
+        "佐藤先生に鍵を渡した。",
+        &[(GlossaryKind::DomainTerm, "先生", "老師")],
+    );
+    assert_eq!(output.target_text, "給老師佐藤遞給了鑰匙。");
+}
+
+#[test]
+fn a_manner_phrase_with_de_is_not_a_venue() {
+    check_terms(
+        "一人で待ってください。",
+        &[(GlossaryKind::Place, "一人で", "獨自")],
+        "請獨自等待。",
+    );
+}

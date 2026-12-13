@@ -482,6 +482,16 @@ fn linked_destination(
     (!terms.is_empty()).then_some((render, terms))
 }
 
+/// A label such as 避免 already forbids, so a supplied 請不要 would reverse it.
+fn names_avoidance(label: &str) -> bool {
+    let label = label.trim().trim_start_matches('請');
+    [
+        "避", "嚴禁", "禁", "謝絕", "停", "戒", "免", "忌", "拒", "切", "莫",
+    ]
+    .iter()
+    .any(|word| label.starts_with(word))
+}
+
 fn polite_request(
     atoms: &[Atom],
     locks: &SpanLockTable,
@@ -507,7 +517,8 @@ fn polite_request(
     };
     if let Some(index) = render.locks.iter().position(|lock| {
         kind(lock) == Some(GlossaryKind::DomainTerm)
-            && (lock.source_span == before_request || lock.source_span == without_connector)
+            && (lock.source_span == before_request
+                || lock.source_span == without_connector && !names_avoidance(&lock.replacement))
     }) {
         let lock = render.locks.remove(index);
         terms.add(verb.span, &lock, Coverage::BeforeRequest);

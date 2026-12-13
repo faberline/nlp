@@ -238,6 +238,16 @@ pub(super) fn handover_render_locks(
             if !lock.mandatory {
                 return None;
             }
+            // A title inside a longer name is not the whole person: 佐藤先生.
+            if source.syntax.iter().any(|node| {
+                node.sentence == sentence
+                    && node.head == Some(head.token)
+                    && node.token < first
+                    && matches!(node.deprel.as_str(), "compound" | "flat" | "nmod")
+                    && node.span.end_char == span.start_char
+            }) {
+                return None;
+            }
             if role == GlossaryKind::Actor && !with_suffix {
                 let argument = original
                     .iter()

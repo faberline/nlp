@@ -158,7 +158,9 @@ fn subject_marker(prefix: &[Atom]) -> Option<usize> {
 const SCHEDULE_START: &str = "__ja_schedule_start";
 
 /// Label each から that marks the time a schedule starts and is followed by the
-/// copula closing the clause. Only the zh-Hant schedule rule reads the label.
+/// copula closing the sentence. Only the zh-Hant schedule rule reads the label.
+/// The label must not be given to a shape that rule cannot render, or the
+/// sentence loses its から.
 pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
     for i in 1..atoms.len().saturating_sub(1) {
         let (case, copula) = (&atoms[i], &atoms[i + 1]);
@@ -168,6 +170,7 @@ pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
             || copula.deprel != "cop"
             || copula.head != case.head
             || case.span.end_char != copula.span.start_char
+            || !closes_sentence(&atoms[i + 2..])
         {
             continue;
         }
@@ -177,11 +180,34 @@ pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
             .map_or(0, |at| at + 1);
         let prefix = &atoms[clause..i];
         let time = &prefix[subject_marker(prefix).map_or(0, |at| at + 1)..];
-        // A date may still precede the clock here; its last words name the time.
-        if (0..time.len()).any(|from| linked_time(&time[from..], case, doc).is_some()) {
+        if (0..time.len()).any(|from| {
+            is_written_date(&time[..from]) && linked_time(&time[from..], case, doc).is_some()
+        }) {
             atoms[i].lemma = Some(SCHEDULE_START.to_owned());
         }
     }
+}
+
+fn closes_sentence(rest: &[Atom]) -> bool {
+    rest.iter().all(|a| {
+        !a.is_locked && matches!(a.surface.as_str(), "か" | "ね" | "よ" | "。" | "？" | "?")
+    })
+}
+
+/// Nothing, or a calendar date with its の, such as 三月五日の.
+fn is_written_date(words: &[Atom]) -> bool {
+    let Some((no, date)) = words.split_last() else {
+        return true;
+    };
+    !no.is_locked
+        && no.surface == "の"
+        && !date.is_empty()
+        && date.iter().all(|a| {
+            !a.is_locked
+                && a.surface
+                    .chars()
+                    .all(|ch| ch.is_numeric() || "一二三四五六七八九十〇月日".contains(ch))
+        })
 }
 
 pub(super) fn is_schedule_start(atom: &Atom) -> bool {

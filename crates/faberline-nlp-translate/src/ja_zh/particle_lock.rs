@@ -73,6 +73,10 @@ fn marks_argument(chars: &[char], doc: &Document, lock: &LockedSpan) -> bool {
         // marked with で is not a venue.
         (GlossaryKind::Place, Some('で')) => {
             link.deprel == "obl"
+                // 一人で says how, not where.
+                && !chars
+                    .get(token.span.start_char..token.span.end_char)
+                    .is_some_and(|noun| noun.ends_with(&['人']))
                 && !lock.replacement.trim_start().starts_with(['在', '於'])
                 && token.sem_class != Some(SemanticClass::Artifact)
         }

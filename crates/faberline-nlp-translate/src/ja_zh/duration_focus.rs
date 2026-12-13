@@ -191,10 +191,7 @@ mod tests {
 
     #[test]
     fn multi_digit_durations_with_mo_keep_the_complete_amount_and_arguments() {
-        assert_eq!(
-            translate("三十分間も待ちました。"),
-            "等待了足足三十分鐘。"
-        );
+        assert_eq!(translate("三十分間も待ちました。"), "等待了足足三十分鐘。");
 
         for source in [
             "図書館で二十分間も勉強しました。",
@@ -210,11 +207,7 @@ mod tests {
             "先生と三十分間も話しました。",
             "三十分間も先生と話しました。",
         ] {
-            assert_eq!(
-                translate(source),
-                "跟老師說了足足三十分鐘。",
-                "{source}"
-            );
+            assert_eq!(translate(source), "跟老師說了足足三十分鐘。", "{source}");
         }
 
         for source in [

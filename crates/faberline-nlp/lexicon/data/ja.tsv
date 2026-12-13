@@ -53975,7 +53975,7 @@
 櫟	ja	1045	NOUN	NOUN	-	-	-
 櫨	ja	1044	NOUN	NOUN	-	-	-
 櫪	ja	1045	NOUN	NOUN	-	-	-
-櫻	ja	952	NOUN	NOUN	-	櫻花	src=first_party_mit
+櫻	ja	952	NOUN	NOUN	-	櫻	src=first_party_mit
 欄	ja	1011	NOUN	NOUN	-	-	-
 欅	ja	1049	NOUN	NOUN	-	櫸樹	src=first_party_mit
 欝	ja	1008	NOUN	NOUN	-	-	-
@@ -58925,7 +58925,7 @@
 矯飾	ja	1024	NOUN	NOUN	-	做作	src=first_party_mit
 石	ja	1016	NOUN	NOUN	-	-	-
 石仏	ja	907	NOUN	NOUN	-	石佛	src=first_party_mit
-石垣	ja	1032	NOUN	NOUN	-	石牆	src=first_party_mit
+石垣	ja	1032	NOUN	NOUN	-	-	-
 石室	ja	1019	NOUN	NOUN	-	石室	-
 石橋	ja	1030	-	NOUN|PROPN	-	石橋	sem=person
 石灰	ja	1001	NOUN	NOUN	-	石灰	-

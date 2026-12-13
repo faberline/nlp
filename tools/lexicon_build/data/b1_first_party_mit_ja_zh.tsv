@@ -21767,7 +21767,7 @@ surface	variant	decided_upos	upos_mask	counterpart
 櫂	ja	NOUN	NOUN	船槳
 櫛	ja	NOUN	NOUN	梳子
 櫛比	ja	-	NOUN|VERB	鱗次櫛比
-櫻	ja	NOUN	NOUN	櫻花
+櫻	ja	NOUN	NOUN	櫻
 欅	ja	NOUN	NOUN	櫸樹
 欠乏	ja	-	NOUN|VERB	缺乏
 欠伸	ja	-	NOUN|VERB	打哈欠
@@ -23720,7 +23720,6 @@ surface	variant	decided_upos	upos_mask	counterpart
 矯激	ja	-	ADJ|NOUN	偏激
 矯飾	ja	NOUN	NOUN	做作
 石仏	ja	NOUN	NOUN	石佛
-石垣	ja	NOUN	NOUN	石牆
 石綿	ja	NOUN	NOUN	石棉
 砂地	ja	NOUN	NOUN	沙地
 砂層	ja	NOUN	NOUN	砂層

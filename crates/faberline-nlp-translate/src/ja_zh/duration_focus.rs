@@ -592,6 +592,86 @@ mod tests {
     }
 
     #[test]
+    fn comma_wait_keeps_the_waited_for_object_before_the_duration() {
+        assert_eq!(
+            translate("彼女は友達を三十分間も待たずに、駅へ帰りました。"),
+            "她等朋友還不到三十分鐘，就回到車站了。"
+        );
+        assert_eq!(
+            translate("彼女は友達を五分も待たずに、駅へ戻りました。"),
+            "她等朋友還不到五分鐘，就回到車站了。"
+        );
+    }
+
+    #[test]
+    fn comma_wait_keeps_object_and_place_glossary_ranges() {
+        let source = "佐藤さんは先生を三十分間も待たずに、駅へ帰りました。";
+        let mut glossary = TranslationGlossary::new();
+        let entry = |canonical: &str, target: &str| crate::schema::GlossaryEntry {
+            canonical: canonical.to_owned(),
+            surfaces: vec![canonical.to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                target.to_owned(),
+            )]),
+            ..Default::default()
+        };
+        glossary.actors.push(entry("佐藤さん", "佐藤老師"));
+        glossary.objects.push(entry("先生", "陳老師"));
+        glossary.places.push(entry("駅", "台北車站"));
+
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            result.target_text,
+            "佐藤老師等陳老師還不到三十分鐘，就回到台北車站了。"
+        );
+        for (canonical, expected) in [
+            ("佐藤さん", "佐藤老師"),
+            ("先生", "陳老師"),
+            ("駅", "台北車站"),
+        ] {
+            let hit = result
+                .glossary_hits
+                .iter()
+                .find(|hit| hit.canonical == canonical)
+                .unwrap_or_else(|| panic!("missing {canonical} glossary hit"));
+            let source_start = source.find(canonical).unwrap();
+            let source_start = source[..source_start].chars().count();
+            let target_start = result.target_text.find(expected).unwrap();
+            let target_start = result.target_text[..target_start].chars().count();
+            assert_eq!(
+                (hit.source_span.start_char, hit.source_span.end_char),
+                (source_start, source_start + canonical.chars().count()),
+                "{canonical}"
+            );
+            assert_eq!(
+                (hit.target_span.start_char, hit.target_span.end_char),
+                (target_start, target_start + expected.chars().count()),
+                "{canonical}"
+            );
+        }
+    }
+
+    #[test]
+    fn comma_wait_keeps_waiting_companion_separate_from_the_destination() {
+        assert_eq!(
+            translate("三十分間も待たずに、同行者と駅へ帰りました。"),
+            "還沒等滿三十分鐘，就跟同行者回到車站了。"
+        );
+        assert_eq!(
+            translate("友達と三十分間も待たずに、駅へ帰りました。"),
+            "還沒等滿三十分鐘，就跟朋友回到車站了。"
+        );
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

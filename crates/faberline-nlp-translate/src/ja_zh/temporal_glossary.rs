@@ -3,7 +3,7 @@
 use super::{
     Atom, CLOCK_ATOM, Document, GlossaryKind, LockedSpan, SpanLockTable, Token, Upos, calendar,
     clock_case_governor, dasu_case_link, daytime, deadline_weekday, group_into_bunsetsus,
-    has_temporal_deadline, is_event_boundary, is_event_daypart, letter_deadline,
+    has_temporal_deadline, is_event_boundary, is_event_daypart, is_verb_stem_term, letter_deadline,
     normalized_sentence_atoms, past_progressive_for_time, predicate_glossary, render_clock_surface,
     selects_time_value,
 };
@@ -106,7 +106,30 @@ fn time_terms<'a>(chars: &[char], locks: &'a SpanLockTable) -> Option<TimeTerms<
     })
 }
 
-pub(super) fn may_restore(chars: &[char], sentence: &[char], locks: &SpanLockTable) -> bool {
+/// Separate the terms on verb stems. They keep their place in the verb, so
+/// they do not compete with the time for the sentence's other words.
+fn split_verb_stems(
+    chars: &[char],
+    doc: &Document,
+    locks: &SpanLockTable,
+) -> (SpanLockTable, SpanLockTable) {
+    let (mut stems, mut rest) = (locks.clone(), locks.clone());
+    stems
+        .locks
+        .retain(|lock| is_verb_stem_term(chars, doc, lock));
+    rest.locks
+        .retain(|lock| !is_verb_stem_term(chars, doc, lock));
+    (stems, rest)
+}
+
+pub(super) fn may_restore(
+    doc: &Document,
+    chars: &[char],
+    sentence: &[char],
+    locks: &SpanLockTable,
+) -> bool {
+    let (_, locks) = split_verb_stems(chars, doc, locks);
+    let locks = &locks;
     !sentence
         .iter()
         .any(|c| matches!(c, '「' | '」' | '『' | '』' | '"' | '“' | '”'))
@@ -123,8 +146,9 @@ pub(super) fn render_atoms(
     locks: &SpanLockTable,
 ) -> Option<Vec<Atom>> {
     // The unlocked view retains the time and its original particles, including fused 時に.
-    let mut atoms =
-        normalized_sentence_atoms(sentence, chars, doc, tokens, &SpanLockTable::default());
+    let (stems, rest) = split_verb_stems(chars, doc, locks);
+    let locks = &rest;
+    let mut atoms = normalized_sentence_atoms(sentence, chars, doc, tokens, &stems);
     if let Some(date) = calendar::glossary_date(chars, locks) {
         calendar::lock_glossary_date(&mut atoms, date)?;
         return Some(atoms);
@@ -171,7 +195,7 @@ pub(super) fn render_atoms(
         let original_end = lock.source_span.end_char;
         let governor = clock_case_governor(time, case, doc)?;
         let action_index = atoms.iter().position(|atom| {
-            atom.doc_tok_idx == Some(governor) && !atom.is_locked && atom.upos == Some(Upos::Verb)
+            atom.doc_tok_idx == Some(governor) && atom.upos == Some(Upos::Verb)
         })?;
         let action = &atoms[action_index];
         let full_noon = kind == TimeKind::Noon && original_end == case.span.end_char;

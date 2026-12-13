@@ -261,3 +261,35 @@ fn a_name_lock_does_not_take_a_locked_suffix_or_a_place() {
         "「往三張先生」寫了。",
     );
 }
+
+#[test]
+fn a_term_on_a_verb_stem_keeps_the_polite_verb() {
+    for (source, stem, label, expected) in [
+        ("私は手紙を書きます。", "書き", "撰寫", "我撰寫信。"),
+        ("先生は本を読みます。", "読み", "閱讀", "老師閱讀書。"),
+        ("毎朝新聞を読みます。", "読み", "閱讀", "每天早上閱讀報紙。"),
+        (
+            "私は六時までに報告書を書きます。",
+            "書き",
+            "撰寫",
+            "我最晚在六點撰寫報告書。",
+        ),
+    ] {
+        check_terms(source, &[(GlossaryKind::DomainTerm, stem, label)], expected);
+    }
+}
+
+#[test]
+fn a_time_term_and_a_verb_term_apply_together() {
+    let verb = (GlossaryKind::DomainTerm, "書き", "撰寫");
+    check_terms(
+        "私は六時までに手紙を書きます。",
+        &[(GlossaryKind::DomainTerm, "六時までに", "六點整"), verb],
+        "我最晚在六點整撰寫信。",
+    );
+    check_terms(
+        "私は六時に手紙を書きます。",
+        &[(GlossaryKind::DomainTerm, "六時に", "六點整"), verb],
+        "我在六點整撰寫信。",
+    );
+}

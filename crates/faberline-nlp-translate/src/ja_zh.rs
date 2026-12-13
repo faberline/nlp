@@ -651,6 +651,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         && doc.options.cpu_syntax
         && doc.options.enrich_morphology
         && temporal_glossary::may_restore(
+            doc,
             chars,
             &chars[sent_span.start_char..sent_span.end_char],
             lock_table,
@@ -3486,6 +3487,34 @@ fn normalize_clock_atoms(atoms: &[Atom]) -> Vec<Atom> {
     out
 }
 
+/// A domain term that replaced only a verb stem.
+fn is_verb_stem_term(chars: &[char], doc: &Document, lock: &LockedSpan) -> bool {
+    predicate_glossary::kind(lock) == Some(GlossaryKind::DomainTerm)
+        && doc
+            .tokens
+            .iter()
+            .position(|token| token.span == lock.source_span)
+            .is_some_and(|id| is_polite_verb_stem(chars, doc, id))
+}
+
+/// A verb stem that ます or ました follows. A term on the stem replaces the
+/// word, not the grammar of the verb.
+fn is_polite_verb_stem(chars: &[char], doc: &Document, id: usize) -> bool {
+    let (Some(verb), Some(next)) = (doc.tokens.get(id), doc.tokens.get(id + 1)) else {
+        return false;
+    };
+    verb.upos == Some(Upos::Verb)
+        && next.span.start_char == verb.span.end_char
+        && matches!(
+            chars.get(next.span.start_char..next.span.end_char),
+            Some(['ま', 'す' | 'し' | 'せ', ..])
+        )
+        && doc
+            .syntax
+            .get(id + 1)
+            .is_some_and(|node| node.deprel == "aux" && node.head == Some(id))
+}
+
 fn build_sentence_atoms(
     sentence_idx: usize,
     chars: &[char],
@@ -3592,7 +3621,14 @@ fn build_sentence_atoms(
                         ) => Some(LOCKED_OBJECT_ATOM.to_owned()),
                         _ => None,
                     },
-                    upos: Some(Upos::Propn),
+                    upos: if whole_lock
+                        && predicate_glossary::kind(lk) == Some(GlossaryKind::DomainTerm)
+                        && doc_tok_idx.is_some_and(|id| is_polite_verb_stem(chars, doc, id))
+                    {
+                        Some(Upos::Verb)
+                    } else {
+                        Some(Upos::Propn)
+                    },
                     doc_tok_idx,
                     head,
                     deprel,
@@ -22606,7 +22642,10 @@ fn classify_bunsetsu(atoms: Vec<Atom>, doc: &Document, sentence_idx: usize) -> B
             deprel_hint = a.deprel.as_str();
         }
         if a.is_locked {
-            if !a.surface.starts_with("[[PH") && matches!(a.upos, Some(Upos::Verb | Upos::Adj)) {
+            // A term that replaced only a verb stem keeps the verb's grammar.
+            if a.upos == Some(Upos::Verb)
+                || !a.surface.starts_with("[[PH") && a.upos == Some(Upos::Adj)
+            {
                 has_verb_or_adj = true;
             }
             continue;

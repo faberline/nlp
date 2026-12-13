@@ -582,3 +582,68 @@ fn place_entries_cannot_turn_manner_into_a_venue() {
         "請在指定入口等待。",
     );
 }
+
+#[test]
+fn caller_named_venues_keep_their_location_marker() {
+    for (place, label) in [
+        ("ロビーで", "大廳"),
+        ("会場で", "指定會場"),
+        ("駅前で", "車站前"),
+        ("出口で", "指定出口"),
+        ("室内で", "室內"),
+        ("こちらで", "這邊"),
+    ] {
+        check_terms(
+            &format!("{place}待ってください。"),
+            &[(GlossaryKind::Place, place, label)],
+            &format!("請在{label}等待。"),
+        );
+    }
+}
+
+#[test]
+fn a_venue_in_a_relative_clause_stays_with_its_own_action() {
+    check_terms(
+        "授業で使う資料を読んでください。",
+        &[
+            (GlossaryKind::Place, "授業で", "課堂上"),
+            (GlossaryKind::Object, "資料を", "教材"),
+        ],
+        "請讀在課堂上使用的教材。",
+    );
+}
+
+#[test]
+fn proven_manner_or_means_keep_their_exact_gloss() {
+    for (term, label, action, expected) in [
+        ("自分で", "自行", "鍵を開けて", "請自行打開鑰匙。"),
+        ("自力で", "靠自己", "鍵を開けて", "請靠自己打開鑰匙。"),
+        ("手作業で", "手動", "鍵を開けて", "請手動打開鑰匙。"),
+        ("みんなで", "大家一起", "歌って", "請大家一起唱。"),
+        ("全員で", "全體一起", "集まって", "請全體一起集合。"),
+        ("二人で", "兩人一起", "待って", "請兩人一起等待。"),
+        ("急ぎで", "趕快", "返事をして", "請趕快做返事。"),
+        ("無料で", "免費", "試して", "請免費測試。"),
+        ("電話で", "用電話", "連絡して", "請用電話聯絡。"),
+        ("日本語で", "用日文", "話して", "請用日文說。"),
+        ("バスで", "搭公車", "来て", "請搭公車來。"),
+    ] {
+        check_terms(
+            &format!("{term}{action}ください。"),
+            &[(GlossaryKind::Place, term, label)],
+            expected,
+        );
+    }
+}
+
+#[test]
+fn a_tentative_schedule_question_localizes_the_full_stop() {
+    check(&[
+        ("会議は三時からですかね。", "會議從三點開始嗎？"),
+        ("会議は何時からですかね。", "會議從幾點開始？"),
+        ("会議は五時までですかね。", "會議到五點嗎？"),
+        ("会議は三時ですかね。", "會議是三點呢。"),
+        ("会議は三時からですよね。", "會議從三點開始呢。"),
+        ("彼は校門からですかね。", "他從校門，是呢。"),
+    ]);
+}

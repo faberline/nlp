@@ -738,3 +738,32 @@ fn ja_zh_hant_challenge_ratchet() {
         failures.join("\n")
     );
 }
+
+const GLOSSARY_PROHIBITION_HEADER: &str =
+    "id\tset\tgenre\tja\tzh_hant\tzh_hant_alt\tterm_surface\tterm_target";
+
+#[test]
+fn glossary_prohibition_dev_bank_accepts_only_complete_dev_rows() {
+    let row = "gp1\tdev\tdialogue\tここでは吸わないでください。\t請勿在這裡抽菸。\t\t吸わない\t禁止抽菸";
+    let rows = parse_glossary_prohibition_dev(&format!("{GLOSSARY_PROHIBITION_HEADER}\n{row}\n"))
+        .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].row.set, Split::Dev);
+    assert_eq!(rows[0].surface, "吸わない");
+    assert_eq!(rows[0].target, "禁止抽菸");
+
+    assert!(parse_glossary_prohibition_dev(&format!(
+        "{GLOSSARY_PROHIBITION_HEADER}\n{row}\n{row}\n"
+    ))
+    .is_err());
+    assert!(parse_glossary_prohibition_dev(&format!(
+        "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+        row.replacen("\tdev\t", "\ttest\t", 1)
+    ))
+    .is_err());
+    assert!(parse_glossary_prohibition_dev(&format!(
+        "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+        row.replacen("\t\t吸わない", "\t\t", 1)
+    ))
+    .is_err());
+}

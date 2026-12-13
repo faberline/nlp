@@ -100,6 +100,46 @@ class B1GlossTest(unittest.TestCase):
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", pos, pos)), gloss)
 
+    def test_reciprocal_glosses_cover_written_variants(self):
+        for surface, gloss in {
+            "さぐりあう": "互相試探",
+            "さぐり合う": "互相試探",
+            "探り合う": "互相試探",
+            "探合う": "互相試探",
+            "囁き合う": "互相低語",
+            "だきあえる": "能相擁",
+            "抱き合う": "相擁",
+            "請け合う": "保證",
+            "向かい合う": "相對",
+            "出合う": "遇到",
+        }.items():
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", "VERB", "VERB")), gloss)
+
+    def test_glosses_keep_repetition_or_completion(self):
+        for surface, decided, mask, gloss in (
+            ("しばたたく", "VERB", "VERB", "連連眨眼"),
+            ("しばたく", "VERB", "VERB", "連連眨眼"),
+            ("まばたく", "VERB", "VERB", "眨眼"),
+            ("ふりしきる", "VERB", "VERB", "下個不停"),
+            ("歌いまくる", "VERB", "VERB", "唱個不停"),
+            ("読過", "-", "NOUN|VERB", "讀完"),
+        ):
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", decided, mask)), gloss)
+
+    def test_more_reviewed_glosses_are_specific(self):
+        for surface, decided, mask, gloss in (
+            ("売り飛ばす", "VERB", "VERB", "賤賣"),
+            ("メガネヘビ", "NOUN", "NOUN", "印度眼鏡蛇"),
+            ("慣熟", "-", "NOUN|VERB", "熟練"),
+            ("こき下ろす", "VERB", "VERB", "痛批"),
+            ("ひっかつぐ", "VERB", "VERB", "一把扛起"),
+            ("吹きかける", "VERB", "VERB", "對著吹氣"),
+        ):
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", decided, mask)), gloss)
+
     def test_deferred_entries_keep_their_original_lexicon_rows(self):
         for surface in ("まんざら", "浜", "濱", "石垣"):
             with self.subTest(surface=surface):

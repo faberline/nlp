@@ -468,6 +468,26 @@ mod tests {
     }
 
     #[test]
+    fn a_tentative_schedule_question_keeps_its_time_boundary() {
+        let glossary = TranslationGlossary::new();
+        for (jp, zh) in [
+            ("会議は三時からですかね？", "會議從三點開始嗎？"),
+            (
+                "会議は十二月三日の三時からですかね？",
+                "會議從十二月三日三點開始嗎？",
+            ),
+            (
+                "会議は十二月三日の何時からですかね？",
+                "會議從十二月三日幾點開始？",
+            ),
+            ("会議は五時までですかね？", "會議到五點嗎？"),
+            ("会議は三時ですかね？", "會議是三點呢？"),
+        ] {
+            assert_eq!(translate(jp, &glossary), zh, "{jp}");
+        }
+    }
+
+    #[test]
     fn opaque_subject_times_and_questions_preserve_the_user_spelling() {
         let mut glossary = TranslationGlossary::new();
         for (source, text) in [

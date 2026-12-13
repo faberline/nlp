@@ -785,25 +785,134 @@ fn skip_comma(text: &[String], start: usize) -> usize {
     start + usize::from(text.get(start).is_some_and(|word| is_comma(word)))
 }
 
-/// An unquoted listener must precede the first predicate of the command.
-/// This also bounds the search before a relative clause with a nominal head.
-fn report_prefix_end(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> usize {
-    let predicate = atoms[..na]
-        .iter()
-        .position(|atom| {
-            matches!(atom.upos, Some(Upos::Verb | Upos::Aux))
-                || atom.upos == Some(Upos::Sconj) && atom.deprel == "mark"
-        })
-        .unwrap_or(na);
-    // A joined command can have a normalized lemma unlike its source text.
-    let forbidden_verb =
-        verb_before(atoms, chars, na).map_or(na.saturating_sub(1), |(start, _)| start);
-    if predicate > 0 && predicate < forbidden_verb && text[predicate - 1] == "に" {
-        // A dative immediately before an earlier predicate can belong to
-        // that predicate, as in 友達に会う前に. Leave it inside the command.
-        return predicate - 1;
+/// Follow source dependency links within a nominal phrase. A relative
+/// predicate can describe the nominal through another predicate.
+fn modifies_nominal(phrase: &[Atom], modifier: &Atom, nominal: &Atom) -> bool {
+    let Some(target) = nominal.doc_tok_idx else {
+        return false;
+    };
+    let mut governor = modifier.head;
+    for _ in 0..phrase.len() {
+        let Some(index) = governor else {
+            return false;
+        };
+        if index == target {
+            return true;
+        }
+        governor = phrase
+            .iter()
+            .find(|atom| atom.doc_tok_idx == Some(index))
+            .and_then(|atom| atom.head);
     }
-    predicate
+    false
+}
+
+fn has_independent_predicate(phrase: &[Atom], nominal: &Atom) -> bool {
+    phrase.iter().any(|atom| {
+        (matches!(atom.upos, Some(Upos::Verb | Upos::Aux))
+            || atom.upos == Some(Upos::Sconj) && atom.deprel == "mark")
+            && !modifies_nominal(phrase, atom, nominal)
+    })
+}
+
+/// A relative clause may describe the speaker. A time nominal that heads a
+/// clause, as in 学校にいるときは, does not introduce the speaker.
+fn report_topic(atoms: &[Atom], text: &[String], na: usize) -> Option<usize> {
+    (1..na).find(|&marker| {
+        let nominal = &atoms[marker - 1];
+        text[marker] == "は"
+            && (nominal.is_locked
+                || matches!(nominal.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+                    && nominal.doc_tok_idx.is_some()
+                    && atoms[marker].head == nominal.doc_tok_idx)
+            && !matches!(
+                text[marker - 1].as_str(),
+                "とき"
+                    | "時"
+                    | "前"
+                    | "後"
+                    | "あと"
+                    | "間"
+                    | "うち"
+                    | "日"
+                    | "頃"
+                    | "際"
+                    | "場合"
+                    | "最中"
+            )
+            && !super::source_time_head(nominal)
+            && !has_independent_predicate(&atoms[..marker - 1], nominal)
+    })
+}
+
+/// The parser can attach an outer listener to a closer predicate. An
+/// explicit pause or a closer nominal with the same case gives separate
+/// evidence for the listener. A place marked with で or a manner adverb
+/// supplies another role of the inner predicate, so it does not separate it.
+fn is_inner_dative(
+    atoms: &[Atom],
+    chars: &[char],
+    text: &[String],
+    marker: usize,
+    command: usize,
+) -> bool {
+    let Some(head) = atoms[marker - 1].head else {
+        return false;
+    };
+    let Some(governor) = (marker + 1..command).find(|&index| {
+        atoms[index].doc_tok_idx == Some(head)
+            && matches!(atoms[index].upos, Some(Upos::Verb | Upos::Aux))
+    }) else {
+        return false;
+    };
+    // Event boundaries and weather do not take a personal recipient, even
+    // when the parser attaches the nearest dative to those predicates.
+    let verb = &atoms[governor];
+    let lemma = verb.lemma.as_deref().unwrap_or(&verb.surface);
+    if super::is_event_boundary(lemma)
+        || matches!(lemma, "降る" | "止む" | "やむ" | "晴れる" | "曇る")
+    {
+        return false;
+    }
+    !text.get(marker + 1).is_some_and(|word| is_comma(word))
+        && !(marker + 2..governor).any(|i| {
+            let nominal = &atoms[i - 1];
+            matches!(text[i].as_str(), "に" | "へ")
+                && nominal.head == Some(head)
+                && nominal.doc_tok_idx.is_some()
+                && atoms[i].head == nominal.doc_tok_idx
+                && (super::return_endpoint::is_place(nominal)
+                    || addressee(atoms, chars, marker + 1..i).is_some())
+        })
+}
+
+fn unquoted_addressee(
+    atoms: &[Atom],
+    chars: &[char],
+    text: &[String],
+    start: usize,
+    na: usize,
+) -> Option<(usize, usize)> {
+    // A joined command can have a normalized lemma unlike its source text.
+    let command = verb_before(atoms, chars, na).map_or(na.saturating_sub(1), |(start, _)| start);
+    (start + 1..command)
+        .filter(|&marker| text[marker] == "に")
+        .find_map(|marker| {
+            let first = addressee(atoms, chars, start..marker)?;
+            let nominal = &atoms[marker - 1];
+            let prefix = &atoms[start..marker - 1];
+            if has_independent_predicate(prefix, nominal)
+                || is_inner_dative(atoms, chars, text, marker, command)
+            {
+                return None;
+            }
+            let phrase_start = (start..first)
+                .rev()
+                .take_while(|&i| modifies_nominal(prefix, &atoms[i], nominal))
+                .last()
+                .unwrap_or(first);
+            Some((phrase_start, marker))
+        })
 }
 
 /// Recognize reported prohibitions and direct prohibitions with a time limit.
@@ -834,14 +943,20 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
         return None;
     }
 
-    let prefix_end = if parts.report.is_some() {
-        report_prefix_end(atoms, chars, &text, na)
+    let mut start = if parts.report.is_some() {
+        report_topic(atoms, &text, na).map_or(0, |marker| {
+            parts.topic = Some(0..marker);
+            skip_comma(&text, marker + 1)
+        })
     } else {
-        na
+        parts.take_topic(&text, 0..na, &["は"])
     };
-    let mut start = parts.take_topic(&text, 0..prefix_end, &["は"]);
-    if parts.report.is_some() {
-        start = parts.take_addressee(atoms, chars, &text, start..prefix_end);
+    if parts.report.is_some()
+        && let Some((first, marker)) = unquoted_addressee(atoms, chars, &text, start, na)
+    {
+        parts.keep_modifier(start..first);
+        parts.addressee = Some(first..marker);
+        start = marker + 1;
     }
     start = parts.take_limit(atoms, &text, start..na);
     if (parts.report.is_none() && parts.limit.is_none()) || start >= na {

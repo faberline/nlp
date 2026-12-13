@@ -15784,7 +15784,7 @@ fn take_elapsed_duration(
                     || overlapping.windows(2).any(|w| {
                         let gap_start = w[0].span.end_char;
                         let gap_end = w[1].span.start_char;
-                        let source_fills_gap = is_only_focus
+                        let source_fills_gap = has_duration_focus
                             && gap_start < gap_end
                             && slice
                                 .iter()

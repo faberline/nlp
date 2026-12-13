@@ -865,6 +865,26 @@ fn is_inner_dative(
     }) else {
         return false;
     };
+    // In the frame listener に [subject が ... V まで], the overt subject
+    // starts the deadline. A に argument after that subject stays inside it.
+    if limit_marker(atoms, text, governor..command)
+        .is_some_and(|until| atoms[until].deprel == "case" && atoms[until].head == Some(head))
+        && (marker + 2..governor).any(|ga| {
+            let subject = &atoms[ga - 1];
+            let modifiers = &atoms[marker + 1..ga - 1];
+            text[ga] == "が"
+                && atoms[ga].deprel == "case"
+                && subject.doc_tok_idx.is_some()
+                && atoms[ga].head == subject.doc_tok_idx
+                && subject.deprel == "nsubj"
+                && subject.head == Some(head)
+                && modifiers
+                    .iter()
+                    .all(|atom| modifies_nominal(modifiers, atom, subject))
+        })
+    {
+        return false;
+    }
     // Event boundaries and weather do not take a personal recipient, even
     // when the parser attaches the nearest dative to those predicates.
     let verb = &atoms[governor];

@@ -130,7 +130,9 @@ class B1GlossTest(unittest.TestCase):
 
     def test_more_reviewed_glosses_are_specific(self):
         for surface, decided, mask, gloss in (
-            ("売り飛ばす", "VERB", "VERB", "賤賣"),
+            ("売り飛ばす", "VERB", "VERB", "索性賣掉"),
+            ("売飛ばす", "VERB", "VERB", "索性賣掉"),
+            ("売り飛ばせる", "VERB", "VERB", "可以索性賣掉"),
             ("メガネヘビ", "NOUN", "NOUN", "印度眼鏡蛇"),
             ("慣熟", "-", "NOUN|VERB", "熟練"),
             ("こき下ろす", "VERB", "VERB", "痛批"),

@@ -26011,6 +26011,43 @@ mod clock_rule_tests {
     }
 
     #[test]
+    fn relative_locative_time_stays_with_the_modified_person() {
+        let glossary = TranslationGlossary::new();
+        for (jp, zh) in [
+            (
+                "昨日受付にいた職員が今日入居申込書を出しました。",
+                "昨天在櫃檯的職員今天交了入住申請表。",
+            ),
+            (
+                "私は昨日受付にいた職員の前で、かばんから入居申込書を出しました。",
+                "我在昨天在櫃檯的職員前面，從包包拿出了入住申請表。",
+            ),
+            (
+                "今日私は昨日受付にいた職員から入居申込書を受け取りました。",
+                "我今天從昨天在櫃檯的職員領取了入住申請表。",
+            ),
+            (
+                "今日、昨日受付にいた職員が入居申込書を受け取りました。",
+                "今天，昨天在櫃檯的職員領取了入住申請表。",
+            ),
+            (
+                "昨日教室にいた職員が今日申込書を受け取りました。",
+                "昨天在教室的職員今天領取了申請表。",
+            ),
+            (
+                "私は昨日受付にいなかった職員に入居申込書を出しました。",
+                "我向昨天不在櫃檯的職員交了入住申請表。",
+            ),
+            (
+                "私は昨日受付にいた職員に入居申込書を出しました。",
+                "我向昨天在櫃檯的職員交了入住申請表。",
+            ),
+        ] {
+            assert_eq!(public_translate(jp, &glossary).target_text, zh, "{jp}");
+        }
+    }
+
+    #[test]
     fn a_linked_filing_can_share_the_extracted_form() {
         let glossary = TranslationGlossary::new();
         for (jp, zh) in [

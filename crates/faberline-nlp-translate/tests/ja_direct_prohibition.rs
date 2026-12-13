@@ -444,6 +444,34 @@ fn clause_alignment_follows_the_reordered_report_and_command() {
     );
 }
 
+#[test]
+fn a_reordered_report_keeps_alignments_inside_its_command() {
+    let source = "昨日、開けるな、と先生は学生に言った。";
+    let doc = run(source, &[]);
+    let [time, command, report] = doc.clause_alignments.as_slice() else {
+        panic!("{source}: {} {:?}", doc.target_text, doc.clause_alignments);
+    };
+    assert_eq!((time.clause, command.clause, report.clause), (0, 1, 2));
+    for (clause, source_text, target_text) in [
+        (time, "昨日", "昨天，"),
+        (command, "開けるな", "不要打開。"),
+        (report, "と先生は学生に言った。", "老師叫學生"),
+    ] {
+        assert_eq!(clause_text(source, clause.source_span), source_text);
+        assert_eq!(
+            clause_text(&doc.target_text, clause.target_span),
+            target_text
+        );
+    }
+    assert_eq!(report.target_span.start_char, 0);
+    assert_eq!(report.target_span.end_char, time.target_span.start_char);
+    assert_eq!(time.target_span.end_char, command.target_span.start_char);
+    assert_eq!(
+        command.target_span.end_char,
+        doc.target_text.chars().count()
+    );
+}
+
 fn clause_text(text: &str, span: faberline_nlp::Span) -> String {
     text.chars()
         .skip(span.start_char)

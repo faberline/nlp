@@ -639,6 +639,20 @@ fn written_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
 }
 
 #[test]
+fn direct_prohibition_reader_rejects_the_complete_written_bank() {
+    let bank = std::fs::read_to_string(data_dir().join("written_prohibition_dev.tsv"))
+        .expect("read written_prohibition_dev.tsv");
+    assert!(parse_prohibition_dev(&bank).is_err());
+}
+
+#[test]
+fn written_prohibition_reader_rejects_the_complete_direct_bank() {
+    let bank = std::fs::read_to_string(data_dir().join("direct_prohibition_dev.tsv"))
+        .expect("read direct_prohibition_dev.tsv");
+    assert!(parse_prohibition_dev(&bank).is_err());
+}
+
+#[test]
 fn ja_zh_hant_direct_prohibition_dev_report() {
     let path = data_dir().join("direct_prohibition_dev.tsv");
     let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");

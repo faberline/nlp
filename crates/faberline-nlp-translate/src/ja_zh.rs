@@ -15233,6 +15233,18 @@ fn elapsed_partner(noun: &Atom, marker: &Atom, context: &[Atom]) -> bool {
         && noun.span.end_char == marker.span.start_char
 }
 
+fn action_has_negative_marker(source: &[Atom], action_index: usize) -> bool {
+    let Some(action) = source.get(action_index).and_then(|atom| atom.doc_tok_idx) else {
+        return false;
+    };
+    source.iter().any(|atom| {
+        atom.head == Some(action)
+            && atom.upos == Some(Upos::Aux)
+            && (matches!(atom.surface.as_str(), "ない" | "なかっ" | "なく" | "ませ")
+                || matches!(atom.lemma.as_deref(), Some("ない" | "ぬ")))
+    })
+}
+
 // The parser can attach 十分 to a companion or an object as an adjective.
 // Confirm the complete quantity and case argument against the same event.
 fn minute_before_argument(unit: &Atom, argument: &[Atom], source: &[Atom]) -> bool {
@@ -15270,14 +15282,13 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
     let [.., noun, marker] = partner.atoms.as_slice() else {
         return false;
     };
-    if !elapsed_partner(noun, marker, source)
-        || next
-            .atoms
-            .first()
-            .is_none_or(|a| a.span.start_char != marker.span.end_char)
-    {
+    if !elapsed_partner(noun, marker, source) {
         return false;
     }
+    let next_is_adjacent = next
+        .atoms
+        .first()
+        .is_some_and(|atom| atom.span.start_char == marker.span.end_char);
     let Some(start) = source
         .iter()
         .position(|a| a.span.start_char == marker.span.end_char)
@@ -15305,7 +15316,8 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
                         return false;
                     }
                     let amount = &source[start..end];
-                    let (duration, _) = duration_focus::amount_atoms(amount);
+                    let allow_emphasis = !action_has_negative_marker(source, action);
+                    let (duration, focus) = duration_focus::amount_atoms(amount, allow_emphasis);
                     duration
                         .iter()
                         .all(|a| !a.is_locked && a.doc_tok_idx.is_some())
@@ -15323,6 +15335,7 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
                                 .collect::<String>(),
                         )
                         .is_some()
+                        && (next_is_adjacent || focus == duration_focus::Focus::Emphasis)
                 })
         {
             return true;
@@ -15413,7 +15426,7 @@ fn has_elapsed_duration_suffix(source: &[Atom], end: usize) -> bool {
         {
             return false;
         }
-        let (amount, _) = duration_focus::amount_atoms(candidate);
+        let (amount, _) = duration_focus::amount_atoms(candidate, true);
         elapsed_duration_surface(
             &amount
                 .iter()
@@ -15679,11 +15692,20 @@ fn take_elapsed_duration(
                 {
                     continue;
                 }
-                let (amount, is_only_focus) = duration_focus::amount_atoms(slice);
+                let (amount, focus) = duration_focus::amount_atoms(
+                    slice,
+                    !action_has_negative_marker(source, action_index),
+                );
+                let is_only_focus = focus == duration_focus::Focus::Only;
+                let has_duration_focus = focus != duration_focus::Focus::None;
                 let surface: String = amount.iter().map(|a| a.surface.as_str()).collect();
-                let Some(rendered) = elapsed_duration_surface(&surface) else {
+                let Some(mut rendered) = elapsed_duration_surface(&surface) else {
                     continue;
                 };
+                let is_emphatic = focus == duration_focus::Focus::Emphasis;
+                if is_emphatic {
+                    rendered.insert_str(0, "足足");
+                }
                 let first = slice.first()?.span.start_char;
                 let end = slice.last()?.span.end_char;
                 // 十分 can form an adjective predicate inside a measured
@@ -15717,7 +15739,7 @@ fn take_elapsed_duration(
                     .filter(|a| a.span.start_char < end && a.span.end_char > first)
                     .collect();
                 let generated_duration_fragment = |atom: &&Atom| {
-                    is_only_focus
+                    has_duration_focus
                         && atom.is_locked
                         && atom.doc_tok_idx.is_none()
                         && atom.head.is_none()
@@ -15726,8 +15748,27 @@ fn take_elapsed_duration(
                             !source_atom.is_locked && source_atom.span == atom.span
                         })
                 };
+                let generated_prefix_is_source_covered = overlapping.first().is_some_and(|atom| {
+                    focus == duration_focus::Focus::Emphasis
+                        && atom.span.start_char > first
+                        && generated_duration_fragment(atom)
+                        && {
+                            let mut covered_until = first;
+                            for source_atom in slice.iter().filter(|source_atom| {
+                                source_atom.span.start_char >= first
+                                    && source_atom.span.end_char <= atom.span.start_char
+                            }) {
+                                if source_atom.span.start_char != covered_until {
+                                    break;
+                                }
+                                covered_until = source_atom.span.end_char;
+                            }
+                            covered_until == atom.span.start_char
+                        }
+                });
                 if overlapping.is_empty()
-                    || overlapping.first()?.span.start_char != first
+                    || (overlapping.first()?.span.start_char != first
+                        && !generated_prefix_is_source_covered)
                     || overlapping.last()?.span.end_char != end
                     || overlapping.iter().any(|a| {
                         a.span.start_char < first
@@ -15771,7 +15812,9 @@ fn take_elapsed_duration(
                     group
                         .atoms
                         .retain(|a| !(a.span.start_char >= first && a.span.end_char <= end));
-                    if is_only_focus && duration_focus::rebind_partner(group, slice, action_id, doc)
+                    let partner_duration = if is_only_focus { slice } else { amount };
+                    if focus != duration_focus::Focus::None
+                        && duration_focus::rebind_partner(group, partner_duration, action_id, doc)
                     {
                         continue;
                     }
@@ -25101,12 +25144,9 @@ mod clock_rule_tests {
 
         assert_eq!(
             translate("先生と十分間も話しました。"),
-            "跟老師聊了足足十分鐘。"
+            "跟老師說了足足十分鐘。"
         );
-        assert_eq!(
-            translate("先生と十分間話しました。"),
-            "跟老師說了十分鐘。"
-        );
+        assert_eq!(translate("先生と十分間話しました。"), "跟老師說了十分鐘。");
     }
 
     #[test]

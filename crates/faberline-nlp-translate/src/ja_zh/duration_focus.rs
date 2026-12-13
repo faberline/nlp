@@ -2,23 +2,33 @@
 
 use super::Atom;
 
-pub(super) fn amount_atoms(atoms: &[Atom]) -> (&[Atom], bool) {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Focus {
+    None,
+    Only,
+    Emphasis,
+}
+
+pub(super) fn amount_atoms(atoms: &[Atom], allow_emphasis: bool) -> (&[Atom], Focus) {
     let Some((focus, amount)) = atoms.split_last() else {
-        return (atoms, false);
+        return (atoms, Focus::None);
     };
     let Some(unit) = amount.last() else {
-        return (atoms, false);
+        return (atoms, Focus::None);
+    };
+    let kind = match focus.surface.as_str() {
+        "だけ" if focus.deprel == "discourse" => Focus::Only,
+        "も" if allow_emphasis && focus.deprel == "case" => Focus::Emphasis,
+        _ => return (atoms, Focus::None),
     };
     if !focus.is_locked
-        && focus.surface == "だけ"
-        && focus.deprel == "discourse"
         && unit.doc_tok_idx.is_some()
         && focus.head == unit.doc_tok_idx
         && unit.span.end_char == focus.span.start_char
     {
-        (amount, true)
+        (amount, kind)
     } else {
-        (atoms, false)
+        (atoms, Focus::None)
     }
 }
 
@@ -168,6 +178,15 @@ mod tests {
         let duration_emphasis = translate("先生と十分間も話しました。");
         assert_eq!(duration_emphasis, "跟老師說了足足十分鐘。");
         assert!(!duration_emphasis.contains("只"), "{duration_emphasis}");
+
+        let hour = translate("一時間も待ちました。");
+        assert!(hour.contains("足足") && hour.contains("一個小時"), "{hour}");
+        let ordinary_hour = translate("一時間待ちました。");
+        assert!(!ordinary_hour.contains("足足"), "{ordinary_hour}");
+
+        let count = translate("リンゴを三個も食べました。");
+        assert!(!count.contains("足足"), "{count}");
+        assert!(count.contains("蘋果"), "{count}");
     }
 
     #[test]
@@ -178,9 +197,15 @@ mod tests {
 
     #[test]
     fn time_mo_in_negative_and_quoted_text_keeps_its_other_scope() {
-        let negative = translate("一分も待てない。");
-        assert!(!negative.contains("足足"), "{negative}");
-        assert!(negative.contains("等"), "{negative}");
+        for source in [
+            "一分も待てない。",
+            "一分も待ちませんでした。",
+            "一分も待たなかった。",
+        ] {
+            let negative = translate(source);
+            assert!(!negative.contains("足足"), "{source}: {negative}");
+            assert!(negative.contains("等"), "{source}: {negative}");
+        }
 
         let quoted = translate("ノートに「十分間も」をそのまま写しました。");
         assert!(quoted.contains("「十分間も」"), "{quoted}");
@@ -243,5 +268,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result.target_text, "跟陳老師說了足足十分鐘。");
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit");
+        };
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (0, 2)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (1, 4)
+        );
     }
 }

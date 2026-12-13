@@ -21,7 +21,13 @@ pub(super) fn give_back(
     let end = words
         .iter()
         .rposition(|ch| !matches!(ch, '。' | '！' | '!' | '\n' | ' ' | '\u{3000}'))?;
-    if !words[..=end].ends_with(&['く', 'だ', 'さ', 'い']) {
+    let request = &words[..=end];
+    // くださいね and くださいよ ask in the same way.
+    let request = request
+        .strip_suffix(&['ね'])
+        .or_else(|| request.strip_suffix(&['よ']))
+        .unwrap_or(request);
+    if !request.ends_with(&['く', 'だ', 'さ', 'い']) {
         return None;
     }
     let mut render = locks.clone();

@@ -34486,3 +34486,70 @@ mod negative_intention_scope_tests {
         assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
     }
 }
+
+#[cfg(test)]
+mod shipping_recipient_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    fn glossary() -> TranslationGlossary {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [("ロビン", "羅賓代表"), ("田中", "田中先生")] {
+            glossary.actors.push(GlossaryEntry {
+                canonical: target.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        for (source, target) in [("ドイツ", "德國"), ("郵便局", "郵局")] {
+            glossary.places.push(GlossaryEntry {
+                canonical: target.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        glossary
+    }
+
+    fn translate(source: &str, glossary: &TranslationGlossary) -> String {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
+            .expect("CPU rules translate the sentence")
+            .target_text
+    }
+
+    #[test]
+    fn shipping_he_selects_a_person_recipient_but_keeps_real_destinations() {
+        let glossary = glossary();
+        for (source, recipient) in [
+            ("私はロビンさんへ申込書を送りました。", "羅賓代表"),
+            ("私は田中さんへ書類を送りました。", "田中先生"),
+            ("私はドイツの友達へ手紙を送りました。", "德國的朋友"),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(&format!("給{recipient}")), "{source}: {output}");
+            assert!(!output.contains(&format!("往{recipient}")), "{source}: {output}");
+        }
+
+        for (source, expected) in [
+            ("私はロビンさんに申込書を送りました。", "我給羅賓代表寄送了申請表。"),
+            (
+                "私は日中にロビンさんへ申込書を送りました。",
+                "我白天給羅賓代表寄送了申請表。",
+            ),
+            ("私はドイツへ申込書を送りました。", "我往德國寄送了申請表。"),
+            ("私は郵便局へ申込書を送りました。", "我往郵局寄送了申請表。"),
+        ] {
+            assert_eq!(translate(source, &glossary), expected, "{source}");
+        }
+
+        let no_recipient = translate("私は申込書を送りました。", &glossary);
+        assert!(!no_recipient.contains("給"), "{no_recipient}");
+    }
+}

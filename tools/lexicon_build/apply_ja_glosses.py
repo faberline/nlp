@@ -8,6 +8,7 @@ Reads:
   - tools/lexicon_build/data/cldr_territory_ja_zh_hant.tsv
   - tools/lexicon_build/data/reviewed_345_ja_zh.tsv
   - tools/lexicon_build/data/reviewed_824_ja_zh.tsv
+  - tools/lexicon_build/data/b1_first_party_mit_ja_zh.tsv
 
 Strict A2 rules:
   1. Preserve ja.tsv UTF-8 byte row ordering `(c[0].encode("utf-8"), c[1].encode("utf-8"))`
@@ -48,6 +49,7 @@ A4_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "a4_first_party_mit_ja
 CLDR_TERRITORY_TSV = Path(__file__).resolve().parent / "data" / "cldr_territory_ja_zh_hant.tsv"
 REVIEWED_345_TSV = Path(__file__).resolve().parent / "data" / "reviewed_345_ja_zh.tsv"
 REVIEWED_824_TSV = Path(__file__).resolve().parent / "data" / "reviewed_824_ja_zh.tsv"
+B1_GLOSS_TSV = Path(__file__).resolve().parent / "data" / "b1_first_party_mit_ja_zh.tsv"
 
 # Match exact shipped or blank base rows before stripping erroneous global sem= tags (#839, #861).
 REVIEWED_839_SEM_STRIP: dict[tuple[str, str, str, str, str, str], tuple[str, str]] = {
@@ -255,6 +257,42 @@ def apply_reviewed_839(by_surface: dict[str, list[list[str]]]) -> int:
     return updated
 
 
+def apply_b1_glosses(rows: list[list[str]]) -> int:
+    """Fill rows that still have no gloss from the B1 batch.
+
+    A row matches by exact (surface, variant, decided_upos, upos_mask). A row
+    that already has a gloss never changes, so every earlier overlay wins.
+    """
+    if not B1_GLOSS_TSV.is_file():
+        return 0
+    by_exact_key: dict[tuple[str, str, str, str], list[list[str]]] = {}
+    for r in rows:
+        by_exact_key.setdefault((r[0], r[1], r[3], r[4]), []).append(r)
+    updated = 0
+    seen: set[tuple[str, str, str, str]] = set()
+    with open(B1_GLOSS_TSV, encoding="utf-8") as f:
+        for line_no, line in enumerate(f, 1):
+            raw = line.rstrip("\n")
+            if not raw.strip() or raw.startswith("#") or raw.startswith("surface\t"):
+                continue
+            cols = raw.split("\t")
+            if len(cols) != 5:
+                raise ValueError(f"{B1_GLOSS_TSV}:{line_no}: expected 5 cols, got {len(cols)}: {raw!r}")
+            surf, var, dupos, mask, cp = (c.strip() for c in cols)
+            key = (surf, var, dupos, mask)
+            if key in seen:
+                raise ValueError(f"{B1_GLOSS_TSV}:{line_no}: duplicate key {key!r}")
+            seen.add(key)
+            if cp in ("", "-"):
+                raise ValueError(f"{B1_GLOSS_TSV}:{line_no}: empty gloss for {key!r}")
+            for r in by_exact_key.get(key, []):
+                if r[6] == "-":
+                    r[6] = cp
+                    r[7] = merge_meta(r[7], "-")
+                    updated += 1
+    return updated
+
+
 def main() -> int:
     header_lines: list[str] = []
     rows: list[list[str]] = []
@@ -357,6 +395,7 @@ def main() -> int:
 
     updated_count += apply_cldr_territory_glosses(by_surface)
     updated_count += apply_reviewed_345(by_surface)
+    updated_count += apply_b1_glosses(rows)
 
     # Preserve exact UTF-8 byte row order matching apply_a1_lexemes.py / build_ja.py.
     rows.sort(key=lambda c: (c[0].encode("utf-8"), c[1].encode("utf-8")))

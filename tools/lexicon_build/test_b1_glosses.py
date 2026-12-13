@@ -173,7 +173,6 @@ class B1GlossTest(unittest.TestCase):
 
     def test_newly_reviewed_glosses_keep_their_specific_action(self):
         for surface, pos, gloss in (
-            ("ドバっと", "ADV", "一下子大量湧出"),
             ("振かざす", "VERB", "高舉"),
             ("振りかざす", "VERB", "高舉"),
             ("振り翳す", "VERB", "高舉"),
@@ -184,6 +183,9 @@ class B1GlossTest(unittest.TestCase):
         ):
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", pos, pos)), gloss)
+
+    def test_dobatto_gloss_leaves_the_action_to_the_verb(self):
+        self.assertEqual(self.source.get(("ドバっと", "ja", "ADV", "ADV")), "一下子大量")
 
     def test_other_reviewed_glosses_keep_the_common_sense(self):
         for surface, decided, mask, gloss in (

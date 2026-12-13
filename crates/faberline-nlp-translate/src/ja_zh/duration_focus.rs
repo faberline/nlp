@@ -285,10 +285,7 @@ mod tests {
                 "五分間も友達と待てませんでした。",
                 "跟朋友連五分鐘都沒辦法等。",
             ),
-            (
-                "二時間も友人と待てない。",
-                "跟朋友連兩個小時都等不了。",
-            ),
+            ("二時間も友人と待てない。", "跟朋友連兩個小時都等不了。"),
         ] {
             assert_eq!(translate(source), expected, "{source}");
         }
@@ -302,16 +299,28 @@ mod tests {
         );
         assert_eq!(
             translate("彼は三十分間も歩けなかった。"),
-            "他連三十分鐘都走不了。"
+            "他連三十分鐘都沒辦法走。"
         );
-        assert_eq!(
-            translate("三十分間も歩けない。"),
-            "連三十分鐘都走不了。"
-        );
+        assert_eq!(translate("三十分間も歩けない。"), "連三十分鐘都走不了。");
 
         let ordinary_negative = translate("三十分間も歩きませんでした。");
         assert!(!ordinary_negative.contains("沒辦法"), "{ordinary_negative}");
         assert!(!ordinary_negative.contains("等不了"), "{ordinary_negative}");
+
+        for source in [
+            "窓を三十分間も開けなかった。",
+            "荷物を三十分間も届けなかった。",
+        ] {
+            let ordinary_ichidan = translate(source);
+            assert!(
+                !ordinary_ichidan.contains("沒辦法"),
+                "{source}: {ordinary_ichidan}"
+            );
+            assert!(
+                !ordinary_ichidan.contains("不了"),
+                "{source}: {ordinary_ichidan}"
+            );
+        }
 
         let passive = translate("彼は三十分間も先生に褒められませんでした。");
         assert!(!passive.contains("沒辦法"), "{passive}");
@@ -324,10 +333,7 @@ mod tests {
         let entry = |source: &str, target: &str| crate::schema::GlossaryEntry {
             canonical: source.to_owned(),
             surfaces: vec![source.to_owned()],
-            targets: std::collections::BTreeMap::from([(
-                TargetVariant::ZhHant,
-                target.to_owned(),
-            )]),
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
             ..Default::default()
         };
         glossary.places.push(entry("駅", "指定車站"));
@@ -342,7 +348,23 @@ mod tests {
         )
         .unwrap();
         assert_eq!(station.target_text, "在指定車站連四十分鐘都沒辦法等。");
-        assert_eq!(station.glossary_hits.len(), 1);
+        let [station_hit] = station.glossary_hits.as_slice() else {
+            panic!("expected one station glossary hit");
+        };
+        assert_eq!(
+            (
+                station_hit.source_span.start_char,
+                station_hit.source_span.end_char
+            ),
+            (5, 6)
+        );
+        assert_eq!(
+            (
+                station_hit.target_span.start_char,
+                station_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
 
         let friend = analyze_and_translate(
             "五分間も友達と待てませんでした。",
@@ -353,7 +375,23 @@ mod tests {
         )
         .unwrap();
         assert_eq!(friend.target_text, "跟指定朋友連五分鐘都沒辦法等。");
-        assert_eq!(friend.glossary_hits.len(), 1);
+        let [friend_hit] = friend.glossary_hits.as_slice() else {
+            panic!("expected one friend glossary hit");
+        };
+        assert_eq!(
+            (
+                friend_hit.source_span.start_char,
+                friend_hit.source_span.end_char
+            ),
+            (4, 6)
+        );
+        assert_eq!(
+            (
+                friend_hit.target_span.start_char,
+                friend_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
     }
 
     #[test]

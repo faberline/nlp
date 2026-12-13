@@ -15251,66 +15251,92 @@ fn elapsed_negative_potential(source: &[Atom], owner: usize) -> Option<(String, 
         return None;
     }
     let lemma = action.lemma.as_deref()?;
-    let stemmed_ichidan = lemma.ends_with('る')
-        && action.surface == lemma.strip_suffix('る').unwrap_or_default()
-        && source.iter().any(|atom| {
-            atom.head == Some(owner)
-                && atom.upos == Some(Upos::Aux)
-                && atom.lemma.as_deref() == Some("れる")
-        });
-    let godan_e_stem = lemma.chars().last().is_some_and(|ending| {
+    let base_verb = lemma.chars().last().and_then(|ending| {
         let potential = match ending {
-            'う' => 'え',
-            'く' => 'け',
-            'ぐ' => 'げ',
-            'す' => 'せ',
-            'つ' => 'て',
-            'ぬ' => 'ね',
-            'ぶ' => 'べ',
-            'む' => 'め',
-            'る' => 'れ',
-            _ => return false,
+            'う' => Some('え'),
+            'く' => Some('け'),
+            'ぐ' => Some('げ'),
+            'す' => Some('せ'),
+            'つ' => Some('て'),
+            'ぬ' => Some('ね'),
+            'ぶ' => Some('べ'),
+            'む' => Some('め'),
+            'る' => Some('れ'),
+            _ => None,
         };
-        action.surface == format!("{}{potential}", &lemma[..lemma.len() - ending.len_utf8()])
+        let potential = potential?;
+        (action.surface == format!("{}{potential}", &lemma[..lemma.len() - ending.len_utf8()]))
+            .then(|| lemma.to_owned())
+    });
+    let potential_lemma_base = || {
+        if lemma.strip_suffix('る') != Some(action.surface.as_str()) {
+            return None;
+        }
+        // A dictionary Ichidan verb can share the same surface as a godan
+        // potential stem. Keep an overt transitive object on that lexical path.
+        if source
+            .iter()
+            .any(|atom| atom.head == Some(owner) && atom.deprel == "obj")
+        {
+            return None;
+        }
+        let (head, ending) = action
+            .surface
+            .split_at(action.surface.len() - action.surface.chars().last()?.len_utf8());
+        let godan_ending = match ending {
+            "え" => "う",
+            "け" => "く",
+            "げ" => "ぐ",
+            "せ" => "す",
+            "て" => "つ",
+            "ね" => "ぬ",
+            "べ" => "ぶ",
+            "め" => "む",
+            "れ" => "る",
+            _ => return None,
+        };
+        let base = format!("{head}{godan_ending}");
+        faberline_nlp::lexicon::lookup_ja(&base)
+            .is_some_and(|entry| entry.decided_upos == Some(Upos::Verb))
+            .then_some(base)
+    };
+    let base_verb = base_verb.or_else(potential_lemma_base)?;
+    let passive = source.iter().any(|atom| {
+        atom.head == Some(owner)
+            && atom.upos == Some(Upos::Aux)
+            && matches!(atom.surface.as_str(), "れ" | "られ")
     });
     let negative = source.iter().any(|atom| {
         atom.head == Some(owner)
             && atom.upos == Some(Upos::Aux)
-            && (matches!(atom.surface.as_str(), "ない" | "なかっ" | "ませ")
+            && (matches!(atom.surface.as_str(), "ない" | "なかっ")
                 || matches!(atom.lemma.as_deref(), Some("ない" | "ぬ")))
+    }) || source.iter().any(|atom| {
+        atom.head == Some(owner)
+            && atom.upos == Some(Upos::Aux)
+            && atom.surface == "ませ"
+            && source.iter().any(|following| {
+                following.head == Some(owner)
+                    && following.upos == Some(Upos::Aux)
+                    && following.surface == "ん"
+            })
     });
-    if !(stemmed_ichidan || godan_e_stem) || !negative {
+    if passive || !negative {
         return None;
     }
-    let translated = translate_single_ja_term(&action.surface, Some(lemma), Some(Upos::Verb));
-    let base = translated
-        .strip_prefix("能夠")
-        .or_else(|| translated.strip_prefix('能'))
-        .unwrap_or(&translated);
-    let base = if lemma == "待つ" && matches!(base, "等待" | "等候") {
+    let translated = translate_single_ja_term(&base_verb, Some(&base_verb), Some(Upos::Verb));
+    let translated = if base_verb == "待つ" && matches!(translated.as_str(), "等待" | "等候")
+    {
         "等".to_owned()
     } else {
-        base.to_owned()
+        translated
     };
     let past = source.iter().any(|atom| {
         atom.head == Some(owner)
             && atom.upos == Some(Upos::Aux)
             && matches!(atom.surface.as_str(), "た" | "でし")
     });
-    Some((base, past))
-}
-
-fn elapsed_negative_ability_candidate(source: &[Atom], action_index: usize) -> bool {
-    let Some(action) = source.get(action_index) else {
-        return false;
-    };
-    let Some(owner) = action.doc_tok_idx else {
-        return false;
-    };
-    action_has_negative_marker(source, action_index)
-        && (elapsed_negative_potential(source, owner).is_some()
-            || translate_single_ja_term(&action.surface, action.lemma.as_deref(), action.upos)
-                .starts_with("能"))
+    Some((translated, past))
 }
 
 // The parser can attach 十分 to a companion or an object as an adjective.
@@ -15529,9 +15555,15 @@ fn elapsed_interposed_method(atoms: &[Atom], action: usize) -> bool {
     if case.surface != "で"
         || case.deprel != "case"
         || case.upos != Some(Upos::Adp)
-        || atoms
-            .iter()
-            .any(|a| a.is_locked || a.doc_tok_idx.is_none() || is_punct_atom(a))
+        || atoms.iter().any(|a| {
+            a.doc_tok_idx.is_none()
+                || is_punct_atom(a)
+                || a.is_locked
+                    && !(a.lemma.as_deref() == Some(LOCKED_PLACE_ATOM)
+                        && a.doc_tok_idx == case.head
+                        && a.head == Some(action)
+                        && a.deprel == "obl")
+        })
         || atoms
             .windows(2)
             .any(|w| w[0].span.end_char != w[1].span.start_char)
@@ -15541,17 +15573,18 @@ fn elapsed_interposed_method(atoms: &[Atom], action: usize) -> bool {
     let Some(noun) = atoms.iter().find(|a| {
         a.doc_tok_idx == case.head
             && a.head == Some(action)
-            && matches!(a.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
-            && !matches!(
-                a.surface.as_str(),
-                "時間" | "時" | "分" | "秒" | "日" | "日間" | "週" | "週間" | "月" | "年"
-            )
-            && !faberline_nlp::lexicon::lookup_ja(&a.surface).is_some_and(|entry| {
-                matches!(
-                    entry.sem_class,
-                    Some(SemanticClass::Time | SemanticClass::Quantity)
-                )
-            })
+            && (a.is_locked && a.lemma.as_deref() == Some(LOCKED_PLACE_ATOM)
+                || matches!(a.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+                    && !matches!(
+                        a.surface.as_str(),
+                        "時間" | "時" | "分" | "秒" | "日" | "日間" | "週" | "週間" | "月" | "年"
+                    )
+                    && !faberline_nlp::lexicon::lookup_ja(&a.surface).is_some_and(|entry| {
+                        matches!(
+                            entry.sem_class,
+                            Some(SemanticClass::Time | SemanticClass::Quantity)
+                        )
+                    }))
     }) else {
         return false;
     };
@@ -15634,9 +15667,16 @@ fn elapsed_interposed_argument(atoms: &[Atom], action: usize) -> bool {
     })
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ElapsedDurationScope {
+    Plain,
+    NegativeAbility { verb: String, past: bool },
+    WaitIncomplete,
+}
+
 struct ElapsedDuration {
     text: String,
-    prefix: Option<String>,
+    scope: ElapsedDurationScope,
     is_wh_question: bool,
     owner: usize,
     is_bare_day_period: bool,
@@ -15724,13 +15764,14 @@ fn take_elapsed_duration(
             let day = groups.remove(index).atoms.remove(0);
             return Some(ElapsedDuration {
                 text: day.surface,
-                prefix: None,
+                scope: ElapsedDurationScope::Plain,
                 is_wh_question: false,
                 owner: action_id,
                 is_bare_day_period: true,
                 is_only_focus: false,
             });
         }
+        let negative_potential = elapsed_negative_potential(source, action_id);
         for (end, argument_id) in elapsed_argument_ends(source, action_index, action_id) {
             for start in 0..end {
                 if starts_inside_elapsed_number(source, start) {
@@ -15762,10 +15803,10 @@ fn take_elapsed_duration(
                 {
                     continue;
                 }
-                let potential_negative = elapsed_negative_ability_candidate(source, action_index);
                 let (amount, focus) = duration_focus::amount_atoms(
                     slice,
-                    !action_has_negative_marker(source, action_index) || potential_negative,
+                    !action_has_negative_marker(source, action_index)
+                        || negative_potential.is_some(),
                 );
                 let is_only_focus = focus == duration_focus::Focus::Only;
                 let has_duration_focus = focus != duration_focus::Focus::None;
@@ -15774,7 +15815,7 @@ fn take_elapsed_duration(
                     continue;
                 };
                 let is_emphatic = focus == duration_focus::Focus::Emphasis;
-                let negative_emphasis = is_emphatic && potential_negative;
+                let negative_emphasis = is_emphatic && negative_potential.is_some();
                 let negative_wait_before_action = is_emphatic
                     && matches!(predicate.atoms.as_slice(), [verb, zu, ni]
                     if verb.doc_tok_idx == Some(action_id)
@@ -15808,14 +15849,18 @@ fn take_elapsed_duration(
                         .map(|atom| atom.doc_tok_idx)
                         .collect::<Vec<_>>()
                 });
-                let mut prefix = None;
-                if negative_wait_before_action {
-                    prefix = Some(format!("還沒等滿{rendered}就"));
-                    rendered.clear();
+                let scope = if negative_wait_before_action {
+                    ElapsedDurationScope::WaitIncomplete
                 } else if negative_emphasis {
-                    prefix = Some(format!("連{rendered}都"));
-                    rendered.clear();
-                } else if is_emphatic {
+                    let (verb, past) = negative_potential.as_ref()?;
+                    ElapsedDurationScope::NegativeAbility {
+                        verb: verb.clone(),
+                        past: *past,
+                    }
+                } else {
+                    ElapsedDurationScope::Plain
+                };
+                if is_emphatic && scope == ElapsedDurationScope::Plain {
                     rendered.insert_str(0, "足足");
                 }
                 let first = slice.first()?.span.start_char;
@@ -15955,7 +16000,7 @@ fn take_elapsed_duration(
                 }
                 return Some(ElapsedDuration {
                     text: rendered,
-                    prefix,
+                    scope,
                     is_wh_question: surface == "何時間",
                     owner: action_id,
                     is_bare_day_period: surface.ends_with("日間"),
@@ -16026,7 +16071,7 @@ fn translate_clause_bunsetsus(
         focused_days
             .map(|(text, owner, _)| ElapsedDuration {
                 text,
-                prefix: None,
+                scope: ElapsedDurationScope::Plain,
                 is_wh_question: false,
                 owner,
                 is_bare_day_period: false,
@@ -16092,25 +16137,22 @@ fn translate_clause_bunsetsus(
     let held_for_days = elapsed.as_ref().is_some_and(|duration| {
         duration.text.ends_with('天') && calendar::is_held_event(source, duration.owner)
     });
-    let negative_elapsed_ability = elapsed.as_ref().and_then(|duration| {
-        duration
-            .prefix
-            .as_deref()
-            .is_some_and(|prefix| prefix.starts_with("連"))
-            .then(|| elapsed_negative_potential(source, duration.owner))
-            .flatten()
+    let negative_elapsed_ability = elapsed.as_ref().and_then(|duration| match &duration.scope {
+        ElapsedDurationScope::NegativeAbility { verb, past } => Some((verb.clone(), *past)),
+        ElapsedDurationScope::Plain | ElapsedDurationScope::WaitIncomplete => None,
     });
     let activity_period_owner = elapsed
         .as_ref()
         .filter(|duration| duration.is_bare_day_period)
         .map(|duration| duration.owner);
-    let elapsed_prefix = elapsed
-        .as_ref()
-        .and_then(|duration| duration.prefix.clone());
-    let elapsed_negative_focus = elapsed_prefix
-        .as_deref()
-        .is_some_and(|prefix| prefix.starts_with("連"));
-    let mut elapsed_duration = elapsed.map(|duration| duration.text);
+    let mut elapsed_prefix = elapsed.as_ref().and_then(|duration| match &duration.scope {
+        ElapsedDurationScope::Plain => None,
+        ElapsedDurationScope::NegativeAbility { .. } => Some(format!("連{}都", duration.text)),
+        ElapsedDurationScope::WaitIncomplete => Some(format!("還沒等滿{}就", duration.text)),
+    });
+    let mut elapsed_duration = elapsed.as_ref().and_then(|duration| {
+        (duration.scope == ElapsedDurationScope::Plain).then(|| duration.text.clone())
+    });
 
     #[derive(Clone, Copy)]
     enum DeadlineEndpoint {
@@ -18509,10 +18551,6 @@ fn translate_clause_bunsetsus(
         parts.extend(connectors);
         parts.extend(subjects);
     }
-    if let Some(prefix) = elapsed_prefix {
-        parts.push(prefix);
-    }
-
     if (ctx.in_kuseni_follow || ctx.in_noni_follow) && sconj_prefix.is_none() {
         parts.push("卻".to_owned());
     }
@@ -18893,21 +18931,7 @@ fn translate_clause_bunsetsus(
             post_verb_mods.retain(|m| m != "了");
         }
     }
-    let translated_negative_ability = negative_elapsed_ability
-        .as_ref()
-        .map(|(verb, past)| (verb.clone(), *past))
-        .or_else(|| {
-            (elapsed_negative_focus && inner_pre_mods.iter().any(|modifier| modifier == "沒有"))
-                .then(|| {
-                    verb_core
-                        .strip_prefix("能夠")
-                        .or_else(|| verb_core.strip_prefix('能'))
-                        .filter(|verb| !verb.is_empty())
-                        .map(|verb| (verb.to_owned(), true))
-                })
-                .flatten()
-        });
-    if let Some((verb, past)) = &translated_negative_ability {
+    if let Some((verb, past)) = &negative_elapsed_ability {
         inner_pre_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有" | "沒"));
         if *past {
             inner_pre_mods.push("沒辦法".to_owned());
@@ -18917,12 +18941,26 @@ fn translate_clause_bunsetsus(
             verb_core = format!("{verb}不了");
         }
     }
-    parts.extend(inner_pre_mods);
-    if let Some(partner) = meeting_partner {
-        parts.push(format!("和{partner}"));
+    let reorders_meeting_arguments = negative_elapsed_ability.is_some();
+    if reorders_meeting_arguments {
+        if let Some(partner) = &meeting_partner {
+            parts.push(format!("跟{partner}"));
+        }
+        if let Some((_, place)) = &meeting_place {
+            parts.push(place.clone());
+        }
     }
-    if let Some((_, place)) = meeting_place {
-        parts.push(place);
+    if let Some(prefix) = elapsed_prefix.take() {
+        parts.push(prefix);
+    }
+    parts.extend(inner_pre_mods);
+    if !reorders_meeting_arguments {
+        if let Some(partner) = meeting_partner {
+            parts.push(format!("和{partner}"));
+        }
+        if let Some((_, place)) = meeting_place {
+            parts.push(place);
+        }
     }
     // 遊べる and 飲める already carry ability in their Chinese lexical gloss.
     // Keep 不能 together, then put the shared activity before the action.

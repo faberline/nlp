@@ -26214,9 +26214,42 @@ mod clock_rule_tests {
     fn a_personal_indirect_object_is_not_an_existential_location() {
         let glossary = TranslationGlossary::new();
         assert_eq!(
-            public_translate("昨日先生に相談した職員が今日来ました。", &glossary).target_text,
-            "在昨天老師商量的職員今天來了。"
+            public_translate("昨日受付にいた職員に申込書を渡しました。", &glossary).target_text,
+            "把申請表交給昨天在櫃檯的職員。"
         );
+    }
+
+    #[test]
+    fn relative_locative_keeps_time_before_place_and_main_clause_time_separate() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "先月市役所にいた職員が今日証明書を発行しました。",
+                "上個月在市役所的職員今天發行了證明書。",
+            ),
+            (
+                "先月受付にいた職員が今月書類を提出しました。",
+                "上個月在櫃檯的職員這個月提出了書類。",
+            ),
+            (
+                "先週受付にいた職員が今日書類を提出しました。",
+                "上週在櫃檯的職員今天提出了書類。",
+            ),
+            (
+                "昨日受付にいた職員が今日書類を提出しました。",
+                "昨天在櫃檯的職員今天提出了書類。",
+            ),
+            (
+                "先月受付にいなかった職員が今月書類を提出しました。",
+                "上個月不在櫃檯的職員這個月提出了書類。",
+            ),
+        ] {
+            assert_eq!(
+                public_translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
     }
 
     #[test]

@@ -400,6 +400,57 @@ fn parse_baseline(text: &str, expected: &[String]) -> Result<Baseline, String> {
     })
 }
 
+const CLOCK_DAYPART_GROUPS: [&str; 2] = ["clock_daypart", "clock_daypart_control"];
+
+fn parse_clock_daypart_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(CLOCK_DAYPART_GROUPS) {
+        return Err("expected clock_daypart and clock_daypart_control groups".to_owned());
+    }
+    for group in CLOCK_DAYPART_GROUPS {
+        let count = rows.iter().filter(|row| row.phenomenon == group).count();
+        if count != 8 {
+            return Err(format!("expected 8 rows in {group}, got {count}"));
+        }
+    }
+    Ok(rows)
+}
+
+#[test]
+fn ja_zh_hant_clock_daypart_dev_report() {
+    let path = data_dir().join("clock_daypart_dev.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read clock_daypart_dev.tsv");
+    let rows =
+        parse_clock_daypart_dev(&bank).unwrap_or_else(|e| panic!("clock_daypart_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tclock_daypart_bank_sha256\t{}", sha256_hex(&bank));
+    for group in CLOCK_DAYPART_GROUPS {
+        let agg = aggregate(&rows, &scored)
+            .into_iter()
+            .find_map(|(key, agg)| (key == format!("dev/{group}")).then_some(agg))
+            .expect("validated clock daypart group has a dev aggregate");
+        println!(
+            "report\tdev/{group}\tn={}\tchrF={:.2}\texact={}/{}",
+            agg.n,
+            agg.chrf(),
+            agg.exact,
+            agg.n
+        );
+        assert_eq!(agg.errors, 0, "translation errors in dev/{group}");
+        assert_eq!(agg.n, 8, "expected eight rows in dev/{group}");
+    }
+}
+
 fn env_flag(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| !v.is_empty() && v != "0")
 }
@@ -461,8 +512,20 @@ fn kana_detection_covers_halfwidth_katakana() {
 #[test]
 fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
     let positive = "cd1\tdev\tdaily\tclock_daypart\t時計の針は午後に元の位置へ戻りました。\t時鐘指針下午回到原位了。";
-    let control = "cd2\tdev\tdaily\tclock_daypart_control\t客は夕方に駅へ戻りました。\t客人傍晚回到車站。";
-    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+    let control =
+        "cd2\tdev\tdaily\tclock_daypart_control\t客は夕方に駅へ戻りました。\t客人傍晚回到車站。";
+    let mut valid = format!("{HEADER}\n");
+    let mut missing_group = format!("{HEADER}\n");
+    for index in 0..8 {
+        let positive = positive.replacen("cd1", &format!("cdp{index:02}"), 1);
+        let control = control.replacen("cd2", &format!("cdc{index:02}"), 1);
+        valid.push_str(&positive);
+        valid.push('\n');
+        valid.push_str(&control);
+        valid.push('\n');
+        missing_group.push_str(&positive);
+        missing_group.push('\n');
+    }
 
     assert!(parse_clock_daypart_dev(&valid).is_ok());
     assert!(parse_clock_daypart_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
@@ -470,7 +533,6 @@ fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
     let unknown = "cd3\tdev\tdaily\tother\t昼に時計の針が動きました。\t白天時鐘指針動了。";
     assert!(parse_clock_daypart_dev(&format!("{valid}{unknown}\n")).is_err());
 
-    let missing_group = format!("{HEADER}\n{positive}\n");
     assert!(parse_clock_daypart_dev(&missing_group).is_err());
 }
 

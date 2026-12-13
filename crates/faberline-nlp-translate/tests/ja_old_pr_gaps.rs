@@ -713,3 +713,73 @@ fn a_venue_label_without_a_preposition_still_needs_at() {
         );
     }
 }
+
+#[test]
+fn a_request_adds_negation_only_when_the_gloss_lacks_it() {
+    for (label, expected) in [
+        ("毋抽菸", "請在這裡毋抽菸。"),
+        ("毋須抽菸", "請在這裡毋須抽菸。"),
+        ("請毋抽菸", "在這裡請毋抽菸。"),
+        ("抽菸", "請不要在這裡抽菸。"),
+    ] {
+        check_terms(
+            "ここでたばこを吸わないでください。",
+            &[(GlossaryKind::DomainTerm, "吸わない", label)],
+            expected,
+        );
+    }
+    for (label, expected) in [
+        ("麻煩避免拍照", "在這裡麻煩避免拍照。"),
+        ("拜託別拍照", "在這裡拜託別拍照。"),
+        ("拍照", "請不要在這裡拍照。"),
+    ] {
+        check_terms(
+            "ここで写真を撮らないでください。",
+            &[(GlossaryKind::DomainTerm, "撮らない", label)],
+            expected,
+        );
+    }
+}
+
+#[test]
+fn spacing_after_the_request_still_exposes_the_negative_gloss() {
+    let source = "ここで写真を撮らないでください。";
+    let translation = run(
+        source,
+        &[(GlossaryKind::DomainTerm, "撮らない", "請 避免拍照")],
+    );
+    assert_eq!(translation.target_text, "在這裡請避免拍照。");
+    let [hit] = translation.glossary_hits.as_slice() else {
+        panic!("expected one glossary hit");
+    };
+    assert_eq!(hit.canonical, "撮らない");
+    assert_eq!(
+        (hit.source_span.start_char, hit.source_span.end_char),
+        (6, 10)
+    );
+    assert_eq!(
+        (hit.target_span.start_char, hit.target_span.end_char),
+        (3, 8)
+    );
+}
+
+#[test]
+fn a_place_label_can_express_location_inside_its_phrase() {
+    for label in ["就在大廳", "只在大廳", "先在大廳"] {
+        check_terms(
+            "ロビーで待ってください。",
+            &[(GlossaryKind::Place, "ロビーで", label)],
+            &format!("請{label}等待。"),
+        );
+    }
+    check_terms(
+        "影で静かに待ってください。",
+        &[(GlossaryKind::Place, "影で", "靜候於幕後")],
+        "請靜候於幕後安靜在等待。",
+    );
+    check_terms(
+        "ロビーで待ってください。",
+        &[(GlossaryKind::Place, "ロビーで", "自在會館")],
+        "請在自在會館等待。",
+    );
+}

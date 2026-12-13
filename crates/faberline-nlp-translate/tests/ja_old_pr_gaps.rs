@@ -462,3 +462,62 @@ fn a_manner_phrase_with_de_is_not_a_venue() {
         "請獨自等待。",
     );
 }
+
+#[test]
+fn a_schedule_takes_any_date_daypart_and_clock() {
+    let dates = [
+        ("", ""),
+        ("十月五日の", "十月五日"),
+        ("十二月三日の", "十二月三日"),
+    ];
+    let times = [
+        ("八時", "八點"),
+        ("夜八時", "夜晚八點"),
+        ("三時十五分", "三點十五分"),
+        ("午後二時四十分", "下午兩點四十分"),
+        ("零時五分", "零點五分"),
+        ("三時半", "三點半"),
+    ];
+    for (date, date_zh) in dates {
+        for (time, time_zh) in times {
+            let source = format!("会議は{date}{time}からです。");
+            let expected = format!("會議從{date_zh}{time_zh}開始。");
+            assert_eq!(run(&source, &[]).target_text, expected, "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_schedule_can_start_on_a_date_or_at_an_asked_time() {
+    check(&[
+        ("展覧会は十月一日からです。", "展覽會從十月一日開始。"),
+        ("会議は三月五日からです。", "會議從三月五日開始。"),
+        (
+            "会議は十二月三日の何時からですか。",
+            "會議從十二月三日幾點開始？",
+        ),
+        (
+            "会議は五月二日零時五分に終わります。",
+            "會議在五月二日零點五分結束。",
+        ),
+    ]);
+}
+
+#[test]
+fn other_sources_are_not_schedules() {
+    for source in [
+        "駅からです。",
+        "暑いからです。",
+        "母からです。",
+        "大阪からです。",
+    ] {
+        let output = run(source, &[]).target_text;
+        assert!(
+            output.contains('從') || output.contains("因為"),
+            "{source}: {output}"
+        );
+        assert!(!output.contains("開始"), "{source}: {output}");
+    }
+    let duration = run("作業は三時間十五分です。", &[]).target_text;
+    assert!(!duration.contains('點'), "{duration}");
+}

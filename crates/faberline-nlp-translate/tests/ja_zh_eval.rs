@@ -16,8 +16,8 @@ mod ja_zh_chrf;
 
 use faberline_nlp::doc::model::Backend;
 use faberline_nlp_translate::{
-    GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, TranslationTrack,
-    analyze_and_translate, sha256_hex,
+    GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslationGlossary,
+    TranslationTrack, analyze_and_translate, sha256_hex,
 };
 use ja_zh_chrf::chrf;
 
@@ -781,7 +781,11 @@ fn glossary_prohibition_dev_bank_accepts_only_complete_dev_rows() {
     assert!(
         parse_glossary_prohibition_dev(&format!(
             "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
-            row.replacen("ここでたばこを吸わないでください。", "ここでお待ちください。", 1)
+            row.replacen(
+                "ここでたばこを吸わないでください。",
+                "ここでお待ちください。",
+                1
+            )
         ))
         .is_err(),
         "term surface must occur in the Japanese source"
@@ -849,6 +853,11 @@ fn parse_glossary_prohibition_dev(text: &str) -> Result<Vec<GlossaryProhibitionR
                 "glossary_prohibition_dev.tsv line {lineno}: required value is blank"
             ));
         }
+        if !cols[3].contains(cols[8]) {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: term surface is missing from the Japanese source"
+            ));
+        }
         if !glossary
             .insert(cols[8].to_owned(), cols[9].to_owned())
             .is_none_or(|target| target == cols[9])
@@ -869,10 +878,10 @@ fn parse_glossary_prohibition_dev(text: &str) -> Result<Vec<GlossaryProhibitionR
         };
         if !specified_refs
             .iter()
-            .any(|reference| reference.contains(cols[9]))
+            .all(|reference| reference.contains(cols[9]))
         {
             return Err(format!(
-                "glossary_prohibition_dev.tsv line {lineno}: specified reference must include the full term target"
+                "glossary_prohibition_dev.tsv line {lineno}: every specified reference must include the full term target"
             ));
         }
         rows.push(GlossaryProhibitionRow {
@@ -970,4 +979,51 @@ fn ja_zh_hant_glossary_prohibition_dev_report() {
             "translation errors in glossary prohibition {name}"
         );
     }
+
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut actual_hits = 0;
+    let mut source_matches = 0;
+    let mut target_matches = 0;
+    let mut valid_hits = 0;
+    let mut span_mismatches = 0;
+    for example in &examples {
+        let doc = analyze_and_translate(
+            &example.specified_row.ja,
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .expect("translation for glossary hit report");
+        for hit in doc
+            .glossary_hits
+            .iter()
+            .filter(|hit| hit.kind == GlossaryKind::DomainTerm && hit.canonical == example.surface)
+        {
+            actual_hits += 1;
+            let source_slice: String = example
+                .specified_row
+                .ja
+                .chars()
+                .skip(hit.source_span.start_char)
+                .take(hit.source_span.end_char - hit.source_span.start_char)
+                .collect();
+            let target_slice: String = doc
+                .target_text
+                .chars()
+                .skip(hit.target_span.start_char)
+                .take(hit.target_span.end_char - hit.target_span.start_char)
+                .collect();
+            let source_matches_term = source_slice == example.surface;
+            let target_matches_gloss = target_slice == example.target;
+            source_matches += usize::from(source_matches_term);
+            target_matches += usize::from(target_matches_gloss);
+            valid_hits += usize::from(source_matches_term && target_matches_gloss);
+            span_mismatches += usize::from(!source_matches_term || !target_matches_gloss);
+        }
+    }
+    println!(
+        "report\tglossary_prohibition_term_hits\tactual={actual_hits}/{}\tsource={source_matches}\ttarget={target_matches}\tvalid={valid_hits}\tspan_mismatches={span_mismatches}",
+        examples.len()
+    );
 }

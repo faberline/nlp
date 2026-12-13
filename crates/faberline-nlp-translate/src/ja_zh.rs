@@ -3139,6 +3139,32 @@ fn render_clock_surface(text: &str) -> Option<(String, bool)> {
     ))
 }
 
+/// A clock with minutes, such as 三時十五分, for the rules that have already
+/// decided the phrase names a time.
+fn render_minute_clock_surface(text: &str) -> Option<String> {
+    let text = text.strip_suffix('に').unwrap_or(text);
+    let (hour, minute) = text.strip_suffix('分')?.split_once('時')?;
+    let minute = bounded_clock_number(minute, 59)?;
+    // The half hour has the same period and hour words as any other minute.
+    let (half, _) = render_clock_surface(&format!("{hour}時半"))?;
+    Some(format!(
+        "{}{}分",
+        half.strip_suffix('半')?,
+        clock_minute_text(minute)
+    ))
+}
+
+fn clock_minute_text(minute: u32) -> String {
+    const DIGITS: [&str; 10] = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+    let (tens, ones) = (minute as usize / 10, minute as usize % 10);
+    let ones_text = if ones == 0 { "" } else { DIGITS[ones] };
+    match tens {
+        0 => DIGITS[ones].to_owned(),
+        1 => format!("十{ones_text}"),
+        _ => format!("{}十{ones_text}", DIGITS[tens]),
+    }
+}
+
 // A glossary is transparent source text with a mandatory replacement. Inline
 // opaque contents are never inspected. Match only whole clock components.
 fn normalize_glossary_clocks(atoms: &[Atom], chars: &[char], locks: &SpanLockTable) -> Vec<Atom> {
@@ -6054,8 +6080,10 @@ fn direct_ka_before_period(clause: &[Atom], end: &Atom, doc: &Document) -> bool 
         && ka.head.is_some()
         && body.iter().any(|a| {
             // Normalizing 五時 can hide the original root token of 五時までですか.
-            if a.lemma.as_deref() == Some(CLOCK_ATOM)
-                && let Some(head) = ka.head.and_then(|idx| doc.tokens.get(idx))
+            if matches!(
+                a.lemma.as_deref(),
+                Some(CLOCK_ATOM | calendar::CLOCK_QUESTION)
+            ) && let Some(head) = ka.head.and_then(|idx| doc.tokens.get(idx))
                 && a.span.start_char <= head.span.start_char
                 && head.span.end_char <= a.span.end_char
                 && body.windows(2).any(|p| {
@@ -6877,7 +6905,8 @@ fn split_ja_atoms(
             && i > 0
             && (!next_is_copula || copular_time::is_schedule_start(a))
             && !has_temporal_te_kara_tail(&current)
-            && !matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Adj | Upos::Aux));
+            && (copular_time::is_schedule_start(a)
+                || !matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Adj | Upos::Aux)));
         if !a.is_locked
             && !is_obligation_nara
             && !is_proportional_ba

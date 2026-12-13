@@ -10,9 +10,10 @@ use super::{
 use crate::opaque::parse_cjk_or_ascii_num;
 pub(super) use dated_clock::QUESTION as CLOCK_QUESTION;
 pub(crate) use dates::DateContext;
+pub(super) use dates::spelled_report_day;
 pub(super) use quantities::bind_relative_contrast;
 
-const DATE: &str = "__ja_calendar_day";
+pub(super) const DATE: &str = "__ja_calendar_day";
 const PROTECTED_WEEKDAY_QUESTION: &str = "__ja_protected_weekday_question";
 const PROTECTED_MONTH_DAY: &str = "__ja_protected_month_day";
 const FRONTED_CLOCK_KA: &str = "__ja_fronted_clock_ka";

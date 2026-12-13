@@ -62,20 +62,44 @@ fn clock_label(label: String) -> String {
 fn clock(words: &[Atom], doc: &Document) -> Option<(String, bool)> {
     let first = words.first()?;
     let last = words.last()?;
-    if words.len() == 1 && first.lemma.as_deref() == Some(LOCKED_QUESTION) {
+    if words.len() == 1
+        && matches!(
+            first.lemma.as_deref(),
+            Some(LOCKED_QUESTION | super::calendar::CLOCK_QUESTION)
+        )
+    {
         return Some((first.surface.clone(), true));
     }
     if words.len() == 1 && first.lemma.as_deref() == Some(CLOCK_ATOM) {
         return Some((clock_label(first.surface.clone()), false));
     }
-    if words
-        .iter()
-        .any(|a| a.is_locked && !matches!(a.lemma.as_deref(), Some(CLOCK_ATOM | LOCKED_QUESTION)))
-        || !words
-            .windows(2)
-            .all(|p| p[0].span.end_char == p[1].span.start_char)
+    if words.iter().any(|a| {
+        a.is_locked
+            && !matches!(
+                a.lemma.as_deref(),
+                Some(CLOCK_ATOM | LOCKED_QUESTION | super::calendar::DATE)
+            )
+    }) || !words
+        .windows(2)
+        .all(|p| p[0].span.end_char == p[1].span.start_char)
     {
         return None;
+    }
+    if let Some(date) = written_date(words) {
+        return Some((date, false));
+    }
+    // 十月五日の夜八時: a written date, then any time this rule reads.
+    for at in 1..words.len() {
+        let (day, rest) = words.split_at(at);
+        let rest = match rest {
+            [no, rest @ ..] if no.surface == "の" && !rest.is_empty() => rest,
+            _ => rest,
+        };
+        if let Some(date) = written_date(day)
+            && let Some((time, wh)) = clock(rest, doc)
+        {
+            return Some((format!("{date}{time}"), wh));
+        }
     }
     if let [day, no, rest @ ..] = words
         && no.surface == "の"
@@ -96,6 +120,9 @@ fn clock(words: &[Atom], doc: &Document) -> Option<(String, bool)> {
         return Some((time.to_owned(), true));
     }
     if let Some((time, false)) = render_clock_surface(&spelling) {
+        return Some((clock_label(time), false));
+    }
+    if let Some(time) = super::render_minute_clock_surface(&spelling) {
         return Some((clock_label(time), false));
     }
     if spelling == "一時" {
@@ -180,9 +207,7 @@ pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document) {
             .map_or(0, |at| at + 1);
         let prefix = &atoms[clause..i];
         let time = &prefix[subject_marker(prefix).map_or(0, |at| at + 1)..];
-        if (0..time.len()).any(|from| {
-            is_written_date(&time[..from]) && linked_time(&time[from..], case, doc).is_some()
-        }) {
+        if linked_time(time, case, doc).is_some() {
             atoms[i].lemma = Some(SCHEDULE_START.to_owned());
         }
     }
@@ -194,20 +219,21 @@ fn closes_sentence(rest: &[Atom]) -> bool {
     })
 }
 
-/// Nothing, or a calendar date with its の, such as 三月五日の.
-fn is_written_date(words: &[Atom]) -> bool {
-    let Some((no, date)) = words.split_last() else {
-        return true;
-    };
-    !no.is_locked
-        && no.surface == "の"
-        && !date.is_empty()
-        && date.iter().all(|a| {
-            !a.is_locked
-                && a.surface
-                    .chars()
-                    .all(|ch| ch.is_numeric() || "一二三四五六七八九十〇月日".contains(ch))
-        })
+/// A calendar date that names its day, such as 三月五日.
+fn written_date(words: &[Atom]) -> Option<String> {
+    if let [date] = words
+        && date.lemma.as_deref() == Some(super::calendar::DATE)
+    {
+        return Some(date.surface.clone());
+    }
+    if words.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let spelling: String = words.iter().map(|a| a.surface.as_str()).collect();
+    if !spelling.contains('月') {
+        return None;
+    }
+    super::calendar::spelled_report_day(&spelling)
 }
 
 pub(super) fn is_schedule_start(atom: &Atom) -> bool {

@@ -1,7 +1,10 @@
 //! Bind a calendar day and a clock only when their source relation makes
 //! them one time argument of the event.
 use super::{Atom, Upos, dates::spelled_report_day, month_text, normalize_decimal_digits};
-use crate::ja_zh::{CLOCK_ATOM, LockOrigin, SpanLockTable, is_clock_atom, render_clock_surface};
+use crate::ja_zh::{
+    CLOCK_ATOM, LockOrigin, SpanLockTable, is_clock_atom, render_clock_surface,
+    render_minute_clock_surface,
+};
 use faberline_nlp::doc::Document;
 
 pub(in crate::ja_zh) const QUESTION: &str = "__ja_dated_clock_question";
@@ -29,7 +32,8 @@ fn label(
     };
     let time_text = time_question
         .map(str::to_owned)
-        .or_else(|| render_clock_surface(&time).map(|(s, _)| s))?;
+        .or_else(|| render_clock_surface(&time).map(|(s, _)| s))
+        .or_else(|| render_minute_clock_surface(&time))?;
     let asks = date_question.is_some() || time_question.is_some();
     if parts.len() == 1 && first.is_locked {
         return Some((first.surface.clone(), asks));
@@ -91,7 +95,7 @@ fn bind_case(
     if !end
         .checked_sub(1)
         .and_then(|i| source.get(i))
-        .is_some_and(|c| matches!(c, '時' | '半'))
+        .is_some_and(|c| matches!(c, '時' | '半' | '分'))
     {
         return false;
     }

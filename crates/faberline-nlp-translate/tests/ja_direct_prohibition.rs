@@ -445,31 +445,84 @@ fn clause_alignment_follows_the_reordered_report_and_command() {
 }
 
 #[test]
-fn a_reordered_report_keeps_alignments_inside_its_command() {
-    let source = "昨日、開けるな、と先生は学生に言った。";
-    let doc = run(source, &[]);
-    let [time, command, report] = doc.clause_alignments.as_slice() else {
-        panic!("{source}: {} {:?}", doc.target_text, doc.clause_alignments);
-    };
-    assert_eq!((time.clause, command.clause, report.clause), (0, 1, 2));
-    for (clause, source_text, target_text) in [
-        (time, "昨日", "昨天，"),
-        (command, "開けるな", "不要打開。"),
-        (report, "と先生は学生に言った。", "老師叫學生"),
+fn a_detached_past_time_locates_the_report_in_either_order() {
+    for (source, command_index, report_text, command_text) in [
+        (
+            "昨日、開けるな、と先生は学生に言った。",
+            1,
+            "と先生は学生に言った。",
+            "開けるな",
+        ),
+        (
+            "昨日、先生は学生に言った、開けるなと。",
+            2,
+            "先生は学生に言った",
+            "開けるなと。",
+        ),
     ] {
-        assert_eq!(clause_text(source, clause.source_span), source_text);
+        let doc = run(source, &[]);
+        assert_eq!(doc.target_text, "老師昨天叫學生不要打開。", "{source}");
+        assert_eq!(doc.clause_alignments.len(), 3, "{source}");
+        let time = &doc.clause_alignments[0];
+        let command = &doc.clause_alignments[command_index];
+        let report = &doc.clause_alignments[3 - command_index];
+        for (clause, source_text, target_text) in [
+            (time, "昨日", "昨天"),
+            (command, command_text, "不要打開。"),
+            (report, report_text, "老師昨天叫學生"),
+        ] {
+            assert_eq!(clause_text(source, clause.source_span), source_text);
+            assert_eq!(
+                clause_text(&doc.target_text, clause.target_span),
+                target_text
+            );
+        }
+        assert!(report.target_span.start_char < time.target_span.start_char);
+        assert!(time.target_span.end_char < report.target_span.end_char);
+        assert_eq!(report.target_span.end_char, command.target_span.start_char);
         assert_eq!(
-            clause_text(&doc.target_text, clause.target_span),
-            target_text
+            command.target_span.end_char,
+            doc.target_text.chars().count()
         );
     }
-    assert_eq!(report.target_span.start_char, 0);
-    assert_eq!(report.target_span.end_char, time.target_span.start_char);
-    assert_eq!(time.target_span.end_char, command.target_span.start_char);
-    assert_eq!(
-        command.target_span.end_char,
-        doc.target_text.chars().count()
-    );
+    check(&[
+        ("昨夜、走るな、と母は言った。", "母親昨夜說不要跑。"),
+        (
+            "昨日の朝、開けるな、と先生は学生に言った。",
+            "老師昨天早上叫學生不要打開。",
+        ),
+    ]);
+}
+
+#[test]
+fn a_future_time_in_either_inverted_command_stays_inside_it() {
+    for (source, time_index, command_index) in [
+        ("明日、開けるな、と先生は学生に言った。", 0, 1),
+        ("先生は学生に言った、明日、開けるなと。", 1, 2),
+    ] {
+        let doc = run(source, &[]);
+        assert_eq!(doc.target_text, "老師叫學生明天，不要打開。", "{source}");
+        assert_eq!(doc.clause_alignments.len(), 3, "{source}");
+        let time = &doc.clause_alignments[time_index];
+        let command = &doc.clause_alignments[command_index];
+        let report = &doc.clause_alignments[3 - time_index - command_index];
+        assert_eq!(clause_text(source, time.source_span), "明日");
+        assert_eq!(clause_text(&doc.target_text, time.target_span), "明天，");
+        assert_eq!(
+            clause_text(&doc.target_text, command.target_span),
+            "不要打開。"
+        );
+        assert_eq!(
+            clause_text(&doc.target_text, report.target_span),
+            "老師叫學生"
+        );
+        assert_eq!(report.target_span.end_char, time.target_span.start_char);
+        assert_eq!(time.target_span.end_char, command.target_span.start_char);
+    }
+    check(&[(
+        "夕方、雨が止むまで外に出るな、と先生は言った。",
+        "老師說傍晚，雨停歇之前不要給外面出去。",
+    )]);
 }
 
 #[test]
@@ -492,6 +545,50 @@ fn a_report_keeps_a_condition_and_its_recipient_inside_the_command() {
             "老師叫學生如果抵達到車站，不要給朋友打電話。",
         ),
     ]);
+}
+
+#[test]
+fn a_noun_based_time_clause_keeps_the_command_recipient() {
+    check(&[
+        (
+            "先生は夜になる前に友達に電話するなと言った。",
+            "老師說不要在夜晚變成的前面給朋友打電話。",
+        ),
+        (
+            "父は、家に入る前に友達に話すなと言った。",
+            "父親說不要在進入家的前面給朋友說。",
+        ),
+        (
+            "父は学校にいるときは友達に電話するなと言った。",
+            "父親說在學校的時不要給朋友打電話。",
+        ),
+        (
+            "先生は学生に家に着く前に友達に電話するなと言った。",
+            "老師叫學生不要在抵達到家的前面給朋友打電話。",
+        ),
+    ]);
+    for (source, start, arguments) in [
+        (
+            "学校にいるときは友達に電話するなと言った。",
+            "說",
+            &["學校", "朋友"][..],
+        ),
+        (
+            "父は友達に会う前に学生に電話するなと言った。",
+            "父親說",
+            &["朋友", "學生"][..],
+        ),
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(
+            target.starts_with(start) && target.contains("不要"),
+            "{source}: {target}"
+        );
+        assert!(
+            arguments.iter().all(|arg| target.contains(arg)),
+            "{source}: {target}"
+        );
+    }
 }
 
 #[test]

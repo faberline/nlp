@@ -514,10 +514,10 @@ fn parse_shipping_recipient_dev(text: &str) -> Result<Vec<ShippingRecipientRow>,
         let kind = (columns[6] != "-").then(|| columns[6].to_owned());
         let surface = (columns[7] != "-").then(|| columns[7].to_owned());
         let target = (columns[8] != "-").then(|| columns[8].to_owned());
-        if let Some(kind) = &kind {
-            if kind.trim().is_empty() || !["actor", "place"].contains(&kind.as_str()) {
-                return Err("glossary kind must be actor or place".to_owned());
-            }
+        if let Some(kind) = &kind
+            && (kind.trim().is_empty() || !["actor", "place"].contains(&kind.as_str()))
+        {
+            return Err("glossary kind must be actor or place".to_owned());
         }
         if surface.as_deref().is_some_and(is_blank) || target.as_deref().is_some_and(is_blank) {
             return Err("glossary source and target must not be blank".to_owned());
@@ -569,9 +569,40 @@ fn shipping_recipient_dev_bank_rejects_bad_splits_groups_counts_and_glossaries()
         valid.push('\n');
     }
     assert_eq!(parse_shipping_recipient_dev(&valid).unwrap().len(), 16);
-    assert!(parse_shipping_recipient_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
-    let unknown = control.replace("shipping_recipient_control", "other");
-    assert!(parse_shipping_recipient_dev(&format!("{valid}{unknown}\n")).is_err());
+    let non_dev = parse_shipping_recipient_dev(&valid.replace("\tdev\t", "\ttest\t"))
+        .err()
+        .expect("non-dev row must be rejected");
+    assert!(non_dev.contains("only dev rows"));
+    let unknown_group = valid.replacen("\tshipping_recipient\t", "\tother\t", 1);
+    let error = parse_shipping_recipient_dev(&unknown_group)
+        .err()
+        .expect("unknown group must be rejected");
+    assert!(error.contains("unknown group"), "unexpected error: {error}");
+    let duplicate_id = format!("{valid}{focus}\n");
+    let error = parse_shipping_recipient_dev(&duplicate_id)
+        .err()
+        .expect("duplicate id must be rejected");
+    assert!(error.contains("duplicate id"), "unexpected error: {error}");
+    let missing_row = valid.replacen(&format!("{control}\n"), "", 1);
+    let error = parse_shipping_recipient_dev(&missing_row)
+        .err()
+        .expect("missing row must be rejected");
+    assert!(
+        error.contains("exactly 8 rows"),
+        "unexpected error: {error}"
+    );
+    let seven_nine = valid.replacen(
+        "\tshipping_recipient\t",
+        "\tshipping_recipient_control\t",
+        1,
+    );
+    let error = parse_shipping_recipient_dev(&seven_nine)
+        .err()
+        .expect("uneven groups must be rejected");
+    assert!(
+        error.contains("exactly 8 rows"),
+        "unexpected error: {error}"
+    );
     let miss = focus.replace("\tactor\t田中さん\t田中先生", "\t-\t-\t田中先生");
     assert!(parse_shipping_recipient_dev(&valid.replacen(focus, &miss, 1)).is_err());
     let misplaced = focus.replace("\t我把包裹寄給田中先生。", "\t我把包裹寄給人物。");
@@ -670,6 +701,15 @@ fn ja_zh_hant_shipping_recipient_dev_report() {
             .iter()
             .filter(|hit| hit.kind == kind && hit.canonical == surface)
             .collect();
+        let actor_place_hits = doc
+            .glossary_hits
+            .iter()
+            .filter(|hit| matches!(hit.kind, GlossaryKind::Actor | GlossaryKind::Place))
+            .count();
+        assert_eq!(
+            actor_place_hits, 1,
+            "specified term row must have one total actor/place hit"
+        );
         assert_eq!(
             matching.len(),
             1,

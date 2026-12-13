@@ -458,6 +458,133 @@ fn kana_detection_covers_halfwidth_katakana() {
     assert!(!has_kana("咖啡・紅茶"));
 }
 
+fn parse_duration_particle_mo_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Reject held-out rows before parsing row content or exposing any row IDs in errors.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let mut counts = BTreeMap::<&str, usize>::new();
+    for row in &rows {
+        if !matches!(
+            row.phenomenon.as_str(),
+            "duration_particle_mo_emphasis" | "duration_particle_mo_control"
+        ) {
+            return Err(format!("unknown group {:?}", row.phenomenon));
+        }
+        *counts.entry(&row.phenomenon).or_default() += 1;
+    }
+    if counts.len() != 2 {
+        return Err(
+            "expected both groups: duration_particle_mo_emphasis and duration_particle_mo_control"
+                .to_owned(),
+        );
+    }
+    if counts.values().any(|&count| count != 8) {
+        return Err("expected 8 rows per group".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn duration_particle_mo_dev_bank_validates_groups_split_ids_and_balance() {
+    let emphasis = (1..=8)
+        .map(|i| format!("em{i}\tdev\tdaily\tduration_particle_mo_emphasis\t{idx}分も待った。\t居然等了{idx}分鐘。", idx = i * 11))
+        .collect::<Vec<_>>();
+    let control = (1..=8)
+        .map(|i| {
+            format!(
+                "ct{i}\tdev\tdaily\tduration_particle_mo_control\t{idx}分待った。\t等了{idx}分鐘。",
+                idx = i * 13
+            )
+        })
+        .collect::<Vec<_>>();
+    let valid = format!(
+        "{HEADER}\n{}\n{}\n",
+        emphasis.join("\n"),
+        control.join("\n")
+    );
+    let parsed = parse_duration_particle_mo_dev(&valid).unwrap();
+    assert_eq!(parsed.len(), 16);
+
+    let unknown = valid.replace("duration_particle_mo_control", "unknown_group");
+    assert!(
+        parse_duration_particle_mo_dev(&unknown)
+            .err()
+            .unwrap()
+            .contains("unknown group")
+    );
+
+    let non_dev = valid.replacen("\tdev\t", "\ttest\t", 1);
+    assert!(
+        parse_duration_particle_mo_dev(&non_dev)
+            .err()
+            .unwrap()
+            .contains("dev rows")
+    );
+
+    let duplicate = valid.replace("ct1\tdev", "em1\tdev");
+    assert!(
+        parse_duration_particle_mo_dev(&duplicate)
+            .err()
+            .unwrap()
+            .contains("duplicate id")
+    );
+
+    let missing_group = format!("{HEADER}\n{}\n", emphasis.join("\n"));
+    assert!(
+        parse_duration_particle_mo_dev(&missing_group)
+            .err()
+            .unwrap()
+            .contains("expected both groups")
+    );
+
+    let imbalance = format!(
+        "{HEADER}\n{}\n{}\n",
+        emphasis.join("\n"),
+        control[..7].join("\n")
+    );
+    assert!(
+        parse_duration_particle_mo_dev(&imbalance)
+            .err()
+            .unwrap()
+            .contains("expected 8 rows per group")
+    );
+}
+
+#[test]
+fn ja_zh_hant_duration_particle_mo_dev_report() {
+    let path = data_dir().join("duration_particle_mo_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read duration_particle_mo_dev.tsv");
+    let rows = parse_duration_particle_mo_dev(&bank)
+        .unwrap_or_else(|e| panic!("duration_particle_mo_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    let mut groups = BTreeMap::<&str, Agg>::new();
+    for (row, scored) in rows.iter().zip(&scored) {
+        groups.entry(&row.phenomenon).or_default().add(scored);
+    }
+
+    println!(
+        "report\tduration_particle_mo_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (group, agg) in groups {
+        println!(
+            "report\t{group}\tn={}\tchrF={:.2}\texact={}/{}",
+            agg.n,
+            agg.chrf(),
+            agg.exact,
+            agg.n,
+        );
+        assert_eq!(agg.errors, 0, "translation errors in {group}");
+    }
+}
+
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";
 
 fn challenge_with(row: &str) -> String {
@@ -737,131 +864,4 @@ fn ja_zh_hant_challenge_ratchet() {
         "chrF ratchet failed (overall and set/dev must not drop at baseline precision; other keys allow {CHRF_TOLERANCE} points):\n{}",
         failures.join("\n")
     );
-}
-
-fn parse_duration_particle_mo_dev(text: &str) -> Result<Vec<Row>, String> {
-    // Reject held-out rows before parsing row content or exposing any row IDs in errors.
-    if text
-        .lines()
-        .skip(1)
-        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
-    {
-        return Err("expected only dev rows".to_owned());
-    }
-    let rows = parse_challenge(text)?;
-    let mut counts = BTreeMap::<&str, usize>::new();
-    for row in &rows {
-        if !matches!(
-            row.phenomenon.as_str(),
-            "duration_particle_mo_emphasis" | "duration_particle_mo_control"
-        ) {
-            return Err(format!("unknown group {:?}", row.phenomenon));
-        }
-        *counts.entry(&row.phenomenon).or_default() += 1;
-    }
-    if counts.len() != 2 {
-        return Err(
-            "expected both groups: duration_particle_mo_emphasis and duration_particle_mo_control"
-                .to_owned(),
-        );
-    }
-    if counts.values().any(|&count| count != 8) {
-        return Err("expected 8 rows per group".to_owned());
-    }
-    Ok(rows)
-}
-
-#[test]
-fn duration_particle_mo_dev_bank_validates_groups_split_ids_and_balance() {
-    let emphasis = (1..=8)
-        .map(|i| format!("em{i}\tdev\tdaily\tduration_particle_mo_emphasis\t{idx}分も待った。\t居然等了{idx}分鐘。", idx = i * 11))
-        .collect::<Vec<_>>();
-    let control = (1..=8)
-        .map(|i| {
-            format!(
-                "ct{i}\tdev\tdaily\tduration_particle_mo_control\t{idx}分待った。\t等了{idx}分鐘。",
-                idx = i * 13
-            )
-        })
-        .collect::<Vec<_>>();
-    let valid = format!(
-        "{HEADER}\n{}\n{}\n",
-        emphasis.join("\n"),
-        control.join("\n")
-    );
-    let parsed = parse_duration_particle_mo_dev(&valid).unwrap();
-    assert_eq!(parsed.len(), 16);
-
-    let unknown = valid.replace("duration_particle_mo_control", "unknown_group");
-    assert!(
-        parse_duration_particle_mo_dev(&unknown)
-            .err()
-            .unwrap()
-            .contains("unknown group")
-    );
-
-    let non_dev = valid.replacen("\tdev\t", "\ttest\t", 1);
-    assert!(
-        parse_duration_particle_mo_dev(&non_dev)
-            .err()
-            .unwrap()
-            .contains("dev rows")
-    );
-
-    let duplicate = valid.replace("ct1\tdev", "em1\tdev");
-    assert!(
-        parse_duration_particle_mo_dev(&duplicate)
-            .err()
-            .unwrap()
-            .contains("duplicate id")
-    );
-
-    let missing_group = format!("{HEADER}\n{}\n", emphasis.join("\n"));
-    assert!(
-        parse_duration_particle_mo_dev(&missing_group)
-            .err()
-            .unwrap()
-            .contains("expected both groups")
-    );
-
-    let imbalance = format!(
-        "{HEADER}\n{}\n{}\n",
-        emphasis.join("\n"),
-        control[..7].join("\n")
-    );
-    assert!(
-        parse_duration_particle_mo_dev(&imbalance)
-            .err()
-            .unwrap()
-            .contains("expected 8 rows per group")
-    );
-}
-
-#[test]
-fn ja_zh_hant_duration_particle_mo_dev_report() {
-    let path = data_dir().join("duration_particle_mo_dev.tsv");
-    let bank = std::fs::read_to_string(path).expect("read duration_particle_mo_dev.tsv");
-    let rows = parse_duration_particle_mo_dev(&bank)
-        .unwrap_or_else(|e| panic!("duration_particle_mo_dev.tsv: {e}"));
-    let glossary = TranslationGlossary::new();
-    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
-    let mut groups = BTreeMap::<&str, Agg>::new();
-    for (row, scored) in rows.iter().zip(&scored) {
-        groups.entry(&row.phenomenon).or_default().add(scored);
-    }
-
-    println!(
-        "report\tduration_particle_mo_bank_sha256\t{}",
-        sha256_hex(&bank)
-    );
-    for (group, agg) in groups {
-        println!(
-            "report\t{group}\tn={}\tchrF={:.2}\texact={}/{}",
-            agg.n,
-            agg.chrf(),
-            agg.exact,
-            agg.n,
-        );
-        assert_eq!(agg.errors, 0, "translation errors in {group}");
-    }
 }

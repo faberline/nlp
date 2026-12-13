@@ -147,13 +147,6 @@ uncommitted evaluation files do not block writing. Those facts do not authorize 
 unmerged engine or data changes. Use the clean named `main` state described above. A reason in a
 baseline PR cannot make a failing engine or data PR pass by lowering the baseline.
 
-## Licence rule for sentences
-
-Every sentence and every reference in this set is written for this repository by its
-contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
-subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
-References are written before running the engine, and are never edited to match engine output.
-
 ### Duration + `も` report
 
 `duration_particle_mo_dev.tsv` is an independent development bank for positive duration
@@ -172,3 +165,10 @@ The report prints the bank SHA-256, then each group's row count, mean chrF and
 exact-match count. It uses the challenge scorer. Run it on main and the candidate with
 the same bank hash when measuring a future change. Negative duration uses are outside
 this bank.
+
+## Licence rule for sentences
+
+Every sentence and every reference in this set is written for this repository by its
+contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
+subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
+References are written before running the engine, and are never edited to match engine output.

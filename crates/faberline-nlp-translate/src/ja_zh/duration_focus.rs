@@ -165,9 +165,26 @@ mod tests {
         let degree = translate("十分に話しました。");
         assert!(!degree.contains("分鐘"), "{degree}");
 
-        let emphatic = translate("先生と十分間も話しました。");
-        assert!(emphatic.contains("也"), "{emphatic}");
-        assert!(!emphatic.contains("只"), "{emphatic}");
+        let duration_emphasis = translate("先生と十分間も話しました。");
+        assert_eq!(duration_emphasis, "跟老師說了足足十分鐘。");
+        assert!(!duration_emphasis.contains("只"), "{duration_emphasis}");
+    }
+
+    #[test]
+    fn mo_on_a_person_still_means_also() {
+        let person_also = translate("先生も話しました。");
+        assert_eq!(person_also, "老師也說了。");
+    }
+
+    #[test]
+    fn time_mo_in_negative_and_quoted_text_keeps_its_other_scope() {
+        let negative = translate("一分も待てない。");
+        assert!(!negative.contains("足足"), "{negative}");
+        assert!(negative.contains("等"), "{negative}");
+
+        let quoted = translate("ノートに「十分間も」をそのまま写しました。");
+        assert!(quoted.contains("「十分間も」"), "{quoted}");
+        assert!(!quoted.contains("足足"), "{quoted}");
     }
 
     #[test]
@@ -203,5 +220,28 @@ mod tests {
             (hit.target_span.start_char, hit.target_span.end_char),
             (1, 4)
         );
+    }
+
+    #[test]
+    fn emphasized_duration_preserves_a_user_supplied_actor_glossary_term() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(crate::schema::GlossaryEntry {
+            canonical: "先生".to_owned(),
+            surfaces: vec!["先生".to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                "陳老師".to_owned(),
+            )]),
+            ..Default::default()
+        });
+        let result = analyze_and_translate(
+            "先生と十分間も話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "跟陳老師說了足足十分鐘。");
     }
 }

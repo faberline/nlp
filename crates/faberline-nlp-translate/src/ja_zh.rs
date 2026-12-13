@@ -25095,6 +25095,21 @@ mod clock_rule_tests {
     }
 
     #[test]
+    fn duration_mo_marks_an_unexpectedly_long_elapsed_time() {
+        let glossary = TranslationGlossary::new();
+        let translate = |s| public_translate(s, &glossary).target_text;
+
+        assert_eq!(
+            translate("先生と十分間も話しました。"),
+            "跟老師聊了足足十分鐘。"
+        );
+        assert_eq!(
+            translate("先生と十分間話しました。"),
+            "跟老師說了十分鐘。"
+        );
+    }
+
+    #[test]
     fn elapsed_minutes_and_typed_arguments_stay_with_the_first_action() {
         let mut terms = TranslationGlossary::new();
         let entry = |source: &str, target: &str| crate::schema::GlossaryEntry {

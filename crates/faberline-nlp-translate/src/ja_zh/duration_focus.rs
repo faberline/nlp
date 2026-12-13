@@ -1,19 +1,72 @@
-//! Focus an elapsed duration when Japanese だけ follows its amount.
+//! Keep Japanese だけ outside elapsed-duration number parsing.
 
-use super::{Atom, Document};
-use crate::lock::SpanLockTable;
+use super::Atom;
 
-pub(super) fn normalize(
-    _atoms: &mut Vec<Atom>,
-    _doc: &Document,
-    _chars: &[char],
-    _locks: &SpanLockTable,
-) {
+pub(super) fn amount_atoms(atoms: &[Atom]) -> (&[Atom], bool) {
+    let Some((focus, amount)) = atoms.split_last() else {
+        return (atoms, false);
+    };
+    let Some(unit) = amount.last() else {
+        return (atoms, false);
+    };
+    if !focus.is_locked
+        && focus.surface == "だけ"
+        && focus.deprel == "discourse"
+        && unit.doc_tok_idx.is_some()
+        && focus.head == unit.doc_tok_idx
+        && unit.span.end_char == focus.span.start_char
+    {
+        (amount, true)
+    } else {
+        (atoms, false)
+    }
+}
+
+pub(super) fn rebind_partner(
+    group: &mut super::Bunsetsu,
+    amount: &[Atom],
+    owner: usize,
+    doc: &super::Document,
+) -> bool {
+    let Some(case) = group
+        .atoms
+        .iter()
+        .find(|atom| !atom.is_locked && atom.surface == "と" && atom.deprel == "case")
+        .cloned()
+    else {
+        return false;
+    };
+    let Some(noun) = group
+        .atoms
+        .iter_mut()
+        .find(|atom| atom.doc_tok_idx == case.head)
+    else {
+        return false;
+    };
+    if noun.is_locked
+        || noun.span.end_char != case.span.start_char
+        || !amount.iter().any(|atom| atom.doc_tok_idx == noun.head)
+        || !super::elapsed_partner(noun, &case, amount)
+    {
+        return false;
+    }
+    noun.head = Some(owner);
+    let Some(sentence) = noun
+        .doc_tok_idx
+        .and_then(|index| doc.tokens.get(index))
+        .map(|token| token.sentence)
+    else {
+        return false;
+    };
+    *group = super::classify_bunsetsu(std::mem::take(&mut group.atoms), doc, sentence);
+    true
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{Backend, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use crate::{
+        Backend, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
 
     fn translate(source: &str) -> String {
         analyze_and_translate(
@@ -37,9 +90,10 @@ mod tests {
 
     #[test]
     fn other_count_and_action_are_still_limited_by_duration_focus() {
-        let one_hour = translate("鈴木さんと一時間だけ電話で話しました。");
-        assert!(one_hour.contains("一個小時"), "{one_hour}");
-        assert!(one_hour.contains("只"), "{one_hour}");
+        let reading = translate("本を一時間だけ読みました。");
+        assert!(reading.contains("一個小時"), "{reading}");
+        assert!(reading.contains("只"), "{reading}");
+        assert!(reading.contains("讀"), "{reading}");
     }
 
     #[test]
@@ -66,5 +120,30 @@ mod tests {
         let emphatic = translate("先生と十分間も話しました。");
         assert!(emphatic.contains("也"), "{emphatic}");
         assert!(!emphatic.contains("只"), "{emphatic}");
+    }
+
+    #[test]
+    fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(crate::schema::GlossaryEntry {
+            canonical: "先生".to_owned(),
+            surfaces: vec!["先生".to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                "陳老師".to_owned(),
+            )]),
+            ..Default::default()
+        });
+        let source = "先生と三十分間だけ話しました。";
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "跟陳老師只說了三十分鐘。");
+        assert_eq!(result.glossary_hits.len(), 1);
     }
 }

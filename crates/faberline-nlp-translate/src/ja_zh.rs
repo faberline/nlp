@@ -28,9 +28,9 @@ mod counted_object;
 mod course_duration;
 mod daytime;
 mod deferred_sendoff;
-mod duration_focus;
 mod direct_prohibition;
 mod direct_smoking;
+mod duration_focus;
 mod embedded_polarity;
 mod fare_boundaries;
 pub(crate) mod finished_go;
@@ -1089,7 +1089,6 @@ pub(crate) fn translate_ja_sentence<'source>(
         }
         class_period::normalize(&mut atoms, doc, chars, lock_table);
         course_duration::normalize(&mut atoms, doc, chars, lock_table);
-        duration_focus::normalize(&mut atoms, doc, chars, lock_table);
         if direct_quote.is_none() && written_form_continuation.is_none() {
             partitive::restore(
                 &mut atoms,
@@ -15306,15 +15305,16 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
                         return false;
                     }
                     let amount = &source[start..end];
-                    amount
+                    let (duration, _) = duration_focus::amount_atoms(amount);
+                    duration
                         .iter()
                         .all(|a| !a.is_locked && a.doc_tok_idx.is_some())
-                        && amount.iter().any(|a| a.head == Some(id))
+                        && duration.iter().any(|a| a.head == Some(id))
                         && source[start..=end]
                             .windows(2)
                             .all(|w| w[0].span.end_char == w[1].span.start_char)
                         && elapsed_duration_surface(
-                            &amount
+                            &duration
                                 .iter()
                                 .map(|a| a.surface.as_str())
                                 .collect::<String>(),
@@ -15428,6 +15428,7 @@ struct ElapsedDuration {
     is_wh_question: bool,
     owner: usize,
     is_bare_day_period: bool,
+    is_only_focus: bool,
 }
 
 fn take_elapsed_duration(
@@ -15514,6 +15515,7 @@ fn take_elapsed_duration(
                 is_wh_question: false,
                 owner: action_id,
                 is_bare_day_period: true,
+                is_only_focus: false,
             });
         }
         for (end, argument_id) in elapsed_argument_ends(source, action_index, action_id) {
@@ -15547,7 +15549,8 @@ fn take_elapsed_duration(
                 {
                     continue;
                 }
-                let surface: String = slice.iter().map(|a| a.surface.as_str()).collect();
+                let (amount, is_only_focus) = duration_focus::amount_atoms(slice);
+                let surface: String = amount.iter().map(|a| a.surface.as_str()).collect();
                 let Some(rendered) = elapsed_duration_surface(&surface) else {
                     continue;
                 };
@@ -15583,6 +15586,16 @@ fn take_elapsed_duration(
                     .flat_map(|g| &g.atoms)
                     .filter(|a| a.span.start_char < end && a.span.end_char > first)
                     .collect();
+                let generated_duration_fragment = |atom: &&Atom| {
+                    is_only_focus
+                        && atom.is_locked
+                        && atom.doc_tok_idx.is_none()
+                        && atom.head.is_none()
+                        && atom.lemma.as_deref() == Some(atom.surface.as_str())
+                        && slice.iter().any(|source_atom| {
+                            !source_atom.is_locked && source_atom.span == atom.span
+                        })
+                };
                 if overlapping.is_empty()
                     || overlapping.first()?.span.start_char != first
                     || overlapping.last()?.span.end_char != end
@@ -15595,10 +15608,31 @@ fn take_elapsed_duration(
                                     && a.span.end_char == end
                                     && a.doc_tok_idx
                                         == slice.last().and_then(|unit| unit.doc_tok_idx))
+                                && !generated_duration_fragment(a)
                     })
-                    || overlapping
-                        .windows(2)
-                        .any(|w| w[0].span.end_char != w[1].span.start_char)
+                    || overlapping.windows(2).any(|w| {
+                        let gap_start = w[0].span.end_char;
+                        let gap_end = w[1].span.start_char;
+                        let source_fills_gap = gap_start < gap_end
+                            && slice
+                                .iter()
+                                .filter(|a| {
+                                    a.span.start_char >= gap_start && a.span.end_char <= gap_end
+                                })
+                                .fold(gap_start, |covered_until, atom| {
+                                    if atom.span.start_char == covered_until {
+                                        atom.span.end_char
+                                    } else {
+                                        covered_until
+                                    }
+                                })
+                                == gap_end;
+                        gap_start != gap_end
+                            && !source_fills_gap
+                            && !(w[0].span == w[1].span
+                                && (generated_duration_fragment(&w[0])
+                                    || generated_duration_fragment(&w[1])))
+                    })
                 {
                     continue;
                 }
@@ -15606,6 +15640,10 @@ fn take_elapsed_duration(
                     group
                         .atoms
                         .retain(|a| !(a.span.start_char >= first && a.span.end_char <= end));
+                    if is_only_focus && duration_focus::rebind_partner(group, slice, action_id, doc)
+                    {
+                        continue;
+                    }
                     // A minute token such as 十分 can be classified as a verb.
                     // Once it is removed, と marks the remaining noun's case.
                     if let [.., noun, marker] = group.atoms.as_slice()
@@ -15626,6 +15664,7 @@ fn take_elapsed_duration(
                     is_wh_question: surface == "何時間",
                     owner: action_id,
                     is_bare_day_period: surface.ends_with("日間"),
+                    is_only_focus,
                 });
             }
         }
@@ -15687,7 +15726,7 @@ fn translate_clause_bunsetsus(
     } else {
         None
     };
-    let focus = focused_days.as_ref().map(|(_, _, shika)| *shika);
+    let day_focus = focused_days.as_ref().map(|(_, _, shika)| *shika);
     let elapsed = if target == TargetVariant::ZhHant {
         focused_days
             .map(|(text, owner, _)| ElapsedDuration {
@@ -15695,11 +15734,18 @@ fn translate_clause_bunsetsus(
                 is_wh_question: false,
                 owner,
                 is_bare_day_period: false,
+                is_only_focus: false,
             })
             .or_else(|| take_elapsed_duration(&mut bunsetsus, source, ctx.parallel_elapsed_te, doc))
     } else {
         None
     };
+    let focus = day_focus.or_else(|| {
+        elapsed
+            .as_ref()
+            .filter(|duration| duration.is_only_focus)
+            .map(|_| false)
+    });
     let elapsed_progressive_relative = elapsed.as_ref().is_some_and(|duration| {
         bunsetsus.iter().any(|g| {
             progressive_acl_action(g)

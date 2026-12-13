@@ -234,3 +234,52 @@ fn a_prohibition_keeps_glossary_terms_and_their_spans() {
         }
     }
 }
+
+#[test]
+fn a_listener_written_as_a_compound_noun_is_still_the_one_told() {
+    for listener in ["患者", "記者", "担当者", "店員"] {
+        let source = format!("医者は{listener}に酒を飲むなと言いました。");
+        let output = run(&source, &[]).target_text;
+        assert!(
+            output.contains('叫') && output.contains("不要"),
+            "{source}: {output}"
+        );
+        assert!(!output.contains('給'), "{source}: {output}");
+    }
+}
+
+#[test]
+fn other_speech_verbs_and_inverted_reports_keep_the_negation() {
+    for source in [
+        "父は帰るなと叫びました。",
+        "父は息子に帰るなと怒鳴りました。",
+        "彼は走るなと命令しました。",
+        "父は行くなと頼みました。",
+        "先生は学生に走るなと指示しました。",
+        "走るな、と彼は言った。",
+        "行くな、と母は言いました。",
+        "彼は言った、走るなと。",
+        "「走るな」と彼は言った。",
+    ] {
+        let output = run(source, &[]).target_text;
+        assert!(output.contains("不要"), "{source}: {output}");
+    }
+}
+
+#[test]
+fn a_first_person_remark_is_not_a_command_to_the_listener() {
+    check(&[("私はここで待つな。", "我在這裡等待。")]);
+    for source in ["僕は帰るな。", "俺はもう飲むな。"] {
+        let output = run(source, &[]).target_text;
+        assert!(!output.contains("不要"), "{source}: {output}");
+    }
+}
+
+#[test]
+fn a_prohibited_action_is_not_shown_as_ongoing() {
+    let output = run("ゴミを捨てるな。", &[]).target_text;
+    assert!(
+        output.contains("不要") && !output.contains("正在"),
+        "{output}"
+    );
+}

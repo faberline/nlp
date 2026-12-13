@@ -15245,6 +15245,10 @@ fn action_has_negative_marker(source: &[Atom], action_index: usize) -> bool {
     })
 }
 
+fn is_direct_ability_gloss(gloss: &str) -> bool {
+    gloss.starts_with("能") || gloss.starts_with("可以")
+}
+
 fn elapsed_negative_potential(source: &[Atom], owner: usize) -> Option<(String, bool)> {
     let action = source.iter().find(|atom| atom.doc_tok_idx == Some(owner))?;
     if action.is_locked || action.upos != Some(Upos::Verb) {
@@ -15270,6 +15274,16 @@ fn elapsed_negative_potential(source: &[Atom], owner: usize) -> Option<(String, 
     });
     let potential_lemma_base = || {
         if lemma.strip_suffix('る') != Some(action.surface.as_str()) {
+            return None;
+        }
+        // Use this reverse form only when the lemma has no independent
+        // dictionary meaning. An existing lexical gloss wins on ambiguity.
+        let lemma_entry = faberline_nlp::lexicon::lookup_ja(lemma)?;
+        if lemma_entry
+            .counterpart
+            .as_deref()
+            .is_some_and(|gloss| !is_direct_ability_gloss(gloss))
+        {
             return None;
         }
         // A dictionary Ichidan verb can share the same surface as a godan

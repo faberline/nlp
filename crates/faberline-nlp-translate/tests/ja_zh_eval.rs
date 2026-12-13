@@ -458,6 +458,22 @@ fn kana_detection_covers_halfwidth_katakana() {
     assert!(!has_kana("咖啡・紅茶"));
 }
 
+#[test]
+fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
+    let positive = "cd1\tdev\tdaily\tclock_daypart\t時計の針は午後に元の位置へ戻りました。\t時鐘指針下午回到原位了。";
+    let control = "cd2\tdev\tdaily\tclock_daypart_control\t客は夕方に駅へ戻りました。\t客人傍晚回到車站。";
+    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+
+    assert!(parse_clock_daypart_dev(&valid).is_ok());
+    assert!(parse_clock_daypart_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+
+    let unknown = "cd3\tdev\tdaily\tother\t昼に時計の針が動きました。\t白天時鐘指針動了。";
+    assert!(parse_clock_daypart_dev(&format!("{valid}{unknown}\n")).is_err());
+
+    let missing_group = format!("{HEADER}\n{positive}\n");
+    assert!(parse_clock_daypart_dev(&missing_group).is_err());
+}
+
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";
 
 fn challenge_with(row: &str) -> String {

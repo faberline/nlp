@@ -70,6 +70,7 @@ fn a_reported_prohibition_names_the_person_told() {
         ),
         ("先生は走るなと言いました。", "老師說不要跑。"),
         ("先生は学生に走るなと言いました。", "老師叫學生不要跑。"),
+        ("先生は学生に山を下るなと言った。", "老師叫學生不要下山。"),
         (
             "母は子供に廊下で騒ぐなと言いました。",
             "母親叫孩子不要在廊下吵鬧。",
@@ -463,6 +464,10 @@ fn a_detached_past_time_locates_the_report_in_either_order() {
         let doc = run(source, &[]);
         assert_eq!(doc.target_text, "老師昨天叫學生不要打開。", "{source}");
         assert_eq!(doc.clause_alignments.len(), 3, "{source}");
+        for (index, clause) in doc.clause_alignments.iter().enumerate() {
+            assert_eq!(clause.clause, index);
+            assert_eq!(clause.sentence, 0);
+        }
         let time = &doc.clause_alignments[0];
         let command = &doc.clause_alignments[command_index];
         let report = &doc.clause_alignments[3 - command_index];
@@ -487,6 +492,10 @@ fn a_detached_past_time_locates_the_report_in_either_order() {
     }
     check(&[
         ("昨夜、走るな、と母は言った。", "母親昨夜說不要跑。"),
+        (
+            "先日、開けるな、と先生は学生に警告しました。",
+            "老師前幾天警告學生不要打開。",
+        ),
         (
             "昨日の朝、開けるな、と先生は学生に言った。",
             "老師昨天早上叫學生不要打開。",

@@ -17891,7 +17891,10 @@ fn translate_clause_bunsetsus(
             && post_verb_mods.is_empty()
             && !passive_agent_needed
     });
-    if completed_prior_meal {
+    // A term such as 吃完後 carries both the aspect and the order itself.
+    let meal_term_has_after =
+        completed_prior_meal && ctx.predicate_term.is_some_and(|term| term.has_after);
+    if completed_prior_meal && !meal_term_has_after {
         post_verb_mods.push("了".to_owned());
     }
     for m in pre_verb_mods.drain(..) {
@@ -18638,6 +18641,9 @@ fn translate_clause_bunsetsus(
             parts.push(format!("從{origin}"));
             objs.clear();
         }
+        if meal_term_has_after {
+            parts.append(&mut objs);
+        }
         parts.push(term.placeholder.clone());
     } else if !verb_core.is_empty() {
         parts.push(verb_core);
@@ -18712,7 +18718,7 @@ fn translate_clause_bunsetsus(
     parts.extend(event_counts);
     parts.extend(counted_arrival);
     parts.extend(objs);
-    if completed_prior_meal {
+    if completed_prior_meal && !meal_term_has_after {
         parts.push("後".to_owned());
     }
     parts.extend(elapsed_duration);

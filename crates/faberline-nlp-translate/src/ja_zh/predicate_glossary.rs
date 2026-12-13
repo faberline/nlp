@@ -33,6 +33,8 @@ pub(super) struct PredicateTerm {
     pub(super) has_negation: bool,
     pub(super) has_past: bool,
     pub(super) has_result_link: bool,
+    /// The term already says "after", so it follows what it acted on.
+    pub(super) has_after: bool,
     pub(super) includes_native_object: bool,
     pub(super) has_uncovered_origin_modifier: bool,
 }
@@ -88,6 +90,7 @@ impl PredicateTerms {
                 || target.starts_with(['已', '曾'])
                 || target.starts_with("未曾"),
             has_result_link: coverage == Coverage::Complete && target.ends_with('就'),
+            has_after: coverage == Coverage::Complete && target.ends_with(['後', '后']),
             includes_native_object: false,
             has_uncovered_origin_modifier: false,
         });

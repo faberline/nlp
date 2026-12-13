@@ -366,3 +366,33 @@ fn a_negative_verb_term_without_de_keeps_the_request_order() {
         "請在此處不要拍攝相片。",
     );
 }
+
+#[test]
+fn a_meal_term_that_says_after_follows_the_meal() {
+    let verb = (GlossaryKind::DomainTerm, "食べて", "吃完後");
+    check_terms(
+        "朝ご飯を食べて、学校へ行きました。",
+        &[verb],
+        "早餐吃完後，去了學校。",
+    );
+    check_terms(
+        "昼ご飯を食べて、図書館へ行きました。",
+        &[verb],
+        "中午飯吃完後，去了圖書館。",
+    );
+    check_terms(
+        "朝ご飯を食べて、学校へ行きました。",
+        &[
+            (GlossaryKind::Object, "朝ご飯を", "早餐"),
+            (GlossaryKind::Place, "学校へ", "新校舍"),
+            verb,
+        ],
+        "早餐吃完後，去了新校舍。",
+    );
+    // A term without "after" keeps the usual order.
+    check_terms(
+        "朝ご飯を食べて、学校へ行きました。",
+        &[(GlossaryKind::DomainTerm, "食べて", "享用")],
+        "享用了早餐後，去了學校。",
+    );
+}

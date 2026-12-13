@@ -786,21 +786,12 @@ fn written_prohibitions_keep_the_command_and_the_writing_report() {
             "掲示板には「走るな」と書いてあります。",
             "在揭示板上寫著「不要跑」。",
         ),
-        (
-            "掲示板に走るなと書いてあります。",
-            "在揭示板上寫著不要跑。",
-        ),
+        ("掲示板に走るなと書いてあります。", "在揭示板上寫著不要跑。"),
         ("紙に走るなと書きました。", "在紙上寫了不要跑。"),
         ("紙に走るなと書いた。", "在紙上寫了不要跑。"),
         ("紙に走るなと書く。", "在紙上寫著不要跑。"),
-        (
-            "紙に走るなと書いてあります。",
-            "在紙上寫著不要跑。",
-        ),
-        (
-            "担当者は学生に走るなと書いた。",
-            "擔當者對學生寫了不要跑。",
-        ),
+        ("紙に走るなと書いてあります。", "在紙上寫著不要跑。"),
+        ("担当者は学生に走るなと書いた。", "擔當者對學生寫了不要跑。"),
         (
             "紙に「機械に触るな」と書いてあります。",
             "在紙上寫著「不要摸機械」。",
@@ -846,7 +837,10 @@ fn ordinary_writing_of_a_prohibition_stays_inside_the_quote() {
     let source = "担当者は案内板に「出口を開けるな」と書きました。";
     let target = run(source, &[]).target_text;
     assert!(target.contains("不要打開"), "{source}: {target}");
-    assert!(target.contains('「') && target.contains('」'), "{source}: {target}");
+    assert!(
+        target.contains('「') && target.contains('」'),
+        "{source}: {target}"
+    );
     assert!(target.find("寫了").is_some(), "{source}: {target}");
 }
 
@@ -854,7 +848,10 @@ fn ordinary_writing_of_a_prohibition_stays_inside_the_quote() {
 fn an_unquoted_written_prohibition_keeps_its_negation_and_report() {
     for (source, report) in [
         ("触るなと書いてあります。", "寫著不要觸摸。"),
-        ("壁に廊下を走るなと書かれていました。", "在壁上曾寫著不要沿著廊下跑。"),
+        (
+            "壁に廊下を走るなと書かれていました。",
+            "在壁上曾寫著不要沿著廊下跑。",
+        ),
         ("看板に触るなと書いてあります。", "寫著不要摸看板。"),
         (
             "案内板は機械を動かすなと表示しています。",
@@ -877,8 +874,7 @@ fn writing_controls_keep_outer_scope_and_literal_text() {
     assert_eq!(negative, "沒有寫著不要摸看板。", "{negative}");
     let quoted_negative = run("壁には「走るな」と書かれていません。", &[]).target_text;
     assert_eq!(
-        quoted_negative,
-        "在壁上沒有寫著「不要跑」。",
+        quoted_negative, "在壁上沒有寫著「不要跑」。",
         "{quoted_negative}"
     );
     let source = "紙に「走るな」という言葉を書きませんでした。";

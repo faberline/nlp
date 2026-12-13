@@ -80,6 +80,14 @@ existence negative (`ない`, `なかった`, `ありません`, `ありませ�
 The engine runs with an empty glossary, `TargetVariant::ZhHant` and no model directory,
 through `analyze_and_translate`, one sentence at a time.
 
+## The dev/test rule
+
+- `dev` rows are for development. Read their outputs, write rules and lexicon entries for them.
+- `test` rows are held out. Nobody reads `test` outputs or failures to write rules or lexicon
+  entries. The runner never prints `test` sentences, outputs or per-row scores; it prints only
+  the `set/test` aggregate (and the `overall` number, which includes it).
+- Do not move a row between `dev` and `test` to change a score.
+
 ### Duration + `も` report
 
 `duration_particle_mo_dev.tsv` is an independent development bank for positive duration
@@ -98,14 +106,6 @@ The report prints the bank SHA-256, then each group's row count, mean chrF and
 exact-match count. It uses the challenge scorer. Run it on main and the candidate with
 the same bank hash when measuring a future change. Negative duration uses are outside
 this bank.
-
-## The dev/test rule
-
-- `dev` rows are for development. Read their outputs, write rules and lexicon entries for them.
-- `test` rows are held out. Nobody reads `test` outputs or failures to write rules or lexicon
-  entries. The runner never prints `test` sentences, outputs or per-row scores; it prints only
-  the `set/test` aggregate (and the `overall` number, which includes it).
-- Do not move a row between `dev` and `test` to change a score.
 
 ## How to run
 

@@ -101,9 +101,14 @@ class B1GlossTest(unittest.TestCase):
                 self.assertEqual(self.source.get((surface, "ja", pos, pos)), gloss)
 
     def test_deferred_entries_keep_their_original_lexicon_rows(self):
-        for surface in ("まんざら", "浜", "濱"):
+        for surface in ("まんざら", "浜", "濱", "石垣"):
             with self.subTest(surface=surface):
                 self.assertFalse(any(key[0] == surface for key in self.source))
+
+    def test_short_glosses_also_work_in_place_names(self):
+        for surface, gloss in {"櫻": "櫻", "稲": "稻", "縄": "繩", "宝": "寶"}.items():
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", "NOUN", "NOUN")), gloss)
 
 
 @unittest.skipUnless(os.environ.get("NLP_B1_AUDIT") == "1", "B1 acceptance replay is opt-in")

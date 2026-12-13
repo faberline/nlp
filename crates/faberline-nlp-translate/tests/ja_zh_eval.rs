@@ -778,6 +778,26 @@ fn glossary_prohibition_dev_bank_accepts_only_complete_dev_rows() {
         ))
         .is_err()
     );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen("ここでたばこを吸わないでください。", "ここでお待ちください。", 1)
+        ))
+        .is_err(),
+        "term surface must occur in the Japanese source"
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen(
+                "\t這裡禁止抽菸。\t\t吸わない",
+                "\t這裡禁止抽菸。\t請勿在這裡抽菸。\t吸わない",
+                1
+            )
+        ))
+        .is_err(),
+        "every non-empty specified reference must contain the full term target"
+    );
 }
 
 struct GlossaryProhibitionRow {

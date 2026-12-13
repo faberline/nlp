@@ -585,7 +585,7 @@ impl Parts {
         doc: &Document,
         sentence: usize,
         target: TargetVariant,
-        translate: &mut dyn FnMut(Range<usize>) -> String,
+        render: &mut dyn FnMut(Range<usize>) -> (String, Vec<ClauseAlignment>),
     ) -> (String, Vec<ClauseAlignment>) {
         let mut text = String::new();
         let mut parts = Vec::new();
@@ -611,10 +611,11 @@ impl Parts {
                 let end = range.end - if self.limit_exists { 3 } else { 1 };
                 format!("{prefix}{}之前", translate(range.start..end))
             };
+        let mut translate = |range| render(range).0;
         if let Some(limit) = &self.limit
             && self.report.is_none()
         {
-            emit(limit.clone(), &render_limit(limit, translate));
+            emit(limit.clone(), &render_limit(limit, &mut translate));
         }
         if let Some(topic) = &self.topic {
             emit(topic.clone(), &translate(topic.clone()));
@@ -656,15 +657,23 @@ impl Parts {
         if let Some(limit) = &self.limit
             && self.report.is_some()
         {
-            emit(limit.clone(), &render_limit(limit, translate));
+            emit(limit.clone(), &render_limit(limit, &mut translate));
         }
-        let command = translate(self.command.clone());
+        let (command, command_clauses) = render(self.command.clone());
+        let command_chars = command.chars().count();
         let command = if self.quoted {
             format!("「{command}」。")
         } else {
             format!("{command}。")
         };
         emit(self.command.clone(), &command);
+        if let Some((source, target)) = parts.last().copied()
+            && let Some(clauses) =
+                embedded_alignment(source, target, command_chars, self.quoted, command_clauses)
+        {
+            parts.pop();
+            parts.extend(clauses);
+        }
         if target == TargetVariant::ZhHans {
             let mut target_spans: Vec<_> = parts.iter().map(|(_, span)| *span).collect();
             text = convert_zh_text_to_target_with_spans(&text, target, &mut target_spans);
@@ -880,6 +889,60 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         parts.addressee = Some(first..open - 1);
     }
     Some(parts)
+}
+
+/// Keep the recursive command's own spans when they cover separate clauses.
+/// The recursive translator also returns records for clauses outside the
+/// fragment. Ignore those, and account for punctuation replaced by assembly.
+fn embedded_alignment(
+    source: Span,
+    target: Span,
+    command_chars: usize,
+    quoted: bool,
+    clauses: Vec<ClauseAlignment>,
+) -> Option<Vec<(Span, Span)>> {
+    let mut spans = Vec::new();
+    for clause in clauses {
+        let source_start = source.start_char.max(clause.source_span.start_char);
+        let source_end = source.end_char.min(clause.source_span.end_char);
+        if source_start >= source_end {
+            continue;
+        }
+        let target_start = clause.target_span.start_char;
+        let target_end = clause.target_span.end_char.min(command_chars);
+        if target_start >= target_end {
+            continue;
+        }
+        spans.push((
+            Span {
+                start_char: source_start,
+                end_char: source_end,
+            },
+            Span {
+                start_char: target_start,
+                end_char: target_end,
+            },
+        ));
+    }
+    spans.sort_by_key(|(_, span)| span.start_char);
+    if spans.len() < 2
+        || spans.first()?.1.start_char != 0
+        || spans.last()?.1.end_char != command_chars
+        || spans
+            .windows(2)
+            .any(|pair| pair[0].1.end_char > pair[1].1.start_char)
+    {
+        return None;
+    }
+
+    let command_start = target.start_char + usize::from(quoted);
+    for (_, span) in &mut spans {
+        span.start_char += command_start;
+        span.end_char += command_start;
+    }
+    spans.first_mut()?.1.start_char = target.start_char;
+    spans.last_mut()?.1.end_char = target.end_char;
+    Some(spans)
 }
 
 fn align(

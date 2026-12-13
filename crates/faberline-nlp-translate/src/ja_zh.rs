@@ -766,7 +766,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     .cloned()
                     .collect(),
             };
-            translate_ja_sentence(
+            let (text, clauses) = translate_ja_sentence(
                 sentence_idx,
                 chars,
                 doc,
@@ -782,10 +782,8 @@ pub(crate) fn translate_ja_sentence<'source>(
                 dates,
                 None,
                 honorifics,
-            )
-            .0
-            .trim_end_matches(['。', '.'])
-            .to_owned()
+            );
+            (text.trim_end_matches(['。', '.']).to_owned(), clauses)
         };
         return parts.assemble(&atoms, chars, doc, sentence_idx, target, &mut part);
     }

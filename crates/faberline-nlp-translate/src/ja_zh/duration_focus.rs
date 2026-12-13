@@ -328,6 +328,23 @@ mod tests {
     }
 
     #[test]
+    fn ordinary_negative_verbs_with_duration_mo_do_not_become_inability() {
+        for source in [
+            "雪は三十分間も溶けなかった。",
+            "氷は三十分間も溶けなかった。",
+            "雪が三十分間も溶けませんでした。",
+            "三十分間も開けなかった。",
+            "三十分間も続けなかった。",
+            "彼は三十分間も止めなかった。",
+            "三十分間も止めませんでした。",
+        ] {
+            let text = translate(source);
+            assert!(!text.contains("沒辦法"), "{source}: {text}");
+            assert!(!text.contains("不了"), "{source}: {text}");
+        }
+    }
+
+    #[test]
     fn negative_duration_keeps_glossary_terms_in_place() {
         let mut glossary = TranslationGlossary::new();
         let entry = |source: &str, target: &str| crate::schema::GlossaryEntry {

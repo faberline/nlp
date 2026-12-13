@@ -1,5 +1,15 @@
-"""Check the B1 gloss source and the generated lexicon against the pre-B1 base."""
+"""Check the B1 gloss source.
 
+For the B1 acceptance replay, use a full-history checkout of the B1 candidate:
+
+    NLP_B1_AUDIT=1 python3 -m unittest discover -s tools/lexicon_build -p test_b1_glosses.py
+
+The replay uses the exact pre-B1 lexicon and compares the full generated file.
+Future overlays can change the generated file, so run that replay on the B1
+candidate or a commit with the same lexicon inputs and output.
+"""
+
+import os
 import subprocess
 import tempfile
 import unittest
@@ -27,23 +37,23 @@ def lexicon_key(row):
     return row[0], row[1], row[3], row[4]
 
 
+def read_b1():
+    header, *source_rows = rows(build.B1_GLOSS_TSV.read_text(encoding="utf-8"))
+    if header != ["surface", "variant", "decided_upos", "upos_mask", "counterpart"]:
+        raise ValueError("Unexpected B1 header")
+    source = {}
+    for surface, variant, decided, mask, gloss in source_rows:
+        key = surface, variant, decided, mask
+        if key in source or gloss in ("", "-") or gloss != gloss.strip():
+            raise ValueError(f"Duplicate key or empty/unclean B1 gloss: {key!r}")
+        source[key] = gloss
+    return source
+
+
 class B1GlossTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.original = subprocess.check_output(
-            ["git", "show", f"{PRE_B1}:{build.JA_TSV.relative_to(build.REPO_ROOT)}"],
-            cwd=build.REPO_ROOT,
-        )
-        cls.generated = build.JA_TSV.read_bytes()
-        header, *source_rows = rows(build.B1_GLOSS_TSV.read_text(encoding="utf-8"))
-        if header != ["surface", "variant", "decided_upos", "upos_mask", "counterpart"]:
-            raise ValueError("Unexpected B1 header")
-        cls.source = {}
-        for surface, variant, decided, mask, gloss in source_rows:
-            key = surface, variant, decided, mask
-            if key in cls.source or gloss in ("", "-") or gloss != gloss.strip():
-                raise ValueError(f"Duplicate key or empty/unclean B1 gloss: {key!r}")
-            cls.source[key] = gloss
+        cls.source = read_b1()
 
     def test_reviewed_potentials_keep_their_meaning(self):
         for surface, gloss in {
@@ -54,6 +64,14 @@ class B1GlossTest(unittest.TestCase):
             "縛れる": "能綁",
             "推せる": "可以推薦",
             "ほりおこせる": "能挖出",
+            "追いつける": "能追上",
+            "とびこめる": "能跳入",
+            "飛べる": "能飛",
+            "濯げる": "能沖洗",
+            "たもてる": "能保持",
+            "洗える": "能洗",
+            "まもれる": "能守住",
+            "とりつげる": "能轉達",
         }.items():
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", "VERB", "VERB")), gloss)
@@ -65,6 +83,10 @@ class B1GlossTest(unittest.TestCase):
             "似せる": "模仿",
             "爆ぜる": "爆裂",
             "立ち遅れる": "落後",
+            "砕ける": "破碎",
+            "聞き入れる": "聽從",
+            "泡立てる": "打出泡沫",
+            "就ける": "任命",
         }.items():
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", "VERB", "VERB")), gloss)
@@ -82,6 +104,18 @@ class B1GlossTest(unittest.TestCase):
         for surface in ("まんざら", "浜", "濱"):
             with self.subTest(surface=surface):
                 self.assertFalse(any(key[0] == surface for key in self.source))
+
+
+@unittest.skipUnless(os.environ.get("NLP_B1_AUDIT") == "1", "B1 acceptance replay is opt-in")
+class B1AcceptanceTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original = subprocess.check_output(
+            ["git", "show", f"{PRE_B1}:{build.JA_TSV.relative_to(build.REPO_ROOT)}"],
+            cwd=build.REPO_ROOT,
+        )
+        cls.generated = build.JA_TSV.read_bytes()
+        cls.source = read_b1()
 
     def test_b1_only_fills_unique_empty_rows_with_first_party_glosses(self):
         before = rows(self.original.decode("utf-8"))

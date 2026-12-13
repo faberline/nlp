@@ -28,6 +28,7 @@ mod counted_object;
 mod course_duration;
 mod daytime;
 mod deferred_sendoff;
+mod duration_focus;
 mod direct_prohibition;
 mod direct_smoking;
 mod embedded_polarity;
@@ -1088,6 +1089,7 @@ pub(crate) fn translate_ja_sentence<'source>(
         }
         class_period::normalize(&mut atoms, doc, chars, lock_table);
         course_duration::normalize(&mut atoms, doc, chars, lock_table);
+        duration_focus::normalize(&mut atoms, doc, chars, lock_table);
         if direct_quote.is_none() && written_form_continuation.is_none() {
             partitive::restore(
                 &mut atoms,

@@ -105,6 +105,48 @@ fn a_limit_of_something_arriving_reads_as_before_there_is_one() {
 }
 
 #[test]
+fn closing_particles_and_compound_verbs_still_forbid() {
+    check(&[
+        ("走るなよな。", "不要跑喔。"),
+        ("走るなね。", "不要跑呢。"),
+        ("食べすぎるな。", "不要太吃。"),
+        ("お酒を飲みすぎるな。", "不要太喝酒。"),
+        ("お前が言うな。", "你不要說。"),
+        ("きのう学生に走るなと言った。", "きのう叫學生不要跑。"),
+        (
+            "先生は大きな声で学生に走るなと言った。",
+            "老師大聲叫學生不要跑。",
+        ),
+        (
+            "母は弟にゲームをするなと言っている。",
+            "母親叫弟弟不要玩遊戲。",
+        ),
+    ]);
+    assert_eq!(run("走るな！！", &[]).target_text, "不要跑");
+}
+
+/// Where 不要 cannot be placed on the right verb, nothing is added: a denied or
+/// wished report, a passive one, or a quoted limit followed by another clause.
+#[test]
+fn a_report_that_cannot_be_placed_gets_no_negation_added() {
+    for source in [
+        "先生は学生に走るなと言わなかった。",
+        "母は行くなと言いませんでした。",
+        "彼は来るなと言いたかった。",
+        "先生は走るなと言うべきだ。",
+        "父に酒を飲むなと言われた。",
+        "先生は「終わるまで帰るな」と言わなかった。",
+        "先生は「終わるまで帰るな」と言ったが、誰も聞かなかった。",
+        "「終わるまで帰るな」と先生は言った。",
+        "二度と来るな。",
+        "あまり飲むな。",
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(!target.contains("不要"), "{source}: {target}");
+    }
+}
+
+#[test]
 fn other_uses_of_na_do_not_forbid_anything() {
     for source in [
         "いいな。",
@@ -131,6 +173,20 @@ fn other_uses_of_na_do_not_forbid_anything() {
         "行こうな。",
         "そうですな。",
         "困りますな。",
+        "これは売れるな。",
+        "この店は繁盛するな。",
+        "景気は回復するな。",
+        "これで安心して眠れるな。",
+        "君、英語を話せるな。",
+        "隣の犬がうるさく吠えるな。",
+        "母は怒るな、きっと。",
+        "彼はすぐ怒るな。",
+        "この靴はすぐ壊れるな。",
+        "この薬は効くな。",
+        "今夜は冷え込むな。",
+        "あの人はいつも笑うな。",
+        "泣けるな。",
+        "もうすぐ始まるな。",
     ] {
         let target = run(source, &[]).target_text;
         assert!(!target.contains("不要"), "{source}: {target}");

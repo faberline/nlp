@@ -36,10 +36,26 @@ const NON_VOLITIONAL: &[&str] = &[
     "似合う",
     "要る",
     "しれる",
+    "眠れる",
+    "いける",
+    "泣ける",
+    "笑える",
+    "呆れる",
+    "痺れる",
+    "しびれる",
+    "燃える",
+    "売れる",
+    "壊れる",
+    "効く",
+    "冷え込む",
+    "始まる",
+    "繁盛する",
+    "回復する",
+    "感動する",
+    "優勝する",
 ];
 
-/// Potential forms of common verbs. Without an object, `読めるな` remarks on an
-/// ability.
+/// Potential forms of common verbs: `読めるな` remarks on an ability.
 const POTENTIAL: &[&str] = &[
     "読める",
     "書ける",
@@ -54,7 +70,6 @@ const POTENTIAL: &[&str] = &[
     "買える",
     "使える",
     "作れる",
-    "立てる",
     "会える",
     "帰れる",
     "乗れる",
@@ -85,11 +100,15 @@ const REMARK_ADVERBS: &[&str] = &[
     "たぶん",
     "多分",
     "やけに",
-    "本当に",
-    "ほんとに",
-    "ほんとうに",
     "相変わらず",
+    "いつも",
+    "すぐ",
+    "もうすぐ",
+    "なるほど",
 ];
+
+/// Adverbs that already carry a negative reading of their own.
+const NEGATIVE_ADVERBS: &[&str] = &["二度と", "あまり", "一度も"];
 
 const SPEECH_VERBS: &[&str] = &["言う", "いう", "伝える", "注意する", "叱る", "命じる"];
 
@@ -109,10 +128,8 @@ fn is_dictionary_form(surface: &str) -> bool {
 
 fn is_closing(atom: &Atom) -> bool {
     !atom.is_locked
-        && matches!(
-            atom.surface.as_str(),
-            "。" | "．" | "." | "！" | "!" | "…" | "、" | "」" | "』"
-        )
+        && !atom.surface.is_empty()
+        && atom.surface.chars().all(|c| "。．.！!…、」』".contains(c))
 }
 
 /// 行こう and 帰ろう end in う without being a dictionary form.
@@ -133,7 +150,9 @@ fn ends_command(rest: &[Atom]) -> bool {
         return true;
     }
     match next.surface.as_str() {
-        "よ" => rest.get(1).is_none_or(is_closing),
+        "よ" | "ね" | "ぞ" => ends_command(&rest[1..]),
+        // よな closes like よ.
+        "な" => rest.get(1).is_none_or(is_closing),
         "と" => rest[1..].iter().any(is_speech_verb),
         _ => false,
     }
@@ -160,14 +179,19 @@ fn verb_before(atoms: &[Atom], chars: &[char], na: usize) -> Option<(usize, Stri
         && atom.upos == Some(Upos::Aux)
         && matches!(
             surface.as_str(),
-            "る" | "れる" | "られる" | "せる" | "させる"
+            "る" | "れる" | "られる" | "せる" | "させる" | "すぎる" | "過ぎる" | "しまう"
         )
     {
-        let stem = last.checked_sub(1).map(|i| &atoms[i])?;
-        if stem.upos != Some(Upos::Verb) || stem.span.end_char != atom.span.start_char {
+        let mut first = last.checked_sub(1)?;
+        // 忘れてしまう: the verb is before て.
+        if surface == "しまう" && source(chars, &atoms[first]) == "て" {
+            first = first.checked_sub(1)?;
+        }
+        let stem = &atoms[first];
+        if stem.upos != Some(Upos::Verb) {
             return None;
         }
-        return Some((last - 1, source(chars, stem) + &surface));
+        return Some((first, source(chars, stem) + &surface));
     }
     // The auxiliary う of だろうな and the volitional 帰ろうな command nothing.
     let inflected = atom.lemma.as_ref().is_some_and(|lemma| *lemma != surface);
@@ -175,14 +199,47 @@ fn verb_before(atoms: &[Atom], chars: &[char], na: usize) -> Option<(usize, Stri
         .then_some((last, surface))
 }
 
-fn is_remark(atoms: &[Atom], chars: &[char], start: usize, verb: &str) -> bool {
-    if NON_VOLITIONAL.contains(&verb) {
+/// The first atom of the clause that ends at `end`.
+fn clause_start(text: &[String], end: usize) -> usize {
+    (0..end)
+        .rev()
+        .find(|&i| {
+            matches!(
+                text[i].as_str(),
+                "、" | "まで" | "ば" | "ら" | "なら" | "から" | "ので" | "のに" | "けど"
+            ) || text[i] == "も" && i > 0 && matches!(text[i - 1].as_str(), "て" | "で")
+        })
+        .map_or(0, |i| i + 1)
+}
+
+fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str) -> bool {
+    let text: Vec<String> = atoms.iter().map(|a| source(chars, a)).collect();
+    // 繁盛するな: the noun belongs to the verb.
+    let compound = (verb == "する" && start > 0 && atoms[start - 1].deprel == "compound")
+        .then(|| format!("{}{verb}", text[start - 1]));
+    let verb = compound.as_deref().unwrap_or(verb);
+    if NON_VOLITIONAL.contains(&verb) || POTENTIAL.contains(&verb) {
         return true;
     }
-    let head = atoms[start].doc_tok_idx;
-    let before: Vec<String> = atoms[..start].iter().map(|a| source(chars, a)).collect();
-    let previous = before.last().map(String::as_str);
-    if before.iter().any(|w| REMARK_ADVERBS.contains(&w.as_str())) {
+    let clause = clause_start(&text, start);
+    let near = &text[clause..start];
+    let previous = near.last().map(String::as_str);
+    let reported = text.get(na + 1).is_some_and(|w| w == "と");
+    if near
+        .iter()
+        .chain(&text[na + 1..])
+        .any(|w| REMARK_ADVERBS.contains(&w.as_str()))
+        || near.windows(2).any(|w| w[0] == "これ" && w[1] == "で")
+    {
+        return true;
+    }
+    // 彼はすぐ怒るな talks about someone who is not there.
+    if !reported
+        && near.windows(2).any(|w| {
+            matches!(w[0].as_str(), "彼" | "彼女" | "彼ら" | "あいつ")
+                && matches!(w[1].as_str(), "は" | "も")
+        })
+    {
         return true;
     }
     // そう思うな / 〜と思うな state an opinion.
@@ -191,21 +248,23 @@ fn is_remark(atoms: &[Atom], chars: &[char], start: usize, verb: &str) -> bool {
     }
     if verb == "なる"
         && !(previous == Some("に")
-            && before.len() >= 2
-            && matches!(
-                before[before.len() - 2].as_str(),
-                "邪魔" | "迷惑" | "言いなり"
-            ))
+            && near.len() >= 2
+            && matches!(near[near.len() - 2].as_str(), "邪魔" | "迷惑" | "言いなり"))
     {
         return true;
     }
-    let has_object = before.iter().any(|w| w == "を");
-    if !has_object && POTENTIAL.contains(&verb) {
+    // Without an object, 立てる is the potential of 立つ.
+    if verb == "立てる" && !near.iter().any(|w| w == "を") {
         return true;
     }
-    // A が subject of the verb itself reports an observation: 音がするな.
-    atoms[..start].windows(2).any(|pair| {
-        pair[0].head == head && pair[0].deprel == "nsubj" && source(chars, &pair[1]) == "が"
+    // A が subject reports an observation (音がするな), unless it is the
+    // listener (お前が言うな).
+    near.windows(2).any(|w| {
+        w[1] == "が"
+            && !matches!(
+                w[0].as_str(),
+                "君" | "きみ" | "お前" | "おまえ" | "あなた" | "あんた"
+            )
     })
 }
 
@@ -234,7 +293,77 @@ fn join_mountain_descent(atoms: &mut Vec<Atom>, chars: &[char], verb: usize) -> 
 }
 
 /// Label every prohibitive な and join a split verb so its lexicon entry is used.
+/// A sentence whose 不要 would land on the wrong verb is left as it is.
 pub(super) fn mark(atoms: &mut Vec<Atom>, chars: &[char]) {
+    let mut marked = atoms.clone();
+    label(&mut marked, chars);
+    if placeable(&marked, chars) {
+        *atoms = marked;
+    }
+}
+
+fn placeable(atoms: &[Atom], chars: &[char]) -> bool {
+    let Some(na) = atoms.iter().position(|a| a.deprel == PROHIBITIVE) else {
+        return false;
+    };
+    let text: Vec<String> = atoms.iter().map(|a| source(chars, a)).collect();
+    if text.iter().any(|w| NEGATIVE_ADVERBS.contains(&w.as_str())) {
+        return false;
+    }
+    let open = text[..na]
+        .iter()
+        .rposition(|w| matches!(w.as_str(), "「" | "『"));
+    let has_limit = (open.map_or(1, |i| i + 2)..na)
+        .any(|i| text[i] == "まで" && matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Aux)));
+    // Outside a quote, と reports the command and only `split` can place it.
+    let reported = open.is_none() && text[na + 1..].iter().any(|w| w == "と");
+    !(has_limit || reported) || split(atoms, chars).is_some()
+}
+
+/// Nothing but the inflection of a plain "said" follows the speech verb.
+fn plain_report(atoms: &[Atom], chars: &[char], verb: usize) -> bool {
+    atoms.get(verb).is_some_and(is_speech_verb)
+        && atoms[verb + 1..].iter().all(|a| {
+            is_closing(a)
+                || matches!(
+                    source(chars, a).as_str(),
+                    "た" | "まし" | "ます" | "ました" | "て" | "い" | "いる" | "いた" | "てる"
+                )
+        })
+}
+
+/// Split what stands before に into the words about the speech and the noun
+/// phrase of the person told. Returns where that phrase starts.
+fn addressee(atoms: &[Atom], chars: &[char], range: Range<usize>) -> Option<usize> {
+    let head = range.end.checked_sub(1)?;
+    if head < range.start || !is_person(&atoms[head], chars) {
+        return None;
+    }
+    let honorific = matches!(
+        source(chars, &atoms[head]).as_str(),
+        "さん" | "くん" | "ちゃん" | "たち"
+    );
+    let mut first = head;
+    if honorific && first > range.start {
+        first -= 1;
+    }
+    while first > range.start {
+        let previous = &atoms[first - 1];
+        if source(chars, previous) == "の"
+            && first >= range.start + 2
+            && is_person(&atoms[first - 2], chars)
+        {
+            first -= 2;
+        } else if matches!(previous.deprel.as_str(), "compound" | "det") {
+            first -= 1;
+        } else {
+            break;
+        }
+    }
+    Some(first)
+}
+
+fn label(atoms: &mut Vec<Atom>, chars: &[char]) {
     let mut index = 0;
     while index < atoms.len() {
         let atom = &atoms[index];
@@ -246,7 +375,7 @@ pub(super) fn mark(atoms: &mut Vec<Atom>, chars: &[char]) {
             index += 1;
             continue;
         };
-        if is_remark(atoms, chars, start, &verb) {
+        if is_remark(atoms, chars, start, index, &verb) {
             index += 1;
             continue;
         }
@@ -305,6 +434,8 @@ pub(super) fn is_person(atom: &Atom, chars: &[char]) -> bool {
 #[derive(Debug, Default)]
 pub(super) struct Parts {
     topic: Option<Range<usize>>,
+    /// Words about the speech that stand between the speaker and the listener.
+    lead: Option<Range<usize>>,
     addressee: Option<Range<usize>>,
     limit: Option<Range<usize>>,
     /// A quoted command that carries its own time limit.
@@ -327,6 +458,9 @@ impl Parts {
         }
         if let Some(topic) = &self.topic {
             out.push_str(&translate(topic.clone()));
+        }
+        if let Some(lead) = &self.lead {
+            out.push_str(&translate(lead.clone()));
         }
         if self.quoted {
             if let Some(addressee) = &self.addressee {
@@ -370,13 +504,9 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     }
     let reported = text.get(tail).is_some_and(|w| w == "と");
     if reported {
-        // Only a plain "X said (to Y)": passive or further clauses are not handled.
-        let rest = &atoms[tail + 1..];
-        let verb = rest.first()?;
-        let inflection = rest[1..].iter().all(|a| {
-            a.upos == Some(Upos::Aux) || is_closing(a) || matches!(a.surface.as_str(), "た" | "て")
-        });
-        if !is_speech_verb(verb) || !inflection || text[tail + 1..].iter().any(|w| w == "れ") {
+        // Only a plain "X said (to Y)": negation, passive and further clauses
+        // are not handled.
+        if !plain_report(atoms, chars, tail + 1) {
             return None;
         }
     } else if !atoms[tail..].iter().all(is_closing) {
@@ -402,10 +532,10 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
             .iter()
             .position(|w| w == "に")
             .map(|i| i + start)
-        && ni > start
-        && is_person(&atoms[ni - 1], chars)
+        && let Some(first) = addressee(atoms, chars, start..ni)
     {
-        parts.addressee = Some(start..ni);
+        parts.lead = (first > start).then_some(start..first);
+        parts.addressee = Some(first..ni);
         start = ni + 1;
     }
     if let Some(made) = text[start..na]
@@ -450,7 +580,7 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         .get(tail)
         .is_some_and(|w| matches!(w.as_str(), "」" | "』"))
         || !text.get(tail + 1).is_some_and(|w| w == "と")
-        || !atoms.get(tail + 2).is_some_and(is_speech_verb)
+        || !plain_report(atoms, chars, tail + 2)
         || !text[open + 1..na].iter().any(|w| w == "まで")
     {
         return None;
@@ -468,11 +598,13 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         start = topic + 1;
     }
     if start < open {
-        // Only a person before に may stand between the speaker and the quote.
-        if text[open - 1] != "に" || open < start + 2 || !is_person(&atoms[open - 2], chars) {
+        // The person before に is the listener.
+        if text[open - 1] != "に" {
             return None;
         }
-        parts.addressee = Some(start..open - 1);
+        let first = addressee(atoms, chars, start..open - 1)?;
+        parts.lead = (first > start).then_some(start..first);
+        parts.addressee = Some(first..open - 1);
     }
     Some(parts)
 }

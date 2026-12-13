@@ -2,23 +2,33 @@
 
 use super::Atom;
 
-pub(super) fn amount_atoms(atoms: &[Atom]) -> (&[Atom], bool) {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Focus {
+    None,
+    Only,
+    Emphasis,
+}
+
+pub(super) fn amount_atoms(atoms: &[Atom], allow_emphasis: bool) -> (&[Atom], Focus) {
     let Some((focus, amount)) = atoms.split_last() else {
-        return (atoms, false);
+        return (atoms, Focus::None);
     };
     let Some(unit) = amount.last() else {
-        return (atoms, false);
+        return (atoms, Focus::None);
+    };
+    let kind = match focus.surface.as_str() {
+        "だけ" if focus.deprel == "discourse" => Focus::Only,
+        "も" if allow_emphasis && focus.deprel == "case" => Focus::Emphasis,
+        _ => return (atoms, Focus::None),
     };
     if !focus.is_locked
-        && focus.surface == "だけ"
-        && focus.deprel == "discourse"
         && unit.doc_tok_idx.is_some()
         && focus.head == unit.doc_tok_idx
         && unit.span.end_char == focus.span.start_char
     {
-        (amount, true)
+        (amount, kind)
     } else {
-        (atoms, false)
+        (atoms, Focus::None)
     }
 }
 
@@ -165,9 +175,71 @@ mod tests {
         let degree = translate("十分に話しました。");
         assert!(!degree.contains("分鐘"), "{degree}");
 
-        let emphatic = translate("先生と十分間も話しました。");
-        assert!(emphatic.contains("也"), "{emphatic}");
-        assert!(!emphatic.contains("只"), "{emphatic}");
+        let duration_emphasis = translate("先生と十分間も話しました。");
+        assert_eq!(duration_emphasis, "跟老師說了足足十分鐘。");
+        assert!(!duration_emphasis.contains("只"), "{duration_emphasis}");
+
+        let hour = translate("一時間も待ちました。");
+        assert!(hour.contains("足足") && hour.contains("一個小時"), "{hour}");
+        let ordinary_hour = translate("一時間待ちました。");
+        assert!(!ordinary_hour.contains("足足"), "{ordinary_hour}");
+
+        let count = translate("リンゴを三個も食べました。");
+        assert!(!count.contains("足足"), "{count}");
+        assert!(count.contains("蘋果"), "{count}");
+    }
+
+    #[test]
+    fn multi_digit_durations_with_mo_keep_the_complete_amount_and_arguments() {
+        assert_eq!(translate("三十分間も待ちました。"), "等待了足足三十分鐘。");
+
+        for source in [
+            "図書館で二十分間も勉強しました。",
+            "二十分間も図書館で勉強しました。",
+        ] {
+            let text = translate(source);
+            assert!(text.contains("圖書館"), "{source}: {text}");
+            assert!(text.contains("學習"), "{source}: {text}");
+            assert!(text.contains("足足二十分鐘"), "{source}: {text}");
+        }
+
+        for source in [
+            "先生と三十分間も話しました。",
+            "三十分間も先生と話しました。",
+        ] {
+            assert_eq!(translate(source), "跟老師說了足足三十分鐘。", "{source}");
+        }
+
+        for source in [
+            "三十分間待ちました。",
+            "先生と三十分間話しました。",
+            "三十分間先生と話しました。",
+        ] {
+            assert!(!translate(source).contains("足足"), "{source}");
+        }
+    }
+
+    #[test]
+    fn mo_on_a_person_still_means_also() {
+        let person_also = translate("先生も話しました。");
+        assert_eq!(person_also, "老師也說了。");
+    }
+
+    #[test]
+    fn time_mo_in_negative_and_quoted_text_keeps_its_other_scope() {
+        for source in [
+            "一分も待てない。",
+            "一分も待ちませんでした。",
+            "一分も待たなかった。",
+        ] {
+            let negative = translate(source);
+            assert!(!negative.contains("足足"), "{source}: {negative}");
+            assert!(negative.contains("等"), "{source}: {negative}");
+        }
+
+        let quoted = translate("ノートに「十分間も」をそのまま写しました。");
+        assert!(quoted.contains("「十分間も」"), "{quoted}");
+        assert!(!quoted.contains("足足"), "{quoted}");
     }
 
     #[test]
@@ -192,6 +264,40 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result.target_text, "跟陳老師只說了三十分鐘。");
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one glossary hit");
+        };
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (0, 2)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (1, 4)
+        );
+    }
+
+    #[test]
+    fn emphasized_duration_preserves_a_user_supplied_actor_glossary_term() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(crate::schema::GlossaryEntry {
+            canonical: "先生".to_owned(),
+            surfaces: vec!["先生".to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                "陳老師".to_owned(),
+            )]),
+            ..Default::default()
+        });
+        let result = analyze_and_translate(
+            "先生と十分間も話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "跟陳老師說了足足十分鐘。");
         let [hit] = result.glossary_hits.as_slice() else {
             panic!("expected one glossary hit");
         };

@@ -184,17 +184,18 @@ fn subject_marker(prefix: &[Atom]) -> Option<usize> {
 
 const SCHEDULE_START: &str = "__ja_schedule_start";
 
-/// Label each から that marks the time a schedule starts and is followed by the
-/// copula closing the sentence. Only the zh-Hant schedule rule reads the label.
-/// The label must not be given to a shape that rule cannot render, or the
-/// sentence loses its から.
+/// Label sentence-final schedule starts before a copula, including its past
+/// auxiliary form. Only the zh-Hant schedule rule reads the label. Do not label
+/// a shape that the rule cannot render, or the sentence loses its から.
 pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document, sentence: usize) {
     for i in 1..atoms.len().saturating_sub(1) {
         let (case, copula) = (&atoms[i], &atoms[i + 1]);
+        let past_copula = copula.lemma.as_deref() == Some("だ")
+            && matches!(copula.surface.as_str(), "でした" | "だった");
         if case.is_locked
             || case.surface != "から"
             || copula.is_locked
-            || copula.deprel != "cop"
+            || (copula.deprel != "cop" && !past_copula)
             || copula.head != case.head
             || case.span.end_char != copula.span.start_char
             || !closes_sentence(&atoms[i + 2..])
@@ -368,6 +369,7 @@ pub(super) fn render(
         return None;
     }
     let copula: String = suffix.iter().map(|a| a.surface.as_str()).collect();
+    let past = matches!(copula.as_str(), "でした" | "だった");
     let tense = match copula.as_str() {
         "です" | "だ" => "",
         "でした" | "だった" => "當時",
@@ -387,6 +389,7 @@ pub(super) fn render(
     };
     let mut text = String::new();
     let mut wh = false;
+    let mut future_schedule = false;
     let time_words = if let Some(i) = subject_marker(prefix) {
         let head = prefix.get(i.checked_sub(1)?)?;
         if head.deprel != "nsubj"
@@ -396,6 +399,13 @@ pub(super) fn render(
             return None;
         }
         text = subject(&prefix[..i], doc, sentence, target)?;
+        future_schedule = prefix[..i].iter().any(|a| {
+            !a.is_locked
+                && matches!(
+                    a.surface.as_str(),
+                    "明日" | "明後日" | "来週" | "来月" | "来年"
+                )
+        });
         wh = prefix[..i].iter().enumerate().any(|(index, a)| {
             !a.is_locked
                 && matches!(
@@ -413,7 +423,11 @@ pub(super) fn render(
     } else {
         prefix
     };
-    text.push_str(tense);
+    if boundary.surface == "から" && past && future_schedule {
+        text.push_str("原定");
+    } else {
+        text.push_str(tense);
+    }
     let asks = if boundary.surface == "から" {
         let (time, asks) = linked_time(time_words, boundary, doc)?;
         text.push_str(&format!("從{time}開始"));
@@ -517,26 +531,11 @@ mod tests {
     fn retrospective_schedule_questions_keep_past_start_and_question_force() {
         let glossary = TranslationGlossary::new();
         for (jp, zh) in [
-            (
-                "会議は三時からだったかね。",
-                "會議當時從三點開始嗎？",
-            ),
-            (
-                "会議は三時からだったかね？",
-                "會議當時從三點開始嗎？",
-            ),
-            (
-                "授業は朝九時からだったかね？",
-                "課當時從早上九點開始嗎？",
-            ),
-            (
-                "試験は四時からだったかね。",
-                "考試當時從四點開始嗎？",
-            ),
-            (
-                "会議は三時からだった。",
-                "會議當時從三點開始。",
-            ),
+            ("会議は三時からだったかね。", "會議當時從三點開始嗎？"),
+            ("会議は三時からだったかね？", "會議當時從三點開始嗎？"),
+            ("授業は朝九時からだったかね？", "課當時從早上九點開始嗎？"),
+            ("試験は四時からだったかね。", "考試當時從四點開始嗎？"),
+            ("会議は三時からだった。", "會議當時從三點開始。"),
             (
                 "明日の会議は午後三時からだったかね。",
                 "明天的會議原定從下午三點開始嗎？",

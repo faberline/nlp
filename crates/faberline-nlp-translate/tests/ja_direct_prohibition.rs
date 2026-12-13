@@ -601,6 +601,75 @@ fn a_noun_based_time_clause_keeps_the_command_recipient() {
 }
 
 #[test]
+fn a_relative_clause_can_describe_the_speaker() {
+    check(&[
+        (
+            "昨日来た先生は学生に走るなと言った。",
+            "昨天來的老師叫學生不要跑。",
+        ),
+        (
+            "駅で働く駅員は乗客に立つなと言った。",
+            "在車站工作的驛員叫乘客不要站。",
+        ),
+        (
+            "駅で待つ先生は学生に走るなと言った。",
+            "在車站等待老師叫學生不要跑。",
+        ),
+    ]);
+    for (source, description, report) in [
+        (
+            "窓のそばに立っている先生は学生に走るなと言った。",
+            "窗戶",
+            "老師叫學生不要跑。",
+        ),
+        (
+            "そこで働く先生は学生に触るなと言った。",
+            "工作",
+            "老師叫學生不要觸摸。",
+        ),
+    ] {
+        let target = run(source, &[]).target_text;
+        let speaker = target
+            .strip_suffix(report)
+            .unwrap_or_else(|| panic!("{source}: {target}"));
+        assert!(speaker.contains(description), "{source}: {target}");
+    }
+}
+
+#[test]
+fn a_modifier_between_a_dative_and_its_predicate_does_not_change_its_role() {
+    for source in [
+        "父は友達に駅で会う前に学生に電話するなと言った。",
+        "父は友達に初めて会う前に学生に電話するなと言った。",
+        "父は友達に駅で会ってから学生に電話するなと言った。",
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(target.starts_with("父親說"), "{source}: {target}");
+        assert!(target.contains("朋友見面"), "{source}: {target}");
+        assert!(target.contains("給學生打電話"), "{source}: {target}");
+        assert!(target.contains("不要"), "{source}: {target}");
+    }
+    check(&[
+        (
+            "父は兄に友達に電話するなと言った。",
+            "父親叫哥哥不要給朋友打電話。",
+        ),
+        (
+            "父は学生に、友達に駅で会う前に先輩に電話するなと言った。",
+            "父親叫學生，不要在車站給朋友見面的前面給前輩打電話。",
+        ),
+        (
+            "父は友達に学校に着いたら走るなと言った。",
+            "父親叫朋友如果抵達到學校，不要跑。",
+        ),
+        (
+            "昨日、先生は学生に言った、明日、開けるなと。",
+            "老師昨天叫學生明天，不要打開。",
+        ),
+    ]);
+}
+
+#[test]
 fn a_deadline_preserves_its_internal_clause_spans() {
     let source = "明日の朝、雨が止むまで、外に出るな。";
     let doc = run(source, &[]);

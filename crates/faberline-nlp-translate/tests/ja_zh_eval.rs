@@ -101,6 +101,154 @@ fn parse_challenge(text: &str) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+const DURATION_MO_NEGATIVE_GROUP: &str = "duration_mo_negative";
+const DURATION_MO_CONTROL_GROUP: &str = "duration_mo_control";
+const DURATION_MO_ROWS_PER_GROUP: usize = 8;
+
+fn parse_duration_mo_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    let expected = HashSet::from([DURATION_MO_NEGATIVE_GROUP, DURATION_MO_CONTROL_GROUP]);
+    if groups.iter().any(|group| !expected.contains(group)) {
+        return Err("expected only duration_mo_negative and duration_mo_control groups".to_owned());
+    }
+    if groups != expected {
+        return Err("expected both required groups".to_owned());
+    }
+    for group in expected {
+        let count = rows.iter().filter(|row| row.phenomenon == group).count();
+        if count != DURATION_MO_ROWS_PER_GROUP {
+            return Err(format!("expected 8 rows per group; {group} has {count}"));
+        }
+    }
+    Ok(rows)
+}
+
+fn duration_mo_rows() -> String {
+    let mut rows = Vec::new();
+    for i in 0..16 {
+        rows.push(format!(
+            "dm{i}\tdev\tdaily\t{}\t例文{i}。\t參考{i}。",
+            if i < 8 {
+                DURATION_MO_NEGATIVE_GROUP
+            } else {
+                DURATION_MO_CONTROL_GROUP
+            },
+        ));
+    }
+    format!("{HEADER}\n{}\n", rows.join("\n"))
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_duplicate_ids() {
+    let bank = duration_mo_rows();
+    let duplicate = bank.replace("dm7\tdev", "dm0\tdev");
+    let err = parse_duration_mo_dev(&duplicate)
+        .err()
+        .expect("duplicate ID rejected");
+    assert!(err.contains("duplicate id"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_unknown_groups() {
+    let bank = duration_mo_rows();
+    let unknown = bank.replace(DURATION_MO_CONTROL_GROUP, "duration_mo_other");
+    let err = parse_duration_mo_dev(&unknown)
+        .err()
+        .expect("unknown group rejected");
+    assert!(err.contains("expected only"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_non_dev_rows() {
+    let bank = duration_mo_rows();
+    let non_dev = bank.replacen("\tdev\t", "\ttest\t", 1);
+    let err = parse_duration_mo_dev(&non_dev)
+        .err()
+        .expect("non-dev row rejected");
+    assert!(err.contains("only dev"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_missing_groups() {
+    let mut bank = duration_mo_rows();
+    bank = bank
+        .lines()
+        .filter(|line| !line.contains(DURATION_MO_CONTROL_GROUP))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let err = parse_duration_mo_dev(&bank)
+        .err()
+        .expect("missing group rejected");
+    assert!(err.contains("both required groups"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_wrong_group_counts() {
+    let mut bank = duration_mo_rows();
+    bank = bank.replace(
+        "dm5\tdev\tdaily\tduration_mo_negative",
+        "dm5\tdev\tdaily\tduration_mo_control",
+    );
+    let err = parse_duration_mo_dev(&bank)
+        .err()
+        .expect("wrong count rejected");
+    assert!(err.contains("expected 8 rows per group"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_accepts_exact_groups_and_counts() {
+    let rows = parse_duration_mo_dev(&duration_mo_rows()).unwrap();
+    assert_eq!(rows.len(), 16);
+    assert_eq!(
+        rows.iter()
+            .filter(|r| r.phenomenon == DURATION_MO_NEGATIVE_GROUP)
+            .count(),
+        8
+    );
+    assert_eq!(
+        rows.iter()
+            .filter(|r| r.phenomenon == DURATION_MO_CONTROL_GROUP)
+            .count(),
+        8
+    );
+}
+
+#[test]
+fn ja_zh_hant_duration_mo_dev_report() {
+    let path = data_dir().join("duration_mo_negative_dev_v1.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read duration_mo_negative_dev_v1.tsv");
+    let rows = parse_duration_mo_dev(&bank)
+        .unwrap_or_else(|e| panic!("duration_mo_negative_dev_v1.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tduration_mo_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(
+                agg.n, DURATION_MO_ROWS_PER_GROUP,
+                "unexpected count for {key}"
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 fn has_kana(text: &str) -> bool {
     text.chars().any(|c| {
         matches!(c,
@@ -619,126 +767,6 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
 }
 
-const DURATION_MO_NEGATIVE_GROUP: &str = "duration_mo_negative";
-const DURATION_MO_CONTROL_GROUP: &str = "duration_mo_control";
-const DURATION_MO_ROWS_PER_GROUP: usize = 8;
-
-fn parse_duration_mo_dev(text: &str) -> Result<Vec<Row>, String> {
-    if text
-        .lines()
-        .skip(1)
-        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
-    {
-        return Err("expected only dev rows".to_owned());
-    }
-    let rows = parse_challenge(text)?;
-    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
-    let expected = HashSet::from([DURATION_MO_NEGATIVE_GROUP, DURATION_MO_CONTROL_GROUP]);
-    if groups.iter().any(|group| !expected.contains(group)) {
-        return Err("expected only duration_mo_negative and duration_mo_control groups".to_owned());
-    }
-    if groups != expected {
-        return Err("expected both required groups".to_owned());
-    }
-    for group in expected {
-        let count = rows.iter().filter(|row| row.phenomenon == group).count();
-        if count != DURATION_MO_ROWS_PER_GROUP {
-            return Err(format!("expected 8 rows per group; {group} has {count}"));
-        }
-    }
-    Ok(rows)
-}
-
-fn duration_mo_rows() -> String {
-    let mut rows = Vec::new();
-    for i in 0..16 {
-        rows.push(format!(
-            "dm{i}\tdev\tdaily\t{}\t例文{i}。\t參考{i}。",
-            if i < 8 {
-                DURATION_MO_NEGATIVE_GROUP
-            } else {
-                DURATION_MO_CONTROL_GROUP
-            },
-        ));
-    }
-    format!("{HEADER}\n{}\n", rows.join("\n"))
-}
-
-#[test]
-fn duration_mo_dev_bank_rejects_duplicate_ids() {
-    let bank = duration_mo_rows();
-    let duplicate = bank.replace("dm7\tdev", "dm0\tdev");
-    let err = parse_duration_mo_dev(&duplicate)
-        .err()
-        .expect("duplicate ID rejected");
-    assert!(err.contains("duplicate id"), "{err}");
-}
-
-#[test]
-fn duration_mo_dev_bank_rejects_unknown_groups() {
-    let bank = duration_mo_rows();
-    let unknown = bank.replace(DURATION_MO_CONTROL_GROUP, "duration_mo_other");
-    let err = parse_duration_mo_dev(&unknown)
-        .err()
-        .expect("unknown group rejected");
-    assert!(err.contains("expected only"), "{err}");
-}
-
-#[test]
-fn duration_mo_dev_bank_rejects_non_dev_rows() {
-    let bank = duration_mo_rows();
-    let non_dev = bank.replacen("\tdev\t", "\ttest\t", 1);
-    let err = parse_duration_mo_dev(&non_dev)
-        .err()
-        .expect("non-dev row rejected");
-    assert!(err.contains("only dev"), "{err}");
-}
-
-#[test]
-fn duration_mo_dev_bank_rejects_missing_groups() {
-    let mut bank = duration_mo_rows();
-    bank = bank
-        .lines()
-        .filter(|line| !line.contains(DURATION_MO_CONTROL_GROUP))
-        .collect::<Vec<_>>()
-        .join("\n");
-    let err = parse_duration_mo_dev(&bank)
-        .err()
-        .expect("missing group rejected");
-    assert!(err.contains("both required groups"), "{err}");
-}
-
-#[test]
-fn duration_mo_dev_bank_rejects_wrong_group_counts() {
-    let mut bank = duration_mo_rows();
-    bank = bank.replace(
-        "dm5\tdev\tdaily\tduration_mo_negative",
-        "dm5\tdev\tdaily\tduration_mo_control",
-    );
-    let err = parse_duration_mo_dev(&bank)
-        .err()
-        .expect("wrong count rejected");
-    assert!(err.contains("expected 8 rows per group"), "{err}");
-}
-
-#[test]
-fn duration_mo_dev_bank_accepts_exact_groups_and_counts() {
-    let rows = parse_duration_mo_dev(&duration_mo_rows()).unwrap();
-    assert_eq!(rows.len(), 16);
-    assert_eq!(
-        rows.iter()
-            .filter(|r| r.phenomenon == DURATION_MO_NEGATIVE_GROUP)
-            .count(),
-        8
-    );
-    assert_eq!(
-        rows.iter()
-            .filter(|r| r.phenomenon == DURATION_MO_CONTROL_GROUP)
-            .count(),
-        8
-    );
-}
-
 #[test]
 fn ja_zh_hant_direct_prohibition_dev_report() {
     let path = data_dir().join("direct_prohibition_dev.tsv");
@@ -760,34 +788,6 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
                 agg.chrf(),
                 agg.exact,
                 agg.n,
-            );
-            assert_eq!(agg.errors, 0, "translation errors in {key}");
-        }
-    }
-}
-
-#[test]
-fn ja_zh_hant_duration_mo_dev_report() {
-    let path = data_dir().join("duration_mo_negative_dev_v1.tsv");
-    let bank = std::fs::read_to_string(&path).expect("read duration_mo_negative_dev_v1.tsv");
-    let rows = parse_duration_mo_dev(&bank)
-        .unwrap_or_else(|e| panic!("duration_mo_negative_dev_v1.tsv: {e}"));
-    let glossary = TranslationGlossary::new();
-    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
-
-    println!("report\tduration_mo_bank_sha256\t{}", sha256_hex(&bank));
-    for (key, agg) in aggregate(&rows, &scored) {
-        if key.starts_with("dev/") {
-            println!(
-                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
-                agg.n,
-                agg.chrf(),
-                agg.exact,
-                agg.n,
-            );
-            assert_eq!(
-                agg.n, DURATION_MO_ROWS_PER_GROUP,
-                "unexpected count for {key}"
             );
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }

@@ -647,3 +647,42 @@ fn a_tentative_schedule_question_localizes_the_full_stop() {
         ("彼は校門からですかね。", "他從校門，是呢。"),
     ]);
 }
+
+#[test]
+fn a_place_label_with_its_own_preposition_keeps_it() {
+    check_terms(
+        "ネットで調べてください。",
+        &[(GlossaryKind::Place, "ネットで", "透過網路")],
+        "請透過網路調べ。",
+    );
+    check_terms(
+        "学校で手続きをしてください。",
+        &[(GlossaryKind::Place, "学校で", "透過學校")],
+        "請透過學校做手続き。",
+    );
+    for label in [
+        "透過櫃檯",
+        "經由櫃檯",
+        "藉由櫃檯",
+        "通過櫃檯",
+        "在櫃檯",
+        "於櫃檯",
+    ] {
+        check_terms(
+            "窓口で支払ってください。",
+            &[(GlossaryKind::Place, "窓口で", label)],
+            &format!("請{label}結帳。"),
+        );
+    }
+}
+
+#[test]
+fn a_venue_label_without_a_preposition_still_needs_at() {
+    for label in ["指定櫃檯", "用餐區", "以色列會館"] {
+        check_terms(
+            "ロビーで待ってください。",
+            &[(GlossaryKind::Place, "ロビーで", label)],
+            &format!("請在{label}等待。"),
+        );
+    }
+}

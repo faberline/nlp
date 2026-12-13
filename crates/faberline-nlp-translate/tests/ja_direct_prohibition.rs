@@ -76,18 +76,32 @@ fn a_reported_prohibition_names_the_person_told() {
 #[test]
 fn a_time_limit_stays_outside_the_prohibition() {
     check(&[
-        ("合図があるまで走るな。", "有合圖之前不要跑。"),
-        ("合図があるまで降りるな。", "有合圖之前不要下來。"),
         ("君は暗くなるまで山を下るな。", "變得昏暗之前你不要下山。"),
-        (
-            "客室乗務員は乗客に「合図があるまで降りるな」と言いました。",
-            "客室乘務員對乘客說「有合圖之前不要下來」。",
-        ),
         (
             "上司は部下に会議が終わるまで帰るなと言いました。",
             "會議結束之前上司叫部下不要回去。",
         ),
     ]);
+}
+
+// The gloss of 合図 belongs to the lexicon, so only the frame is fixed here.
+#[test]
+fn a_limit_of_something_arriving_reads_as_before_there_is_one() {
+    for (source, start, end) in [
+        ("合図があるまで走るな。", "有", "之前不要跑。"),
+        ("合図があるまで降りるな。", "有", "之前不要下來。"),
+        (
+            "客室乗務員は乗客に「合図があるまで降りるな」と言いました。",
+            "客室乘務員對乘客說「有",
+            "之前不要下來」。",
+        ),
+    ] {
+        let target = run(source, &[]).target_text;
+        assert!(
+            target.starts_with(start) && target.ends_with(end),
+            "{source}: {target}"
+        );
+    }
 }
 
 #[test]

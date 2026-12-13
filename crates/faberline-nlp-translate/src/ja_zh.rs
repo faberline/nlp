@@ -34633,4 +34633,58 @@ mod shipping_recipient_tests {
         let no_recipient = translate("私は申込書を送りました。", &glossary).target_text;
         assert!(!no_recipient.contains("給"), "{no_recipient}");
     }
+
+    #[test]
+    fn literal_shipping_quotes_bypass_actor_glossary_but_speech_is_translated() {
+        let glossary = glossary();
+        for source in [
+            "紙に「田中へ申込書を送りました」と一字ずつ書いてください。",
+            "紙に「田中へ申込書を送りました」とそのまま書いてください。",
+        ] {
+            let translated = translate(source, &glossary);
+            assert!(
+                translated
+                    .target_text
+                    .contains("「田中へ申込書を送りました」"),
+                "{}",
+                translated.target_text
+            );
+            assert!(
+                translated.glossary_hits.is_empty(),
+                "{source}: {translated:?}"
+            );
+            assert!(
+                !translated.target_text.contains("田中先生"),
+                "{}",
+                translated.target_text
+            );
+        }
+
+        let spoken = translate("私は田中へ申込書を送りました。", &glossary);
+        assert!(
+            spoken.target_text.contains("給田中先生"),
+            "{}",
+            spoken.target_text
+        );
+        assert_eq!(spoken.glossary_hits.len(), 1);
+    }
+
+    #[test]
+    fn an_actor_surface_with_san_keeps_its_glossary_span_as_the_recipient() {
+        let source = "私はロビンさんへ申込書を送りました。";
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(GlossaryEntry {
+            canonical: "羅賓代表".to_owned(),
+            surfaces: vec!["ロビンさん".to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "羅賓代表".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let translated = translate(source, &glossary);
+        assert!(
+            translated.target_text.contains("給羅賓代表"),
+            "{}",
+            translated.target_text
+        );
+        assert_glossary_span(source, &translated, "羅賓代表", "ロビンさん", "羅賓代表");
+    }
 }

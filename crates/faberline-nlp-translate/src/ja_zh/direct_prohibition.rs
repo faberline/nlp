@@ -785,6 +785,27 @@ fn skip_comma(text: &[String], start: usize) -> usize {
     start + usize::from(text.get(start).is_some_and(|word| is_comma(word)))
 }
 
+/// An unquoted listener must precede the first predicate of the command.
+/// This also bounds the search before a relative clause with a nominal head.
+fn report_prefix_end(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> usize {
+    let predicate = atoms[..na]
+        .iter()
+        .position(|atom| {
+            matches!(atom.upos, Some(Upos::Verb | Upos::Aux))
+                || atom.upos == Some(Upos::Sconj) && atom.deprel == "mark"
+        })
+        .unwrap_or(na);
+    // A joined command can have a normalized lemma unlike its source text.
+    let forbidden_verb =
+        verb_before(atoms, chars, na).map_or(na.saturating_sub(1), |(start, _)| start);
+    if predicate > 0 && predicate < forbidden_verb && text[predicate - 1] == "に" {
+        // A dative immediately before an earlier predicate can belong to
+        // that predicate, as in 友達に会う前に. Leave it inside the command.
+        return predicate - 1;
+    }
+    predicate
+}
+
 /// Recognize reported prohibitions and direct prohibitions with a time limit.
 pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     let na = atoms.iter().position(|a| a.deprel == PROHIBITIVE)?;
@@ -813,15 +834,14 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
         return None;
     }
 
-    let mut start = parts.take_topic(&text, 0..na, &["は"]);
+    let prefix_end = if parts.report.is_some() {
+        report_prefix_end(atoms, chars, &text, na)
+    } else {
+        na
+    };
+    let mut start = parts.take_topic(&text, 0..prefix_end, &["は"]);
     if parts.report.is_some() {
-        // A subordinate clause belongs with the command. Do not look past
-        // its marker for the listener of the report.
-        let deadline = limit_marker(atoms, &text, start..na).unwrap_or(na);
-        let end = (start..deadline)
-            .find(|&i| atoms[i].upos == Some(Upos::Sconj) && atoms[i].deprel == "mark")
-            .unwrap_or(deadline);
-        start = parts.take_addressee(atoms, chars, &text, start..end);
+        start = parts.take_addressee(atoms, chars, &text, start..prefix_end);
     }
     start = parts.take_limit(atoms, &text, start..na);
     if (parts.report.is_none() && parts.limit.is_none()) || start >= na {
@@ -840,7 +860,7 @@ fn split_inverted(
     tail: usize,
 ) -> Option<Parts> {
     let verb_in = |mut words: Range<usize>| words.find(|&i| is_speech_verb(&atoms[i]));
-    let (prefix, report, command_start) =
+    let (mut prefix, report, mut command_start) =
         // 走るな、と彼は言った。
         if text.get(tail).is_some_and(|w| is_comma(w))
             && text.get(tail + 1).is_some_and(|w| w == "と")
@@ -852,8 +872,8 @@ fn split_inverted(
         } else if text.get(tail).is_some_and(|w| w == "と")
             && atoms[tail + 1..].iter().all(is_closing)
         {
-            let comma = (0..na).rev().find(|&i| is_comma(&text[i]))?;
-            let verb = verb_in(0..comma)?;
+            let verb = verb_in(0..na)?;
+            let comma = (verb + 1..na).find(|&i| is_comma(&text[i]))?;
             (0..verb, verb..comma, comma + 1)
         } else {
             return None;
@@ -863,9 +883,22 @@ fn split_inverted(
     }
 
     let mut parts = Parts {
-        report: Some(report),
+        report: Some(report.clone()),
         ..Parts::default()
     };
+    // A detached past date can locate a past report even when the command
+    // follows the date in source order. Inside a report-first quotation,
+    // the command keeps its own date.
+    let time_end = if command_start == 0 { na } else { prefix.end };
+    if let Some(time) = detached_past_time(atoms, text, time_end, report) {
+        let next = time.end + 1;
+        parts.keep_modifier(time);
+        if command_start == 0 {
+            command_start = next;
+        } else {
+            prefix.start = next;
+        }
+    }
     let start = parts.take_topic(text, prefix.clone(), &["は", "が", "も"]);
     let start = parts.take_addressee(atoms, chars, text, start..prefix.end);
     // A fragment that is not a known speaker or addressee is still content.
@@ -876,6 +909,46 @@ fn split_inverted(
     }
     parts.command = start..tail;
     Some(parts)
+}
+
+fn detached_past_time(
+    atoms: &[Atom],
+    text: &[String],
+    before: usize,
+    report: Range<usize>,
+) -> Option<Range<usize>> {
+    if !text[report]
+        .iter()
+        .any(|word| matches!(word.as_str(), "た" | "だ" | "ました"))
+    {
+        return None;
+    }
+    let comma = (1..before).find(|&i| is_comma(&text[i]))?;
+    if atoms[..comma].iter().any(|atom| atom.is_locked)
+        || !matches!(
+            text[0].as_str(),
+            "昨日"
+                | "きのう"
+                | "一昨日"
+                | "おととい"
+                | "昨夜"
+                | "昨晩"
+                | "先日"
+                | "先週"
+                | "先月"
+                | "去年"
+                | "昨年"
+                | "この前"
+        )
+    {
+        return None;
+    }
+    match &text[1..comma] {
+        [] => Some(0..comma),
+        [part] if super::is_daypart_surface(part) => Some(0..comma),
+        [particle, part] if particle == "の" && super::is_daypart_surface(part) => Some(0..comma),
+        _ => None,
+    }
 }
 
 /// `X は Y に「…まで…な」と言う`. A quote without a time limit keeps its

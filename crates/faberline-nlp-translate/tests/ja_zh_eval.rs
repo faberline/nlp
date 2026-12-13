@@ -588,6 +588,33 @@ fn dirty_engine_inputs_block_baseline_but_eval_files_do_not() {
     );
 }
 
+#[test]
+fn ja_zh_hant_duration_focus_dev_report() {
+    let path = data_dir().join("duration_focus_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read duration_focus_dev.tsv");
+    let rows = parse_duration_focus_dev(&bank)
+        .unwrap_or_else(|e| panic!("duration_focus_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!(
+        "report\tduration_focus_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
     // Check every split before parsing row contents or including any row IDs in errors.
     if text

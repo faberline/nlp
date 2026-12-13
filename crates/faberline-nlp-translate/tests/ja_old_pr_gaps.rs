@@ -745,6 +745,16 @@ fn a_request_adds_negation_only_when_the_gloss_lacks_it() {
 fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
     check_terms(
         "ここでたばこを吸わないでください。",
+        &[(GlossaryKind::DomainTerm, "吸わない", "禁止抽菸")],
+        "請在這裡禁止抽菸。",
+    );
+    check_terms(
+        "ここで写真を撮らないでください。",
+        &[(GlossaryKind::DomainTerm, "撮らない", "避免拍照")],
+        "請在這裡避免拍照。",
+    );
+    check_terms(
+        "ここでたばこを吸わないでください。",
         &[
             (GlossaryKind::Place, "ここで", "此處"),
             (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
@@ -752,12 +762,13 @@ fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
         "請在此處禁止抽菸。",
     );
     check_terms(
-        "この部屋でたばこを吸わないでください。",
+        "ここでたばこを吸わないでください。",
         &[
-            (GlossaryKind::Place, "この部屋で", "這個房間"),
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "たばこを", "菸"),
             (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
         ],
-        "請在這個房間禁止抽菸。",
+        "請在此處禁止抽菸。",
     );
     check_terms(
         "ここで写真を撮らないでください。",

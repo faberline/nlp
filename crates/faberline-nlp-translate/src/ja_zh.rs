@@ -34505,7 +34505,8 @@ mod shipping_recipient_tests {
                 ..GlossaryEntry::default()
             });
         }
-        for (source, target) in [("ドイツ", "德國"), ("郵便局", "郵局")] {
+        for (source, target) in [("ドイツ", "德國"), ("郵便局", "郵局"), ("駅", "車站")]
+        {
             glossary.places.push(GlossaryEntry {
                 canonical: target.to_owned(),
                 surfaces: vec![source.to_owned()],
@@ -34516,12 +34517,43 @@ mod shipping_recipient_tests {
         glossary
     }
 
-    fn translate(source: &str, glossary: &TranslationGlossary) -> String {
-        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
-        options.source_hint = Some(TargetVariant::Ja);
+    fn translate(source: &str, glossary: &TranslationGlossary) -> crate::TranslatedDocument {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
         analyze_and_translate(source, &options, glossary, None, Backend::Onnx)
             .expect("CPU rules translate the sentence")
-            .target_text
+    }
+
+    fn assert_glossary_span(
+        source: &str,
+        translated: &crate::TranslatedDocument,
+        canonical: &str,
+        source_text: &str,
+        target_text: &str,
+    ) {
+        let hit = translated
+            .glossary_hits
+            .iter()
+            .find(|hit| hit.canonical == canonical)
+            .unwrap_or_else(|| {
+                panic!(
+                    "missing {canonical} glossary hit: {}",
+                    translated.target_text
+                )
+            });
+        let source_chars: Vec<_> = source.chars().collect();
+        let target_chars: Vec<_> = translated.target_text.chars().collect();
+        assert_eq!(
+            source_chars[hit.source_span.start_char..hit.source_span.end_char]
+                .iter()
+                .collect::<String>(),
+            source_text
+        );
+        assert_eq!(
+            target_chars[hit.target_span.start_char..hit.target_span.end_char]
+                .iter()
+                .collect::<String>(),
+            target_text
+        );
     }
 
     #[test]
@@ -34532,13 +34564,26 @@ mod shipping_recipient_tests {
             ("私は田中さんへ書類を送りました。", "田中先生"),
             ("私はドイツの友達へ手紙を送りました。", "德國的朋友"),
         ] {
-            let output = translate(source, &glossary);
-            assert!(output.contains(&format!("給{recipient}")), "{source}: {output}");
-            assert!(!output.contains(&format!("往{recipient}")), "{source}: {output}");
+            let translated = translate(source, &glossary);
+            if source == "私はロビンさんへ申込書を送りました。" {
+                assert_glossary_span(source, &translated, "羅賓代表", "ロビン", "羅賓代表");
+            }
+            let output = translated.target_text;
+            assert!(
+                output.contains(&format!("給{recipient}")),
+                "{source}: {output}"
+            );
+            assert!(
+                !output.contains(&format!("往{recipient}")),
+                "{source}: {output}"
+            );
         }
 
         for (source, expected) in [
-            ("私はロビンさんに申込書を送りました。", "我給羅賓代表寄送了申請表。"),
+            (
+                "私はロビンさんに申込書を送りました。",
+                "我給羅賓代表寄送了申請表。",
+            ),
             (
                 "私は日中にロビンさんへ申込書を送りました。",
                 "我白天給羅賓代表寄送了申請表。",
@@ -34546,10 +34591,46 @@ mod shipping_recipient_tests {
             ("私はドイツへ申込書を送りました。", "我往德國寄送了申請表。"),
             ("私は郵便局へ申込書を送りました。", "我往郵局寄送了申請表。"),
         ] {
-            assert_eq!(translate(source, &glossary), expected, "{source}");
+            let translated = translate(source, &glossary);
+            if source == "私はドイツへ申込書を送りました。" {
+                assert_glossary_span(source, &translated, "德國", "ドイツ", "德國");
+            }
+            if source == "私は郵便局へ申込書を送りました。" {
+                assert_glossary_span(source, &translated, "郵局", "郵便局", "郵局");
+            }
+            assert_eq!(translated.target_text, expected, "{source}");
         }
 
-        let no_recipient = translate("私は申込書を送りました。", &glossary);
+        let quoted = translate("私は「`申込書`」をロビンさんへ送りました。", &glossary);
+        assert!(
+            quoted.target_text.contains("「`申込書`」"),
+            "{}",
+            quoted.target_text
+        );
+        assert_glossary_span(
+            "私は「`申込書`」をロビンさんへ送りました。",
+            &quoted,
+            "羅賓代表",
+            "ロビン",
+            "羅賓代表",
+        );
+
+        let sent_home = translate("私は田中さんを家へ送りました。", &glossary).target_text;
+        assert!(sent_home.contains("往家"), "{sent_home}");
+        assert!(!sent_home.contains("給家"), "{sent_home}");
+
+        let carried_to_station =
+            translate("私は駅へ申込書を持って行きました。", &glossary).target_text;
+        assert!(
+            carried_to_station.contains("往車站"),
+            "{carried_to_station}"
+        );
+        assert!(
+            !carried_to_station.contains("給車站"),
+            "{carried_to_station}"
+        );
+
+        let no_recipient = translate("私は申込書を送りました。", &glossary).target_text;
         assert!(!no_recipient.contains("給"), "{no_recipient}");
     }
 }

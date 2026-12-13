@@ -28,6 +28,14 @@ fn before(text: &str, first: &str, second: &str) {
     assert!(first < second, "{text:?}");
 }
 
+fn assert_transitive_clock_reset_time(text: &str, daypart: &str, object: &str) {
+    before(text, daypart, "把");
+    assert!(text.contains(&format!("把{object}")), "{text}");
+    before(text, object, "撥回");
+    assert!(!text.contains(&format!("給{daypart}")), "{text}");
+    assert!(!text.contains("位置"), "{text}");
+}
+
 #[test]
 fn the_afternoon_return_is_an_event_time() {
     let afternoon = translate("時計の針が午後に戻りました。");
@@ -40,6 +48,39 @@ fn another_daypart_is_an_event_time() {
     let night = translate("置き時計の針は夜に戻りました。");
     before(&night, "夜晚", "回來");
     assert!(!night.contains("回到夜晚"), "{night}");
+}
+
+#[test]
+fn transitive_clock_hand_returns_keep_dayparts_with_the_action() {
+    let afternoon = translate("時計の針を午後に戻しました。");
+    assert_transitive_clock_reset_time(&afternoon, "下午", "手錶的針");
+
+    let evening = translate("時計の短針を夕方に戻しました。");
+    assert_transitive_clock_reset_time(&evening, "傍晚", "手錶的短針");
+}
+
+#[test]
+fn a_non_clock_needle_keeps_its_physical_destination() {
+    assert_eq!(
+        translate("看護師は午後に針を箱に戻しました。"),
+        "看護師下午把針放回箱子裡了。"
+    );
+}
+
+#[test]
+fn dial_positions_and_broadcast_schedules_keep_their_roles() {
+    assert_eq!(
+        translate("私は正午に時計の針を六時の位置に戻しました。"),
+        "我正午把手錶的針撥回6點鐘的位置了。"
+    );
+    assert_eq!(
+        translate("番組の放送時間は夕方に戻りました。"),
+        "番組的廣播時間恢復到傍晚了。"
+    );
+    assert_eq!(
+        translate("ラジオ番組の放送時間を夜から夕方に戻しました。"),
+        "把廣播節目的播出時間從夜晚改回傍晚了。"
+    );
 }
 
 #[test]

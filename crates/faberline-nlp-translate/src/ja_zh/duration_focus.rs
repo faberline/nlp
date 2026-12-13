@@ -470,7 +470,7 @@ mod tests {
     fn comma_after_negative_wait_keeps_the_duration_and_return_to_reception() {
         assert_eq!(
             translate("四十分間も待たずに、受付へ戻りました。"),
-            "還沒等滿四十分鐘就回到櫃檯了。"
+            "還沒等滿四十分鐘，就回到櫃檯了。"
         );
     }
 
@@ -478,7 +478,116 @@ mod tests {
     fn comma_after_negative_wait_keeps_the_duration_and_return_to_station() {
         assert_eq!(
             translate("三十分間も待たずに、駅へ帰りました。"),
-            "還沒等滿三十分鐘就回車站了。"
+            "還沒等滿三十分鐘，就回到車站了。"
+        );
+    }
+
+    #[test]
+    fn comma_wait_keeps_the_actor_and_the_matrix_negation() {
+        let with_actor = translate("彼は三十分間も待たずに、駅へ帰りました。");
+        assert!(with_actor.contains("他"), "{with_actor}");
+        assert!(with_actor.contains("還沒等滿三十分鐘"), "{with_actor}");
+        assert!(with_actor.contains("就"), "{with_actor}");
+        assert!(with_actor.contains("車站"), "{with_actor}");
+
+        let matrix_negative = translate("三十分間も待たずに、駅へ帰らなかった。");
+        let (_, matrix_action) = matrix_negative
+            .split_once("就")
+            .unwrap_or_else(|| panic!("missing incomplete-wait connector: {matrix_negative}"));
+        assert!(matrix_action.contains("沒"), "{matrix_negative}");
+        assert!(matrix_action.contains("車站"), "{matrix_negative}");
+        assert!(matrix_action.contains("回"), "{matrix_negative}");
+    }
+
+    #[test]
+    fn comma_wait_keeps_locked_place_glossary_and_character_ranges() {
+        let source = "三十分間も待たずに、駅へ帰りました。";
+        let mut glossary = TranslationGlossary::new();
+        glossary.places.push(crate::schema::GlossaryEntry {
+            canonical: "駅".to_owned(),
+            surfaces: vec!["駅".to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                "松山站".to_owned(),
+            )]),
+            ..Default::default()
+        });
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one place glossary hit");
+        };
+        assert_eq!(result.target_text, "還沒等滿三十分鐘，就回到松山站了。");
+        let source_start = source.chars().position(|c| c == '駅').unwrap();
+        let target_start = result.target_text.find("松山站").unwrap();
+        let target_start = result.target_text[..target_start].chars().count();
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (source_start, source_start + 1)
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (target_start, target_start + "松山站".chars().count())
+        );
+    }
+
+    #[test]
+    fn comma_wait_does_not_cross_a_different_punctuation_mark_or_quote() {
+        let no_duration = translate("先生を待たずに、駅へ帰りました。");
+        assert!(!no_duration.contains("還沒等滿"), "{no_duration}");
+        assert!(!no_duration.contains("就"), "{no_duration}");
+
+        let mut duration_glossary = TranslationGlossary::new();
+        duration_glossary
+            .objects
+            .push(crate::schema::GlossaryEntry {
+                canonical: "三十分間".to_owned(),
+                surfaces: vec!["三十分間".to_owned()],
+                targets: std::collections::BTreeMap::from([(
+                    TargetVariant::ZhHant,
+                    "指定時長".to_owned(),
+                )]),
+                ..Default::default()
+            });
+        let locked_duration = analyze_and_translate(
+            "三十分間も待たずに、駅へ帰りました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &duration_glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap()
+        .target_text;
+        assert!(locked_duration.contains("指定時長"), "{locked_duration}");
+        assert!(!locked_duration.contains("就"), "{locked_duration}");
+
+        let exclamation = translate("三十分間も待たずに！駅へ帰りました。");
+        assert!(!exclamation.contains("還沒等滿"), "{exclamation}");
+
+        let extra_comma = translate("三十分間も待たずに、、駅へ帰りました。");
+        assert!(!extra_comma.contains("還沒等滿"), "{extra_comma}");
+
+        let positive = translate("三十分間も待ってから、駅へ帰りました。");
+        assert!(!positive.contains("還沒等滿"), "{positive}");
+        assert!(positive.contains("三十分鐘"), "{positive}");
+        assert!(positive.contains("車站"), "{positive}");
+        assert!(positive.contains("回"), "{positive}");
+
+        let quoted = translate("ノートに「三十分間も待たずに」をそのまま写しました。");
+        assert!(quoted.contains("「三十分間も待たずに」"), "{quoted}");
+    }
+
+    #[test]
+    fn comma_wait_can_lead_to_an_action_other_than_returning() {
+        assert_eq!(
+            translate("二十分間も待たずに、出発しました。"),
+            "還沒等滿二十分鐘，就出發了。"
         );
     }
 

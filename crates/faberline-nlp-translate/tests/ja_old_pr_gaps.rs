@@ -1,0 +1,103 @@
+//! Japanese behaviour redone from older branches, one test group per gap.
+use faberline_nlp::doc::model::Backend;
+use faberline_nlp_translate::{
+    GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslatedDocument,
+    TranslationGlossary, analyze_and_translate,
+};
+
+type Term = (GlossaryKind, &'static str, &'static str);
+
+fn run(source: &str, terms: &[Term]) -> TranslatedDocument {
+    let mut glossary = TranslationGlossary::new();
+    for &(kind, term, target) in terms {
+        let entries = match kind {
+            GlossaryKind::Actor => &mut glossary.actors,
+            GlossaryKind::Object => &mut glossary.objects,
+            GlossaryKind::DomainTerm => &mut glossary.domain_terms,
+            GlossaryKind::Place => &mut glossary.places,
+        };
+        entries.push(GlossaryEntry {
+            canonical: term.to_owned(),
+            surfaces: vec![term.to_owned()],
+            targets: [(TargetVariant::ZhHant, target.to_owned())].into(),
+            ..Default::default()
+        });
+    }
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap()
+}
+
+fn check(cases: &[(&str, &str)]) {
+    for &(source, expected) in cases {
+        assert_eq!(run(source, &[]).target_text, expected, "{source}");
+    }
+}
+
+/// The text is as expected and every term is hit at its own two spans.
+fn check_terms(source: &str, terms: &[Term], expected: &str) {
+    let translated = run(source, terms);
+    assert_eq!(translated.target_text, expected, "{source}");
+    assert_eq!(translated.glossary_hits.len(), terms.len(), "{source}");
+    let slice = |text: &str, start: usize, end: usize| {
+        text.chars()
+            .skip(start)
+            .take(end - start)
+            .collect::<String>()
+    };
+    for &(_, term, target) in terms {
+        let hit = translated
+            .glossary_hits
+            .iter()
+            .find(|hit| hit.canonical == term)
+            .unwrap();
+        let from = slice(source, hit.source_span.start_char, hit.source_span.end_char);
+        let to = slice(
+            expected,
+            hit.target_span.start_char,
+            hit.target_span.end_char,
+        );
+        assert_eq!((from.as_str(), to.as_str()), (term, target), "{source}");
+    }
+}
+
+#[test]
+fn a_calendar_date_stays_before_its_clock() {
+    check(&[
+        (
+            "会議は五月二日零時に終わります。",
+            "會議在五月二日零點結束。",
+        ),
+        (
+            "会議は五月一日二十四時に終わります。",
+            "會議在五月一日二十四點結束。",
+        ),
+        (
+            "会議は五月二日三時に終わります。",
+            "會議在五月二日三點結束。",
+        ),
+        (
+            "会議は五月二日零時半に終わります。",
+            "會議在五月二日零點半結束。",
+        ),
+        (
+            "会議は五月二日零時から始まります。",
+            "會議從五月二日零點開始。",
+        ),
+        (
+            "会議は五月二日零時までに終わります。",
+            "會議最晚在五月二日零點結束。",
+        ),
+        (
+            "会議は十月二十日零時に始まります。",
+            "會議在十月二十日零點開始。",
+        ),
+        ("五月二日零時に駅で会います。", "在五月二日零點在車站見面。"),
+    ]);
+    check_terms(
+        "会議は五月二日零時に終わります。",
+        &[(GlossaryKind::DomainTerm, "零時", "指定鐘點")],
+        "會議在五月二日指定鐘點結束。",
+    );
+    // A duration after the date is not a clock.
+    check(&[("五月二日三時間勉強しました。", "五月天二學習了三個小時。")]);
+}

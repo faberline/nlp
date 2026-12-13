@@ -208,10 +208,25 @@ fn bind_case(
                 } else {
                     day.deprel == "advmod"
                 })
-                && day
-                    .head
-                    .and_then(|h| doc.tokens.get(h))
-                    .is_some_and(|h| start_clock <= h.span.start_char && h.span.end_char <= end)
+                && (day.head.is_some_and(|head| {
+                    doc.tokens.get(head).is_some_and(|token| {
+                        // A fused clock host such as 時に also holds its case particle.
+                        start_clock <= token.span.start_char
+                            && (token.span.end_char <= end || fused_ni && head == clock_id)
+                    })
+                })
+                // A day written directly before the clock can instead share
+                // the clock's own governor.
+                    || (!genitive
+                        && (clock.span.start_char == start_clock
+                            // 零時 split as the number 零 before the host 時.
+                            || doc.syntax.iter().any(|number| {
+                                number.span.start_char == start_clock
+                                    && number.deprel == "nummod"
+                                    && number.head == Some(clock_id)
+                            }))
+                        && clock.head.is_some()
+                        && day.head == clock.head))
         });
         if !whole && !attached {
             continue;

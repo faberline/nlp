@@ -514,6 +514,48 @@ mod tests {
     }
 
     #[test]
+    fn retrospective_schedule_questions_keep_past_start_and_question_force() {
+        let glossary = TranslationGlossary::new();
+        for (jp, zh) in [
+            (
+                "会議は三時からだったかね。",
+                "會議當時是從三點開始的嗎？",
+            ),
+            (
+                "会議は三時からだったかね？",
+                "會議當時是從三點開始的嗎？",
+            ),
+            (
+                "授業は朝九時からだったかね？",
+                "課當時是從早上九點開始的嗎？",
+            ),
+            (
+                "試験は四時からだったかね。",
+                "考試當時是從四點開始的嗎？",
+            ),
+            (
+                "会議は三時からだった。",
+                "會議當時是從三點開始的。",
+            ),
+            ("会議は三時からですか。", "會議從三點開始嗎？"),
+        ] {
+            assert_eq!(translate(jp, &glossary), zh, "{jp}");
+        }
+
+        let spatial = translate("荷物は玄関からだったかね。", &glossary);
+        assert!(spatial.contains("從玄關"), "{spatial}");
+        assert!(!spatial.contains("開始"), "{spatial}");
+
+        let causal = translate("授業は九時からだから、早く行きます。", &glossary);
+        assert!(causal.contains("因為"), "{causal}");
+        assert!(!causal.contains("開始嗎"), "{causal}");
+
+        let ending = translate("会議は三時までだったかね。", &glossary);
+        assert!(ending.contains("到三點"), "{ending}");
+        assert!(!ending.contains("從三點"), "{ending}");
+    }
+
+    #[test]
     fn opaque_subject_times_and_questions_preserve_the_user_spelling() {
         let mut glossary = TranslationGlossary::new();
         for (source, text) in [

@@ -351,113 +351,6 @@ fn expected_keys(rows: &[Row]) -> Vec<String> {
     keys
 }
 
-/// Parses `baseline.tsv` and requires exactly the `expected` keys, each once, each finite.
-fn parse_baseline(text: &str, expected: &[String]) -> Result<Baseline, String> {
-    let mut challenge_sha = String::new();
-    let mut chrf = BTreeMap::new();
-    for line in text.lines() {
-        if let Some(rest) = line.strip_prefix("# challenge_sha256\t") {
-            challenge_sha = rest.trim().to_owned();
-            continue;
-        }
-        if line.starts_with('#') || line.starts_with("key\t") || line.trim().is_empty() {
-            continue;
-        }
-        let cols: Vec<&str> = line.split('\t').collect();
-        let value: f64 = cols
-            .get(2)
-            .and_then(|v| v.parse().ok())
-            .ok_or_else(|| format!("bad baseline line: {line:?}"))?;
-        if !value.is_finite() {
-            return Err(format!("non-finite chrF in baseline line: {line:?}"));
-        }
-        if chrf.insert(cols[0].to_owned(), value).is_some() {
-            return Err(format!("duplicate baseline key {:?}", cols[0]));
-        }
-    }
-    if challenge_sha.is_empty() {
-        return Err("baseline has no challenge_sha256 line".to_owned());
-    }
-    let missing: Vec<&str> = expected
-        .iter()
-        .filter(|k| !chrf.contains_key(k.as_str()))
-        .map(String::as_str)
-        .collect();
-    if !missing.is_empty() {
-        return Err(format!("baseline is missing keys: {}", missing.join(", ")));
-    }
-    let unknown: Vec<&str> = chrf
-        .keys()
-        .filter(|k| !expected.contains(k))
-        .map(String::as_str)
-        .collect();
-    if !unknown.is_empty() {
-        return Err(format!("baseline has unknown keys: {}", unknown.join(", ")));
-    }
-    Ok(Baseline {
-        challenge_sha,
-        chrf,
-    })
-}
-
-fn env_flag(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|v| !v.is_empty() && v != "0")
-}
-
-fn chrf_below_baseline(key: &str, now: f64, baseline: f64) -> bool {
-    if !now.is_finite() {
-        return true;
-    }
-    if matches!(key, "overall" | "set/dev") {
-        // Baselines are serialized to two decimals; compare at that same precision.
-        let reported_now: f64 = format!("{now:.2}")
-            .parse()
-            .expect("formatted finite chrF is a number");
-        reported_now < baseline
-    } else {
-        now + CHRF_TOLERANCE < baseline
-    }
-}
-
-#[test]
-fn aggregate_ratchet_uses_baseline_precision_and_other_keys_keep_tolerance() {
-    for key in ["overall", "set/dev"] {
-        assert!(chrf_below_baseline(key, 29.47, 29.48));
-        assert!(chrf_below_baseline(key, 29.38, 29.48));
-        assert!(!chrf_below_baseline(key, 29.476, 29.48));
-        assert!(!chrf_below_baseline(key, 29.48, 29.48));
-        assert!(!chrf_below_baseline(key, 29.49, 29.48));
-        assert!(chrf_below_baseline(key, f64::NAN, 29.48));
-        assert!(chrf_below_baseline(key, f64::INFINITY, 29.48));
-    }
-    for key in ["dev/case_particles", "set/test"] {
-        assert!(!chrf_below_baseline(key, 29.0, 29.5));
-        assert!(chrf_below_baseline(key, 28.99, 29.5));
-        assert!(chrf_below_baseline(key, f64::NAN, 29.5));
-    }
-}
-
-#[test]
-fn chrf_metric_sanity() {
-    assert!((chrf("我去。", "我去。") - 100.0).abs() < 1e-9);
-    assert_eq!(chrf("", "我去。"), 0.0);
-    assert_eq!(chrf("天氣", "我去。"), 0.0);
-    let partial = chrf("我去了。", "我去。");
-    assert!(partial > 0.0 && partial < 100.0);
-    // Recall is weighted more than precision (beta = 2).
-    assert!(chrf("我去", "我去。") < chrf("我去。。", "我去。"));
-}
-
-#[test]
-fn kana_detection_covers_halfwidth_katakana() {
-    assert!(has_kana("東京へ"));
-    assert!(has_kana("コーヒー"));
-    assert!(has_kana("ｺｰﾋｰ"));
-    assert!(has_kana("咖啡ｺ"));
-    assert!(!has_kana("東京ー"));
-    assert!(!has_kana("咖啡・紅茶"));
-}
-
 fn parse_duration_particle_mo_dev(text: &str) -> Result<Vec<Row>, String> {
     // Reject held-out rows before parsing row content or exposing any row IDs in errors.
     if text
@@ -583,6 +476,113 @@ fn ja_zh_hant_duration_particle_mo_dev_report() {
         );
         assert_eq!(agg.errors, 0, "translation errors in {group}");
     }
+}
+
+/// Parses `baseline.tsv` and requires exactly the `expected` keys, each once, each finite.
+fn parse_baseline(text: &str, expected: &[String]) -> Result<Baseline, String> {
+    let mut challenge_sha = String::new();
+    let mut chrf = BTreeMap::new();
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("# challenge_sha256\t") {
+            challenge_sha = rest.trim().to_owned();
+            continue;
+        }
+        if line.starts_with('#') || line.starts_with("key\t") || line.trim().is_empty() {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        let value: f64 = cols
+            .get(2)
+            .and_then(|v| v.parse().ok())
+            .ok_or_else(|| format!("bad baseline line: {line:?}"))?;
+        if !value.is_finite() {
+            return Err(format!("non-finite chrF in baseline line: {line:?}"));
+        }
+        if chrf.insert(cols[0].to_owned(), value).is_some() {
+            return Err(format!("duplicate baseline key {:?}", cols[0]));
+        }
+    }
+    if challenge_sha.is_empty() {
+        return Err("baseline has no challenge_sha256 line".to_owned());
+    }
+    let missing: Vec<&str> = expected
+        .iter()
+        .filter(|k| !chrf.contains_key(k.as_str()))
+        .map(String::as_str)
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!("baseline is missing keys: {}", missing.join(", ")));
+    }
+    let unknown: Vec<&str> = chrf
+        .keys()
+        .filter(|k| !expected.contains(k))
+        .map(String::as_str)
+        .collect();
+    if !unknown.is_empty() {
+        return Err(format!("baseline has unknown keys: {}", unknown.join(", ")));
+    }
+    Ok(Baseline {
+        challenge_sha,
+        chrf,
+    })
+}
+
+fn env_flag(name: &str) -> bool {
+    std::env::var(name).is_ok_and(|v| !v.is_empty() && v != "0")
+}
+
+fn chrf_below_baseline(key: &str, now: f64, baseline: f64) -> bool {
+    if !now.is_finite() {
+        return true;
+    }
+    if matches!(key, "overall" | "set/dev") {
+        // Baselines are serialized to two decimals; compare at that same precision.
+        let reported_now: f64 = format!("{now:.2}")
+            .parse()
+            .expect("formatted finite chrF is a number");
+        reported_now < baseline
+    } else {
+        now + CHRF_TOLERANCE < baseline
+    }
+}
+
+#[test]
+fn aggregate_ratchet_uses_baseline_precision_and_other_keys_keep_tolerance() {
+    for key in ["overall", "set/dev"] {
+        assert!(chrf_below_baseline(key, 29.47, 29.48));
+        assert!(chrf_below_baseline(key, 29.38, 29.48));
+        assert!(!chrf_below_baseline(key, 29.476, 29.48));
+        assert!(!chrf_below_baseline(key, 29.48, 29.48));
+        assert!(!chrf_below_baseline(key, 29.49, 29.48));
+        assert!(chrf_below_baseline(key, f64::NAN, 29.48));
+        assert!(chrf_below_baseline(key, f64::INFINITY, 29.48));
+    }
+    for key in ["dev/case_particles", "set/test"] {
+        assert!(!chrf_below_baseline(key, 29.0, 29.5));
+        assert!(chrf_below_baseline(key, 28.99, 29.5));
+        assert!(chrf_below_baseline(key, f64::NAN, 29.5));
+    }
+}
+
+#[test]
+fn chrf_metric_sanity() {
+    assert!((chrf("我去。", "我去。") - 100.0).abs() < 1e-9);
+    assert_eq!(chrf("", "我去。"), 0.0);
+    assert_eq!(chrf("天氣", "我去。"), 0.0);
+    let partial = chrf("我去了。", "我去。");
+    assert!(partial > 0.0 && partial < 100.0);
+    // Recall is weighted more than precision (beta = 2).
+    assert!(chrf("我去", "我去。") < chrf("我去。。", "我去。"));
+}
+
+#[test]
+fn kana_detection_covers_halfwidth_katakana() {
+    assert!(has_kana("東京へ"));
+    assert!(has_kana("コーヒー"));
+    assert!(has_kana("ｺｰﾋｰ"));
+    assert!(has_kana("咖啡ｺ"));
+    assert!(!has_kana("東京ー"));
+    assert!(!has_kana("咖啡・紅茶"));
 }
 
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";

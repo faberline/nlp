@@ -521,3 +521,22 @@ fn other_sources_are_not_schedules() {
     let duration = run("作業は三時間十五分です。", &[]).target_text;
     assert!(!duration.contains('點'), "{duration}");
 }
+
+#[test]
+fn a_softened_request_keeps_the_venue_marker() {
+    check_terms(
+        "ここで写真を撮らないでくださいね。",
+        &[(GlossaryKind::Place, "ここで", "此處")],
+        "請不要在此處拍攝照片呢。",
+    );
+}
+
+#[test]
+fn other_named_meals_also_come_before_the_trip() {
+    for meal in ["夕飯", "朝飯", "昼飯", "晩飯"] {
+        let source = format!("{meal}を食べて、学校へ行きました。");
+        let output = run(&source, &[(GlossaryKind::DomainTerm, "食べて", "吃完後")]).target_text;
+        let (before, _) = output.split_once("吃完後").expect(&output);
+        assert!(!before.is_empty(), "{source}: {output}");
+    }
+}

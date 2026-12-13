@@ -794,6 +794,18 @@ fn glossary_prohibition_dev_bank_accepts_only_complete_dev_rows() {
         parse_glossary_prohibition_dev(&format!(
             "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
             row.replacen(
+                "ここでたばこを吸わないでください。",
+                "ここでたばこを吸わないでください。家でもたばこを吸わないでください。",
+                1
+            )
+        ))
+        .is_err(),
+        "each Japanese source must contain exactly one target term surface"
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen(
                 "\t這裡禁止抽菸。\t\t吸わない",
                 "\t這裡禁止抽菸。\t請勿在這裡抽菸。\t吸わない",
                 1

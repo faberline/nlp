@@ -140,8 +140,21 @@ class B1GlossTest(unittest.TestCase):
             with self.subTest(surface=surface):
                 self.assertEqual(self.source.get((surface, "ja", decided, mask)), gloss)
 
+    def test_degree_adverbs_leave_negation_to_the_sentence(self):
+        for surface, gloss in {
+            "もうとう": "絲毫",
+            "毛頭": "絲毫",
+            "いっこうに": "一點也",
+            "何ら": "絲毫",
+            "なんにも": "什麼都",
+            "びくとも": "一動也",
+        }.items():
+            with self.subTest(surface=surface):
+                self.assertEqual(self.source.get((surface, "ja", "ADV", "ADV")), gloss)
+        self.assertEqual(self.source.get(("毛頭ない", "ja", "ADJ", "ADJ")), "毫無")
+
     def test_deferred_entries_keep_their_original_lexicon_rows(self):
-        for surface in ("まんざら", "浜", "濱", "石垣"):
+        for surface in ("まんざら", "あながち", "かならずしも", "滅多に", "浜", "濱", "石垣"):
             with self.subTest(surface=surface):
                 self.assertFalse(any(key[0] == surface for key in self.source))
 

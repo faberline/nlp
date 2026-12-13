@@ -619,6 +619,75 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
 }
 
+fn duration_mo_rows() -> String {
+    let mut rows = Vec::new();
+    for i in 0..16 {
+        rows.push(format!(
+            "dm{i}\tdev\tdaily\t{}\t{source}\t{reference}",
+            if i < 8 {
+                DURATION_MO_NEGATIVE_GROUP
+            } else {
+                DURATION_MO_CONTROL_GROUP
+            },
+            source = format!("例文{i}。"),
+            reference = format!("參考{i}。"),
+        ));
+    }
+    format!("{HEADER}\n{}\n", rows.join("\n"))
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_duplicate_ids() {
+    let bank = duration_mo_rows();
+    let duplicate = bank.replace("dm7\tdev", "dm0\tdev");
+    let err = parse_duration_mo_dev(&duplicate).err().expect("duplicate ID rejected");
+    assert!(err.contains("duplicate id"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_unknown_groups() {
+    let bank = duration_mo_rows();
+    let unknown = bank.replace(DURATION_MO_CONTROL_GROUP, "duration_mo_other");
+    let err = parse_duration_mo_dev(&unknown).err().expect("unknown group rejected");
+    assert!(err.contains("expected only"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_non_dev_rows() {
+    let bank = duration_mo_rows();
+    let non_dev = bank.replacen("\tdev\t", "\ttest\t", 1);
+    let err = parse_duration_mo_dev(&non_dev).err().expect("non-dev row rejected");
+    assert!(err.contains("only dev"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_missing_groups() {
+    let mut bank = duration_mo_rows();
+    bank = bank
+        .lines()
+        .filter(|line| !line.contains(DURATION_MO_CONTROL_GROUP))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let err = parse_duration_mo_dev(&bank).err().expect("missing group rejected");
+    assert!(err.contains("both required groups"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_rejects_wrong_group_counts() {
+    let mut bank = duration_mo_rows();
+    bank = bank.replace("dm5\tdev\tdaily\tduration_mo_negative", "dm5\tdev\tdaily\tduration_mo_control");
+    let err = parse_duration_mo_dev(&bank).err().expect("wrong count rejected");
+    assert!(err.contains("expected 8 rows per group"), "{err}");
+}
+
+#[test]
+fn duration_mo_dev_bank_accepts_exact_groups_and_counts() {
+    let rows = parse_duration_mo_dev(&duration_mo_rows()).unwrap();
+    assert_eq!(rows.len(), 16);
+    assert_eq!(rows.iter().filter(|r| r.phenomenon == DURATION_MO_NEGATIVE_GROUP).count(), 8);
+    assert_eq!(rows.iter().filter(|r| r.phenomenon == DURATION_MO_CONTROL_GROUP).count(), 8);
+}
+
 #[test]
 fn ja_zh_hant_direct_prohibition_dev_report() {
     let path = data_dir().join("direct_prohibition_dev.tsv");

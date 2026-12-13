@@ -9,8 +9,6 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
-- `shipping_recipient_dev.tsv`: development examples for recipients and destination controls.
-- `shipping_recipient_dev.tsv`: development examples for recipients and destination controls.
 
 ## `challenge.tsv` format
 
@@ -36,6 +34,25 @@ The runner rejects a row whose source or primary reference is empty after whites
 (an empty reference would give an empty output a chrF of 100). A blank alt reference is ignored.
 
 No tab or newline inside a field.
+
+### Shipping recipient development report
+
+The separate shipping recipient bank contains eight `shipping_recipient` rows and eight
+`shipping_recipient_control` rows. It tests `へ` and `に` with the same named recipient, other
+named and unnamed recipients, place destinations, a time phrase, a sentence without a named
+recipient, and verbs that do not mean sending. The references keep the sending action and its
+object when the source does.
+
+The bank has three glossary columns after the reference. Each listed term has an explicit
+`actor` or `place` kind, a source surface, and a Taiwan Chinese target. A row without a glossary
+term uses `-` in all three columns. The report builds the glossary from the public glossary
+configuration, prints the sorted glossary configuration hash and bank hash, checks source and
+target spans for specified terms, and reports scores with empty and fixed glossaries. The parser
+accepts only `dev` rows and exactly eight rows in each group.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_shipping_recipient_dev_report -- --exact --nocapture
+```
 
 ### Current size
 
@@ -81,37 +98,6 @@ existence negative (`ない`, `なかった`, `ありません`, `ありませ�
 
 The engine runs with an empty glossary, `TargetVariant::ZhHant` and no model directory,
 through `analyze_and_translate`, one sentence at a time.
-
-### Shipping recipient development report
-
-The separate shipping recipient bank contains eight `shipping_recipient` rows and eight
-`shipping_recipient_control` rows. It tests `へ` with named and unnamed people, the matched
-recipient pair with `へ` and `に`, destinations with a place glossary, a time phrase, a sentence
-without a named recipient, and verbs that do not mean sending. The references keep the sending
-action and its object when the source does.
-
-The bank has three glossary columns after the reference. Each listed term has an explicit
-`actor` or `place` kind, a source surface, and a Taiwan Chinese target. A row without a glossary
-term uses `-` in all three columns. The report builds the glossary through the public glossary
-configuration, prints the sorted glossary configuration hash and bank hash, and checks the
-source and target spans for each specified term. It reports scores with an empty glossary and
-with the fixed glossary. The parser accepts only `dev` rows and exactly eight rows in each named
-group.
-
-### Shipping recipient development report
-
-The separate shipping recipient bank contains eight `shipping_recipient` rows and eight
-`shipping_recipient_control` rows. It tests `へ` with named and unnamed people, `に` with a
-recipient, place destinations, a time phrase, a sentence without a named recipient, and verbs
-that do not mean sending. The references keep the sending action and its object when the source
-does.
-
-The bank has two glossary columns after the reference. A row uses both columns for one fixed
-domain term or uses `-` in both columns when it has no glossary term. The report builds a fixed
-glossary from these columns, prints the sorted glossary configuration hash and bank hash, and
-checks the source and target spans for each specified term. It reports scores with an empty
-glossary and with the fixed glossary. The parser accepts only `dev` rows and exactly eight rows
-in each named group.
 
 ## The dev/test rule
 

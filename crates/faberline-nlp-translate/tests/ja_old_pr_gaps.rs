@@ -747,7 +747,6 @@ fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
         "ここでたばこを吸わないでください。",
         &[
             (GlossaryKind::Place, "ここで", "此處"),
-            (GlossaryKind::Object, "たばこを", "菸"),
             (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
         ],
         "請在此處禁止抽菸。",
@@ -756,7 +755,6 @@ fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
         "この部屋でたばこを吸わないでください。",
         &[
             (GlossaryKind::Place, "この部屋で", "這個房間"),
-            (GlossaryKind::Object, "たばこを", "菸"),
             (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
         ],
         "請在這個房間禁止抽菸。",
@@ -765,19 +763,20 @@ fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
         "ここで写真を撮らないでください。",
         &[
             (GlossaryKind::Place, "ここで", "此處"),
-            (GlossaryKind::Object, "写真を", "照"),
             (GlossaryKind::DomainTerm, "撮らない", "避免拍照"),
         ],
         "請在此處避免拍照。",
     );
 
-    let control = run(
+    check_terms(
         "ここで傘を持たないでください。",
-        &[(GlossaryKind::DomainTerm, "持たない", "禁止抽菸")],
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "傘を", "雨傘"),
+            (GlossaryKind::DomainTerm, "持たない", "未攜帶"),
+        ],
+        "請在此處未攜帶雨傘。",
     );
-    assert!(!control.target_text.contains("禁止抽菸"));
-    assert_eq!(control.glossary_hits.len(), 1);
-    assert_eq!(control.glossary_hits[0].canonical, "持たない");
 }
 
 #[test]

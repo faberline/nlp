@@ -147,13 +147,6 @@ uncommitted evaluation files do not block writing. Those facts do not authorize 
 unmerged engine or data changes. Use the clean named `main` state described above. A reason in a
 baseline PR cannot make a failing engine or data PR pass by lowering the baseline.
 
-## Licence rule for sentences
-
-Every sentence and every reference in this set is written for this repository by its
-contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
-subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
-References are written before running the engine, and are never edited to match engine output.
-
 ## Clock daypart development bank
 
 `clock_daypart_dev.tsv` contains eight `clock_daypart` examples and eight
@@ -163,7 +156,7 @@ numeric clock-face positions, people returning to destinations, and ordinary obj
 returning to places. Every row is development data. The report rejects non-dev rows, unknown or
 missing groups, and groups that do not have exactly eight rows.
 
-To print the bank report, run this command:
+This command prints the bank report.
 
 ```bash
 cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_clock_daypart_dev_report -- --exact --nocapture
@@ -172,3 +165,10 @@ cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_clock_daypart
 The report prints the bank SHA-256 and, for each group, its row count, mean chrF and
 exact matches. This bank does not change `challenge.tsv`, `baseline.tsv`, or the
 challenge ratchet.
+
+## Licence rule for sentences
+
+Every sentence and every reference in this set is written for this repository by its
+contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
+subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
+References are written before running the engine, and are never edited to match engine output.

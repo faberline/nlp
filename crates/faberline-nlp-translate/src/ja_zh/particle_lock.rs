@@ -67,7 +67,15 @@ fn replacement_covers_de(replacement: &str) -> bool {
     let replacement = replacement.trim_start();
     // A location or means marker supplied by the caller already covers で.
     // A bare 用 or 以 can also begin place names such as 用餐區 or 以色列.
-    replacement.starts_with(['在', '於'])
+    let has_location_marker = |label: &str| label.trim_start().starts_with(['在', '於']);
+    has_location_marker(replacement)
+        || ["就", "只", "先", "僅", "仍", "靜候", "等候", "等待", "停留"]
+            .into_iter()
+            .any(|prefix| {
+                replacement
+                    .strip_prefix(prefix)
+                    .is_some_and(has_location_marker)
+            })
         || ["透過", "通過", "經由", "藉由", "藉助", "借助", "憑藉"]
             .into_iter()
             .any(|preposition| replacement.starts_with(preposition))

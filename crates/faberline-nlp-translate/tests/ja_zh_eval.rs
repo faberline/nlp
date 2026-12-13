@@ -432,12 +432,14 @@ fn ja_zh_hant_clock_daypart_dev_report() {
         parse_clock_daypart_dev(&bank).unwrap_or_else(|e| panic!("clock_daypart_dev.tsv: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    let aggregates = aggregate(&rows, &scored);
 
     println!("report\tclock_daypart_bank_sha256\t{}", sha256_hex(&bank));
     for group in CLOCK_DAYPART_GROUPS {
-        let agg = aggregate(&rows, &scored)
-            .into_iter()
-            .find_map(|(key, agg)| (key == format!("dev/{group}")).then_some(agg))
+        let key = format!("dev/{group}");
+        let agg = aggregates
+            .iter()
+            .find_map(|(candidate, agg)| (candidate == &key).then_some(agg))
             .expect("validated clock daypart group has a dev aggregate");
         println!(
             "report\tdev/{group}\tn={}\tchrF={:.2}\texact={}/{}",
@@ -510,12 +512,13 @@ fn kana_detection_covers_halfwidth_katakana() {
 }
 
 #[test]
-fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
+fn clock_daypart_dev_bank_rejects_non_dev_unknown_missing_and_short_groups() {
     let positive = "cd1\tdev\tdaily\tclock_daypart\t時計の針は午後に元の位置へ戻りました。\t時鐘指針下午回到原位了。";
     let control =
         "cd2\tdev\tdaily\tclock_daypart_control\t客は夕方に駅へ戻りました。\t客人傍晚回到車站。";
     let mut valid = format!("{HEADER}\n");
     let mut missing_group = format!("{HEADER}\n");
+    let mut short_groups = format!("{HEADER}\n");
     for index in 0..8 {
         let positive = positive.replacen("cd1", &format!("cdp{index:02}"), 1);
         let control = control.replacen("cd2", &format!("cdc{index:02}"), 1);
@@ -525,6 +528,12 @@ fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
         valid.push('\n');
         missing_group.push_str(&positive);
         missing_group.push('\n');
+        if index < 7 {
+            short_groups.push_str(&positive);
+            short_groups.push('\n');
+            short_groups.push_str(&control);
+            short_groups.push('\n');
+        }
     }
 
     assert!(parse_clock_daypart_dev(&valid).is_ok());
@@ -534,6 +543,7 @@ fn clock_daypart_dev_bank_rejects_non_dev_unknown_and_missing_groups() {
     assert!(parse_clock_daypart_dev(&format!("{valid}{unknown}\n")).is_err());
 
     assert!(parse_clock_daypart_dev(&missing_group).is_err());
+    assert!(parse_clock_daypart_dev(&short_groups).is_err());
 }
 
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";

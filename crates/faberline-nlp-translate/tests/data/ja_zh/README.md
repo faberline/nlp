@@ -153,3 +153,19 @@ Every sentence and every reference in this set is written for this repository by
 contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
 subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
 References are written before running the engine, and are never edited to match engine output.
+
+### Glossary prohibition report
+
+`glossary_prohibition_dev.tsv` contains only development sentences. Each row gives separate
+references for the empty-glossary control and the specified glossary. The parser checks that at
+least one specified-glossary reference contains the full specified rendering. The report scores
+each reference group with the original chrF metric. It prints the bank hash and a separate hash
+of the sorted glossary configuration so the scores can be checked against the same inputs.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_glossary_prohibition_dev_report -- --exact --nocapture
+```
+
+Compare the empty-glossary and specified-glossary scores on the named main and candidate
+revisions. Keep the bank and glossary hashes the same. Report only aggregate scores; do not add
+held-out sentences to this development bank.

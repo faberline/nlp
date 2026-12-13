@@ -6,7 +6,9 @@ use faberline_nlp::doc::SemanticClass;
 use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::GlossaryKind;
 
-use super::{Atom, Document, Span, Upos, is_floor_facility, return_endpoint, spatial_route_marker};
+use super::{
+    Atom, Document, Span, Upos, is_companion_person, is_instrument_bunsetsu, return_endpoint,
+};
 
 #[derive(Clone, Copy)]
 enum Argument {
@@ -112,29 +114,66 @@ fn marks_argument(chars: &[char], doc: &Document, span: Span, role: Argument) ->
     }
     match role {
         Argument::Object => link.deprel == "obj",
-        Argument::Venue => {
-            // Both venues and manner phrases can have the generic oblique link.
-            if link.deprel != "obl" || token.sem_class == Some(SemanticClass::Artifact) {
-                return false;
-            }
-            let head = Atom {
-                span: token.span,
-                surface: chars[token.span.start_char..token.span.end_char]
-                    .iter()
-                    .collect(),
-                lemma: token.lemma.clone(),
-                upos: token.upos,
-                doc_tok_idx: Some(noun),
-                head: link.head,
-                deprel: link.deprel.clone(),
-                is_locked: false,
-            };
-            token.sem_class == Some(SemanticClass::Location)
-                || return_endpoint::is_place(&head)
-                || is_floor_facility(&head, doc)
-                || spatial_route_marker(&head.surface).is_some()
-                || matches!(head.surface.as_str(), "入口" | "出口")
-        }
+        // A caller's Place is evidence for location. Do not let an oblique
+        // link turn clear manner or means into a venue.
+        Argument::Venue => link.deprel == "obl" && !is_manner_or_means(chars, doc, span, noun),
+    }
+}
+
+fn is_manner_or_means(chars: &[char], doc: &Document, span: Span, noun: usize) -> bool {
+    let token = &doc.tokens[noun];
+    let link = &doc.syntax[noun];
+    let head = Atom {
+        span: token.span,
+        surface: chars[token.span.start_char..token.span.end_char]
+            .iter()
+            .collect(),
+        lemma: token.lemma.clone(),
+        upos: token.upos,
+        doc_tok_idx: Some(noun),
+        head: link.head,
+        deprel: link.deprel.clone(),
+        is_locked: false,
+    };
+    if matches!(
+        token.sem_class,
+        Some(SemanticClass::Person | SemanticClass::Artifact)
+    ) || is_companion_person(&head)
+        || head.surface.ends_with('人')
+        || matches!(
+            head.surface.as_str(),
+            "自分"
+                | "自身"
+                | "全員"
+                | "ひとり"
+                | "ふたり"
+                | "自力"
+                | "独力"
+                | "人力"
+                | "急ぎ"
+                | "大急ぎ"
+                | "無料"
+                | "無償"
+        )
+    {
+        return true;
+    }
+
+    // A compound can end in an instrument word and still name a place:
+    // 出口 ends in 口. Check the full locked expression.
+    let phrase = Atom {
+        surface: chars[span.start_char..token.span.end_char].iter().collect(),
+        ..head
+    };
+    match phrase.surface.as_str() {
+        "車" | "電車" | "バス" | "自転車" | "近道" => link
+            .head
+            .and_then(|id| doc.tokens.get(id))
+            .and_then(|verb| verb.lemma.as_deref())
+            .is_some_and(|verb| matches!(verb, "行く" | "来る" | "帰る" | "戻る" | "向かう")),
+        "手作業" | "手動" | "手書き" | "手入力" | "手分け" | "機械" | "地図" | "大声"
+        | "日本語" | "英語" | "中国語" => true,
+        _ => is_instrument_bunsetsu(std::slice::from_ref(&phrase)),
     }
 }
 

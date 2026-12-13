@@ -726,6 +726,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if target == TargetVariant::ZhHant {
         copular_time::mark_starts(&mut atoms, doc, sentence_idx);
+        copular_time::localize_tentative_question_stops(&mut atoms, doc, sentence_idx);
         mechanism::mark(&mut atoms);
     }
     honorifics.enter_sentence(

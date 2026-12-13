@@ -218,6 +218,36 @@ pub(super) fn mark_starts(atoms: &mut [Atom], doc: &Document, sentence: usize) {
     }
 }
 
+/// Japanese can end a tentative schedule question with a full stop.
+pub(super) fn localize_tentative_question_stops(
+    atoms: &mut [Atom],
+    doc: &Document,
+    sentence: usize,
+) {
+    for end in 2..atoms.len() {
+        let (ka, ne, stop) = (&atoms[end - 2], &atoms[end - 1], &atoms[end]);
+        if stop.is_locked
+            || stop.surface != "。"
+            || !discourse_particle(ka, "か")
+            || !discourse_particle(ne, "ね")
+            || ne.span.end_char != stop.span.start_char
+        {
+            continue;
+        }
+        let start = atoms[..end - 2]
+            .iter()
+            .rposition(super::is_punct_atom)
+            .map_or(0, |at| at + 1);
+        if render(&atoms[start..end], doc, sentence, TargetVariant::ZhHant).is_some() {
+            atoms[end].surface = "？".to_owned();
+        }
+    }
+}
+
+fn discourse_particle(atom: &Atom, surface: &str) -> bool {
+    !atom.is_locked && atom.surface == surface && atom.deprel == "discourse"
+}
+
 fn closes_sentence(rest: &[Atom]) -> bool {
     rest.iter().all(|a| {
         !a.is_locked && matches!(a.surface.as_str(), "か" | "ね" | "よ" | "。" | "？" | "?")
@@ -313,12 +343,8 @@ pub(super) fn render(
     let (boundary, suffix) = suffix.split_first()?;
     let (suffix, ending) = match suffix {
         [words @ .., part, ne]
-            if !part.is_locked
-                && !ne.is_locked
-                && matches!(part.surface.as_str(), "か" | "よ")
-                && ne.surface == "ね"
-                && part.deprel == "discourse"
-                && ne.deprel == "discourse" =>
+            if (discourse_particle(part, "か") || discourse_particle(part, "よ"))
+                && discourse_particle(ne, "ね") =>
         {
             (words, if part.surface == "か" { "嗎" } else { "呢" })
         }

@@ -496,8 +496,15 @@ fn polite_request(
     let (noun, marker) = object(before, verb)?;
     let (mut render, mut terms) = separate_verbs(locks, &[(verb.span, through(verb, request))]);
     // ください lies outside the shorter match and still supplies the request.
+    // The term may stop at ない or at its で; ください supplies the request.
+    let before_request = through(verb, connector);
+    let without_connector = Span {
+        start_char: before_request.start_char,
+        end_char: connector.span.start_char,
+    };
     if let Some(index) = render.locks.iter().position(|lock| {
-        kind(lock) == Some(GlossaryKind::DomainTerm) && lock.source_span == through(verb, connector)
+        kind(lock) == Some(GlossaryKind::DomainTerm)
+            && (lock.source_span == before_request || lock.source_span == without_connector)
     }) {
         let lock = render.locks.remove(index);
         terms.add(verb.span, &lock, Coverage::BeforeRequest);

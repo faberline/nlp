@@ -293,3 +293,76 @@ fn a_time_term_and_a_verb_term_apply_together() {
         "我在六點整撰寫信。",
     );
 }
+
+#[test]
+fn a_locked_venue_keeps_its_at_in_a_request() {
+    for (source, term, label, expected) in [
+        (
+            "ここで写真を撮らないでください。",
+            "ここで",
+            "此處",
+            "請不要在此處拍攝照片。",
+        ),
+        (
+            "公園でたばこを吸わないでください。",
+            "公園で",
+            "指定公園",
+            "請不要在指定公園抽菸。",
+        ),
+        (
+            "図書館で本を読まないでください。",
+            "図書館で",
+            "閱覽室",
+            "請不要在閱覽室讀書。",
+        ),
+        (
+            "ここで写真を撮ってください。",
+            "ここで",
+            "此處",
+            "請在此處拍攝照片。",
+        ),
+        // A label that already says "at" is not given a second one.
+        (
+            "ここで写真を撮らないでください。",
+            "ここで",
+            "在此處",
+            "請不要在此處拍攝照片。",
+        ),
+    ] {
+        check_terms(source, &[(GlossaryKind::Place, term, label)], expected);
+    }
+}
+
+#[test]
+fn a_locked_object_with_wo_stays_after_its_verb() {
+    for (source, term, label, expected) in [
+        ("本を読まないでください。", "本を", "書本", "請不要讀書本。"),
+        (
+            "ここで写真を撮らないでください。",
+            "写真を",
+            "相片",
+            "請不要在這裡拍攝相片。",
+        ),
+        (
+            "ここでこの写真を撮らないでください。",
+            "この写真を",
+            "這張相片",
+            "請不要在這裡拍攝這張相片。",
+        ),
+    ] {
+        check_terms(source, &[(GlossaryKind::Object, term, label)], expected);
+    }
+}
+
+#[test]
+fn a_negative_verb_term_without_de_keeps_the_request_order() {
+    check_terms(
+        "ここで写真を撮らないでください。",
+        &[
+            (GlossaryKind::DomainTerm, "撮らない", "不要拍攝"),
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "写真を", "相片"),
+        ],
+        "請在此處不要拍攝相片。",
+    );
+}

@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+dmn01	dev	daily	duration_mo_negative	私は十分間も立っていられなかった。	我連站十分鐘都站不住。
+dmn02	dev	daily	duration_mo_negative	彼女は先生を五分も待てなかった。	她連等老師五分鐘都沒辦法。
+dmn03	dev	daily	duration_mo_negative	子どもたちは暑さで三十分も外を歩けなかった。	孩子們熱得連在外面走三十分鐘都辦不到。
+dmn04	dev	daily	duration_mo_negative	私は友人と二時間も話せなかった。	我連和朋友聊兩小時都沒辦法。
+dmn05	dev	daily	duration_mo_negative	この狭い廊下では、彼は十分も走れなかった。	在這條狹窄的走廊裡，他連跑十分鐘都沒辦法。
+dmn06	dev	daily	duration_mo_negative	父は痛みで三十分も眠れなかった。	爸爸痛得連睡三十分鐘都辦不到。
+dmn07	dev	daily	duration_mo_negative	彼は十分も待たずに、店を出た。	他連十分鐘都沒等，就走出店門了。
+dmn08	dev	daily	duration_mo_negative	私は友人を三十分間も待たずに帰りました。	我沒等朋友滿三十分鐘就回去了。
+dmn09	dev	daily	duration_mo_control	私は十分間立っていられた。	我可以站十分鐘。
+dmn10	dev	daily	duration_mo_control	彼女は先生を五分待てた。	她能等老師五分鐘。
+dmn11	dev	daily	duration_mo_control	彼は同僚と話さなかった。	他沒有和同事聊天。
+dmn12	dev	daily	duration_mo_control	彼女は会議で資料を見なかった。	她在會議上沒有看那份資料。
+dmn13	dev	daily	duration_mo_control	十分に休んでから家に帰った。	充分休息後才回家。
+dmn14	dev	daily	duration_mo_control	兄も先生を待った。	哥哥也等了老師。
+dmn15	dev	daily	duration_mo_control	彼は十分待ってから店を出た。	他等了十分鐘才走出店門。
+dmn16	dev	daily	duration_mo_control	私は友人を三十分間待ってから帰りました。	我等朋友等了三十分鐘才回去。

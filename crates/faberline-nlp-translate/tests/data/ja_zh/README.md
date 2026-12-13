@@ -125,6 +125,25 @@ revisions with the same bank hash. Record both group scores. The prohibition sco
 must rise and the control score may drop by at most 0.5 points. Run the challenge
 ratchet as part of the same check.
 
+### Duration plus `も` negative report
+
+`duration_mo_negative_dev_v1.tsv` is a separate, author-written development bank for the
+duration-plus-`も` negative use tracked by issue #310. It has eight target rows and eight
+controls. The target rows cover inability to continue for a stated duration and leaving or
+returning without waiting that full duration. The controls cover ordinary negatives, an
+ichidan verb, duration without `も`, degree `十分に`, and `も` outside the duration.
+
+The runner validates unique IDs, `dev`-only rows, the two known groups, and eight rows per
+group. It prints the bank SHA-256 and each group's row count, chrF, and exact-match count.
+Run it with:
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_mo_dev_report -- --exact --nocapture
+```
+
+Write the references before measuring the engine. Report scores for a named engine revision
+and compare the target and control groups on the same bank hash.
+
 ## How to update the baseline
 
 First merge the engine and data changes that the baseline will reflect. Then start from a clean

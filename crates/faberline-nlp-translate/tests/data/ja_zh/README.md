@@ -110,25 +110,6 @@ stores its SHA-256), or when `baseline.tsv` does not contain exactly one finite 
 aggregate key (`overall`, `set/dev`, `set/test`, and one `dev/<phenomenon>` per phenomenon), with
 no duplicate or unknown keys.
 
-### Duration + `も` report
-
-`duration_particle_mo_dev.tsv` is an independent development bank for positive duration
-phrases where `duration + も` marks an unexpectedly long span. It has eight emphasis
-examples and eight controls. Controls include ordinary durations, `も` with a person,
-and non-duration uses of `も`. The bank uses only `dev` rows and does not belong to the
-challenge ratchet.
-
-Run the report on a named main or candidate revision:
-
-```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_particle_mo_dev_report -- --exact --nocapture
-```
-
-The report prints the bank SHA-256, then each group's row count, mean chrF and
-exact-match count. It uses the challenge scorer. Run it on main and the candidate with
-the same bank hash when measuring a future change. Negative duration uses are outside
-this bank.
-
 ### Direct prohibition report
 
 The separate development bank uses the same columns and metric as the challenge.
@@ -172,3 +153,22 @@ Every sentence and every reference in this set is written for this repository by
 contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
 subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
 References are written before running the engine, and are never edited to match engine output.
+
+### Duration + `も` report
+
+`duration_particle_mo_dev.tsv` is an independent development bank for positive duration
+phrases where `duration + も` marks an unexpectedly long span. It has eight emphasis
+examples and eight controls. Controls include ordinary durations, `も` with a person,
+and non-duration uses of `も`. The bank uses only `dev` rows and does not belong to the
+challenge ratchet.
+
+Run the report on a named main or candidate revision:
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_duration_particle_mo_dev_report -- --exact --nocapture
+```
+
+The report prints the bank SHA-256, then each group's row count, mean chrF and
+exact-match count. It uses the challenge scorer. Run it on main and the candidate with
+the same bank hash when measuring a future change. Negative duration uses are outside
+this bank.

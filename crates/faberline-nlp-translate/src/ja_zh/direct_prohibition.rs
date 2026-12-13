@@ -108,6 +108,7 @@ const REMARK_ADVERBS: &[&str] = &[
     "なるほど",
     "意外と",
     "案外",
+    "確かに",
 ];
 
 /// Adverbs that already carry a negative reading of their own.
@@ -123,6 +124,8 @@ const ARTIFACT_TOPICS: &[&str] = &[
     "時計",
     "エンジン",
     "パソコン",
+    "端末",
+    "ロボット",
 ];
 
 // These intransitive predicates describe how the artifact itself behaves.
@@ -277,6 +280,19 @@ fn clause_start(text: &[String], end: usize) -> usize {
         .map_or(0, |i| i + 1)
 }
 
+fn first_person_condition(prefix: &[String]) -> bool {
+    let mut words = prefix.iter().rev().skip_while(|word| is_comma(word));
+    words.next().is_some_and(|word| word == "なら")
+        && words
+            .next()
+            .is_some_and(|word| word == "自分" || FIRST_PERSON.contains(&word.as_str()))
+}
+
+fn is_artifact(word: &str) -> bool {
+    ARTIFACT_TOPICS.contains(&word)
+        || lookup_ja(word).is_some_and(|entry| entry.sem_class == Some(SemanticClass::Artifact))
+}
+
 fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str) -> bool {
     let text: Vec<String> = atoms.iter().map(|a| source(chars, a)).collect();
     // 繁盛するな: the noun belongs to the verb.
@@ -294,7 +310,12 @@ fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str
         .iter()
         .chain(&text[na + 1..])
         .any(|w| REMARK_ADVERBS.contains(&w.as_str()))
-        || near.windows(2).any(|w| w[0] == "これ" && w[1] == "で")
+        || near.windows(2).any(|w| {
+            matches!(
+                (w[0].as_str(), w[1].as_str()),
+                ("これ", "で") | ("確か", "に")
+            )
+        })
     {
         return true;
     }
@@ -312,21 +333,17 @@ fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str
         && (near
             .windows(2)
             .any(|w| FIRST_PERSON.contains(&w[0].as_str()) && matches!(w[1].as_str(), "は" | "も"))
-            || clause >= 2
-                && text[clause - 1] == "なら"
-                && FIRST_PERSON.contains(&text[clause - 2].as_str()))
+            || first_person_condition(&text[..clause]))
     {
         return true;
     }
-    // A machine or vehicle as a topic describes its behavior. Its use with
-    // で or を does not rule out a command.
+    // The topic may have は or be set off by a comma. Restrict the rule to
+    // intransitive behavior so a command can still target an artifact.
     if ARTIFACT_BEHAVIORS.contains(&verb)
-        && near.windows(2).any(|w| {
-            matches!(w[1].as_str(), "は" | "も")
-                && (ARTIFACT_TOPICS.contains(&w[0].as_str())
-                    || lookup_ja(&w[0])
-                        .is_some_and(|entry| entry.sem_class == Some(SemanticClass::Artifact)))
-        })
+        && (near
+            .windows(2)
+            .any(|w| matches!(w[1].as_str(), "は" | "も") && is_artifact(&w[0]))
+            || clause >= 2 && is_comma(&text[clause - 1]) && is_artifact(&text[clause - 2]))
     {
         return true;
     }
@@ -590,40 +607,56 @@ impl Parts {
         let mut text = String::new();
         let mut parts = Vec::new();
         let mut end_char = 0;
-        let mut emit = |range: Range<usize>, part: &str| {
+        let mut emit = |range: Range<usize>,
+                        prefix: &str,
+                        (body, clauses): (String, Vec<ClauseAlignment>),
+                        suffix: &str| {
             let start_char = end_char;
-            end_char += part.chars().count();
-            text.push_str(part);
-            parts.push((
-                Span {
-                    start_char: atoms[range.start].span.start_char,
-                    end_char: atoms[range.end - 1].span.end_char,
-                },
-                Span {
-                    start_char,
-                    end_char,
-                },
-            ));
-        };
-        let render_limit =
-            |range: &Range<usize>, translate: &mut dyn FnMut(Range<usize>) -> String| {
-                let prefix = if self.limit_exists { "有" } else { "" };
-                let end = range.end - if self.limit_exists { 3 } else { 1 };
-                format!("{prefix}{}之前", translate(range.start..end))
+            let prefix_chars = prefix.chars().count();
+            let body_chars = body.chars().count();
+            end_char += prefix_chars + body_chars + suffix.chars().count();
+            text.push_str(prefix);
+            text.push_str(&body);
+            text.push_str(suffix);
+            let source = Span {
+                start_char: atoms[range.start].span.start_char,
+                end_char: atoms[range.end - 1].span.end_char,
             };
-        let mut translate = |range| render(range).0;
+            let target = Span {
+                start_char,
+                end_char,
+            };
+            if let Some(embedded) =
+                embedded_alignment(source, target, body_chars, prefix_chars, clauses)
+            {
+                parts.extend(embedded);
+            } else {
+                parts.push((source, target));
+            }
+        };
+        let limit_fragment = |range: &Range<usize>| {
+            let (prefix, trim) = if self.limit_exists {
+                ("有", 3)
+            } else {
+                ("", 1)
+            };
+            (prefix, range.start..range.end - trim)
+        };
         if let Some(limit) = &self.limit
             && self.report.is_none()
         {
-            emit(limit.clone(), &render_limit(limit, &mut translate));
+            let (prefix, fragment) = limit_fragment(limit);
+            emit(limit.clone(), prefix, render(fragment), "之前");
         }
         if let Some(topic) = &self.topic {
-            emit(topic.clone(), &translate(topic.clone()));
+            emit(topic.clone(), "", render(topic.clone()), "");
         }
         for modifier in &self.modifiers {
-            let phrase = speech_modifier(atoms, chars, modifier.clone())
-                .map_or_else(|| translate(modifier.clone()), str::to_owned);
-            emit(modifier.clone(), &phrase);
+            let phrase = speech_modifier(atoms, chars, modifier.clone()).map_or_else(
+                || render(modifier.clone()),
+                |piece| (piece.to_owned(), Vec::new()),
+            );
+            emit(modifier.clone(), "", phrase, "");
         }
         if let Some(report) = &self.report {
             let verb = &atoms[report.start];
@@ -641,39 +674,34 @@ impl Parts {
                         || !plain_say
                             && !matches!(action.as_str(), "警告" | "命令" | "指示" | "拜託") =>
                 {
-                    emit(
-                        listener.clone(),
-                        &format!("對{}", translate(listener.clone())),
-                    );
-                    emit(report.clone(), &action);
+                    emit(listener.clone(), "對", render(listener.clone()), "");
+                    emit(report.clone(), "", (action, Vec::new()), "");
                 }
                 Some(listener) => {
-                    emit(report.clone(), if plain_say { "叫" } else { &action });
-                    emit(listener.clone(), &translate(listener.clone()));
+                    let action = if plain_say { "叫".to_owned() } else { action };
+                    emit(report.clone(), "", (action, Vec::new()), "");
+                    emit(listener.clone(), "", render(listener.clone()), "");
                 }
-                None => emit(report.clone(), &action),
+                None => emit(report.clone(), "", (action, Vec::new()), ""),
             }
         }
         if let Some(limit) = &self.limit
             && self.report.is_some()
         {
-            emit(limit.clone(), &render_limit(limit, &mut translate));
+            let (prefix, fragment) = limit_fragment(limit);
+            emit(limit.clone(), prefix, render(fragment), "之前");
         }
-        let (command, command_clauses) = render(self.command.clone());
-        let command_chars = command.chars().count();
-        let command = if self.quoted {
-            format!("「{command}」。")
+        let (prefix, suffix) = if self.quoted {
+            ("「", "」。")
         } else {
-            format!("{command}。")
+            ("", "。")
         };
-        emit(self.command.clone(), &command);
-        if let Some((source, target)) = parts.last().copied()
-            && let Some(clauses) =
-                embedded_alignment(source, target, command_chars, self.quoted, command_clauses)
-        {
-            parts.pop();
-            parts.extend(clauses);
-        }
+        emit(
+            self.command.clone(),
+            prefix,
+            render(self.command.clone()),
+            suffix,
+        );
         if target == TargetVariant::ZhHans {
             let mut target_spans: Vec<_> = parts.iter().map(|(_, span)| *span).collect();
             text = convert_zh_text_to_target_with_spans(&text, target, &mut target_spans);
@@ -787,9 +815,12 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
 
     let mut start = parts.take_topic(&text, 0..na, &["は"]);
     if parts.report.is_some() {
-        // A person with に inside the deadline-bounded command is an
-        // argument of that command, not the person who heard the report.
-        let end = limit_marker(atoms, &text, start..na).unwrap_or(na);
+        // A subordinate clause belongs with the command. Do not look past
+        // its marker for the listener of the report.
+        let deadline = limit_marker(atoms, &text, start..na).unwrap_or(na);
+        let end = (start..deadline)
+            .find(|&i| atoms[i].upos == Some(Upos::Sconj) && atoms[i].deprel == "mark")
+            .unwrap_or(deadline);
         start = parts.take_addressee(atoms, chars, &text, start..end);
     }
     start = parts.take_limit(atoms, &text, start..na);
@@ -891,14 +922,14 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
     Some(parts)
 }
 
-/// Keep the recursive command's own spans when they cover separate clauses.
+/// Keep a translated fragment's spans when they cover separate clauses.
 /// The recursive translator also returns records for clauses outside the
 /// fragment. Ignore those, and account for punctuation replaced by assembly.
 fn embedded_alignment(
     source: Span,
     target: Span,
-    command_chars: usize,
-    quoted: bool,
+    fragment_chars: usize,
+    prefix_chars: usize,
     clauses: Vec<ClauseAlignment>,
 ) -> Option<Vec<(Span, Span)>> {
     let mut spans = Vec::new();
@@ -909,7 +940,7 @@ fn embedded_alignment(
             continue;
         }
         let target_start = clause.target_span.start_char;
-        let target_end = clause.target_span.end_char.min(command_chars);
+        let target_end = clause.target_span.end_char.min(fragment_chars);
         if target_start >= target_end {
             continue;
         }
@@ -927,7 +958,7 @@ fn embedded_alignment(
     spans.sort_by_key(|(_, span)| span.start_char);
     if spans.len() < 2
         || spans.first()?.1.start_char != 0
-        || spans.last()?.1.end_char != command_chars
+        || spans.last()?.1.end_char != fragment_chars
         || spans
             .windows(2)
             .any(|pair| pair[0].1.end_char > pair[1].1.start_char)
@@ -935,10 +966,10 @@ fn embedded_alignment(
         return None;
     }
 
-    let command_start = target.start_char + usize::from(quoted);
+    let fragment_start = target.start_char + prefix_chars;
     for (_, span) in &mut spans {
-        span.start_char += command_start;
-        span.end_char += command_start;
+        span.start_char += fragment_start;
+        span.end_char += fragment_start;
     }
     spans.first_mut()?.1.start_char = target.start_char;
     spans.last_mut()?.1.end_char = target.end_char;

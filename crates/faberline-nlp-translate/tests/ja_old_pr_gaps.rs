@@ -183,3 +183,81 @@ fn shikumi_is_a_noun_where_a_particle_says_so() {
     assert!(locked.target_text.contains("運作原理"));
     assert_eq!(locked.glossary_hits.len(), 1);
 }
+
+const HANDOVER: &str = "授業を担当する先生は、授業後に佐藤さんへ資料を渡しました。";
+
+#[test]
+fn a_surname_term_keeps_the_handover_recipient() {
+    let with_ni = HANDOVER.replace("さんへ", "さんに");
+    for source in [HANDOVER, with_ni.as_str()] {
+        for kind in [GlossaryKind::Actor, GlossaryKind::DomainTerm] {
+            check_terms(
+                source,
+                &[(kind, "佐藤", "張先生")],
+                "負責授課的老師下課後把資料交給張先生。",
+            );
+        }
+    }
+    check_terms(
+        HANDOVER,
+        &[(GlossaryKind::DomainTerm, "佐藤", "張")],
+        "負責授課的老師下課後把資料交給張。",
+    );
+    check_terms(
+        "鈴木さんは高橋さんに写真を渡しました。",
+        &[
+            (GlossaryKind::DomainTerm, "鈴木", "陳老師"),
+            (GlossaryKind::DomainTerm, "高橋", "王同學"),
+        ],
+        "陳老師把照片交給王同學。",
+    );
+}
+
+#[test]
+fn a_domain_term_takes_its_handover_role_from_the_particle() {
+    for (term, label, expected) in [
+        (
+            "先生は",
+            "任課老師",
+            "負責授課的任課老師下課後把資料交給佐藤。",
+        ),
+        (
+            "佐藤さんへ",
+            "佐藤同學",
+            "負責授課的老師下課後把資料交給佐藤同學。",
+        ),
+        (
+            "資料を",
+            "指定資料",
+            "負責授課的老師下課後把指定資料交給佐藤。",
+        ),
+    ] {
+        check_terms(
+            HANDOVER,
+            &[(GlossaryKind::DomainTerm, term, label)],
+            expected,
+        );
+    }
+}
+
+#[test]
+fn a_name_lock_does_not_take_a_locked_suffix_or_a_place() {
+    check_terms(
+        HANDOVER,
+        &[
+            (GlossaryKind::DomainTerm, "佐藤", "張先生"),
+            (GlossaryKind::DomainTerm, "さん", "君"),
+        ],
+        "負責授課的老師下課後往君張先生遞給了資料。",
+    );
+    check_terms(
+        "先生は大阪さんへ資料を渡しました。",
+        &[(GlossaryKind::DomainTerm, "大阪", "大阪市")],
+        "老師往三大阪市遞給了資料。",
+    );
+    check_terms(
+        "「佐藤さんへ」と書きました。",
+        &[(GlossaryKind::DomainTerm, "佐藤", "張先生")],
+        "「往三張先生」寫了。",
+    );
+}

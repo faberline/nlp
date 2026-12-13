@@ -969,6 +969,9 @@ pub(crate) fn translate_ja_sentence<'source>(
         (names_enabled && sentence_idx == 0 && atoms.iter().any(|a| a.surface == "電話"))
             .then(|| atoms.clone());
     let mut atoms = honorifics.resolve(atoms, chars, doc, sentence_idx, lock_table, names_enabled);
+    if let Some((_, _, locks)) = handover.as_ref() {
+        locks.apply_bound_names(&mut atoms);
+    }
     if let Some(source_atoms) = source_atoms.as_deref()
         && let Some(result) = honorifics.ambiguous_relative_call(
             source_atoms,

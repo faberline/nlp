@@ -144,8 +144,12 @@ fn apposition(words: &[Atom]) -> Option<(&Atom, &[Atom], bool)> {
 
 fn person(argument: Argument<'_>, doc: &Document) -> bool {
     written_head(argument.head, doc).is_some_and(|token| {
-        human_recipient(&nominal(argument.words.to_vec()), argument.head, token, doc)
-            || role_name(argument.head).is_some()
+        human_recipient(
+            nominal(argument.words.to_vec()).atoms[0].span.start_char,
+            argument.head,
+            token,
+            doc,
+        ) || role_name(argument.head).is_some()
     })
 }
 

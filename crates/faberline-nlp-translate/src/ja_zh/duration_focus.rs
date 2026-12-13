@@ -292,6 +292,22 @@ mod tests {
     }
 
     #[test]
+    fn negative_ability_keeps_a_partner_before_the_duration() {
+        assert_eq!(
+            translate("友達と五分間も待てませんでした。"),
+            "跟朋友連五分鐘都沒辦法等。"
+        );
+        assert_eq!(
+            translate("先生と五分間も待てませんでした。"),
+            "跟老師連五分鐘都沒辦法等。"
+        );
+        assert_eq!(
+            translate("友人と二時間も待てない。"),
+            "跟朋友連兩個小時都等不了。"
+        );
+    }
+
+    #[test]
     fn negative_five_stem_ability_keeps_person_and_polarity() {
         assert_eq!(
             translate("彼は三十分間も歩けませんでした。"),
@@ -406,6 +422,33 @@ mod tests {
             (
                 friend_hit.target_span.start_char,
                 friend_hit.target_span.end_char
+            ),
+            (1, 5)
+        );
+
+        let friend_first = analyze_and_translate(
+            "友達と五分間も待てませんでした。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(friend_first.target_text, "跟指定朋友連五分鐘都沒辦法等。");
+        let [friend_first_hit] = friend_first.glossary_hits.as_slice() else {
+            panic!("expected one friend glossary hit");
+        };
+        assert_eq!(
+            (
+                friend_first_hit.source_span.start_char,
+                friend_first_hit.source_span.end_char
+            ),
+            (0, 2)
+        );
+        assert_eq!(
+            (
+                friend_first_hit.target_span.start_char,
+                friend_first_hit.target_span.end_char
             ),
             (1, 5)
         );

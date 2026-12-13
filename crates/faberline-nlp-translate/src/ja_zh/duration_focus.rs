@@ -467,6 +467,22 @@ mod tests {
     }
 
     #[test]
+    fn comma_after_negative_wait_keeps_the_duration_and_return_to_reception() {
+        assert_eq!(
+            translate("四十分間も待たずに、受付へ戻りました。"),
+            "還沒等滿四十分鐘就回到櫃檯了。"
+        );
+    }
+
+    #[test]
+    fn comma_after_negative_wait_keeps_the_duration_and_return_to_station() {
+        assert_eq!(
+            translate("三十分間も待たずに、駅へ帰りました。"),
+            "還沒等滿三十分鐘就回車站了。"
+        );
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

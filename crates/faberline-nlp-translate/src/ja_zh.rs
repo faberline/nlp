@@ -31193,7 +31193,13 @@ fn synthesize_predicate_complex(
         && !has_neg
         && !has_neg_past
     {
-        pre.push(if past_until { "一直" } else { "正在" }.to_owned());
+        // 捨てるな can look like 〜てる, but a forbidden action has not started.
+        if !all_atoms
+            .iter()
+            .any(|a| a.deprel == direct_prohibition::PROHIBITIVE)
+        {
+            pre.push(if past_until { "一直" } else { "正在" }.to_owned());
+        }
     }
     if has_sugiru {
         pre.push("太".to_owned());

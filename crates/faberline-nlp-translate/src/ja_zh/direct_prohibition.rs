@@ -110,7 +110,24 @@ const REMARK_ADVERBS: &[&str] = &[
 /// Adverbs that already carry a negative reading of their own.
 const NEGATIVE_ADVERBS: &[&str] = &["二度と", "あまり", "一度も"];
 
-const SPEECH_VERBS: &[&str] = &["言う", "いう", "伝える", "注意する", "叱る", "命じる"];
+const SPEECH_VERBS: &[&str] = &[
+    "言う",
+    "いう",
+    "伝える",
+    "注意する",
+    "叱る",
+    "命じる",
+    "叫ぶ",
+    "怒鳴る",
+    "頼む",
+    "命令する",
+    "指示する",
+    "警告する",
+    "忠告する",
+    "諭す",
+    "呼びかける",
+    "言い聞かせる",
+];
 
 fn source(chars: &[char], atom: &Atom) -> String {
     chars
@@ -160,7 +177,23 @@ fn ends_command(rest: &[Atom]) -> bool {
 
 fn is_speech_verb(atom: &Atom) -> bool {
     let lemma = atom.lemma.as_deref().unwrap_or(&atom.surface);
-    SPEECH_VERBS.contains(&lemma) || matches!(atom.surface.as_str(), "言い" | "言っ" | "言わ")
+    SPEECH_VERBS.contains(&lemma)
+        || matches!(
+            atom.surface.as_str(),
+            "命令"
+                | "指示"
+                | "警告"
+                | "忠告"
+                | "言い"
+                | "言っ"
+                | "言わ"
+                | "叫び"
+                | "叫ん"
+                | "怒鳴り"
+                | "怒鳴っ"
+                | "頼み"
+                | "頼ん"
+        )
 }
 
 /// The dictionary form of the verb before な and the index of its first atom.
@@ -242,6 +275,15 @@ fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str
     {
         return true;
     }
+    // 私はここで待つな: the speaker is nobody's listener.
+    if !reported
+        && near.windows(2).any(|w| {
+            matches!(w[0].as_str(), "私" | "わたし" | "僕" | "俺" | "わたくし")
+                && matches!(w[1].as_str(), "は" | "も")
+        })
+    {
+        return true;
+    }
     // そう思うな / 〜と思うな state an opinion.
     if verb == "思う" && matches!(previous, Some("と" | "そう")) {
         return true;
@@ -316,6 +358,7 @@ fn placeable(atoms: &[Atom], chars: &[char]) -> bool {
     let has_limit = (open.map_or(1, |i| i + 2)..na)
         .any(|i| text[i] == "まで" && matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Aux)));
     // Outside a quote, と reports the command and only `split` can place it.
+    // 走るな、と彼は言った has its と after a comma.
     let reported = open.is_none() && text[na + 1..].iter().any(|w| w == "と");
     !(has_limit || reported) || split(atoms, chars).is_some()
 }
@@ -327,7 +370,15 @@ fn plain_report(atoms: &[Atom], chars: &[char], verb: usize) -> bool {
             is_closing(a)
                 || matches!(
                     source(chars, a).as_str(),
-                    "た" | "まし" | "ます" | "ました" | "て" | "い" | "いる" | "いた" | "てる"
+                    "し" | "た"
+                        | "まし"
+                        | "ます"
+                        | "ました"
+                        | "て"
+                        | "い"
+                        | "いる"
+                        | "いた"
+                        | "てる"
                 )
         })
 }
@@ -336,7 +387,21 @@ fn plain_report(atoms: &[Atom], chars: &[char], verb: usize) -> bool {
 /// phrase of the person told. Returns where that phrase starts.
 fn addressee(atoms: &[Atom], chars: &[char], range: Range<usize>) -> Option<usize> {
     let head = range.end.checked_sub(1)?;
-    if head < range.start || !is_person(&atoms[head], chars) {
+    if head < range.start {
+        return None;
+    }
+    let mut noun = head;
+    while noun > range.start && atoms[noun - 1].deprel == "compound" {
+        noun -= 1;
+    }
+    let word: String = atoms[noun..=head]
+        .iter()
+        .map(|a| source(chars, a))
+        .collect();
+    // 患者, 記者, 担当者, 店員: the last character names a person.
+    let compound_person =
+        word.chars().count() > 1 && (word.ends_with(['者', '員']) || is_person_word(&word));
+    if !is_person(&atoms[head], chars) && !compound_person {
         return None;
     }
     let honorific = matches!(
@@ -363,11 +428,24 @@ fn addressee(atoms: &[Atom], chars: &[char], range: Range<usize>) -> Option<usiz
     Some(first)
 }
 
+/// Vなと closing a sentence whose speech verb came first: 彼は言った、走るなと。
+fn reported_earlier(atoms: &[Atom], na: usize) -> bool {
+    atoms.get(na + 1).is_some_and(|a| a.surface == "と")
+        && atoms[na + 2..].iter().all(is_closing)
+        && atoms[..na]
+            .windows(2)
+            .any(|w| matches!(w[0].surface.as_str(), "た" | "だ") && w[1].surface == "、")
+        && atoms[..na].iter().any(is_speech_verb)
+}
+
 fn label(atoms: &mut Vec<Atom>, chars: &[char]) {
     let mut index = 0;
     while index < atoms.len() {
         let atom = &atoms[index];
-        if atom.is_locked || atom.surface != "な" || !ends_command(&atoms[index + 1..]) {
+        if atom.is_locked
+            || atom.surface != "な"
+            || !(ends_command(&atoms[index + 1..]) || reported_earlier(atoms, index))
+        {
             index += 1;
             continue;
         }
@@ -408,26 +486,29 @@ pub(super) fn is_person(atom: &Atom, chars: &[char]) -> bool {
             word.as_str(),
             "私" | "僕" | "彼" | "彼女" | "みんな" | "皆" | "子供" | "子ども"
         )
-        || matches!(
-            word.as_str(),
-            "学生"
-                | "生徒"
-                | "弟"
-                | "妹"
-                | "兄"
-                | "姉"
-                | "娘"
-                | "息子"
-                | "部下"
-                | "客"
-                | "乗客"
-                | "友達"
-                | "友だち"
-                | "同僚"
-                | "社員"
-                | "患者"
-        )
-        || lookup_ja(&word).is_some_and(|entry| entry.sem_class == Some(SemanticClass::Person))
+        || is_person_word(&word)
+}
+
+fn is_person_word(word: &str) -> bool {
+    matches!(
+        word,
+        "学生"
+            | "生徒"
+            | "弟"
+            | "妹"
+            | "兄"
+            | "姉"
+            | "娘"
+            | "息子"
+            | "部下"
+            | "客"
+            | "乗客"
+            | "友達"
+            | "友だち"
+            | "同僚"
+            | "社員"
+            | "患者"
+    ) || lookup_ja(word).is_some_and(|entry| entry.sem_class == Some(SemanticClass::Person))
 }
 
 /// The parts of a sentence whose prohibition is reported or has a time limit.
@@ -502,6 +583,9 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     if text.get(tail).is_some_and(|w| w == "よ") {
         tail += 1;
     }
+    if let Some(parts) = split_inverted(atoms, chars, &text, na, tail) {
+        return Some(parts);
+    }
     let reported = text.get(tail).is_some_and(|w| w == "と");
     if reported {
         // Only a plain "X said (to Y)": negation, passive and further clauses
@@ -564,6 +648,51 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     }
     parts.command = start..na + 1;
     Some(parts)
+}
+
+/// A report whose speech verb and command have changed places.
+fn split_inverted(
+    atoms: &[Atom],
+    chars: &[char],
+    text: &[String],
+    na: usize,
+    tail: usize,
+) -> Option<Parts> {
+    let is_comma = |i: usize| text.get(i).is_some_and(|w| w == "、" || w == "，");
+    let speaker = |words: Range<usize>| {
+        let end = words.end.checked_sub(1)?;
+        matches!(text.get(end)?.as_str(), "は" | "が" | "も")
+            .then_some(words.start..end)
+            .filter(|who| !who.is_empty())
+    };
+    let verb_in = |mut words: Range<usize>| words.find(|&i| is_speech_verb(&atoms[i]));
+    let parts = |topic, command| Parts {
+        topic,
+        command,
+        reported: true,
+        ..Parts::default()
+    };
+    // 走るな、と彼は言った。
+    if is_comma(tail) && text.get(tail + 1).is_some_and(|w| w == "と") {
+        let verb = verb_in(tail + 2..atoms.len())?;
+        if !plain_report(atoms, chars, verb) {
+            return None;
+        }
+        return Some(parts(speaker(tail + 2..verb), 0..na + 1));
+    }
+    // 彼は言った、走るなと。
+    if text.get(tail).is_some_and(|w| w == "と") && atoms[tail + 1..].iter().all(is_closing) {
+        let comma = (0..na).rev().find(|&i| is_comma(i))?;
+        let verb = verb_in(0..comma)?;
+        if !atoms[verb + 1..comma]
+            .iter()
+            .all(|a| matches!(source(chars, a).as_str(), "た" | "まし" | "ます" | "ました"))
+        {
+            return None;
+        }
+        return Some(parts(speaker(0..verb), comma + 1..na + 1));
+    }
+    None
 }
 
 /// `X は Y に「…まで…な」と言う`. A quote without a time limit keeps its

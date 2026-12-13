@@ -1,0 +1,9 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+df001	dev	dialogue	duration_focus	先生と三十分間だけ話しました。	只和老師聊了三十分鐘。	
+df002	dev	daily	duration_focus	彼女は毎晩、一時間だけラジオを聞きます。	她每天晚上只聽一小時廣播。	
+df003	dev	daily	duration_focus	この薬は三日間だけ飲んでください。	這個藥請只吃三天。	
+df004	dev	business	duration_focus	その店は毎年、二週間だけ営業します。	那家店每年只營業兩週。	
+df005	dev	daily	duration_focus	私はこの動画を五分間だけ見ました。	我只看了這支影片五分鐘。	
+df006	dev	daily	duration_focus_control	昨夜は二時間テレビを見ました。	昨晚我看了兩個小時的電視。	
+df007	dev	daily	duration_focus_control	この席だけ空いています。	只有這個座位空著。	
+df008	dev	expository	duration_focus_control	十分に休んでから家に帰りました。	充分休息後才回家。	

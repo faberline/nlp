@@ -592,15 +592,12 @@ fn dirty_engine_inputs_block_baseline_but_eval_files_do_not() {
 fn ja_zh_hant_duration_focus_dev_report() {
     let path = data_dir().join("duration_focus_dev.tsv");
     let bank = std::fs::read_to_string(path).expect("read duration_focus_dev.tsv");
-    let rows = parse_duration_focus_dev(&bank)
-        .unwrap_or_else(|e| panic!("duration_focus_dev.tsv: {e}"));
+    let rows =
+        parse_duration_focus_dev(&bank).unwrap_or_else(|e| panic!("duration_focus_dev.tsv: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
 
-    println!(
-        "report\tduration_focus_bank_sha256\t{}",
-        sha256_hex(&bank)
-    );
+    println!("report\tduration_focus_bank_sha256\t{}", sha256_hex(&bank));
     for (key, agg) in aggregate(&rows, &scored) {
         if key.starts_with("dev/") {
             println!(
@@ -613,6 +610,37 @@ fn ja_zh_hant_duration_focus_dev_report() {
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }
     }
+}
+
+fn parse_duration_focus_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Check every split before parsing row contents or making any row-level report.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(["duration_focus", "duration_focus_control"]) {
+        return Err("expected duration_focus and duration_focus_control groups".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn duration_focus_dev_bank_requires_both_groups_and_only_dev_rows() {
+    let focus = "df1\tdev\tdaily\tduration_focus\t三十分だけ待ちました。\t只等了三十分鐘。";
+    let control = "df2\tdev\tdaily\tduration_focus_control\t十分に休みました。\t充分休息了。";
+    let valid = format!("{HEADER}\n{focus}\n{control}\n");
+    let rows = parse_duration_focus_dev(&valid).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(parse_duration_focus_dev(&challenge_with(focus)).is_err());
+    assert!(parse_duration_focus_dev(&challenge_with(control)).is_err());
+    assert!(parse_duration_focus_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let unknown = "df3\tdev\tdaily\tother\t歩きました。\t走了。";
+    assert!(parse_duration_focus_dev(&format!("{valid}{unknown}\n")).is_err());
 }
 
 fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {

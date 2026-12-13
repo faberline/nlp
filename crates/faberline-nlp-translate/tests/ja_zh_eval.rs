@@ -653,6 +653,7 @@ fn ja_zh_hant_shipping_recipient_dev_report() {
     }
     let options = TranslateOptions::new(TargetVariant::ZhHant);
     let mut hits = 0;
+    let mut unspecified_rows = 0;
     let mut unspecified_hits = 0;
     for example in examples.iter().filter(|row| row.glossary_surface.is_some()) {
         let doc = analyze_and_translate(&example.row.ja, &options, &glossary, None, Backend::Onnx)
@@ -693,6 +694,7 @@ fn ja_zh_hant_shipping_recipient_dev_report() {
         hits += 1;
     }
     for example in examples.iter().filter(|row| row.glossary_surface.is_none()) {
+        unspecified_rows += 1;
         let doc = analyze_and_translate(&example.row.ja, &options, &glossary, None, Backend::Onnx)
             .expect("translation for unspecified-hit report");
         unspecified_hits += doc
@@ -706,11 +708,15 @@ fn ja_zh_hant_shipping_recipient_dev_report() {
         "all specified terms must have one correctly spanned hit"
     );
     assert_eq!(
+        unspecified_rows, 8,
+        "the bank must contain eight rows without glossary terms"
+    );
+    assert_eq!(
         unspecified_hits, 0,
         "rows without glossary terms must not have actor/place hits"
     );
     println!(
-        "report\tshipping_recipient_glossary_hits\tspecified={hits}/8\tunspecified={unspecified_hits}/0"
+        "report\tshipping_recipient_glossary_hits\tspecified_rows=8\tspecified_hits={hits}/8\tunspecified_rows={unspecified_rows}\tunexpected_hits={unspecified_hits}"
     );
 }
 

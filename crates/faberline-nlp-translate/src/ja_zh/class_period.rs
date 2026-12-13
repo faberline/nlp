@@ -75,6 +75,13 @@ pub(super) fn glossary_fragment_or<'a>(
     }
 }
 
+/// Whether the analyzer cut the number itself, or ran it into 時.
+fn number_is_split(parts: &[Atom], number_end: usize) -> bool {
+    parts
+        .first()
+        .is_some_and(|first| first.span.end_char < number_end)
+}
+
 fn class_phrase(
     atoms: &[Atom],
     doc: &Document,
@@ -133,9 +140,12 @@ fn class_phrase(
         || !parts
             .windows(2)
             .all(|pair| pair[0].span.end_char == pair[1].span.start_char)
-        || !modifiers
-            .iter()
-            .all(|part| is_attached_modifier(part, parts, doc, original.sentence, after_prefix))
+        // A two-digit number is often analysed as 十 plus 二, or as 十 plus 一時
+        // plus 限. `N時限目` is then read by its characters.
+        || !(ordinal && number_is_split(parts, after_prefix + digits)
+            || modifiers
+                .iter()
+                .all(|part| is_attached_modifier(part, parts, doc, original.sentence, after_prefix)))
     {
         return None;
     }

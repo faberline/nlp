@@ -134,7 +134,14 @@ mod tests {
         assert!(!ordinary_at_library.contains("只"), "{ordinary_at_library}");
 
         let deadline = translate("一時間で仕事が終わりました。");
-        assert!(!deadline.contains("一個小時"), "{deadline}");
+        assert!(
+            ["一時間", "一小時", "一個小時"]
+                .iter()
+                .any(|hour| deadline.contains(hour)),
+            "{deadline}"
+        );
+        assert!(deadline.contains("結束"), "{deadline}");
+        assert!(!deadline.contains("只"), "{deadline}");
     }
 
     #[test]

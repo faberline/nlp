@@ -132,7 +132,8 @@ ratchet as part of the same check.
 This separate first-party development bank measures written reports of prohibitions that use
 the Japanese form `dictionary-form verb + な`. It includes quoted and unquoted writing, past
 reports, and close controls for statements and negation scope. It uses the same parser, engine,
-empty glossary, chrF metric, and report fields as the direct prohibition bank.
+empty glossary, chrF metric, and per-group report fields as the direct prohibition bank. It also
+prints one combined score for the written bank.
 
 ```bash
 cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_written_prohibition_dev_report -- --exact --nocapture

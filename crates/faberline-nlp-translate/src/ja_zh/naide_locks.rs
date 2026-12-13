@@ -84,7 +84,9 @@ pub(crate) fn restore(
             }
             Some(GlossaryKind::DomainTerm)
                 if span.start_char == hold.span.start_char
-                    && span.end_char == connective.span.end_char =>
+                    // 持たないで, or 持たない with its で left outside the term.
+                    && (span.end_char == connective.span.end_char
+                        || span.end_char == connective.span.start_char) =>
             {
                 terms.add(hold.span, lock, Coverage::Complete);
             }

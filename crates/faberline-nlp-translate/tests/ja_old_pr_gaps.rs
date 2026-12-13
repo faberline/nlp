@@ -396,3 +396,27 @@ fn a_meal_term_that_says_after_follows_the_meal() {
         "享用了早餐後，去了學校。",
     );
 }
+
+#[test]
+fn a_negative_term_without_de_keeps_the_link_to_the_departure() {
+    let object = (GlossaryKind::Object, "傘を", "雨具");
+    let negative = (GlossaryKind::DomainTerm, "持たない", "未攜帶");
+    let departure = (GlossaryKind::DomainTerm, "出かけました", "已經出門");
+    for source in [
+        "傘を持たないで、出かけました。",
+        "傘を持たないで出かけました。",
+    ] {
+        check_terms(
+            source,
+            &[object, negative, departure],
+            "未攜帶雨具就已經出門。",
+        );
+        check_terms(source, &[object, negative], "未攜帶雨具就出門了。");
+    }
+    // A question does not assert that the departure followed.
+    check_terms(
+        "傘を持たないで、出かけましたか。",
+        &[object, negative],
+        "雨具未攜帶，出門了嗎？",
+    );
+}

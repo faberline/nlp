@@ -243,6 +243,28 @@ mod tests {
     }
 
     #[test]
+    fn negative_emphasis_on_an_adjacent_duration_keeps_its_scope() {
+        assert_eq!(
+            translate("三十分間も待てませんでした。"),
+            "連三十分鐘都沒辦法等。"
+        );
+
+        let ordinary_negative = translate("三十分間待ちませんでした。");
+        assert_eq!(ordinary_negative, "沒有等待三十分鐘。");
+
+        let short_negative = translate("一分も待てない。");
+        assert_eq!(short_negative, "連一分鐘都等不了。");
+
+        let positive = translate("三十分間も待ちました。");
+        assert!(positive.contains("足足三十分鐘"), "{positive}");
+
+        let person_also = translate("先生も三十分間待ちました。");
+        assert!(person_also.contains("老師也"), "{person_also}");
+        assert!(person_also.contains("三十分鐘"), "{person_also}");
+        assert!(!person_also.contains("足足"), "{person_also}");
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

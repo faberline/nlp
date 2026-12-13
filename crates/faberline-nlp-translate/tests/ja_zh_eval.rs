@@ -16,8 +16,8 @@ mod ja_zh_chrf;
 
 use faberline_nlp::doc::model::Backend;
 use faberline_nlp_translate::{
-    TargetVariant, TranslateOptions, TranslationGlossary, TranslationTrack, analyze_and_translate,
-    sha256_hex,
+    GlossaryEntry, GlossaryKind, TargetVariant, TranslateOptions, TranslationGlossary,
+    TranslationTrack, analyze_and_translate, sha256_hex,
 };
 use ja_zh_chrf::chrf;
 
@@ -35,6 +35,7 @@ enum Split {
     Test,
 }
 
+#[derive(Clone)]
 struct Row {
     id: String,
     set: Split,
@@ -736,5 +737,305 @@ fn ja_zh_hant_challenge_ratchet() {
         failures.is_empty(),
         "chrF ratchet failed (overall and set/dev must not drop at baseline precision; other keys allow {CHRF_TOLERANCE} points):\n{}",
         failures.join("\n")
+    );
+}
+
+const GLOSSARY_PROHIBITION_HEADER: &str = "id\tset\tgenre\tja\tempty_zh_hant\tempty_zh_hant_alt\tglossary_zh_hant\tglossary_zh_hant_alt\tterm_surface\tterm_target";
+
+#[test]
+fn glossary_prohibition_dev_bank_accepts_only_complete_dev_rows() {
+    let row = "gp1\tdev\tdialogue\tここでたばこを吸わないでください。\t請勿在這裡抽菸。\t\t這裡禁止抽菸。\t\t吸わない\t禁止抽菸";
+    let rows =
+        parse_glossary_prohibition_dev(&format!("{GLOSSARY_PROHIBITION_HEADER}\n{row}\n")).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].empty_row.set, Split::Dev);
+    assert_eq!(rows[0].surface, "吸わない");
+    assert_eq!(rows[0].target, "禁止抽菸");
+    assert_eq!(rows[0].specified_row.refs, ["這裡禁止抽菸。"]);
+
+    assert!(
+        parse_glossary_prohibition_dev(&format!("{GLOSSARY_PROHIBITION_HEADER}\n{row}\n{row}\n"))
+            .is_err()
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen("\tdev\t", "\ttest\t", 1)
+        ))
+        .is_err()
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen("\t吸わない\t", "\t\t", 1)
+        ))
+        .is_err()
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen("這裡禁止抽菸。", "請勿在這裡抽菸。", 1)
+        ))
+        .is_err()
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen(
+                "ここでたばこを吸わないでください。",
+                "ここでお待ちください。",
+                1
+            )
+        ))
+        .is_err(),
+        "term surface must occur in the Japanese source"
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen(
+                "ここでたばこを吸わないでください。",
+                "ここでたばこを吸わないでください。家でもたばこを吸わないでください。",
+                1
+            )
+        ))
+        .is_err(),
+        "each Japanese source must contain exactly one target term surface"
+    );
+    assert!(
+        parse_glossary_prohibition_dev(&format!(
+            "{GLOSSARY_PROHIBITION_HEADER}\n{}\n",
+            row.replacen(
+                "\t這裡禁止抽菸。\t\t吸わない",
+                "\t這裡禁止抽菸。\t請勿在這裡抽菸。\t吸わない",
+                1
+            )
+        ))
+        .is_err(),
+        "every non-empty specified reference must contain the full term target"
+    );
+}
+
+struct GlossaryProhibitionRow {
+    empty_row: Row,
+    specified_row: Row,
+    surface: String,
+    target: String,
+}
+
+fn parse_glossary_prohibition_dev(text: &str) -> Result<Vec<GlossaryProhibitionRow>, String> {
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let mut lines = text.lines();
+    if lines.next() != Some(GLOSSARY_PROHIBITION_HEADER) {
+        return Err("glossary_prohibition_dev.tsv header mismatch".to_owned());
+    }
+    let mut rows = Vec::new();
+    let mut seen = HashSet::new();
+    let mut glossary = BTreeMap::new();
+    for (idx, line) in lines.enumerate() {
+        let lineno = idx + 2;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() != 10 {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: expected 10 columns, got {}",
+                cols.len()
+            ));
+        }
+        if !seen.insert(cols[0].to_owned()) {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: duplicate id"
+            ));
+        }
+        if [
+            cols[0], cols[2], cols[3], cols[4], cols[6], cols[8], cols[9],
+        ]
+        .into_iter()
+        .any(is_blank)
+        {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: required value is blank"
+            ));
+        }
+        if cols[3].matches(cols[8]).count() != 1 {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: expected exactly one term surface in the Japanese source"
+            ));
+        }
+        if !glossary
+            .insert(cols[8].to_owned(), cols[9].to_owned())
+            .is_none_or(|target| target == cols[9])
+        {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: conflicting target for term"
+            ));
+        }
+        let empty_refs = if is_blank(cols[5]) {
+            vec![cols[4].to_owned()]
+        } else {
+            vec![cols[4].to_owned(), cols[5].to_owned()]
+        };
+        let specified_refs = if is_blank(cols[7]) {
+            vec![cols[6].to_owned()]
+        } else {
+            vec![cols[6].to_owned(), cols[7].to_owned()]
+        };
+        if !specified_refs
+            .iter()
+            .all(|reference| reference.contains(cols[9]))
+        {
+            return Err(format!(
+                "glossary_prohibition_dev.tsv line {lineno}: every specified reference must include the full term target"
+            ));
+        }
+        rows.push(GlossaryProhibitionRow {
+            empty_row: Row {
+                id: cols[0].to_owned(),
+                set: Split::Dev,
+                phenomenon: "glossary_prohibition".to_owned(),
+                ja: cols[3].to_owned(),
+                refs: empty_refs,
+            },
+            specified_row: Row {
+                id: cols[0].to_owned(),
+                set: Split::Dev,
+                phenomenon: "glossary_prohibition".to_owned(),
+                ja: cols[3].to_owned(),
+                refs: specified_refs,
+            },
+            surface: cols[8].to_owned(),
+            target: cols[9].to_owned(),
+        });
+    }
+    if rows.is_empty() {
+        return Err("glossary_prohibition_dev.tsv has no dev rows".to_owned());
+    }
+    Ok(rows)
+}
+
+fn glossary_prohibition_config(rows: &[GlossaryProhibitionRow]) -> (TranslationGlossary, String) {
+    let terms: BTreeMap<&str, &str> = rows
+        .iter()
+        .map(|row| (row.surface.as_str(), row.target.as_str()))
+        .collect();
+    let mut glossary = TranslationGlossary::new();
+    let mut config = String::new();
+    for (surface, target) in terms {
+        writeln!(config, "{surface}\t{target}").unwrap();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: surface.to_owned(),
+            surfaces: vec![surface.to_owned()],
+            targets: [(TargetVariant::ZhHant, target.to_owned())].into(),
+            ..Default::default()
+        });
+    }
+    (glossary, sha256_hex(&config))
+}
+
+#[test]
+fn ja_zh_hant_glossary_prohibition_dev_report() {
+    let path = data_dir().join("glossary_prohibition_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read glossary_prohibition_dev.tsv");
+    let examples = parse_glossary_prohibition_dev(&bank)
+        .unwrap_or_else(|e| panic!("glossary_prohibition_dev.tsv: {e}"));
+    let empty_rows: Vec<_> = examples
+        .iter()
+        .map(|example| example.empty_row.clone())
+        .collect();
+    let specified_rows: Vec<_> = examples
+        .iter()
+        .map(|example| example.specified_row.clone())
+        .collect();
+    let (glossary, glossary_sha) = glossary_prohibition_config(&examples);
+    let empty = TranslationGlossary::new();
+    let empty_scores: Vec<_> = empty_rows
+        .iter()
+        .map(|row| score_row(row, &empty))
+        .collect();
+    let glossary_scores: Vec<_> = specified_rows
+        .iter()
+        .map(|row| score_row(row, &glossary))
+        .collect();
+
+    println!(
+        "report\tglossary_prohibition_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    println!("report\tglossary_prohibition_config_sha256\t{glossary_sha}");
+    for (name, rows, scores) in [
+        ("empty_control", &empty_rows, empty_scores),
+        ("specified_glossary", &specified_rows, glossary_scores),
+    ] {
+        let aggregate = aggregate(rows, &scores);
+        let (_, values) = aggregate
+            .iter()
+            .find(|(key, _)| key == "dev/glossary_prohibition")
+            .expect("glossary prohibition aggregate");
+        println!(
+            "report\tglossary_prohibition_{name}\tn={}\tchrF={:.2}\texact={}/{}",
+            values.n,
+            values.chrf(),
+            values.exact,
+            values.n,
+        );
+        assert_eq!(
+            values.errors, 0,
+            "translation errors in glossary prohibition {name}"
+        );
+    }
+
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let mut actual_hits = 0;
+    let mut source_matches = 0;
+    let mut target_matches = 0;
+    let mut valid_hits = 0;
+    let mut span_mismatches = 0;
+    for example in &examples {
+        let doc = analyze_and_translate(
+            &example.specified_row.ja,
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .expect("translation for glossary hit report");
+        for hit in doc
+            .glossary_hits
+            .iter()
+            .filter(|hit| hit.kind == GlossaryKind::DomainTerm && hit.canonical == example.surface)
+        {
+            actual_hits += 1;
+            let source_slice: String = example
+                .specified_row
+                .ja
+                .chars()
+                .skip(hit.source_span.start_char)
+                .take(hit.source_span.end_char - hit.source_span.start_char)
+                .collect();
+            let target_slice: String = doc
+                .target_text
+                .chars()
+                .skip(hit.target_span.start_char)
+                .take(hit.target_span.end_char - hit.target_span.start_char)
+                .collect();
+            let source_matches_term = source_slice == example.surface;
+            let target_matches_gloss = target_slice == example.target;
+            source_matches += usize::from(source_matches_term);
+            target_matches += usize::from(target_matches_gloss);
+            valid_hits += usize::from(source_matches_term && target_matches_gloss);
+            span_mismatches += usize::from(!source_matches_term || !target_matches_gloss);
+        }
+    }
+    println!(
+        "report\tglossary_prohibition_term_hits\tactual={actual_hits}/{}\tsource={source_matches}\ttarget={target_matches}\tvalid={valid_hits}\tspan_mismatches={span_mismatches}",
+        examples.len()
     );
 }

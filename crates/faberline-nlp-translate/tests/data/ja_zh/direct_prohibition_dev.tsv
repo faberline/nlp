@@ -1,0 +1,13 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+dp01	dev	dialogue	direct_prohibition	ボタンを押すな。	不要按按鈕。	別按按鈕。
+dp02	dev	dialogue	direct_prohibition	そこで泳ぐな。	不要在那裡游泳。	別在那裡游泳。
+dp03	dev	dialogue	direct_prohibition	ここに座るな！	不要坐在這裡！	別坐在這裡！
+dp04	dev	dialogue	direct_prohibition	その箱を動かすな。	不要移動那個箱子。	別移動那個箱子。
+dp05	dev	dialogue	direct_prohibition	ベルが鳴るまで席を立つな。	鈴響之前不要離開座位。	鈴響之前不要起身。
+dp06	dev	dialogue	direct_prohibition	係員は線を越えるなと言った。	工作人員說不要越線。	工作人員說不要越過那條線。
+dp07	dev	dialogue	direct_prohibition_control	青いボタンを押す。	按藍色的按鈕。	按藍色按鈕。
+dp08	dev	dialogue	direct_prohibition_control	私はそこでは泳がない。	我不在那裡游泳。	我不會在那裡游泳。
+dp09	dev	dialogue	direct_prohibition_control	この時計はすぐ止まるな。	這個時鐘很快就停了呢。	這個時鐘很快就停了啊。
+dp10	dev	dialogue	direct_prohibition_control	水が冷たいな。	水好冰啊。	水好冷啊。
+dp11	dev	dialogue	direct_prohibition_control	ベルが鳴ったら席を立つ。	鈴一響就離開座位。	鈴一響就起身。
+dp12	dev	dialogue	direct_prohibition_control	係員は線を越えてもいいと言った。	工作人員說可以越線。	工作人員說可以越過那條線。

@@ -8,6 +8,7 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
+- `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
 
 ## `challenge.tsv` format
 
@@ -108,6 +109,21 @@ The runner also fails when `challenge.tsv` changed after the baseline was writte
 stores its SHA-256), or when `baseline.tsv` does not contain exactly one finite chrF row for each
 aggregate key (`overall`, `set/dev`, `set/test`, and one `dev/<phenomenon>` per phenomenon), with
 no duplicate or unknown keys.
+
+### Direct prohibition report
+
+The separate development bank uses the same columns and metric as the challenge.
+It reports a score for prohibitions and a score for controls. The controls cover
+ordinary statements, observations, and statements that report permission.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_direct_prohibition_dev_report -- --exact --nocapture
+```
+
+For a direct prohibition rule change, run this report on the named main and candidate
+revisions with the same bank hash. Record both group scores. The prohibition score
+must rise and the control score may drop by at most 0.5 points. Run the challenge
+ratchet as part of the same check.
 
 ## How to update the baseline
 

@@ -28,6 +28,7 @@ mod counted_object;
 mod course_duration;
 mod daytime;
 mod deferred_sendoff;
+mod direct_prohibition;
 mod direct_smoking;
 mod embedded_polarity;
 mod fare_boundaries;
@@ -694,6 +695,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     {
         ohanashi::normalize(&mut atoms);
     }
+    direct_prohibition::mark(&mut atoms, chars);
     honorifics.enter_sentence(
         doc.segmentation.sentences[sentence_idx].paragraph,
         sent_span,
@@ -733,6 +735,60 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if let Some(definition) = honorifics.definition(&atoms, lock_table, names_enabled) {
         return definition.render(doc, sentence_idx, target);
+    }
+    // A reported or deadline-bounded prohibition is put together from its
+    // parts, each translated by the ordinary pipeline.
+    if direct_quote.is_none()
+        && written_form_continuation.is_none()
+        && predicate_terms.is_none()
+        && let Some(parts) = direct_prohibition::split(&atoms, chars)
+    {
+        let mut part = |range: std::ops::Range<usize>| {
+            let span = Span {
+                start_char: atoms[range.start].span.start_char,
+                end_char: atoms[range.end - 1].span.end_char,
+            };
+            let tokens: Vec<&Token> = sent_tokens
+                .iter()
+                .copied()
+                .filter(|t| {
+                    t.span.start_char >= span.start_char && t.span.end_char <= span.end_char
+                })
+                .collect();
+            let locks = SpanLockTable {
+                locks: lock_table
+                    .locks
+                    .iter()
+                    .filter(|l| {
+                        l.source_span.start_char >= span.start_char
+                            && l.source_span.end_char <= span.end_char
+                    })
+                    .cloned()
+                    .collect(),
+            };
+            translate_ja_sentence(
+                sentence_idx,
+                chars,
+                doc,
+                &tokens,
+                &locks,
+                None,
+                fare_source,
+                unhinted_source,
+                conditioning,
+                target,
+                None,
+                None,
+                dates,
+                None,
+                honorifics,
+            )
+            .0
+            .trim_end_matches(['。', '.'])
+            .to_owned()
+        };
+        let text = parts.assemble(&mut part);
+        return direct_prohibition::align(doc, sentence_idx, text);
     }
     if target == TargetVariant::ZhHant
         && direct_quote.is_none()
@@ -18107,6 +18163,17 @@ fn translate_clause_bunsetsus(
         manner_adverbs = adverbs;
     }
 
+    // 不要 comes before 被: 騙されるな is 不要被欺瞞.
+    if passive_agent_needed
+        && predicates.iter().any(|b| {
+            b.atoms
+                .iter()
+                .any(|a| a.deprel == direct_prohibition::PROHIBITIVE)
+        })
+        && let Some(modal) = front_modals.iter().position(|m| m == "不要")
+    {
+        parts.push(front_modals.remove(modal));
+    }
     if passive_agent_needed && !iobjs.is_empty() {
         for io in iobjs.drain(..) {
             let trimmed = io
@@ -22596,6 +22663,9 @@ fn classify_bunsetsu(atoms: Vec<Atom>, doc: &Document, sentence_idx: usize) -> B
         if !a.deprel.is_empty() {
             deprel_hint = a.deprel.as_str();
         }
+        // The word before a prohibitive な is the predicate, even when a
+        // glossary covers it.
+        has_verb_or_adj |= a.deprel == direct_prohibition::PROHIBITIVE;
         if a.is_locked {
             if !a.surface.starts_with("[[PH") && matches!(a.upos, Some(Upos::Verb | Upos::Adj)) {
                 has_verb_or_adj = true;
@@ -31064,7 +31134,12 @@ fn synthesize_predicate_complex(
     if has_rashii {
         pre.push("聽說".to_owned());
     }
-    if let Some(past) = subordinate_naide_past {
+    if all_atoms
+        .iter()
+        .any(|a| a.deprel == direct_prohibition::PROHIBITIVE)
+    {
+        pre.push("不要".to_owned());
+    } else if let Some(past) = subordinate_naide_past {
         pre.push(if past { "沒有" } else { "不" }.to_owned());
     } else if has_naide_kudasai {
         pre.push("請不要".to_owned());

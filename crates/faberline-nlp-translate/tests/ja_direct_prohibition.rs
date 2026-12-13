@@ -293,6 +293,7 @@ fn an_inverted_report_keeps_the_speaker_listener_and_manner() {
     check(&[
         ("開けるな、と先生は学生に言った。", "老師叫學生不要打開。"),
         ("触るな、と監督は大声で言った。", "監督大聲說不要觸摸。"),
+        ("触るな、と監督は小声で言った。", "監督小聲說不要觸摸。"),
         ("先生は学生に言った、走るなと。", "老師叫學生不要跑。"),
         ("閉めるな、と大声で言った。", "大聲說不要關上。"),
     ]);
@@ -313,15 +314,22 @@ fn an_inanimate_topic_can_be_an_observation() {
         assert!(!target.contains("不要"), "{source}: {target}");
     }
 
-    let source = "君は静かに走るな。";
-    let target = run(source, &[]).target_text;
-    assert!(target.contains("不要"), "{source}: {target}");
+    check(&[
+        ("君は静かに走るな。", "你不要安靜在跑。"),
+        ("この機械は使うな。", "這機械不要使用。"),
+        ("その時計は捨てるな。", "那手錶不要拋棄。"),
+        ("この車は動かすな。", "這輛車不要移動。"),
+    ]);
 }
 
 #[test]
 fn a_report_preserves_the_speech_verb_and_the_scope_of_the_deadline() {
     check(&[
         ("終わるまで立つなと言いました。", "說結束之前不要站。"),
+        (
+            "終わるまで学生に電話するなと言った。",
+            "說結束之前不要給學生打電話。",
+        ),
         ("父は扉を開けるなと怒鳴った。", "父親大吼不要打開門扇。"),
         ("父は扉を開けるなと言った。", "父親說不要打開門扇。"),
     ]);

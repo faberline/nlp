@@ -787,8 +787,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             .trim_end_matches(['。', '.'])
             .to_owned()
         };
-        let text = parts.assemble(&mut part);
-        return direct_prohibition::align(doc, sentence_idx, text);
+        return parts.assemble(&atoms, chars, doc, sentence_idx, target, &mut part);
     }
     if target == TargetVariant::ZhHant
         && direct_quote.is_none()

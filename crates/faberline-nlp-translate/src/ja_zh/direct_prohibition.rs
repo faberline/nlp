@@ -9,7 +9,8 @@ use faberline_nlp::Span;
 use faberline_nlp::doc::{Document, Upos};
 use faberline_nlp::lexicon::{SemanticClass, lookup_ja};
 
-use super::{Atom, ClauseAlignment};
+use super::{Atom, ClauseAlignment, TargetVariant, lookup_ja_lexicon_gloss};
+use crate::variant::convert_zh_text_to_target_with_spans;
 
 /// Dependency label set on the な of a direct prohibition.
 pub(super) const PROHIBITIVE: &str = "ja:prohibitive";
@@ -105,10 +106,41 @@ const REMARK_ADVERBS: &[&str] = &[
     "すぐ",
     "もうすぐ",
     "なるほど",
+    "意外と",
+    "案外",
 ];
 
 /// Adverbs that already carry a negative reading of their own.
 const NEGATIVE_ADVERBS: &[&str] = &["二度と", "あまり", "一度も"];
+
+// Common artifact nouns without a semantic class in the lexicon.
+const ARTIFACT_TOPICS: &[&str] = &[
+    "車",
+    "自動車",
+    "電車",
+    "列車",
+    "機械",
+    "時計",
+    "エンジン",
+    "パソコン",
+];
+
+// These intransitive predicates describe how the artifact itself behaves.
+// A transitive predicate can make a は-topic the object of a command.
+const ARTIFACT_BEHAVIORS: &[&str] = &[
+    "走る",
+    "動く",
+    "進む",
+    "回る",
+    "止まる",
+    "鳴る",
+    "揺れる",
+    "走行する",
+    "作動する",
+    "振動する",
+];
+
+const FIRST_PERSON: &[&str] = &["私", "わたし", "僕", "俺", "わたくし"];
 
 const SPEECH_VERBS: &[&str] = &[
     "言う",
@@ -277,9 +309,23 @@ fn is_remark(atoms: &[Atom], chars: &[char], start: usize, na: usize, verb: &str
     }
     // 私はここで待つな: the speaker is nobody's listener.
     if !reported
+        && (near
+            .windows(2)
+            .any(|w| FIRST_PERSON.contains(&w[0].as_str()) && matches!(w[1].as_str(), "は" | "も"))
+            || clause >= 2
+                && text[clause - 1] == "なら"
+                && FIRST_PERSON.contains(&text[clause - 2].as_str()))
+    {
+        return true;
+    }
+    // A machine or vehicle as a topic describes its behavior. Its use with
+    // で or を does not rule out a command.
+    if ARTIFACT_BEHAVIORS.contains(&verb)
         && near.windows(2).any(|w| {
-            matches!(w[0].as_str(), "私" | "わたし" | "僕" | "俺" | "わたくし")
-                && matches!(w[1].as_str(), "は" | "も")
+            matches!(w[1].as_str(), "は" | "も")
+                && (ARTIFACT_TOPICS.contains(&w[0].as_str())
+                    || lookup_ja(&w[0])
+                        .is_some_and(|entry| entry.sem_class == Some(SemanticClass::Artifact)))
         })
     {
         return true;
@@ -364,9 +410,10 @@ fn placeable(atoms: &[Atom], chars: &[char]) -> bool {
 }
 
 /// Nothing but the inflection of a plain "said" follows the speech verb.
-fn plain_report(atoms: &[Atom], chars: &[char], verb: usize) -> bool {
-    atoms.get(verb).is_some_and(is_speech_verb)
-        && atoms[verb + 1..].iter().all(|a| {
+fn plain_report(atoms: &[Atom], chars: &[char], report: Range<usize>) -> bool {
+    report.start < report.end
+        && is_speech_verb(&atoms[report.start])
+        && atoms[report.start + 1..report.end].iter().all(|a| {
             is_closing(a)
                 || matches!(
                     source(chars, a).as_str(),
@@ -398,9 +445,14 @@ fn addressee(atoms: &[Atom], chars: &[char], range: Range<usize>) -> Option<usiz
         .iter()
         .map(|a| source(chars, a))
         .collect();
+    // In names like 運転手, 手 after an activity names the person doing it.
+    let practitioner = word
+        .strip_suffix('手')
+        .and_then(lookup_ja)
+        .is_some_and(|entry| entry.upos_candidates.contains(&Upos::Verb));
     // 患者, 記者, 担当者, 店員: the last character names a person.
-    let compound_person =
-        word.chars().count() > 1 && (word.ends_with(['者', '員']) || is_person_word(&word));
+    let compound_person = word.chars().count() > 1
+        && (word.ends_with(['者', '員']) || practitioner || is_person_word(&word));
     if !is_person(&atoms[head], chars) && !compound_person {
         return None;
     }
@@ -515,61 +567,188 @@ fn is_person_word(word: &str) -> bool {
 #[derive(Debug, Default)]
 pub(super) struct Parts {
     topic: Option<Range<usize>>,
-    /// Words about the speech that stand between the speaker and the listener.
-    lead: Option<Range<usize>>,
+    modifiers: Vec<Range<usize>>,
     addressee: Option<Range<usize>>,
     limit: Option<Range<usize>>,
-    /// A quoted command that carries its own time limit.
     quoted: bool,
     /// The clause before があるまで: its condition is "there is X".
     limit_exists: bool,
     command: Range<usize>,
-    reported: bool,
+    report: Option<Range<usize>>,
 }
 
 impl Parts {
-    pub(super) fn assemble(&self, translate: &mut dyn FnMut(Range<usize>) -> String) -> String {
-        let mut out = String::new();
-        if let Some(limit) = &self.limit {
-            if self.limit_exists {
-                out.push('有');
-            }
-            out.push_str(&translate(limit.clone()));
-            out.push_str("之前");
+    pub(super) fn assemble(
+        &self,
+        atoms: &[Atom],
+        chars: &[char],
+        doc: &Document,
+        sentence: usize,
+        target: TargetVariant,
+        translate: &mut dyn FnMut(Range<usize>) -> String,
+    ) -> (String, Vec<ClauseAlignment>) {
+        let mut text = String::new();
+        let mut parts = Vec::new();
+        let mut end_char = 0;
+        let mut emit = |range: Range<usize>, part: &str| {
+            let start_char = end_char;
+            end_char += part.chars().count();
+            text.push_str(part);
+            parts.push((
+                Span {
+                    start_char: atoms[range.start].span.start_char,
+                    end_char: atoms[range.end - 1].span.end_char,
+                },
+                Span {
+                    start_char,
+                    end_char,
+                },
+            ));
+        };
+        let render_limit =
+            |range: &Range<usize>, translate: &mut dyn FnMut(Range<usize>) -> String| {
+                let prefix = if self.limit_exists { "有" } else { "" };
+                let end = range.end - if self.limit_exists { 3 } else { 1 };
+                format!("{prefix}{}之前", translate(range.start..end))
+            };
+        if let Some(limit) = &self.limit
+            && self.report.is_none()
+        {
+            emit(limit.clone(), &render_limit(limit, translate));
         }
         if let Some(topic) = &self.topic {
-            out.push_str(&translate(topic.clone()));
+            emit(topic.clone(), &translate(topic.clone()));
         }
-        if let Some(lead) = &self.lead {
-            out.push_str(&translate(lead.clone()));
+        for modifier in &self.modifiers {
+            let phrase = speech_modifier(atoms, chars, modifier.clone())
+                .map_or_else(|| translate(modifier.clone()), str::to_owned);
+            emit(modifier.clone(), &phrase);
         }
-        if self.quoted {
-            if let Some(addressee) = &self.addressee {
-                out.push('對');
-                out.push_str(&translate(addressee.clone()));
-            }
-            out.push_str("說「");
-            out.push_str(&translate(self.command.clone()));
-            out.push_str("」。");
-            return out;
-        }
-        if self.reported {
+        if let Some(report) = &self.report {
+            let verb = &atoms[report.start];
+            let lemma = verb.lemma.as_deref().unwrap_or(&verb.surface);
+            let plain_say = matches!(lemma, "言う" | "いう" | "言い" | "言っ");
+            let action = if plain_say {
+                "說".to_owned()
+            } else {
+                lookup_ja_lexicon_gloss(&verb.surface, Some(lemma), Some(Upos::Verb))
+                    .unwrap_or_else(|| source(chars, verb))
+            };
             match &self.addressee {
-                Some(addressee) => {
-                    out.push('叫');
-                    out.push_str(&translate(addressee.clone()));
+                Some(listener)
+                    if self.quoted
+                        || !plain_say
+                            && !matches!(action.as_str(), "警告" | "命令" | "指示" | "拜託") =>
+                {
+                    emit(
+                        listener.clone(),
+                        &format!("對{}", translate(listener.clone())),
+                    );
+                    emit(report.clone(), &action);
                 }
-                None => out.push('說'),
+                Some(listener) => {
+                    emit(report.clone(), if plain_say { "叫" } else { &action });
+                    emit(listener.clone(), &translate(listener.clone()));
+                }
+                None => emit(report.clone(), &action),
             }
         }
-        out.push_str(&translate(self.command.clone()));
-        out.push('。');
-        out
+        if let Some(limit) = &self.limit
+            && self.report.is_some()
+        {
+            emit(limit.clone(), &render_limit(limit, translate));
+        }
+        let command = translate(self.command.clone());
+        let command = if self.quoted {
+            format!("「{command}」。")
+        } else {
+            format!("{command}。")
+        };
+        emit(self.command.clone(), &command);
+        if target == TargetVariant::ZhHans {
+            let mut target_spans: Vec<_> = parts.iter().map(|(_, span)| *span).collect();
+            text = convert_zh_text_to_target_with_spans(&text, target, &mut target_spans);
+            for ((_, span), converted) in parts.iter_mut().zip(target_spans) {
+                *span = converted;
+            }
+        }
+        align(doc, sentence, text, &parts)
+    }
+
+    /// Consume a speaker ending in a topic or subject marker.
+    fn take_topic(&mut self, text: &[String], prefix: Range<usize>, markers: &[&str]) -> usize {
+        let Some(marker) = (prefix.start + 1..prefix.end).find(|&i| {
+            markers.contains(&text[i].as_str())
+                && !matches!(text[i - 1].as_str(), "で" | "に" | "まで" | "と" | "て")
+        }) else {
+            return prefix.start;
+        };
+        self.topic = Some(prefix.start..marker);
+        skip_comma(text, marker + 1)
+    }
+
+    /// Consume a に recipient while leaving ordinary place and manner phrases alone.
+    fn take_addressee(
+        &mut self,
+        atoms: &[Atom],
+        chars: &[char],
+        text: &[String],
+        prefix: Range<usize>,
+    ) -> usize {
+        let Some((first, ni)) = (prefix.start + 1..prefix.end)
+            .filter(|&i| text[i] == "に")
+            .find_map(|ni| addressee(atoms, chars, prefix.start..ni).map(|first| (first, ni)))
+        else {
+            return prefix.start;
+        };
+        self.keep_modifier(prefix.start..first);
+        self.addressee = Some(first..ni);
+        ni + 1
+    }
+
+    fn keep_modifier(&mut self, range: Range<usize>) {
+        if !range.is_empty() {
+            self.modifiers.push(range);
+        }
+    }
+
+    fn take_limit(&mut self, atoms: &[Atom], text: &[String], prefix: Range<usize>) -> usize {
+        let Some(made) = limit_marker(atoms, text, prefix.clone()) else {
+            return prefix.start;
+        };
+        self.limit_exists = made >= prefix.start + 3 && text[made - 2..made] == ["が", "ある"];
+        self.limit = Some(prefix.start..made + 1);
+        skip_comma(text, made + 1)
     }
 }
 
-/// Recognize `[X は] [Y に] … Vな と言う` and `[X は] … まで、… Vな`.
-/// Anything with quotes or a second clause boundary stays in the ordinary path.
+fn limit_marker(atoms: &[Atom], text: &[String], prefix: Range<usize>) -> Option<usize> {
+    (prefix.start + 1..prefix.end)
+        .find(|&i| text[i] == "まで" && matches!(atoms[i - 1].upos, Some(Upos::Verb | Upos::Aux)))
+}
+
+fn speech_modifier(atoms: &[Atom], chars: &[char], range: Range<usize>) -> Option<&'static str> {
+    let atoms = &atoms[range];
+    if atoms.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let phrase: String = atoms.iter().map(|a| source(chars, a)).collect();
+    match phrase.as_str() {
+        "大声で" | "大きな声で" => Some("大聲"),
+        "小声で" | "小さな声で" => Some("小聲"),
+        _ => None,
+    }
+}
+
+fn is_comma(word: &str) -> bool {
+    matches!(word, "、" | "，")
+}
+
+fn skip_comma(text: &[String], start: usize) -> usize {
+    start + usize::from(text.get(start).is_some_and(|word| is_comma(word)))
+}
+
+/// Recognize reported prohibitions and direct prohibitions with a time limit.
 pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     let na = atoms.iter().position(|a| a.deprel == PROHIBITIVE)?;
     let text: Vec<String> = atoms.iter().map(|a| source(chars, a)).collect();
@@ -586,67 +765,29 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
     if let Some(parts) = split_inverted(atoms, chars, &text, na, tail) {
         return Some(parts);
     }
-    let reported = text.get(tail).is_some_and(|w| w == "と");
-    if reported {
-        // Only a plain "X said (to Y)": negation, passive and further clauses
-        // are not handled.
-        if !plain_report(atoms, chars, tail + 1) {
+    let mut parts = Parts::default();
+    if text.get(tail).is_some_and(|w| w == "と") {
+        let report = tail + 1..atoms.len();
+        if !plain_report(atoms, chars, report.clone()) {
             return None;
         }
+        parts.report = Some(report);
     } else if !atoms[tail..].iter().all(is_closing) {
         return None;
     }
 
-    let mut parts = Parts {
-        reported,
-        ..Parts::default()
-    };
-    let mut start = 0;
-    if let Some(topic) = text[..na].iter().position(|w| w == "は")
-        && topic > 0
-    {
-        parts.topic = Some(0..topic);
-        start = topic + 1;
-        if text.get(start).is_some_and(|w| w == "、") {
-            start += 1;
-        }
+    let mut start = parts.take_topic(&text, 0..na, &["は"]);
+    if parts.report.is_some() {
+        // A person with に inside the deadline-bounded command is an
+        // argument of that command, not the person who heard the report.
+        let end = limit_marker(atoms, &text, start..na).unwrap_or(na);
+        start = parts.take_addressee(atoms, chars, &text, start..end);
     }
-    if reported
-        && let Some(ni) = text[start..na]
-            .iter()
-            .position(|w| w == "に")
-            .map(|i| i + start)
-        && let Some(first) = addressee(atoms, chars, start..ni)
-    {
-        parts.lead = (first > start).then_some(start..first);
-        parts.addressee = Some(first..ni);
-        start = ni + 1;
-    }
-    if let Some(made) = text[start..na]
-        .iter()
-        .position(|w| w == "まで")
-        .map(|i| i + start)
-        && made > start
-        && matches!(atoms[made - 1].upos, Some(Upos::Verb | Upos::Aux))
-    {
-        let mut limit = start..made;
-        if limit.len() >= 3 && text[made - 1] == "ある" && text[made - 2] == "が" {
-            limit.end = made - 2;
-            parts.limit_exists = true;
-        }
-        parts.limit = Some(limit);
-        start = made + 1;
-        if text.get(start).is_some_and(|w| w == "、") {
-            start += 1;
-        }
-    }
-    if !parts.reported && parts.limit.is_none() {
+    start = parts.take_limit(atoms, &text, start..na);
+    if (parts.report.is_none() && parts.limit.is_none()) || start >= na {
         return None;
     }
-    if start >= na {
-        return None;
-    }
-    parts.command = start..na + 1;
+    parts.command = start..tail;
     Some(parts)
 }
 
@@ -658,41 +799,43 @@ fn split_inverted(
     na: usize,
     tail: usize,
 ) -> Option<Parts> {
-    let is_comma = |i: usize| text.get(i).is_some_and(|w| w == "、" || w == "，");
-    let speaker = |words: Range<usize>| {
-        let end = words.end.checked_sub(1)?;
-        matches!(text.get(end)?.as_str(), "は" | "が" | "も")
-            .then_some(words.start..end)
-            .filter(|who| !who.is_empty())
-    };
     let verb_in = |mut words: Range<usize>| words.find(|&i| is_speech_verb(&atoms[i]));
-    let parts = |topic, command| Parts {
-        topic,
-        command,
-        reported: true,
+    let (prefix, report, command_start) =
+        // 走るな、と彼は言った。
+        if text.get(tail).is_some_and(|w| is_comma(w))
+            && text.get(tail + 1).is_some_and(|w| w == "と")
+        {
+            let start = tail + 2;
+            let verb = verb_in(start..atoms.len())?;
+            (start..verb, verb..atoms.len(), 0)
+        // 彼は言った、走るなと。
+        } else if text.get(tail).is_some_and(|w| w == "と")
+            && atoms[tail + 1..].iter().all(is_closing)
+        {
+            let comma = (0..na).rev().find(|&i| is_comma(&text[i]))?;
+            let verb = verb_in(0..comma)?;
+            (0..verb, verb..comma, comma + 1)
+        } else {
+            return None;
+        };
+    if !plain_report(atoms, chars, report.clone()) {
+        return None;
+    }
+
+    let mut parts = Parts {
+        report: Some(report),
         ..Parts::default()
     };
-    // 走るな、と彼は言った。
-    if is_comma(tail) && text.get(tail + 1).is_some_and(|w| w == "と") {
-        let verb = verb_in(tail + 2..atoms.len())?;
-        if !plain_report(atoms, chars, verb) {
-            return None;
-        }
-        return Some(parts(speaker(tail + 2..verb), 0..na + 1));
+    let start = parts.take_topic(text, prefix.clone(), &["は", "が", "も"]);
+    let start = parts.take_addressee(atoms, chars, text, start..prefix.end);
+    // A fragment that is not a known speaker or addressee is still content.
+    parts.keep_modifier(start..prefix.end);
+    let start = parts.take_limit(atoms, text, command_start..na);
+    if start >= na {
+        return None;
     }
-    // 彼は言った、走るなと。
-    if text.get(tail).is_some_and(|w| w == "と") && atoms[tail + 1..].iter().all(is_closing) {
-        let comma = (0..na).rev().find(|&i| is_comma(i))?;
-        let verb = verb_in(0..comma)?;
-        if !atoms[verb + 1..comma]
-            .iter()
-            .all(|a| matches!(source(chars, a).as_str(), "た" | "まし" | "ます" | "ました"))
-        {
-            return None;
-        }
-        return Some(parts(speaker(0..verb), comma + 1..na + 1));
-    }
-    None
+    parts.command = start..tail;
+    Some(parts)
 }
 
 /// `X は Y に「…まで…な」と言う`. A quote without a time limit keeps its
@@ -709,7 +852,7 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         .get(tail)
         .is_some_and(|w| matches!(w.as_str(), "」" | "』"))
         || !text.get(tail + 1).is_some_and(|w| w == "と")
-        || !plain_report(atoms, chars, tail + 2)
+        || !plain_report(atoms, chars, tail + 2..atoms.len())
         || !text[open + 1..na].iter().any(|w| w == "まで")
     {
         return None;
@@ -717,6 +860,7 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
     let mut parts = Parts {
         quoted: true,
         command: open + 1..na + 1,
+        report: Some(tail + 2..atoms.len()),
         ..Parts::default()
     };
     let mut start = 0;
@@ -732,34 +876,46 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
             return None;
         }
         let first = addressee(atoms, chars, start..open - 1)?;
-        parts.lead = (first > start).then_some(start..first);
+        parts.keep_modifier(start..first);
         parts.addressee = Some(first..open - 1);
     }
     Some(parts)
 }
 
-pub(super) fn align(
+fn align(
     doc: &Document,
     sentence: usize,
     text: String,
+    parts: &[(Span, Span)],
 ) -> (String, Vec<ClauseAlignment>) {
-    let source_span: Span = doc.segmentation.sentences[sentence].span;
-    let clause = doc
+    let alignments = doc
         .segmentation
         .clauses
         .iter()
-        .position(|clause| clause.sentence == sentence);
-    let alignments = clause
-        .map(|clause| ClauseAlignment {
-            clause,
-            sentence,
-            source_span,
-            target_span: Span {
-                start_char: 0,
-                end_char: text.chars().count(),
-            },
+        .enumerate()
+        .filter(|(_, clause)| clause.sentence == sentence)
+        .map(|(clause, source)| {
+            let target_span = parts
+                .iter()
+                .filter(|(span, _)| {
+                    span.start_char < source.span.end_char && source.span.start_char < span.end_char
+                })
+                .map(|(_, span)| *span)
+                .reduce(|first, last| Span {
+                    start_char: first.start_char.min(last.start_char),
+                    end_char: first.end_char.max(last.end_char),
+                })
+                .unwrap_or(Span {
+                    start_char: 0,
+                    end_char: 0,
+                });
+            ClauseAlignment {
+                clause,
+                sentence,
+                source_span: source.span,
+                target_span,
+            }
         })
-        .into_iter()
         .collect();
     (text, alignments)
 }

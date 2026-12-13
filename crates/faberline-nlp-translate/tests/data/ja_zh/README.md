@@ -80,6 +80,21 @@ existence negative (`ない`, `なかった`, `ありません`, `ありませ�
 The engine runs with an empty glossary, `TargetVariant::ZhHant` and no model directory,
 through `analyze_and_translate`, one sentence at a time.
 
+## Schedule recall report
+
+The separate development bank in `schedule_recall_dev.tsv` checks questions that recall a schedule
+start time, including `からだったかね` and `からでしたか`. Its controls cover deadlines, time ranges,
+current schedules, spatial origins and causes. The runner accepts only `dev` rows and requires
+exactly eight rows in each group. It reports the bank SHA-256, row count, chrF and exact matches.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_schedule_recall_dev_report -- --exact --nocapture
+```
+
+Compare the bank hash and both group scores on the named main and candidate revisions. The target
+score must rise, and the control score may drop by at most 0.5 points. Run the challenge ratchet as
+part of the same check.
+
 ## The dev/test rule
 
 - `dev` rows are for development. Read their outputs, write rules and lexicon entries for them.

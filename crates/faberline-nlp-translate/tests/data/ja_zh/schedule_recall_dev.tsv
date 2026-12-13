@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+sr01	dev	dialogue	schedule_recall	明日の説明会は午前九時からだったかね。	明天的說明會是從上午九點開始的嗎？
+sr02	dev	dialogue	schedule_recall	来週の展示会は午後三時からだったかね。	下週的展覽會是從下午三點開始的嗎？
+sr03	dev	dialogue	schedule_recall	研修会は三時からだったかね。	研習會是從三點開始的嗎？
+sr04	dev	dialogue	schedule_recall	昨日の講演会は午後八時からだったかね。	昨天的演講會是從晚上八點開始的嗎？
+sr05	dev	dialogue	schedule_recall	健康診断は五月二十日の午前八時半からでしたか。	健康檢查是從五月二十日上午八點半開始的嗎？
+sr06	dev	dialogue	schedule_recall	映画祭の開会式は六月十五日の午後七時からだったかね？	電影節開幕式是從六月十五日晚上七點開始的嗎？
+sr07	dev	dialogue	schedule_recall	防災訓練は九月一日の午前十時からでしたか。	防災演習是從九月一日上午十點開始的嗎？
+sr08	dev	dialogue	schedule_recall	来月の発表会は午後一時半からだったかね。	下個月的發表會是從下午一點半開始的嗎？
+src01	dev	dialogue	schedule_recall_control	締切は金曜日の午後五時までだったかね。	截止時間是星期五下午五點嗎？
+src02	dev	dialogue	schedule_recall_control	会議は午前九時から正午まででしたか。	會議原先是從上午九點到中午嗎？
+src03	dev	dialogue	schedule_recall_control	授業は毎週月曜日の午前九時からです。	課程每週一上午九點開始。
+src04	dev	dialogue	schedule_recall_control	家から駅まで歩いたかね。	你從家裡走到車站了嗎？
+src05	dev	dialogue	schedule_recall_control	会議が延期になったのは、交通規制があったからだったかね。	會議延期是因為當時有交通管制嗎？
+src06	dev	dialogue	schedule_recall_control	会場へは駅からバスで行く予定だったかね。	原先預計從車站搭公車去會場嗎？
+src07	dev	dialogue	schedule_recall_control	質問は三時から受け付けます。	問題從三點開始受理。
+src08	dev	dialogue	schedule_recall_control	上映会は午後二時から二時間でしたか。	放映會是從下午兩點開始，持續兩小時嗎？

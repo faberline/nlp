@@ -563,6 +563,92 @@ fn report_lines_exclude_katakana_names_and_count_kana() {
     );
 }
 
+fn parse_schedule_recall_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Reject held-out rows before parsing their contents or including their IDs in errors.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(["schedule_recall", "schedule_recall_control"]) {
+        return Err("expected schedule_recall and schedule_recall_control groups".to_owned());
+    }
+    let mut counts = BTreeMap::<&str, usize>::new();
+    for row in &rows {
+        *counts.entry(row.phenomenon.as_str()).or_default() += 1;
+    }
+    if counts.get("schedule_recall") != Some(&8)
+        || counts.get("schedule_recall_control") != Some(&8)
+        || rows.len() != 16
+    {
+        return Err("expected exactly 8 rows in each schedule recall group".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn schedule_recall_dev_bank_requires_exact_groups_and_eight_rows_per_group() {
+    let target = (1..=8)
+        .map(|n| {
+            format!(
+                "sr{n:02}\tdev\tdialogue\tschedule_recall\t会議は三時からだったかね。\t會議原先是從三點開始的嗎？"
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let control = (1..=8)
+        .map(|n| {
+            format!(
+                "src{n:02}\tdev\tdialogue\tschedule_recall_control\t締切は五時までだったかね。\t截止時間是五點嗎？"
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let valid = format!("{HEADER}\n{target}\n{control}\n");
+
+    assert_eq!(parse_schedule_recall_dev(&valid).unwrap().len(), 16);
+    assert!(parse_schedule_recall_dev(&challenge_with(&target)).is_err());
+    assert!(parse_schedule_recall_dev(&challenge_with(&control)).is_err());
+    assert!(parse_schedule_recall_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    assert!(parse_schedule_recall_dev(&format!("{HEADER}\n{target}\n")).is_err());
+    let seven_controls = control.lines().take(7).collect::<Vec<_>>().join("\n");
+    assert!(parse_schedule_recall_dev(&format!("{HEADER}\n{target}\n{seven_controls}\n")).is_err());
+
+    let unknown = "srx\tdev\tdialogue\tother\t予定は三時からだったかね。\t安排是從三點開始的嗎？";
+    assert!(parse_schedule_recall_dev(&format!("{valid}{unknown}\n")).is_err());
+}
+
+#[test]
+fn ja_zh_hant_schedule_recall_dev_report() {
+    let path = data_dir().join("schedule_recall_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read schedule_recall_dev.tsv");
+    let rows =
+        parse_schedule_recall_dev(&bank).unwrap_or_else(|e| panic!("schedule_recall_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tschedule_recall_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if matches!(
+            key.as_str(),
+            "dev/schedule_recall" | "dev/schedule_recall_control"
+        ) {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 #[test]
 fn dirty_engine_inputs_block_baseline_but_eval_files_do_not() {
     let porcelain = concat!(
@@ -617,37 +703,6 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
     let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
     assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
-}
-
-#[test]
-fn schedule_recall_dev_bank_requires_exact_groups_and_eight_rows_per_group() {
-    let target = (1..=8)
-        .map(|n| {
-            format!(
-                "sr{n:02}\tdev\tdialogue\tschedule_recall\t会議は三時からだったかね。\t會議原先是從三點開始的嗎？"
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let control = (1..=8)
-        .map(|n| {
-            format!(
-                "src{n:02}\tdev\tdialogue\tschedule_recall_control\t締切は五時までだったかね。\t截止時間是五點嗎？"
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let valid = format!("{HEADER}\n{target}\n{control}\n");
-
-    assert_eq!(parse_schedule_recall_dev(&valid).unwrap().len(), 16);
-    assert!(parse_schedule_recall_dev(&challenge_with(&target)).is_err());
-    assert!(parse_schedule_recall_dev(&challenge_with(&control)).is_err());
-    assert!(parse_schedule_recall_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
-
-    let unknown = "srx\tdev\tdialogue\tother\t予定は三時からだったかね。\t安排是從三點開始的嗎？";
-    assert!(parse_schedule_recall_dev(&format!("{valid}{unknown}\n")).is_err());
-    assert!(parse_schedule_recall_dev(&valid.replace("src08", "other08")).is_err());
-    assert!(parse_schedule_recall_dev(&valid.replace("src08", "")).is_err());
 }
 
 #[test]

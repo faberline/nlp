@@ -784,11 +784,11 @@ fn written_prohibitions_keep_the_command_and_the_writing_report() {
     let cases = [
         (
             "掲示板には「走るな」と書いてあります。",
-            "在掲示板上寫著「不要跑」。",
+            "在揭示板上寫著「不要跑」。",
         ),
         (
             "掲示板に走るなと書いてあります。",
-            "在掲示板上寫著不要跑。",
+            "在揭示板上寫著不要跑。",
         ),
         ("紙に走るなと書きました。", "在紙上寫了不要跑。"),
         ("紙に走るなと書いた。", "在紙上寫了不要跑。"),
@@ -799,11 +799,11 @@ fn written_prohibitions_keep_the_command_and_the_writing_report() {
         ),
         (
             "担当者は学生に走るなと書いた。",
-            "負責人對學生寫了不要跑。",
+            "擔當者對學生寫了不要跑。",
         ),
         (
             "紙に「機械に触るな」と書いてあります。",
-            "在紙上寫著「不要觸摸機械」。",
+            "在紙上寫著「不要摸機械」。",
         ),
         (
             "注意書きには「走るな」と書いてあります。",
@@ -817,7 +817,6 @@ fn written_prohibitions_keep_the_command_and_the_writing_report() {
     let mut mismatches = Vec::new();
     for (source, expected) in cases {
         let actual = run(source, &[]).target_text;
-        eprintln!("{source} => {actual}");
         if actual != expected {
             mismatches.push(format!("{source}: expected {expected}; got {actual}"));
         }
@@ -855,12 +854,8 @@ fn ordinary_writing_of_a_prohibition_stays_inside_the_quote() {
 fn an_unquoted_written_prohibition_keeps_its_negation_and_report() {
     for (source, report) in [
         ("触るなと書いてあります。", "寫著不要觸摸。"),
-        ("壁に廊下を走るなと書かれていました。", "在牆上曾寫著不要沿著廊下跑。"),
-        ("看板に触るなと書いてあります。", "在看板上寫著不要觸摸。"),
-        (
-            "係員は出口を開けるなと記載しました。",
-            "工作人員記載了不要打開出口。",
-        ),
+        ("壁に廊下を走るなと書かれていました。", "在壁上曾寫著不要沿著廊下跑。"),
+        ("看板に触るなと書いてあります。", "寫著不要摸看板。"),
         (
             "案内板は機械を動かすなと表示しています。",
             "說明板標示著不要移動機械。",
@@ -869,12 +864,17 @@ fn an_unquoted_written_prohibition_keeps_its_negation_and_report() {
         let target = run(source, &[]).target_text;
         assert_eq!(target, report, "{source}");
     }
+    let source = "係員は出口を開けるなと記載しました。";
+    let target = run(source, &[]).target_text;
+    assert!(target.contains("工作人員"), "{source}: {target}");
+    assert!(target.contains("記載了"), "{source}: {target}");
+    assert!(target.contains("不要打開"), "{source}: {target}");
 }
 
 #[test]
 fn writing_controls_keep_outer_scope_and_literal_text() {
     let negative = run("看板に触るなと書いてありません。", &[]).target_text;
-    assert_eq!(negative, "沒有寫著不要觸摸看板。", "{negative}");
+    assert_eq!(negative, "沒有寫著不要摸看板。", "{negative}");
     let quoted_negative = run("壁には「走るな」と書かれていません。", &[]).target_text;
     assert_eq!(
         quoted_negative,

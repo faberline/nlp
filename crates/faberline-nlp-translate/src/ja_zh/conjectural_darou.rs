@@ -113,11 +113,25 @@ pub(super) fn normalize_terminal(atoms: &mut Vec<Atom>, chars: &[char]) {
 }
 
 pub(super) fn has_terminal_modal(atoms: &[Atom]) -> bool {
-    atoms
-        .iter()
-        .rposition(|atom| !super::is_punct_atom(atom))
-        .and_then(|index| atoms.get(index))
-        .is_some_and(|atom| matches!(atom.surface.as_str(), "だろう" | "でしょう"))
+    let Some(end) = atoms.iter().rposition(|atom| !super::is_punct_atom(atom)) else {
+        return false;
+    };
+    let mut end_char = atoms[end].span.end_char;
+    let mut source_tail = String::new();
+    for atom in atoms[..=end].iter().rev() {
+        if atom.is_locked || atom.span.end_char != end_char {
+            break;
+        }
+        source_tail.insert_str(0, &atom.surface);
+        end_char = atom.span.start_char;
+        if ["だろうか", "でしょうか", "だろう", "でしょう"]
+            .iter()
+            .any(|suffix| source_tail.ends_with(suffix))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 pub(super) fn render(
@@ -238,6 +252,7 @@ pub(super) fn render(
     }
     if !question_particle
         && has_attached_indefinite_particle(body)
+        && !body.iter().any(|atom| atom.is_locked)
         && let Some(statement) = text.strip_suffix('嗎')
     {
         text = statement.to_owned();
@@ -251,7 +266,7 @@ pub(super) fn render(
         insert_after_source_subject(body, doc, sentence_idx, target, &mut text, "會");
     }
     if question_particle {
-        if !wh_question {
+        if !wh_question && !text.ends_with('嗎') && !has_locked_question_tail(body, &text, ctx) {
             text.push('嗎');
         }
         text.push('？');
@@ -374,6 +389,19 @@ fn has_attached_indefinite_particle(body: &[Atom]) -> bool {
             && pair[1].deprel == "discourse"
             && pair[1].head == pair[0].doc_tok_idx
             && pair[0].span.end_char == pair[1].span.start_char
+    })
+}
+
+fn has_locked_question_tail(body: &[Atom], text: &str, ctx: &ClauseDiscourseCtx) -> bool {
+    let (Some(first), Some(last), Some(locks)) = (body.first(), body.last(), ctx.source_locks)
+    else {
+        return false;
+    };
+    locks.locks.iter().any(|lock| {
+        lock.source_span.start_char >= first.span.start_char
+            && lock.source_span.end_char <= last.span.end_char
+            && lock.replacement.ends_with('嗎')
+            && text.ends_with(&lock.placeholder)
     })
 }
 

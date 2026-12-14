@@ -72,6 +72,70 @@ mod tests {
     }
 
     #[test]
+    fn genitive_indefinite_stays_with_its_noun() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("何かの本を読んだ。", TargetVariant::ZhHant, &glossary),
+            "讀了某本書。"
+        );
+        assert_eq!(
+            translate("何かの本を読まなかった。", TargetVariant::ZhHant, &glossary),
+            "沒有讀某本書。"
+        );
+        assert_eq!(
+            translate("何かの本を読んだか？", TargetVariant::ZhHant, &glossary),
+            "讀了某本書嗎？"
+        );
+        assert_eq!(
+            translate("何の本を読んだ？", TargetVariant::ZhHant, &glossary),
+            "讀了什麼的書？"
+        );
+    }
+
+    #[test]
+    fn indefinite_existence_is_an_affirmative_statement() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("何かが机にある。", TargetVariant::ZhHant, &glossary),
+            "書桌上有某樣東西。"
+        );
+        assert_eq!(
+            translate("机に何がありますか？", TargetVariant::ZhHant, &glossary),
+            "書桌有什麼嗎？"
+        );
+    }
+
+    #[test]
+    fn locked_nouns_stay_inside_the_indefinite_phrase() {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [("資料", "指定資料"), ("予定", "指定日程")] {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        for (source, verb, noun) in [
+            ("何かの資料を読んだ。", "讀", "指定資料"),
+            ("何かの予定を記録した。", "記錄", "指定日程"),
+        ] {
+            let output = translate(source, TargetVariant::ZhHant, &glossary);
+            let action = output.find(verb).expect("translated action");
+            let indefinite = output.find('某').expect("indefinite determiner");
+            let locked = output.find(noun).expect("locked glossary noun");
+            assert!(
+                action < indefinite && indefinite < locked,
+                "{source}: {output}"
+            );
+            assert!(
+                !output.contains('嗎') && !output.ends_with('？'),
+                "{source}: {output}"
+            );
+        }
+    }
+
+    #[test]
     fn glossary_locks_and_unknown_words_keep_their_text() {
         let mut glossary = TranslationGlossary::new();
         glossary.places.push(GlossaryEntry {

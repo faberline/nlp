@@ -106,6 +106,69 @@ mod tests {
     }
 
     #[test]
+    fn existential_locations_keep_their_spatial_relation() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("何かが箱にある。", "箱子裡有某樣東西。"),
+            ("何かが棚にある。", "架上有某樣東西。"),
+            ("何かが庭にある。", "院子裡有某樣東西。"),
+        ] {
+            assert_eq!(
+                translate(source, TargetVariant::ZhHant, &glossary),
+                expected
+            );
+        }
+
+        let object = translate("何かが箱を運んだ。", TargetVariant::ZhHant, &glossary);
+        assert!(
+            object.contains("某樣東西") && object.ends_with("箱子。"),
+            "{object}"
+        );
+        assert!(
+            !object.contains("箱子裡") && !object.contains("箱子上"),
+            "{object}"
+        );
+
+        let existential_negative =
+            translate("何かを見つけなかった。", TargetVariant::ZhHant, &glossary);
+        assert_eq!(existential_negative, "沒有找到某樣東西。");
+        let universal_negative =
+            translate("何も見つからなかった。", TargetVariant::ZhHant, &glossary);
+        assert!(
+            universal_negative.contains("都") && !universal_negative.contains('某'),
+            "{universal_negative}"
+        );
+    }
+
+    #[test]
+    fn existential_location_glossaries_keep_their_target_and_relation() {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [("箱", "指定容器"), ("棚", "指定書架"), ("庭", "指定庭院")]
+        {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        for (source, target, relation) in [
+            ("何かが箱にある。", "指定容器", "裡有某樣東西"),
+            ("何かが棚にある。", "指定書架", "上有某樣東西"),
+            ("何かが庭にある。", "指定庭院", "裡有某樣東西"),
+        ] {
+            let output = translate(source, TargetVariant::ZhHant, &glossary);
+            let location = output
+                .find(target)
+                .unwrap_or_else(|| panic!("{source}: {output}"));
+            let spatial = output
+                .find(relation)
+                .unwrap_or_else(|| panic!("{source}: {output}"));
+            assert!(location < spatial, "{source}: {output}");
+        }
+    }
+
+    #[test]
     fn locked_nouns_stay_inside_the_indefinite_phrase() {
         let mut glossary = TranslationGlossary::new();
         for (source, target) in [("資料", "指定資料"), ("予定", "指定日程")] {

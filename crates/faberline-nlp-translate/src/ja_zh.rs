@@ -6325,7 +6325,17 @@ fn comma_wait_return_companion_owner(source: &[Atom], marker: usize) -> Option<u
         .take(2)
         .find(|atom| atom.doc_tok_idx.is_some() && atom.doc_tok_idx == case.head)?;
     let owner = noun.head?;
-    if noun.is_locked || noun.deprel != "obl" || !linked_joint_case(noun, case) {
+    let linked_person_case = if noun.is_locked {
+        honorific::is_bound_person(noun)
+            && noun.deprel == "obl"
+            && noun.span.end_char == case.span.start_char
+            && case.head == noun.doc_tok_idx
+            && case.deprel == "case"
+            && case.upos == Some(Upos::Adp)
+    } else {
+        linked_joint_case(noun, case)
+    };
+    if noun.deprel != "obl" || !linked_person_case {
         return None;
     }
     let returning = source.iter().any(|atom| {
@@ -6359,7 +6369,9 @@ fn comma_wait_return_companion_owner(source: &[Atom], marker: usize) -> Option<u
         .map(|atom| atom.surface.as_str())
         .collect::<String>()
         .ends_with('者');
-    (returning && has_destination && (is_companion_person(noun) || person_compound))
+    (returning
+        && has_destination
+        && (is_companion_person(noun) || honorific::is_bound_person(noun) || person_compound))
         .then_some(owner)
 }
 

@@ -121,10 +121,7 @@ mod tests {
         crate::schema::GlossaryEntry {
             canonical: canonical.to_owned(),
             surfaces: vec![canonical.to_owned()],
-            targets: std::collections::BTreeMap::from([(
-                TargetVariant::ZhHant,
-                target.to_owned(),
-            )]),
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
             ..Default::default()
         }
     }
@@ -759,9 +756,7 @@ mod tests {
     fn comma_wait_keeps_an_actor_glossary_companion_separate_from_the_destination() {
         let source = "三十分間も待たずに、同行者と駅へ帰りました。";
         let mut glossary = TranslationGlossary::new();
-        glossary
-            .actors
-            .push(glossary_entry("同行者", "同行夥伴甲"));
+        glossary.actors.push(glossary_entry("同行者", "同行夥伴甲"));
         let result = analyze_and_translate(
             source,
             &TranslateOptions::new(TargetVariant::ZhHant),
@@ -787,12 +782,8 @@ mod tests {
     fn comma_wait_keeps_actor_and_place_glossaries_as_separate_arguments() {
         let source = "三十分間も待たずに、同行者と駅へ帰りました。";
         let mut glossary = TranslationGlossary::new();
-        glossary
-            .actors
-            .push(glossary_entry("同行者", "同行夥伴甲"));
-        glossary
-            .places
-            .push(glossary_entry("駅", "台北車站"));
+        glossary.actors.push(glossary_entry("同行者", "同行夥伴甲"));
+        glossary.places.push(glossary_entry("駅", "台北車站"));
         let result = analyze_and_translate(
             source,
             &TranslateOptions::new(TargetVariant::ZhHant),
@@ -801,7 +792,10 @@ mod tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert_eq!(result.target_text, "還沒等滿三十分鐘，就跟同行夥伴甲回到台北車站了。");
+        assert_eq!(
+            result.target_text,
+            "還沒等滿三十分鐘，就跟同行夥伴甲回到台北車站了。"
+        );
         assert_glossary_range(
             source,
             &result.target_text,
@@ -825,9 +819,7 @@ mod tests {
         friend_and_place
             .actors
             .push(glossary_entry("友達", "朋友甲"));
-        friend_and_place
-            .places
-            .push(glossary_entry("駅", "北站"));
+        friend_and_place.places.push(glossary_entry("駅", "北站"));
         let friend_result = analyze_and_translate(
             friend_source,
             &TranslateOptions::new(TargetVariant::ZhHant),

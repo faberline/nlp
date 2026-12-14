@@ -672,6 +672,11 @@ mod tests {
         )
         .unwrap();
         assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+        assert!(
             result.target_text.contains("「") && result.target_text.contains("」"),
             "{}",
             result.target_text
@@ -693,6 +698,13 @@ mod tests {
         assert_eq!(call_alignments.len(), 1, "{}", result.target_text);
         assert!(call_alignments[0].source_span.start_char <= source_start);
         assert!(source_end <= call_alignments[0].source_span.end_char);
+        let aligned_call = result
+            .target_text
+            .chars()
+            .skip(call_alignments[0].target_span.start_char)
+            .take(call_alignments[0].target_span.end_char - call_alignments[0].target_span.start_char)
+            .collect::<String>();
+        assert!(aligned_call.contains("不會打電話來"), "{aligned_call}");
 
         let copied = "「電話をかけてこない。」とそのまま書き写した。";
         let result =

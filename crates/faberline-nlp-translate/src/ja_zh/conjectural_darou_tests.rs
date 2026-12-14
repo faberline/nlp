@@ -247,8 +247,8 @@ fn modal_question_marks_follow_the_source_question_form() {
     for (source, expected) in [
         ("彼は来るだろうか。", "他來嗎？"),
         ("彼は来るでしょうか。", "他來嗎？"),
-        ("彼は来るだろう？", "他來吧？"),
-        ("彼は来るでしょう？", "他來吧？"),
+        ("彼は来るだろう？", "他會來吧？"),
+        ("彼は来るでしょう？", "他會來吧？"),
     ] {
         assert_eq!(
             translate(source, TargetVariant::ZhHant),
@@ -272,6 +272,7 @@ fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
         !self_question.contains("大概") && !self_question.contains("吧"),
         "{self_question}"
     );
+    assert!(!self_question.contains("嗎"), "{self_question}");
 
     for source in [
         "彼らはいつか来るのだろう。",
@@ -284,6 +285,25 @@ fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
             "{source}: {text}"
         );
         assert!(!text.contains("嗎"), "{source}: {text}");
+    }
+
+    for source in [
+        "あの箱には何か入っているのだろう。",
+        "この箱には何か置いてあるのでしょう。",
+        "この古い箱には何か入っていたのだろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("大概") && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(
+            text.contains("什麼") && !text.contains("嗎"),
+            "{source}: {text}"
+        );
+        if source.contains("古い") {
+            assert!(text.contains("舊"), "{source}: {text}");
+        }
     }
 }
 

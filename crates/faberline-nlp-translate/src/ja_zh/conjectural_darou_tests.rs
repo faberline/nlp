@@ -207,6 +207,7 @@ fn a_nominal_yes_no_question_preserves_the_demonstrative_and_noun() {
 fn indefinite_noun_predicates_keep_the_indefinite_and_conjectural_polarity() {
     for (source, expected) in [
         ("何かの理由だろう。", "大概是什麼理由吧。"),
+        ("彼は何かの理由だろう。", "大概他是什麼理由吧。"),
         ("何かの理由でしょうか？", "是什麼理由嗎？"),
         (
             "この箱には何か入っているのだろう。",
@@ -266,6 +267,7 @@ fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
     );
     assert!(
         (self_question.contains("幾點") || self_question.contains("何時"))
+            && self_question.contains("抵達")
             && self_question.contains("？」"),
         "{self_question}"
     );
@@ -345,6 +347,10 @@ fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
         (
             "その機器は何か異常があるでしょう。",
             "大概那台機器有什麼異常吧。",
+        ),
+        (
+            "その装置は何か問題があるでしょう。",
+            "大概那台裝置有什麼問題吧。",
         ),
     ] {
         assert_eq!(translate(source, TargetVariant::ZhHant), expected, "{source}");

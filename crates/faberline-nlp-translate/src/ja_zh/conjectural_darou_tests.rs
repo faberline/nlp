@@ -334,3 +334,40 @@ fn nominal_inference_keeps_both_locked_terms_around_the_copula() {
         "大概星台觀測站是寧靜區域吧。"
     );
 }
+
+#[test]
+fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
+    for (source, expected) in [
+        (
+            "あの機械は何か問題があるでしょう。",
+            "大概那台機器有什麼問題吧。",
+        ),
+        (
+            "その機器は何か異常があるでしょう。",
+            "大概那台機器有什麼異常吧。",
+        ),
+    ] {
+        assert_eq!(translate(source, TargetVariant::ZhHant), expected, "{source}");
+    }
+
+    let non_equipment = translate("あの箱は何か理由があるでしょう。", TargetVariant::ZhHant);
+    assert!(!non_equipment.contains("台"), "{non_equipment}");
+    assert!(non_equipment.contains("箱子") && non_equipment.ends_with("吧。"), "{non_equipment}");
+
+    let plain = translate("あの機械は何か問題がある。", TargetVariant::ZhHant);
+    assert!(!plain.contains("大概") && !plain.contains("吧") && !plain.contains("台"), "{plain}");
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "機械".into(),
+        surfaces: vec!["機械".into()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "專用機具".into())]),
+        ..GlossaryEntry::default()
+    });
+    let locked = translate_with_glossary(
+        "あの機械は何か問題があるでしょう。",
+        TargetVariant::ZhHant,
+        &glossary,
+    );
+    assert!(locked.contains("專用機具") && !locked.contains("那台機器"), "{locked}");
+}

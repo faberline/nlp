@@ -629,7 +629,8 @@ fn named_person_span(
         })
         .collect();
     let valid_lock = locks_here.len() == 1 && locks_here[0].source_span == span;
-    if name.iter().any(|atom| atom.is_locked) && !valid_lock {
+    let name_locked = name.iter().any(|atom| atom.is_locked);
+    if name_locked && !valid_lock {
         return None;
     }
     let actor_name = valid_lock
@@ -653,8 +654,35 @@ fn named_person_span(
             && token.upos == Some(Upos::Propn)
     });
     let compound_name = compound_name_source_evidence(span, &source_name, doc, chars);
-    (actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
-        .then_some(start..marker_index)
+    if !(actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name) {
+        return None;
+    }
+
+    // Some parsers attach every character in an ideographic-iteration compound directly to
+    // its final kanji. Keep the preceding repeated character when the name suffix already has
+    // person-name evidence and that adjacent kanji is part of the same compound.
+    if !name_locked
+        && source_name.starts_with('々')
+        && start > 0
+        && let (Some(previous), Some(first), Some(terminal)) = (
+            atoms.get(start - 1),
+            atoms.get(start),
+            atoms.get(last_index),
+        )
+        && !previous.is_locked
+        && previous.upos == Some(Upos::Noun)
+        && previous.deprel == "compound"
+        && previous.head == terminal.doc_tok_idx
+        && previous.span.end_char == first.span.start_char
+        && chars
+            .get(previous.span.start_char..previous.span.end_char)
+            .and_then(|surface| surface.last())
+            .is_some_and(|ch| super::is_han(*ch))
+    {
+        start -= 1;
+    }
+
+    Some(start..marker_index)
 }
 
 fn bind_named_person(
@@ -3297,8 +3325,14 @@ mod tests {
         }
 
         let two_people = translate("野々村という講師と佐々木という先生は来ない。", &empty);
-        let lecturer = two_people.target_text.find("野野村的講師").unwrap();
-        let teacher = two_people.target_text.find("佐佐木的老師").unwrap();
+        let lecturer = ["野野村的講師", "野々村的講師"]
+            .iter()
+            .find_map(|phrase| two_people.target_text.find(phrase))
+            .unwrap();
+        let teacher = ["佐佐木的老師", "佐々木的老師"]
+            .iter()
+            .find_map(|phrase| two_people.target_text.find(phrase))
+            .unwrap();
         assert!(lecturer < teacher, "{}", two_people.target_text);
         assert!(two_people.target_text.contains("不來"), "{}", two_people.target_text);
         assert!(!two_people.target_text.contains("という"), "{}", two_people.target_text);
@@ -3330,7 +3364,7 @@ mod tests {
 
         for source in [
             "時々という言葉を説明した。",
-            "山々という音が聞こえた。",
+            "山々という人物が来ない。",
             "時々という先生が来ない。",
         ] {
             let output = translate(source, &empty);

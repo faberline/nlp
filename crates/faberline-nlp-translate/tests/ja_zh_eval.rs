@@ -24,6 +24,7 @@ use ja_zh_chrf::chrf;
 /// Allowed chrF drop for keys other than overall and set/dev (points, 0-100 scale).
 const CHRF_TOLERANCE: f64 = 0.5;
 const HEADER: &str = "id\tset\tgenre\tphenomenon\tja\tzh_hant\tzh_hant_alt";
+const HEADER_WITHOUT_ALT: &str = "id\tset\tgenre\tphenomenon\tja\tzh_hant";
 
 fn data_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/ja_zh")
@@ -49,7 +50,7 @@ fn is_blank(s: &str) -> bool {
 
 fn parse_challenge(text: &str) -> Result<Vec<Row>, String> {
     let mut lines = text.lines();
-    if lines.next() != Some(HEADER) {
+    if !matches!(lines.next(), Some(HEADER | HEADER_WITHOUT_ALT)) {
         return Err("challenge.tsv header mismatch".to_owned());
     }
     let mut rows = Vec::new();
@@ -667,22 +668,20 @@ fn parse_rare_frequency_dev(text: &str) -> Result<Vec<Row>, String> {
             return Err("duplicate source sentence".to_owned());
         }
     }
-    if groups
-        != BTreeMap::from([
-            ("rare_frequency", 8),
-            ("rare_frequency_control", 8),
-        ])
-    {
+    if groups != BTreeMap::from([("rare_frequency", 8), ("rare_frequency_control", 8)]) {
         return Err("expected eight rare_frequency and eight control rows".to_owned());
     }
     Ok(rows)
 }
 
 fn rare_frequency_test_bank() -> String {
-    let mut text = format!("{HEADER}\n");
+    let mut text = format!("{HEADER_WITHOUT_ALT}\n");
     for i in 0..8 {
-        writeln!(text, "rf{i}\tdev\tdaily\trare_frequency\t頻度例{i}。\t很少例{i}。")
-            .unwrap();
+        writeln!(
+            text,
+            "rf{i}\tdev\tdaily\trare_frequency\t頻度例{i}。\t很少例{i}。"
+        )
+        .unwrap();
     }
     for i in 0..8 {
         writeln!(
@@ -699,6 +698,8 @@ fn rare_frequency_dev_bank_requires_eight_rows_per_group_and_unique_sources() {
     let valid = rare_frequency_test_bank();
     let rows = parse_rare_frequency_dev(&valid).unwrap();
     assert_eq!(rows.len(), 16);
+    let with_alt = valid.replacen("很少例0。", "很少例0。\t另一個可接受譯文。", 1);
+    assert!(parse_rare_frequency_dev(&with_alt).is_ok());
 
     assert!(parse_rare_frequency_dev(&valid.replace("rf7\tdev", "rf6\tdev")).is_err());
     assert!(parse_rare_frequency_dev(&valid.replace("頻度例7。", "頻度例6。")).is_err());
@@ -710,17 +711,14 @@ fn rare_frequency_dev_bank_requires_eight_rows_per_group_and_unique_sources() {
 
 #[test]
 fn ja_zh_hant_rare_frequency_dev_report() {
-    let path = data_dir().join("rare_frequency_dev.tsv");
-    let bank = std::fs::read_to_string(path).expect("read rare_frequency_dev.tsv");
+    let path = data_dir().join("rare_frequency_dev_v1.tsv");
+    let bank = std::fs::read_to_string(path).expect("read rare_frequency_dev_v1.tsv");
     let rows = parse_rare_frequency_dev(&bank)
-        .unwrap_or_else(|e| panic!("rare_frequency_dev.tsv: {e}"));
+        .unwrap_or_else(|e| panic!("rare_frequency_dev_v1.tsv: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
 
-    println!(
-        "report\trare_frequency_bank_sha256\t{}",
-        sha256_hex(&bank)
-    );
+    println!("report\trare_frequency_bank_sha256\t{}", sha256_hex(&bank));
     for (key, agg) in aggregate(&rows, &scored) {
         if key.starts_with("dev/") {
             println!(

@@ -1,15 +1,108 @@
 use super::Atom;
 
-// The positive matcher cases below must fail until the implementation commit.
+pub(super) fn predicate_id(atoms: &[Atom]) -> Option<usize> {
+    let mut degree_adverbs = atoms.iter().filter(|atom| {
+        !atom.is_locked
+            && atom.surface == "あまり"
+            && atom.upos == Some(faberline_nlp::doc::Upos::Adv)
+            && atom.deprel == "advmod"
+    });
+    let degree = degree_adverbs.next()?;
+    if degree_adverbs.next().is_some() {
+        return None;
+    }
+    let predicate_id = degree.head?;
+    atoms.iter().find(|atom| {
+        atom.doc_tok_idx == Some(predicate_id)
+            && !atom.is_locked
+            && atom.upos == Some(faberline_nlp::doc::Upos::Verb)
+            && atom.lemma.is_some()
+    })?;
+
+    if atoms.iter().any(|atom| {
+        atom.deprel == super::direct_prohibition::PROHIBITIVE
+            || atom.surface.contains("なければなら")
+            || atom.surface.contains("なくてはなら")
+            || atom.surface.contains("ねばなら")
+            || atom.surface.contains("ざるを得")
+            || matches!(atom.surface.as_str(), "なけれ" | "なきゃ" | "ねば" | "ざる")
+            || atom.surface == "わけではない"
+            || atom.surface == "わけでもない"
+    }) {
+        return None;
+    }
+
+    // 驚きのあまり is a noun phrase, even if the parser calls あまり an adverb.
+    let degree_pos = atoms.iter().position(|atom| std::ptr::eq(atom, degree))?;
+    if degree_pos >= 2
+        && atoms[degree_pos - 2].upos == Some(faberline_nlp::doc::Upos::Noun)
+        && atoms[degree_pos - 1].surface == "の"
+        && atoms[degree_pos - 2].span.end_char == atoms[degree_pos - 1].span.start_char
+        && atoms[degree_pos - 1].span.end_char == degree.span.start_char
+    {
+        return None;
+    }
+
+    let negatives: Vec<_> = atoms
+        .iter()
+        .filter(|atom| {
+            !atom.is_locked
+                && atom.upos == Some(faberline_nlp::doc::Upos::Aux)
+                && (matches!(
+                    atom.surface.as_str(),
+                    "ない" | "なかっ" | "ませ" | "ません" | "ん" | "ず" | "ぬ" | "ありません"
+                ) || atom.lemma.as_deref() == Some("ない"))
+        })
+        .collect();
+    let direct_negatives: Vec<_> = negatives
+        .iter()
+        .filter(|atom| atom.head == Some(predicate_id) && atom.deprel == "aux")
+        .collect();
+    let one_negative = direct_negatives.len() == 1
+        && negatives.len() == 1
+        && matches!(
+            direct_negatives[0].surface.as_str(),
+            "ない" | "なかっ" | "ません" | "ん" | "ず" | "ぬ" | "ありません"
+        );
+    let polite_negative = direct_negatives.len() == 2
+        && negatives.len() == 2
+        && direct_negatives[0].surface == "ませ"
+        && direct_negatives[1].surface == "ん";
+    if !(one_negative || polite_negative) {
+        return None;
+    }
+
+    Some(predicate_id)
+}
+
+pub(super) fn merge_degree_negation(adverbs: &mut Vec<String>, modifiers: &mut [String]) {
+    let Some(degree) = adverbs.iter().position(|modifier| modifier == "不太") else {
+        return;
+    };
+    let replacement =
+        if let Some(negative) = modifiers.iter_mut().find(|modifier| *modifier == "不") {
+            *negative = "不太".to_owned();
+            true
+        } else if let Some(negative) = modifiers.iter_mut().find(|modifier| *modifier == "沒有") {
+            *negative = "沒怎麼".to_owned();
+            true
+        } else {
+            false
+        };
+    if replacement {
+        adverbs.remove(degree);
+    }
+}
+
 #[cfg(test)]
-fn is_candidate(_atoms: &[Atom]) -> bool {
-    false
+fn is_candidate(atoms: &[Atom]) -> bool {
+    predicate_id(atoms).is_some()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::is_candidate;
     use super::super::Atom;
+    use super::{is_candidate, merge_degree_negation};
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::Span;
     use faberline_nlp::doc::{Upos, model::Backend};
@@ -28,13 +121,7 @@ mod tests {
         .target_text
     }
 
-    fn atom(
-        surface: &str,
-        upos: Upos,
-        id: usize,
-        head: Option<usize>,
-        deprel: &str,
-    ) -> Atom {
+    fn atom(surface: &str, upos: Upos, id: usize, head: Option<usize>, deprel: &str) -> Atom {
         Atom {
             span: Span {
                 start_char: id,
@@ -51,16 +138,43 @@ mod tests {
     }
 
     fn basic_negative() -> Vec<Atom> {
+        let mut verb = atom("飲ま", Upos::Verb, 1, None, "root");
+        verb.lemma = Some("飲む".into());
         vec![
             atom("あまり", Upos::Adv, 0, Some(1), "advmod"),
-            atom("飲ま", Upos::Verb, 1, None, "root"),
+            verb,
             atom("ない", Upos::Aux, 2, Some(1), "aux"),
+        ]
+    }
+
+    fn noun_phrase_amari() -> Vec<Atom> {
+        let mut verb = atom("出さ", Upos::Verb, 3, None, "root");
+        verb.lemma = Some("出す".into());
+        vec![
+            atom("驚き", Upos::Noun, 0, Some(2), "nmod"),
+            atom("の", Upos::Adp, 1, Some(0), "case"),
+            atom("あまり", Upos::Adv, 2, Some(3), "advmod"),
+            verb,
+            atom("ない", Upos::Aux, 4, Some(3), "aux"),
         ]
     }
 
     #[test]
     fn directly_attached_amari_negative_verb_is_a_candidate() {
         assert!(is_candidate(&basic_negative()));
+    }
+
+    #[test]
+    fn polite_auxiliary_pair_is_one_negative_marker() {
+        let mut atoms = basic_negative();
+        atoms[2].surface = "ませ".into();
+        atoms.push(atom("ん", Upos::Aux, 3, Some(1), "aux"));
+        assert!(is_candidate(&atoms));
+    }
+
+    #[test]
+    fn noun_phrase_amari_is_not_a_degree_adverb() {
+        assert!(!is_candidate(&noun_phrase_amari()));
     }
 
     #[test]
@@ -78,7 +192,17 @@ mod tests {
             },
             {
                 let mut atoms = basic_negative();
+                atoms[2].is_locked = true;
+                atoms
+            },
+            {
+                let mut atoms = basic_negative();
                 atoms[0].surface = "めったに".into();
+                atoms
+            },
+            {
+                let mut atoms = basic_negative();
+                atoms[0].surface = "あまりにも".into();
                 atoms
             },
             {
@@ -139,9 +263,26 @@ mod tests {
             "彼はあまり怒りませんでした。",
         ] {
             let target = translate(source, TargetVariant::ZhHant);
-            assert!(target.contains("不太") || target.contains("沒怎麼"), "{source} => {target}");
-            assert!(!target.contains("不太不") && !target.contains("不太沒有"), "{target}");
+            assert!(
+                target.contains("不太") || target.contains("沒怎麼"),
+                "{source} => {target}"
+            );
+            assert!(
+                !target.contains("不太不") && !target.contains("不太沒有"),
+                "{target}"
+            );
+            if source.starts_with("昨日") {
+                assert!(target.contains("昨天"), "{target}");
+            }
         }
+    }
+
+    #[test]
+    fn lexical_inefficacy_remains_a_single_degree_negative() {
+        assert_eq!(
+            translate("彼はあまり効かない。", TargetVariant::ZhHant),
+            "他不太起作用。"
+        );
     }
 
     #[test]
@@ -156,9 +297,15 @@ mod tests {
 
     #[test]
     fn quoted_negative_verb_keeps_the_degree_scope() {
-        let quoted = translate("彼は「私はあまり怒らない」と言った。", TargetVariant::ZhHant);
+        let quoted = translate(
+            "彼は「私はあまり怒らない」と言った。",
+            TargetVariant::ZhHant,
+        );
         assert!(quoted.contains("不太生氣"), "{quoted}");
-        assert!(!quoted.contains("不太不") && !quoted.contains("不太沒有"), "{quoted}");
+        assert!(
+            !quoted.contains("不太不") && !quoted.contains("不太沒有"),
+            "{quoted}"
+        );
     }
 
     #[test]
@@ -167,5 +314,14 @@ mod tests {
             translate("彼はあまり怒らない。", TargetVariant::ZhHans),
             "他不太不生气。"
         );
+    }
+
+    #[test]
+    fn missing_negative_prefix_keeps_the_original_degree_adverb() {
+        let mut adverbs = vec!["不太".to_owned()];
+        let mut modifiers = vec!["想".to_owned()];
+        merge_degree_negation(&mut adverbs, &mut modifiers);
+        assert_eq!(adverbs, ["不太"]);
+        assert_eq!(modifiers, ["想"]);
     }
 }

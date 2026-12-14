@@ -10,9 +10,9 @@ use std::collections::HashMap;
 mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
+mod advance_preparation;
 #[cfg(test)]
 mod amari_negative_verb;
-mod advance_preparation;
 mod application_form;
 mod application_obligation;
 mod calendar;

@@ -3264,6 +3264,94 @@ mod tests {
     }
 
     #[test]
+    fn repeated_kanji_names_bind_as_complete_names_only() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let empty = TranslationGlossary::new();
+        let translate = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+
+        for (source, name, title, action) in [
+            (
+                "野々村という講師は来ない。",
+                ["一個叫野野村的講師", "一個叫野々村的講師"],
+                "講師",
+                "不來",
+            ),
+            (
+                "佐々木という先生は本を読む。",
+                ["一個叫佐佐木的老師", "一個叫佐々木的老師"],
+                "老師",
+                "讀",
+            ),
+        ] {
+            let output = translate(source, &empty);
+            assert!(
+                name.iter().any(|phrase| output.target_text.contains(phrase)),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(output.target_text.contains(title), "{source}: {}", output.target_text);
+            assert!(output.target_text.contains(action), "{source}: {}", output.target_text);
+            assert!(!output.target_text.contains("という"), "{source}: {}", output.target_text);
+        }
+
+        let two_people = translate("野々村という講師と佐々木という先生は来ない。", &empty);
+        let lecturer = two_people.target_text.find("野野村的講師").unwrap();
+        let teacher = two_people.target_text.find("佐佐木的老師").unwrap();
+        assert!(lecturer < teacher, "{}", two_people.target_text);
+        assert!(two_people.target_text.contains("不來"), "{}", two_people.target_text);
+        assert!(!two_people.target_text.contains("という"), "{}", two_people.target_text);
+
+        let mut actors = TranslationGlossary::new();
+        for (canonical, surface, target) in [
+            ("nonomura", "野々村", "野野村"),
+            ("sasaki", "佐々木", "佐佐木"),
+        ] {
+            actors.actors.push(GlossaryEntry {
+                canonical: canonical.to_owned(),
+                surfaces: vec![surface.to_owned()],
+                targets: std::collections::BTreeMap::from([(
+                    TargetVariant::ZhHant,
+                    target.to_owned(),
+                )]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let locked = translate("野々村という講師と佐々木という先生は来ない。", &actors);
+        assert!(
+            locked.target_text.contains("一個叫野野村的講師")
+                && locked.target_text.contains("一個叫佐佐木的老師"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(locked.glossary_hits.len(), 2);
+        assert!(!locked.target_text.contains("という"), "{}", locked.target_text);
+
+        for source in [
+            "時々という言葉を説明した。",
+            "山々という音が聞こえた。",
+            "時々という先生が来ない。",
+        ] {
+            let output = translate(source, &empty);
+            assert!(
+                !output.target_text.contains("一個叫"),
+                "{source}: {}",
+                output.target_text
+            );
+        }
+
+        let adverb = translate("時々、野々村という講師は来ない。", &actors);
+        assert!(
+            adverb.target_text.contains("一個叫野野村的講師"),
+            "{}",
+            adverb.target_text
+        );
+        assert!(adverb.target_text.contains("不來"), "{}", adverb.target_text);
+        assert!(!adverb.target_text.contains("という"), "{}", adverb.target_text);
+    }
+
+    #[test]
     fn failure_subject_names_equipment_not_bathing() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let glossary = TranslationGlossary::new();

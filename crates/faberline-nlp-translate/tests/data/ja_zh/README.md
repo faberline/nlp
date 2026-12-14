@@ -9,7 +9,6 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
-- `name_title_dev.tsv`: development examples for personal names followed by `という` and a person title, with quotation and non-person controls.
 
 ## `challenge.tsv` format
 
@@ -125,19 +124,6 @@ For a direct prohibition rule change, run this report on the named main and cand
 revisions with the same bank hash. Record both group scores. The prohibition score
 must rise and the control score may drop by at most 0.5 points. Run the challenge
 ratchet as part of the same check.
-
-### Name and title report
-
-This separate development bank measures `personal name + という + person title` in eight
-sentences. Its eight controls cover direct speech, `という人`, `という話`, and names or
-labels for non-person things. It does not add rows to `challenge.tsv` or its ratchet.
-The runner uses the existing evaluator with an empty glossary. It reports the bank SHA-256
-and `n`, mean chrF, and exact matches for each group. The references are written for this
-bank and do not claim human certification.
-
-```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_name_title_dev_report -- --exact --nocapture
-```
 
 ## How to update the baseline
 

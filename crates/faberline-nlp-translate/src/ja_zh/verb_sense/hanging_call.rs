@@ -611,6 +611,28 @@ mod tests {
     }
 
     #[test]
+    fn telephone_kakeru_r2_preserves_physical_hanging_open_endings_and_positive_requests() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected) in [
+            ("私は壁に電話を掛けました。", "我把電話掛在牆上了。"),
+            ("壁に電話を掛ける。", "把電話掛在牆上。"),
+            ("電話をかける", "打電話"),
+            ("友人に電話をかける", "打電話給朋友"),
+            ("電話をかけた", "打了電話"),
+            ("電話をかけない", "不打電話"),
+            ("電話をかけてくる", "打電話來"),
+            ("電話をかけるな", "不要打電話"),
+            ("電話をかけてください。", "請打電話。"),
+            ("妹に電話をかけてください。", "請打電話給妹妹。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
     fn telephone_kakeru_does_not_capture_other_kakeru_arguments() {
         let glossary = TranslationGlossary::new();
         let options = TranslateOptions::new(TargetVariant::ZhHant);

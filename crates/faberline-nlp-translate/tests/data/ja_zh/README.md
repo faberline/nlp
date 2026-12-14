@@ -9,26 +9,6 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
-- `phone_call_dev.tsv`: development examples and controls for telephone actions and other senses of `かける`.
-
-### Phone call report
-
-This development bank covers making and ending calls, answering a call, negative forms,
-calls to a person, quoted speech, calls made with `てくる`, and other senses of `かける`.
-The report measures chrF and exact matches for both groups. It also prints row counts
-and the bank SHA-256.
-
-Run the full evaluation again with the release build and locked dependencies.
-
-```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked -- --nocapture
-```
-
-Run only the phone call report with the same build settings.
-
-```bash
-cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked ja_zh_hant_phone_call_dev_report -- --exact --nocapture
-```
 
 ## `challenge.tsv` format
 
@@ -112,6 +92,22 @@ through `analyze_and_translate`, one sentence at a time.
 
 ```bash
 cargo test -p faberline-nlp-translate --test ja_zh_eval -- --nocapture
+```
+
+### Phone call report
+
+The `phone_call_dev.tsv` bank covers phone calls and controls for hanging up, answering, and other meanings of `かける`. It reports chrF, exact matches, group counts, and the full bank SHA-256.
+
+Run the full evaluation with the release build and locked dependencies.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked -- --nocapture
+```
+
+Run only the phone call report with the same build settings.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked ja_zh_hant_phone_call_dev_report -- --exact --nocapture
 ```
 
 Per-row details for `dev` rows:

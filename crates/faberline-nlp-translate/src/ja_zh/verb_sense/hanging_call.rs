@@ -632,6 +632,14 @@ mod tests {
                 result.target_text
             );
             assert!(
+                result.target_text.contains("。」"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            if quoted.contains('、') {
+                assert!(result.target_text.contains('，'), "{}", result.target_text);
+            }
+            assert!(
                 result.target_text.contains("記錄"),
                 "{quoted}: {}",
                 result.target_text

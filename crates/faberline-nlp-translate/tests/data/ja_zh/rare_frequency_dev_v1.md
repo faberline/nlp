@@ -4,15 +4,16 @@ This development bank checks the Japanese pattern `滅多に` or `めったに` 
 negative verb, which means that an action happens very rarely. The Taiwan Chinese
 references say `很少` and do not turn the sentence into a plain negative.
 
-The bank has eight target rows and eight controls. The target rows include four
-with kanji and four written in hiragana. They vary the verb, subject, context,
-object, and plain, polite, and past negative forms. The controls use ordinary
+The bank has eight target rows and eight controls. Four target rows use `滅多に`
+and four use `めったに`. The rest of each sentence uses ordinary Japanese
+writing. The rows vary the verb, subject, context, object, and plain, polite, and
+past negative forms. The controls use ordinary
 negation, one-time events, or other frequency words. All sentences and references
 were written for this repository.
 
-The TSV uses the shared evaluation columns. It has six columns, so no empty final
-alt-reference field or trailing tab is needed. The runner checks unique IDs and
-source sentences, the two group names and counts, and the `dev` split. It reports
+The TSV uses the shared seven-column header. Rows may omit the optional alt
+reference and use six columns without a trailing tab. The runner checks unique IDs
+and source sentences, the two group names and counts, and the `dev` split. It reports
 each group's row count, chrF, exact matches, and the SHA-256 of the full TSV.
 The runner uses the existing parser and scorer with an empty glossary.
 

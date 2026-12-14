@@ -52,8 +52,8 @@ mod meeting_voice;
 pub(crate) mod naide_locks;
 mod neighborhood_evidence;
 mod nominal_possession;
-mod nonquestion_indefinite_nani;
 mod nominal_receiving_glossary;
+mod nonquestion_indefinite_nani;
 mod ohanashi;
 mod omitted_departure;
 mod order_noun;
@@ -3833,7 +3833,56 @@ fn normalized_sentence_atoms(
     let mut atoms = normalize_clock_atoms(&atoms);
     daytime::restore_glossary_attachment(&mut atoms);
     copular_time::mark_questions(&mut atoms, chars, locks);
+    normalize_indefinite_genitive_nani(&mut atoms);
     preserve_clock_adjacent_locks(&atoms, doc, sentence_idx)
+}
+
+// In 何かの本, か belongs to the indefinite pronoun. Keep the genitive
+// modifier as one ordinary noun atom before bunsetsu grouping.
+fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
+    let mut index = 0;
+    while index + 3 < atoms.len() {
+        let [word, ka, genitive, noun] = &atoms[index..index + 4] else {
+            index += 1;
+            continue;
+        };
+        let Some(word_id) = word.doc_tok_idx else {
+            index += 1;
+            continue;
+        };
+        if word.is_locked
+            || word.surface != "何"
+            || word.upos != Some(Upos::Pron)
+            || ka.is_locked
+            || ka.surface != "か"
+            || ka.upos != Some(Upos::Part)
+            || ka.deprel != "discourse"
+            || ka.head != Some(word_id)
+            || genitive.is_locked
+            || genitive.surface != "の"
+            || genitive.upos != Some(Upos::Adp)
+            || genitive.deprel != "case"
+            || genitive.head != Some(word_id)
+            || noun.is_locked
+            || !matches!(noun.upos, Some(Upos::Noun | Upos::Propn))
+            || word.span.end_char != ka.span.start_char
+            || ka.span.end_char != genitive.span.start_char
+            || genitive.span.end_char != noun.span.start_char
+        {
+            index += 1;
+            continue;
+        }
+        let mut modifier = word.clone();
+        modifier.surface = "某".to_owned();
+        modifier.lemma = None;
+        modifier.upos = Some(Upos::Noun);
+        modifier.head = noun.doc_tok_idx.or(word.head);
+        modifier.deprel = "nmod".to_owned();
+        modifier.span.end_char = noun.span.start_char;
+        modifier.is_locked = true;
+        atoms.splice(index..index + 3, [modifier]);
+        index += 1;
+    }
 }
 
 // The inflection analyzer can read 引き出し as the stem of 引き出す. A linked
@@ -15677,6 +15726,20 @@ fn translate_clause_bunsetsus(
         bunsetsus[topic].role = BunsetsuRole::Obj;
     }
     let allow_pro_drop_inject = allow_pro_drop_inject && affirmative_meal.is_none();
+
+    // A か governed by its own pronoun can mark an indefinite word. Resolve
+    // that reading before the general noun renderer sees the pronoun or its
+    // discourse particle as a wh-word or a sentence question.
+    let indefinite_predicates: Vec<Atom> = bunsetsus
+        .iter()
+        .filter(|group| group.role == BunsetsuRole::Predicate)
+        .flat_map(|group| &group.atoms)
+        .filter(|atom| !atom.is_locked && atom.upos == Some(Upos::Verb) && atom.deprel == "root")
+        .cloned()
+        .collect();
+    for predicate in &indefinite_predicates {
+        localize_indefinite_statement_arguments(&mut bunsetsus, predicate);
+    }
 
     let departure = ctx
         .completed_departure
@@ -30629,23 +30692,55 @@ fn indefinite_object_modifier(
     predicate: usize,
 ) -> Option<Atom> {
     let object = argument.atoms.first()?;
-    let word = prior.atoms.first()?;
-    if argument.role != BunsetsuRole::Obj
+    if !matches!(argument.role, BunsetsuRole::Obj | BunsetsuRole::Subj)
         || object.is_locked
-        || object.deprel != "obj"
+        || !matches!(object.upos, Some(Upos::Noun | Upos::Propn))
+        || !matches!(object.deprel.as_str(), "obj" | "nsubj")
         || object.head != Some(predicate)
-        || word.surface != "何"
-        || word.deprel != "nmod"
     {
         return None;
     }
-    let (mut modifier, None) = indefinite_argument(&prior.atoms, object.doc_tok_idx?)? else {
+    let (word, ka, genitive) = match prior.atoms.as_slice() {
+        [word, ka] => (word, ka, None),
+        [word, ka, genitive] => (word, ka, Some(genitive)),
+        _ => return None,
+    };
+    let Some(word_id) = word.doc_tok_idx else {
         return None;
     };
-    if modifier.span.end_char != object.span.start_char {
+    let modifier_head_matches = word.head == object.doc_tok_idx
+        || word.deprel == "nsubj" && word.head == object.head
+        || genitive
+            .is_some_and(|case| word.head == case.doc_tok_idx && case.head == object.doc_tok_idx);
+    if word.is_locked
+        || word.surface != "何"
+        || word.upos != Some(Upos::Pron)
+        || !matches!(word.deprel.as_str(), "nmod" | "nsubj" | "det")
+        || !modifier_head_matches
+        || ka.is_locked
+        || ka.surface != "か"
+        || ka.upos != Some(Upos::Part)
+        || ka.deprel != "discourse"
+        || ka.head != Some(word_id)
+        || word.span.end_char != ka.span.start_char
+        || genitive.is_some_and(|case| {
+            case.is_locked
+                || case.surface != "の"
+                || case.upos != Some(Upos::Adp)
+                || case.deprel != "case"
+                || case.head != Some(word_id)
+                || ka.span.end_char != case.span.start_char
+                || case.span.end_char != object.span.start_char
+        })
+        || genitive.is_none() && ka.span.end_char != object.span.start_char
+    {
         return None;
     }
-    modifier.surface = "一些".to_owned();
+    let mut modifier = word.clone();
+    modifier.surface = if genitive.is_some() { "某" } else { "一些" }.to_owned();
+    modifier.lemma = None;
+    modifier.span.end_char = object.span.start_char;
+    modifier.is_locked = true;
     Some(modifier)
 }
 
@@ -30685,6 +30780,42 @@ fn localize_indefinite_arguments(groups: &mut Vec<Bunsetsu>, action: &Atom, sour
         previous.push(group);
     }
     *groups = previous;
+}
+
+// A plain statement uses 何か as an indefinite object. Keep it out of the
+// question tail, while proposal-specific callers retain their 点什麼 wording.
+fn localize_indefinite_statement_arguments(groups: &mut Vec<Bunsetsu>, predicate: &Atom) {
+    let Some(owner) = predicate.doc_tok_idx else {
+        return;
+    };
+    for group in groups.iter_mut() {
+        let Some(word) = group.atoms.first() else {
+            continue;
+        };
+        let Some((mut noun, case)) = indefinite_argument(&group.atoms, owner) else {
+            continue;
+        };
+        if word.surface != "何" || case.as_ref().is_some_and(|case| case.surface != "を") {
+            continue;
+        }
+        noun.surface = "某樣東西".to_owned();
+        group.sfp_tail = None;
+        group.atoms.clear();
+        group.atoms.push(noun);
+        group.atoms.extend(case);
+    }
+    for i in (1..groups.len()).rev() {
+        let modifier = groups[i]
+            .atoms
+            .first()
+            .filter(|object| !object.is_locked && object.doc_tok_idx.is_some())
+            .and_then(|object| object.head)
+            .and_then(|owner| indefinite_object_modifier(&groups[i - 1], &groups[i], owner));
+        if let Some(modifier) = modifier {
+            groups[i].atoms.insert(0, modifier);
+            groups.remove(i - 1);
+        }
+    }
 }
 
 fn is_companion_person(noun: &Atom) -> bool {

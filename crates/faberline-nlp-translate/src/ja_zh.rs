@@ -33519,6 +33519,60 @@ mod existence_rule_tests {
     }
 
     #[test]
+    fn verbal_negative_ba_conditions_keep_negation_in_the_condition() {
+        let glossary = TranslationGlossary::new();
+        let source = "雨が降らなければ、公園を歩きます。";
+        assert_eq!(
+            translate(source, &glossary).target_text,
+            "如果不下雨，在公園走。"
+        );
+
+        for source in [
+            "雨が降らなければ公園を歩きます。",
+            "明日雨が降らなければ、散歩します。",
+            "「雨が降らなければ、家にいてください。」",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.contains("如果不下雨"), "{source}: {output}");
+        }
+
+        let adjective = translate("寒くなければ窓を開けます。", &glossary).target_text;
+        assert!(adjective.contains("如果不冷"), "{adjective}");
+
+        let negative_main =
+            translate("雨が降らなければ、傘を使いません。", &glossary).target_text;
+        let (_, main) = negative_main.split_once('，').expect(&negative_main);
+        assert!(negative_main.starts_with("如果不下雨，"), "{negative_main}");
+        assert!(main.contains('不'), "{negative_main}");
+
+        let positive = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
+        assert!(positive.starts_with("如果下雨，"), "{positive}");
+        assert!(!positive.starts_with("如果不"), "{positive}");
+
+        for (source, expected) in [
+            ("行かなければならない。", "必須"),
+            ("寒くなくても窓を開けます。", "即使"),
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.contains(expected), "{source}: {output}");
+            assert!(!output.starts_with("如果不"), "{source}: {output}");
+        }
+
+        let custom = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "雨".into(),
+                surfaces: vec!["雨".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "降水".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let glossary_hit = translate("雨が降らなければ、散歩します。", &custom);
+        assert!(glossary_hit.target_text.starts_with("如果不降水，"));
+        assert_eq!(glossary_hit.glossary_hits.len(), 1);
+    }
+
+    #[test]
     fn nominal_conditions_leave_locative_obligation_and_proportion_alone() {
         let glossary = TranslationGlossary::new();
         for (source, expected) in [

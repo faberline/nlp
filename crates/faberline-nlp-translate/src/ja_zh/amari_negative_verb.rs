@@ -1,5 +1,14 @@
 use super::Atom;
 
+pub(super) fn predicate_id_for_target(
+    target: super::TargetVariant,
+    atoms: &[Atom],
+) -> Option<usize> {
+    (target == super::TargetVariant::ZhHant)
+        .then(|| predicate_id(atoms))
+        .flatten()
+}
+
 pub(super) fn predicate_id(atoms: &[Atom]) -> Option<usize> {
     let mut degree_adverbs = atoms.iter().filter(|atom| {
         !atom.is_locked
@@ -102,7 +111,7 @@ fn is_candidate(atoms: &[Atom]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::super::Atom;
-    use super::{is_candidate, merge_degree_negation};
+    use super::{is_candidate, merge_degree_negation, predicate_id_for_target};
     use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
     use faberline_nlp::Span;
     use faberline_nlp::doc::{Upos, model::Backend};
@@ -273,23 +282,13 @@ mod tests {
 
     #[test]
     fn amari_negative_verb_keeps_past_and_polite_forms() {
-        for source in [
-            "昨日、彼はあまり怒らなかった。",
-            "彼はあまり怒りません。",
-            "彼はあまり怒りませんでした。",
+        for (source, expected) in [
+            ("昨日、彼はあまり怒らなかった。", "昨天，他沒怎麼生氣。"),
+            ("彼はあまり怒りません。", "他不太生氣。"),
+            ("彼はあまり怒りませんでした。", "他沒怎麼生氣。"),
         ] {
             let target = translate(source, TargetVariant::ZhHant);
-            assert!(
-                target.contains("不太") || target.contains("沒怎麼"),
-                "{source} => {target}"
-            );
-            assert!(
-                !target.contains("不太不") && !target.contains("不太沒有"),
-                "{target}"
-            );
-            if source.starts_with("昨日") {
-                assert!(target.contains("昨天"), "{target}");
-            }
+            assert_eq!(target, expected, "{source}");
         }
     }
 
@@ -325,11 +324,27 @@ mod tests {
     }
 
     #[test]
-    fn zh_hans_keeps_its_existing_rendering() {
+    fn zh_hans_never_matches_the_zh_hant_rule() {
+        let atoms = basic_negative();
         assert_eq!(
-            translate("彼はあまり怒らない。", TargetVariant::ZhHans),
-            "他不太不生气。"
+            predicate_id_for_target(TargetVariant::ZhHant, &atoms),
+            Some(1)
         );
+        assert_eq!(predicate_id_for_target(TargetVariant::ZhHans, &atoms), None);
+    }
+
+    #[test]
+    fn directly_modified_negative_verbs_keep_one_degree_negation() {
+        for (source, expected) in [
+            ("彼はあまり怒らない。", "他不太生氣。"),
+            ("一郎はあまり酒を飲まない。", "一郎不太喝酒。"),
+        ] {
+            assert_eq!(
+                translate(source, TargetVariant::ZhHant),
+                expected,
+                "{source}"
+            );
+        }
     }
 
     #[test]

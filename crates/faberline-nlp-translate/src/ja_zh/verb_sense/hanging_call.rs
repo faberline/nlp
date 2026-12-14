@@ -642,7 +642,49 @@ mod tests {
                 result.target_text
             );
             assert!(!result.clause_alignments.is_empty());
+            let call = "電話をかけてこない";
+            let source_start = quoted.find(call).unwrap();
+            let source_end = source_start + call.chars().count();
+            assert!(
+                result.clause_alignments.iter().any(|alignment| {
+                    alignment.source_span.start_char < source_end
+                        && source_start < alignment.source_span.end_char
+                        && result
+                            .target_text
+                            .chars()
+                            .skip(alignment.target_span.start_char)
+                            .take(alignment.target_span.end_char - alignment.target_span.start_char)
+                            .collect::<String>()
+                            .contains("不會打電話來")
+                }),
+                "missing call translation alignment: {quoted}: {}",
+                result.target_text
+            );
         }
+
+        let unpunctuated = "「電話をかけてこない」と記録した。";
+        let result = analyze_and_translate(
+            unpunctuated,
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(result.target_text.contains("打電話"), "{}", result.target_text);
+        assert!(
+            result.target_text.contains("「") && result.target_text.contains("」"),
+            "{}",
+            result.target_text
+        );
+        assert!(result.target_text.contains("記錄"), "{}", result.target_text);
+        let call = "電話をかけてこない";
+        let source_start = unpunctuated.find(call).unwrap();
+        let source_end = source_start + call.chars().count();
+        assert!(result.clause_alignments.iter().any(|alignment| {
+            alignment.source_span.start_char <= source_start
+                && source_end <= alignment.source_span.end_char
+        }));
 
         let copied = "「電話をかけてこない。」とそのまま書き写した。";
         let result =

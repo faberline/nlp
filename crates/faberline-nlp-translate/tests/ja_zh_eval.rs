@@ -641,7 +641,9 @@ fn parse_nominal_absence_condition_dev(text: &str) -> Result<Vec<Row>, String> {
         .count();
     let controls = rows.len() - targets;
     if targets != 8 || controls != 8 {
-        return Err(format!("expected 8 target and 8 control rows, got {targets} and {controls}"));
+        return Err(format!(
+            "expected 8 target and 8 control rows, got {targets} and {controls}"
+        ));
     }
     let mut sources = HashSet::new();
     if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
@@ -653,8 +655,16 @@ fn parse_nominal_absence_condition_dev(text: &str) -> Result<Vec<Row>, String> {
 fn nominal_absence_condition_fixture() -> String {
     let mut text = format!("{HEADER}\n");
     for i in 1..=8 {
-        writeln!(text, "na{i}\tdev\tdaily\tnominal_absence_condition\t目標文{i}。\t參考譯文{i}。\t").unwrap();
-        writeln!(text, "nc{i}\tdev\tdaily\tnominal_absence_condition_control\t對照文{i}。\t對照譯文{i}。\t").unwrap();
+        writeln!(
+            text,
+            "na{i}\tdev\tdaily\tnominal_absence_condition\t目標文{i}。\t參考譯文{i}。\t"
+        )
+        .unwrap();
+        writeln!(
+            text,
+            "nc{i}\tdev\tdaily\tnominal_absence_condition_control\t對照文{i}。\t對照譯文{i}。\t"
+        )
+        .unwrap();
     }
     text
 }
@@ -662,7 +672,10 @@ fn nominal_absence_condition_fixture() -> String {
 #[test]
 fn nominal_absence_condition_dev_bank_rejects_invalid_rows() {
     let valid = nominal_absence_condition_fixture();
-    assert_eq!(parse_nominal_absence_condition_dev(&valid).unwrap().len(), 16);
+    assert_eq!(
+        parse_nominal_absence_condition_dev(&valid).unwrap().len(),
+        16
+    );
 
     let duplicate_id = valid.replacen("nc8\tdev", "na8\tdev", 1);
     assert!(parse_nominal_absence_condition_dev(&duplicate_id).is_err());
@@ -670,9 +683,15 @@ fn nominal_absence_condition_dev_bank_rejects_invalid_rows() {
     assert!(parse_nominal_absence_condition_dev(&duplicate_source).is_err());
     assert!(parse_nominal_absence_condition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
 
-    let too_few = valid.replace("nc8\tdev\tdaily\tnominal_absence_condition_control\t對照文8。\t對照譯文8。\t\n", "");
+    let too_few = valid.replace(
+        "nc8\tdev\tdaily\tnominal_absence_condition_control\t對照文8。\t對照譯文8。\t\n",
+        "",
+    );
     assert!(parse_nominal_absence_condition_dev(&too_few).is_err());
-    let unknown_group = valid.replace("nominal_absence_condition_control\t對照文8。", "unknown_group\t對照文8。");
+    let unknown_group = valid.replace(
+        "nominal_absence_condition_control\t對照文8。",
+        "unknown_group\t對照文8。",
+    );
     assert!(parse_nominal_absence_condition_dev(&unknown_group).is_err());
 }
 

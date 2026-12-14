@@ -3018,6 +3018,137 @@ mod tests {
     }
 
     #[test]
+    fn occupational_titles_bind_actor_terms_across_roles_and_keep_hits() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let person = |canonical: &str, surface: &str, target: &str| GlossaryEntry {
+            canonical: canonical.to_owned(),
+            surfaces: vec![surface.to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut actors = TranslationGlossary::new();
+        actors
+            .actors
+            .push(person("kirihara_person", "桐原", "基里原"));
+        actors
+            .actors
+            .push(person("nonomura_person", "野々村", "野野村"));
+        actors.actors.push(person("saeki_person", "佐伯", "佐伯"));
+        let translate = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+
+        for (source, required, preserved) in [
+            (
+                "桐原という係員が受付を開けた。",
+                "一個叫基里原的工作人員",
+                "受付",
+            ),
+            (
+                "桐原という係員に鍵を渡した。",
+                "一個叫基里原的工作人員",
+                "鑰匙",
+            ),
+            (
+                "桐原という係員は鍵を渡さなかった。",
+                "一個叫基里原的工作人員",
+                "沒有",
+            ),
+        ] {
+            let output = translate(source, &actors);
+            assert!(
+                output.target_text.contains(required),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                output.target_text.contains(preserved),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                !output.target_text.contains("という"),
+                "{source}: {}",
+                output.target_text
+            );
+        }
+
+        let handed_off = translate(
+            "野々村という講師は、佐伯という学生に課題を渡した。",
+            &actors,
+        );
+        let teacher = handed_off.target_text.find("一個叫野野村的講師").unwrap();
+        let student = handed_off.target_text.find("一個叫佐伯的學生").unwrap();
+        assert!(teacher < student, "{}", handed_off.target_text);
+        assert!(
+            handed_off.target_text.contains("遞給"),
+            "{}",
+            handed_off.target_text
+        );
+        assert!(
+            !handed_off.target_text.contains("という"),
+            "{}",
+            handed_off.target_text
+        );
+
+        let asked = translate("佐伯という学生は野々村という講師に質問した。", &actors);
+        let student = asked.target_text.find("一個叫佐伯的學生").unwrap();
+        let teacher = asked.target_text.find("一個叫野野村的講師").unwrap();
+        assert!(student < teacher, "{}", asked.target_text);
+        assert!(asked.target_text.contains("提問"), "{}", asked.target_text);
+        assert!(
+            !asked.target_text.contains("という"),
+            "{}",
+            asked.target_text
+        );
+
+        let negated = translate("野々村という講師は来ない。", &actors);
+        assert!(
+            negated.target_text.contains("一個叫野野村的講師"),
+            "{}",
+            negated.target_text
+        );
+        assert!(
+            negated.target_text.contains("不來"),
+            "{}",
+            negated.target_text
+        );
+        assert!(
+            !negated.target_text.contains("という"),
+            "{}",
+            negated.target_text
+        );
+
+        let mut domain_name = TranslationGlossary::new();
+        domain_name
+            .domain_terms
+            .push(person("sugiyama_name", "杉山", "李四"));
+        let locked = translate("杉山という先生は新聞を読む。", &domain_name);
+        assert!(
+            locked.target_text.contains("一個叫李四的老師"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(locked.glossary_hits.len(), 1);
+        assert_eq!(
+            locked.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = locked.target_text.find("李四").unwrap();
+        let target_start_char = locked.target_text[..target_start].chars().count();
+        assert_eq!(
+            locked.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "李四".chars().count()
+            }
+        );
+    }
+
+    #[test]
     fn failure_subject_names_equipment_not_bathing() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let glossary = TranslationGlossary::new();

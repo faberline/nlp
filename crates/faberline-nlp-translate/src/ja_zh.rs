@@ -15631,72 +15631,6 @@ fn take_elapsed_duration(
     None
 }
 
-fn rare_frequency_negation_targets(bunsetsus: &[Bunsetsu]) -> Vec<usize> {
-    let negative_count = bunsetsus
-        .iter()
-        .flat_map(|group| &group.atoms)
-        .filter(|atom| {
-            !atom.is_locked
-                && (atom.surface.contains("ない")
-                    || atom
-                        .lemma
-                        .as_deref()
-                        .is_some_and(|lemma| lemma.contains("ない"))
-                    || matches!(atom.surface.as_str(), "なかっ" | "ん" | "ぬ"))
-        })
-        .count();
-    if negative_count != 1 {
-        return Vec::new();
-    }
-
-    let has_obligation = bunsetsus.iter().flat_map(|group| &group.atoms).any(|atom| {
-        !atom.is_locked
-            && matches!(
-                atom.surface.as_str(),
-                "べき" | "べく" | "必要" | "なけれ" | "なくて" | "なくちゃ" | "なきゃ"
-            )
-    });
-    if has_obligation {
-        return Vec::new();
-    }
-
-    bunsetsus
-        .iter()
-        .filter(|group| group.role == BunsetsuRole::Adv)
-        .filter_map(|group| {
-            let [adverb] = group.atoms.as_slice() else {
-                return None;
-            };
-            if adverb.is_locked
-                || adverb.upos != Some(Upos::Adv)
-                || adverb.deprel != "advmod"
-                || !matches!(adverb.surface.as_str(), "滅多に" | "めったに")
-            {
-                return None;
-            }
-            let action = adverb.head?;
-            let predicate = bunsetsus.iter().find(|candidate| {
-                candidate.role == BunsetsuRole::Predicate
-                    && candidate.atoms.iter().any(|atom| {
-                        !atom.is_locked
-                            && atom.doc_tok_idx == Some(action)
-                            && atom.upos == Some(Upos::Verb)
-                    })
-            })?;
-            predicate
-                .atoms
-                .iter()
-                .any(|atom| {
-                    !atom.is_locked
-                        && atom.deprel == "aux"
-                        && atom.head == Some(action)
-                        && matches!(atom.surface.as_str(), "ない" | "なかっ" | "ん" | "ぬ")
-                })
-                .then_some(action)
-        })
-        .collect()
-}
-
 #[allow(clippy::too_many_arguments)]
 fn translate_clause_bunsetsus(
     mut bunsetsus: Vec<Bunsetsu>,
@@ -15923,7 +15857,11 @@ fn translate_clause_bunsetsus(
     let mut go_together = Vec::new();
     let mut to_complements: Vec<(String, bool)> = Vec::new();
     let mut predicates: Vec<Bunsetsu> = Vec::new();
-    let rare_frequency_targets = rare_frequency_negation_targets(&bunsetsus);
+    let rare_frequency_targets = if target == TargetVariant::ZhHant {
+        rare_frequency_negation_targets(&bunsetsus)
+    } else {
+        Vec::new()
+    };
     let mut others: Vec<String> = Vec::new();
     let mut sconj_prefix: Option<&'static str> = None;
     let mut sconj_suffix: Option<&'static str> = None;
@@ -16829,7 +16767,9 @@ fn translate_clause_bunsetsus(
                     b.atoms.as_slice(),
                     [adverb]
                         if matches!(adverb.surface.as_str(), "滅多に" | "めったに")
-                            && adverb.head.is_some_and(|head| rare_frequency_targets.contains(&head))
+                            && adverb.head.is_some_and(|head| rare_frequency_targets.iter().any(
+                                |target| target.adverb_head == head
+                            ))
                 );
                 let s = if is_rare_frequency {
                     "很少".to_owned()
@@ -16909,11 +16849,14 @@ fn translate_clause_bunsetsus(
             }
             BunsetsuRole::Predicate => {
                 let mut predicate = b;
-                if let Some(action) = rare_frequency_targets.iter().copied().find(|action| {
+                if let Some(action) = rare_frequency_targets.iter().find_map(|target| {
                     predicate
                         .atoms
                         .iter()
-                        .any(|atom| !atom.is_locked && atom.doc_tok_idx == Some(*action))
+                        .any(|atom| {
+                            !atom.is_locked && atom.doc_tok_idx == Some(target.predicate_action)
+                        })
+                        .then_some(target.predicate_action)
                 }) {
                     predicate.atoms.retain(|atom| {
                         !(!atom.is_locked
@@ -17053,6 +16996,28 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
+    if target == TargetVariant::ZhHant && rare_frequency_targets.iter().any(|target| target.past) {
+        post_verb_mods.retain(|modifier| modifier != "了");
+        let sentence = source.iter().find_map(|atom| {
+            atom.doc_tok_idx
+                .and_then(|idx| doc.tokens.get(idx))
+                .map(|token| token.sentence)
+        });
+        let has_explicit_time = sentence.is_some_and(|sentence| {
+            rare_frequency_has_explicit_time(doc, sentence, &rare_frequency_targets)
+        }) || source.iter().any(|atom| {
+            calendar::is_date(atom)
+                || calendar::is_interval(atom)
+                || is_daypart_surface(&atom.surface)
+                || is_clock_atom(atom)
+                || temporal_glossary::is_verified_noon(atom)
+        }) || !temporal_others.is_empty()
+            || obliques.iter().any(|oblique| oblique.is_event_time)
+            || !first_steps.is_empty();
+        if !has_explicit_time {
+            temporal_others.insert(0, "以前".to_owned());
+        }
+    }
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
     let unfinished_reading = source.windows(6).any(|w| {
@@ -18565,9 +18530,11 @@ fn translate_clause_bunsetsus(
         } else if o.case_particle.as_deref() == Some("まで") && !is_goal_verb {
             let raw_np = o.text.strip_prefix('到').unwrap_or(&o.text);
             parts.push(format!("連{raw_np}都"));
-        } else if direct_negative_physical_go
-            && o.case_particle.as_deref() == Some("へ")
-            && goes_to_arg(&o)
+        } else if o.case_particle.as_deref() == Some("へ")
+            && ((direct_negative_physical_go && goes_to_arg(&o))
+                || rare_frequency_targets
+                    .iter()
+                    .any(|target| o.physical_goal_head == Some(target.predicate_action)))
         {
             if let Some(place) = o.text.strip_prefix('往') {
                 goal_tails.push(place.to_owned());
@@ -31897,6 +31864,160 @@ fn translate_single_ja_term(surface: &str, lemma: Option<&str>, upos: Option<Upo
     surface.to_owned()
 }
 
+#[derive(Clone, Copy)]
+struct RareFrequencyTarget {
+    adverb_token: usize,
+    adverb_head: usize,
+    predicate_action: usize,
+    past: bool,
+}
+
+fn rare_frequency_negation_targets(bunsetsus: &[Bunsetsu]) -> Vec<RareFrequencyTarget> {
+    let negative_count = bunsetsus
+        .iter()
+        .flat_map(|group| &group.atoms)
+        .filter(|atom| {
+            !atom.is_locked
+                && (atom.surface.contains("ない")
+                    || atom
+                        .lemma
+                        .as_deref()
+                        .is_some_and(|lemma| lemma.contains("ない"))
+                    || matches!(atom.surface.as_str(), "なかっ" | "ん" | "ぬ"))
+        })
+        .count();
+    if negative_count != 1 {
+        return Vec::new();
+    }
+
+    let has_obligation = bunsetsus.iter().flat_map(|group| &group.atoms).any(|atom| {
+        !atom.is_locked
+            && matches!(
+                atom.surface.as_str(),
+                "べき" | "べく" | "必要" | "なけれ" | "なくて" | "なくちゃ" | "なきゃ"
+            )
+    });
+    if has_obligation {
+        return Vec::new();
+    }
+
+    bunsetsus
+        .iter()
+        .filter(|group| group.role == BunsetsuRole::Adv)
+        .filter_map(|group| {
+            let [adverb] = group.atoms.as_slice() else {
+                return None;
+            };
+            if adverb.is_locked
+                || adverb.upos != Some(Upos::Adv)
+                || adverb.deprel != "advmod"
+                || !matches!(adverb.surface.as_str(), "滅多に" | "めったに")
+            {
+                return None;
+            }
+            let adverb_token = adverb.doc_tok_idx?;
+            let adverb_head = adverb.head?;
+            bunsetsus
+                .iter()
+                .filter(|predicate| predicate.role == BunsetsuRole::Predicate)
+                .flat_map(|predicate| {
+                    predicate
+                        .atoms
+                        .iter()
+                        .filter(move |action| !action.is_locked && action.upos == Some(Upos::Verb))
+                        .map(move |action| (predicate, action))
+                })
+                .find_map(|(predicate, action)| {
+                    let predicate_action = action.doc_tok_idx?;
+                    let linked_negative = predicate.atoms.iter().any(|atom| {
+                        !atom.is_locked
+                            && atom.deprel == "aux"
+                            && atom.head == Some(predicate_action)
+                            && matches!(atom.surface.as_str(), "ない" | "なかっ" | "ん" | "ぬ")
+                    });
+                    if !linked_negative {
+                        return None;
+                    }
+
+                    let same_action = adverb_head == predicate_action;
+                    let same_suru_event = action.lemma.as_deref() == Some("する")
+                        && bunsetsus.iter().any(|candidate| {
+                            candidate.atoms.iter().any(|verb| {
+                                !verb.is_locked
+                                    && verb.doc_tok_idx == Some(adverb_head)
+                                    && verb.head == Some(predicate_action)
+                                    && verb.deprel == "advcl"
+                                    && verb.span.end_char == action.span.start_char
+                            })
+                        });
+                    if !same_action && !same_suru_event {
+                        return None;
+                    }
+
+                    let past = predicate.atoms.iter().any(|atom| {
+                        !atom.is_locked
+                            && atom.head == Some(predicate_action)
+                            && atom.deprel == "aux"
+                            && matches!(atom.surface.as_str(), "た" | "でし" | "でした")
+                    });
+                    Some(RareFrequencyTarget {
+                        adverb_token,
+                        adverb_head,
+                        predicate_action,
+                        past,
+                    })
+                })
+        })
+        .collect()
+}
+
+fn rare_frequency_has_explicit_time(
+    doc: &Document,
+    sentence: usize,
+    targets: &[RareFrequencyTarget],
+) -> bool {
+    let Some(sentence) = doc.segmentation.sentences.get(sentence) else {
+        return false;
+    };
+    let start = doc
+        .tokens
+        .partition_point(|token| token.span.end_char <= sentence.span.start_char);
+    let end = doc
+        .tokens
+        .partition_point(|token| token.span.start_char < sentence.span.end_char);
+    let syntax_for = |token| {
+        doc.syntax
+            .binary_search_by_key(&token, |edge| edge.token)
+            .ok()
+            .and_then(|idx| doc.syntax.get(idx))
+    };
+
+    (start..end).any(|token_idx| {
+        if targets
+            .iter()
+            .any(|target| target.adverb_token == token_idx)
+        {
+            return false;
+        }
+        let token = &doc.tokens[token_idx];
+        let is_time = token.sem_class == Some(SemanticClass::Time)
+            || token.upos_candidates.contains(&Upos::Adv)
+                && token.upos_candidates.contains(&Upos::Noun);
+        if !is_time {
+            return false;
+        }
+        let Some(edge) = syntax_for(token_idx) else {
+            return false;
+        };
+        let directly_linked = |head| {
+            targets
+                .iter()
+                .any(|target| target.predicate_action == head || target.adverb_token == head)
+        };
+        edge.head.is_some_and(directly_linked)
+    })
+}
+
 fn lookup_curated_ja_word(s: &str) -> Option<&'static str> {
     Some(match s {
         // Discourse connectors & adverbs
@@ -34706,13 +34827,21 @@ mod rare_frequency_scope_tests {
             "彼は滅多に怒るな。",
             "彼は滅多に怒ってはいけない。",
             "彼は滅多に怒るべきではない。",
-            "彼は滅多に電話をかけてこない。",
             "彼は滅多に映画を見ないわけではない。",
             "彼はめったな話ではない。",
         ] {
             let translated = translate(source, &glossary).target_text;
             assert!(!translated.contains("很少"), "{source} => {translated}");
         }
+    }
+
+    #[test]
+    fn rare_frequency_keeps_a_compound_call_negation_on_the_linked_action() {
+        let glossary = TranslationGlossary::new();
+        let translated = translate("彼は滅多に電話をかけてこない。", &glossary).target_text;
+        assert!(translated.contains("掛上電話"), "{translated}");
+        assert!(translated.contains("不來"), "{translated}");
+        assert!(!translated.contains("不生氣"), "{translated}");
     }
 
     #[test]

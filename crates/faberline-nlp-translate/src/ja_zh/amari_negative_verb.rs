@@ -217,12 +217,28 @@ mod tests {
             },
             {
                 let mut atoms = basic_negative();
+                atoms[1].lemma = None;
+                atoms
+            },
+            {
+                let mut atoms = basic_negative();
+                atoms[0].surface = "余り".into();
+                atoms[0].upos = Some(Upos::Noun);
+                atoms
+            },
+            {
+                let mut atoms = basic_negative();
                 atoms[0].head = Some(99);
                 atoms
             },
             {
                 let mut atoms = basic_negative();
                 atoms.pop();
+                atoms
+            },
+            {
+                let mut atoms = basic_negative();
+                atoms.remove(0);
                 atoms
             },
             {

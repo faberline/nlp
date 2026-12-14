@@ -463,38 +463,103 @@ fn phone_call_dev_bank_rejects_invalid_scope_and_shape() {
     let rows = (1..=8)
         .map(|n| format!("pc{n:02}\tdev\tfiction\tphone_call\t電話をかけた。\t打了電話。\t"))
         .chain((1..=8).map(|n| {
-            format!(
-                "pcc{n:02}\tdev\tfiction\tphone_call_control\t電話を切った。\t掛斷了電話。\t"
-            )
+            format!("pcc{n:02}\tdev\tfiction\tphone_call_control\t電話を切った。\t掛斷了電話。\t")
         }))
         .collect::<Vec<_>>();
     let valid = format!("{HEADER}\n{}\n", rows.join("\n"));
     assert_eq!(parse_phone_call_dev(&valid).unwrap().len(), 16);
 
     let duplicate = valid.replacen("pcc01", "pc01", 1);
-    assert!(parse_phone_call_dev(&duplicate)
-        .unwrap_err()
-        .contains("duplicate id"));
+    assert!(
+        parse_phone_call_dev(&duplicate)
+            .err()
+            .expect("duplicate IDs must fail")
+            .contains("duplicate id")
+    );
 
     let held_out = valid.replacen("\tdev\t", "\ttest\t", 1);
-    assert!(parse_phone_call_dev(&held_out)
-        .unwrap_err()
-        .contains("only dev rows"));
+    assert!(
+        parse_phone_call_dev(&held_out)
+            .err()
+            .expect("test rows must fail")
+            .contains("only dev rows")
+    );
 
     let missing_group = format!("{HEADER}\n{}\n", rows[..8].join("\n"));
-    assert!(parse_phone_call_dev(&missing_group)
-        .unwrap_err()
-        .contains("both phone_call groups"));
+    assert!(
+        parse_phone_call_dev(&missing_group)
+            .err()
+            .expect("missing group must fail")
+            .contains("both phone_call groups")
+    );
 
     let unknown_group = valid.replacen("\tphone_call_control\t", "\tother\t", 1);
-    assert!(parse_phone_call_dev(&unknown_group)
-        .unwrap_err()
-        .contains("unknown phone_call group"));
+    assert!(
+        parse_phone_call_dev(&unknown_group)
+            .err()
+            .expect("unknown group must fail")
+            .contains("unknown phone_call group")
+    );
 
     let wrong_count = format!("{HEADER}\n{}\n", rows[..15].join("\n"));
-    assert!(parse_phone_call_dev(&wrong_count)
-        .unwrap_err()
-        .contains("expected 8 rows per group"));
+    assert!(
+        parse_phone_call_dev(&wrong_count)
+            .err()
+            .expect("wrong group counts must fail")
+            .contains("expected 8 rows per group")
+    );
+}
+
+fn parse_phone_call_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let mut group_counts = BTreeMap::new();
+    for row in &rows {
+        if !matches!(row.phenomenon.as_str(), "phone_call" | "phone_call_control") {
+            return Err("unknown phone_call group".to_owned());
+        }
+        *group_counts
+            .entry(row.phenomenon.as_str())
+            .or_insert(0usize) += 1;
+    }
+    if group_counts.len() != 2 {
+        return Err("expected both phone_call groups".to_owned());
+    }
+    if group_counts.get("phone_call") != Some(&8)
+        || group_counts.get("phone_call_control") != Some(&8)
+    {
+        return Err("expected 8 rows per group".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn ja_zh_hant_phone_call_dev_report() {
+    let bank = std::fs::read_to_string(data_dir().join("phone_call_dev.tsv"))
+        .expect("read phone_call_dev.tsv");
+    let rows = parse_phone_call_dev(&bank).unwrap_or_else(|e| panic!("phone_call_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tphone_call_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
 }
 
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";

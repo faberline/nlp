@@ -24468,6 +24468,120 @@ mod negative_ba_condition_tests {
     }
 
     #[test]
+    fn verbal_negative_ba_conditions_keep_negation_in_the_condition() {
+        let glossary = TranslationGlossary::new();
+        let source = "雨が降らなければ、公園を歩きます。";
+        assert_eq!(
+            translate(source, &glossary).target_text,
+            "如果不下雨，在公園走。"
+        );
+
+        for source in [
+            "雨が降らなければ公園を歩きます。",
+            "明日雨が降らなければ、散歩します。",
+            "「雨が降らなければ、家にいてください。」",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("如果") && output.contains("不下雨"),
+                "{source}: {output}"
+            );
+        }
+
+        let adjective = translate("寒くなければ窓を開けます。", &glossary).target_text;
+        assert!(adjective.contains("如果不冷"), "{adjective}");
+        let verb_root = translate("会議が始まらなければ、待ちます。", &glossary).target_text;
+        assert!(
+            verb_root.contains("如果") && verb_root.contains("不開始"),
+            "{verb_root}"
+        );
+        for source in ["泳げなければ、休みます。", "予約できなければ、連絡します。"]
+        {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("不能") || output.contains("不會"),
+                "{source}: {output}"
+            );
+            assert!(!output.contains("不想"), "{source}: {output}");
+        }
+
+        let negative_main = translate("雨が降らなければ、傘を使いません。", &glossary).target_text;
+        let (_, main) = negative_main.split_once('，').expect(&negative_main);
+        assert!(negative_main.starts_with("如果不下雨，"), "{negative_main}");
+        assert!(main.contains('不'), "{negative_main}");
+        let negative_potential =
+            translate("雨が降らなければ、学校に行けません。", &glossary).target_text;
+        assert!(
+            negative_potential.contains("如果不下雨"),
+            "{negative_potential}"
+        );
+        assert!(
+            negative_potential.contains("不能去"),
+            "{negative_potential}"
+        );
+        assert!(!negative_potential.contains("必須"), "{negative_potential}");
+
+        let positive = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
+        assert!(positive.starts_with("如果下雨，"), "{positive}");
+        assert!(!positive.starts_with("如果不"), "{positive}");
+        let other_conditional = translate("雨が降るなら、家にいます。", &glossary).target_text;
+        assert!(other_conditional.contains("如果") && other_conditional.contains("下雨"));
+        assert!(!other_conditional.contains("不下雨"), "{other_conditional}");
+
+        let obligation_nara = translate("行かなければならない。", &glossary).target_text;
+        assert!(obligation_nara.contains("必須"), "{obligation_nara}");
+        assert!(!obligation_nara.contains("不去"), "{obligation_nara}");
+        let obligation_ikeru = translate("行かなければいけません。", &glossary).target_text;
+        assert!(obligation_ikeru.contains("必須"), "{obligation_ikeru}");
+        assert!(!obligation_ikeru.contains("不去"), "{obligation_ikeru}");
+        for source in ["行けない。", "行けません。"] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("必須"), "{source}: {output}");
+        }
+        let concessive = translate("寒くなくても窓を開けます。", &glossary).target_text;
+        assert!(!concessive.starts_with("如果不冷"), "{concessive}");
+        let nominal_absence = translate("時間がなければ、帰ります。", &glossary).target_text;
+        assert!(!nominal_absence.starts_with("如果不"), "{nominal_absence}");
+
+        let custom = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "雨".into(),
+                surfaces: vec!["雨".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "降水".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let glossary_hit = translate("雨が降らなければ、散歩します。", &custom);
+        assert!(glossary_hit.target_text.contains("不"));
+        assert_eq!(glossary_hit.glossary_hits.len(), 1);
+    }
+
+    #[test]
+    fn ikeru_obligation_suffixes_keep_connectors_and_following_predicates() {
+        let glossary = TranslationGlossary::new();
+        for (source, preserved) in [
+            ("行かなければいけないよ。", "喔"),
+            ("行かなければいけませんね。", "呢"),
+            ("行かなければいけないのです。", "必須"),
+            ("行かなければいけないんです。", "必須"),
+            ("行かなければいけないので、急ぎます。", "急"),
+            ("行かなければいけませんから、急ぎます。", "急"),
+            ("行かなければいけないけれど、時間がありません。", "時間"),
+            ("行かなければいけないと思います。", "覺得"),
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("如果"), "{source}: {output}");
+            assert!(output.contains("必須"), "{source}: {output}");
+            assert!(output.contains(preserved), "{source}: {output}");
+        }
+
+        let non_obligation = translate("行かなければいける。", &glossary).target_text;
+        assert!(non_obligation.contains("如果不去"), "{non_obligation}");
+        assert!(!non_obligation.contains("必須"), "{non_obligation}");
+    }
+
+    #[test]
     fn negative_ba_and_ikeru_obligation_keep_distinct_polarity() {
         let glossary = TranslationGlossary::new();
         for (source, condition) in [

@@ -615,22 +615,43 @@ mod tests {
     fn telephone_kakeru_preserves_quoted_negative_call_and_unquoted_control() {
         let glossary = TranslationGlossary::new();
         let options = TranslateOptions::new(TargetVariant::ZhHant);
-        let quoted = "「彼は電話をかけてこない」と記録した。";
+        for quoted in [
+            "「電話をかけてこない。」と記録した。",
+            "「彼は、電話をかけてこない。」と記録した。",
+        ] {
+            let result =
+                analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("不會打電話來"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                result.target_text.contains("「") && result.target_text.contains("」"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                result.target_text.contains("記錄"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("不掛"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(!result.clause_alignments.is_empty());
+        }
+
+        let copied = "「電話をかけてこない。」とそのまま書き写した。";
         let result =
-            analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();
+            analyze_and_translate(copied, &options, &glossary, None, Backend::Onnx).unwrap();
         assert!(
-            result.target_text.contains("不會打電話來"),
+            result.target_text.contains("「電話をかけてこない。」"),
             "{}",
             result.target_text
         );
-        assert!(
-            result.target_text.contains("「") && result.target_text.contains("」"),
-            "{}",
-            result.target_text
-        );
-        assert!(result.target_text.contains("記錄"), "{}", result.target_text);
-        assert!(!result.target_text.contains("不掛"), "{}", result.target_text);
-        assert!(!result.clause_alignments.is_empty());
 
         let direct = "彼は電話をかけてこない。";
         let result =

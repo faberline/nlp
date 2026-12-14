@@ -646,6 +646,90 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
     }
 }
 
+const NAME_TITLE_GROUPS: [&str; 2] = ["named_person_title", "quotation_and_nonperson_controls"];
+
+fn parse_name_title_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text.lines().skip(1).any(|line| line.ends_with('\t')) {
+        return Err("name-title bank must not have trailing tabs".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    if rows.len() != 16 || rows.iter().any(|row| row.set != Split::Dev) {
+        return Err("expected exactly 16 development rows".to_owned());
+    }
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(NAME_TITLE_GROUPS) {
+        return Err("unexpected name-title groups".to_owned());
+    }
+    for group in NAME_TITLE_GROUPS {
+        let count = rows.iter().filter(|row| row.phenomenon == group).count();
+        if count != 8 {
+            return Err(format!("expected 8 rows in {group}, got {count}"));
+        }
+    }
+    let sources: HashSet<_> = rows.iter().map(|row| row.ja.as_str()).collect();
+    let refs: HashSet<_> = rows.iter().flat_map(|row| row.refs.iter().map(String::as_str)).collect();
+    if sources.len() != rows.len() || refs.len() != rows.len() {
+        return Err("duplicate source or reference sentence".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
+    let mut valid = format!("{HEADER}\n");
+    for index in 0..16 {
+        let group = if index < 8 {
+            NAME_TITLE_GROUPS[0]
+        } else {
+            NAME_TITLE_GROUPS[1]
+        };
+        writeln!(
+            valid,
+            "nt{index}\tdev\tdaily\t{group}\t佐藤という医師は{index}時に来ました。\t佐藤醫師在{index}點到了。"
+        )
+        .unwrap();
+    }
+    assert_eq!(parse_name_title_dev(&valid).unwrap().len(), 16);
+
+    let challenge = valid.replace("\tdev\t", "\ttest\t");
+    assert!(parse_name_title_dev(&challenge).is_err());
+    let wrong_groups = valid.replace("named_person_title", "wrong_group");
+    assert!(parse_name_title_dev(&wrong_groups).is_err());
+    let trailing_tab = valid.replace("\t佐藤醫師在0點到了。\n", "\t佐藤醫師在0點到了。\t\n");
+    assert!(parse_name_title_dev(&trailing_tab).is_err());
+    let duplicate_source = valid.replace(
+        "佐藤という医師は1時に来ました。",
+        "佐藤という医師は0時に来ました。",
+    );
+    assert!(parse_name_title_dev(&duplicate_source).is_err());
+    let missing_row = valid.lines().take(16).collect::<Vec<_>>().join("\n") + "\n";
+    assert!(parse_name_title_dev(&missing_row).is_err());
+    let malformed = format!("{HEADER}\nnt1\tdev\tdaily\tnamed_person_title\t佐藤という医師が来ました。\t佐藤醫師來了。\t\n");
+    assert!(parse_name_title_dev(&malformed).is_err());
+}
+
+#[test]
+fn ja_zh_hant_name_title_dev_report() {
+    let path = data_dir().join("name_title_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read name_title_dev.tsv");
+    let rows = parse_name_title_dev(&bank)
+        .unwrap_or_else(|e| panic!("name_title_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tname_title_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if let Some(group) = key.strip_prefix("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n, agg.chrf(), agg.exact, agg.n,
+            );
+            assert!(NAME_TITLE_GROUPS.contains(&group), "unexpected report group {group}");
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 #[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();

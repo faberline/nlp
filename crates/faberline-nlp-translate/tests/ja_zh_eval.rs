@@ -813,6 +813,7 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
         }
     }
 }
+
 #[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();

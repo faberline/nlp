@@ -2612,9 +2612,10 @@ mod tests {
         };
         let person = translate("リストという作曲家が交響曲を書いた。");
         assert!(
-            person.contains("李斯特") && person.contains("作曲家") && person.contains("交響曲"),
+            person.contains("作曲家李斯特") && person.contains("交響曲"),
             "{person}"
         );
+        assert!(!person.contains("という") && !person.contains("リスト"), "{person}");
         let list = translate("作曲家のリストを見た。");
         assert!(list.contains("清單") && !list.contains("李斯特"), "{list}");
         let main_action = translate("作曲家のリストはピアノの曲を書いた。");
@@ -2640,28 +2641,47 @@ mod tests {
         };
 
         let positives = [
-            "田中という男は本を読む。",
-            "杉山という先生は新聞を読む。",
-            "佐藤という男は、朝に本を読む。",
-            "先生は杉山という人を呼んだ。",
-            "田中という男は、用事がなければ電話をかけてこない。",
-        ]
-        .map(|source| (source, translate(source)));
-        for (source, target) in positives {
+            ("田中という男は本を読む。", "一個叫田中的男人"),
+            ("杉山という先生は新聞を読む。", "一個叫杉山的老師"),
+            ("佐藤という女性は本を読む。", "一個叫佐藤的女性"),
+            ("佐藤という男性は本を読む。", "一個叫佐藤的男性"),
+            ("田中という人物が来た。", "一個叫田中的人物"),
+            ("田中という学生は本を読む。", "一個叫田中的學生"),
+            ("私は田中という先生に会った。", "一個叫田中的老師"),
+            ("私は田中という先生を呼んだ。", "一個叫田中的老師"),
+            ("私は田中という先生が好きだ。", "一個叫田中的老師"),
+            ("田中という先生は、用事がなければ電話をかけてこない。", "一個叫田中的老師"),
+            ("𠮷田という先生は本を読む。", "一個叫𠮷田的老師"),
+        ];
+        for (source, phrase) in positives {
+            let target = translate(source);
             assert!(
-                target.contains("一個叫田中的男人")
-                    || target.contains("一個叫杉山的老師")
-                    || target.contains("一個叫佐藤的男人")
-                    || target.contains("一個叫杉山的人"),
+                target.contains(phrase),
                 "{source}: {target}"
             );
+            assert!(!target.contains("という"), "{source}: {target}");
             if source.contains("電話") {
-                assert!(
-                    target.contains("電話") && target.contains("不"),
-                    "{source}: {target}"
-                );
+                assert!(target.contains("電話") && target.contains("不"), "{source}: {target}");
             }
         }
+
+        let two_people = translate("田中という先生と杉山という先生が話した。");
+        let tanaka = two_people.find("一個叫田中的老師").unwrap();
+        let sugiyama = two_people.find("一個叫杉山的老師").unwrap();
+        assert!(tanaka < sugiyama, "{two_people}");
+        assert!(!two_people.contains("という"), "{two_people}");
+
+        let called_student = translate("小林という先生が山田という学生を呼んだ。");
+        let teacher = called_student.find("一個叫小林的老師").unwrap();
+        let student = called_student.find("一個叫山田的學生").unwrap();
+        assert!(teacher < student && called_student.contains("叫了"), "{called_student}");
+        assert!(!called_student.contains("という"), "{called_student}");
+
+        let delivered = translate("田中という人は鈴木という人に本を渡した。");
+        let sender = delivered.find("一個叫田中的人").unwrap();
+        let receiver = delivered.find("一個叫鈴木的人").unwrap();
+        assert!(sender < receiver && delivered.contains("給"), "{delivered}");
+        assert!(!delivered.contains("という"), "{delivered}");
 
         for source in [
             "彼という男がいる。",
@@ -2670,10 +2690,25 @@ mod tests {
             "彼は来るという話を聞いた。",
             "田中は、先生が電話すると言った。",
             "「田中という男が来た。」と先生が言った。",
+            "誰かが「杉山という先生」と書いた。",
+            "田中という先生の書いた本を読んだ。",
+            "患者という先生が集まった。",
+            "研究者という男が来た。",
+            "日本という男が来た。",
+            "会社という男が来た。",
+            "山田さんという人が来た。",
+            "田中氏という人が来た。",
         ] {
             let target = translate(source);
-            assert!(!target.contains("一個叫"), "{source}: {target}");
+            assert!(
+                !target.contains("一個叫") && !target.contains("叫さん") && !target.contains("叫氏"),
+                "{source}: {target}"
+            );
         }
+
+        let list_target = translate("リストという作曲家が交響曲を書いた。");
+        assert!(list_target.contains("作曲家李斯特"), "{list_target}");
+        assert!(!list_target.contains("という"), "{list_target}");
 
         let mut named = TranslationGlossary::new();
         named.domain_terms.push(GlossaryEntry {
@@ -2683,7 +2718,7 @@ mod tests {
             ..GlossaryEntry::default()
         });
         let locked = analyze_and_translate(
-            "田中という男は本を読む。",
+            "田中という先生は本を読む。",
             &options,
             &named,
             None,
@@ -2691,7 +2726,7 @@ mod tests {
         )
         .unwrap();
         assert!(
-            locked.target_text.contains("張三"),
+            locked.target_text.contains("一個叫張三的老師"),
             "{}",
             locked.target_text
         );

@@ -11,7 +11,6 @@ mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
 mod advance_preparation;
-#[cfg(test)]
 mod amari_negative_verb;
 mod application_form;
 mod application_obligation;
@@ -16964,6 +16963,16 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
+    let amari_negative_verb = if target == TargetVariant::ZhHant && predicates.len() == 1 {
+        amari_negative_verb::predicate_id(source).filter(|predicate| {
+            predicates[0]
+                .atoms
+                .iter()
+                .any(|atom| atom.doc_tok_idx == Some(*predicate))
+        })
+    } else {
+        None
+    };
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
     let unfinished_reading = source.windows(6).any(|w| {
@@ -18498,6 +18507,9 @@ fn translate_clause_bunsetsus(
         && !inner_pre_mods.iter().any(|x| x == "都")
     {
         parts.push("都".to_owned());
+    }
+    if amari_negative_verb.is_some() {
+        amari_negative_verb::merge_degree_negation(&mut manner_adverbs, &mut inner_pre_mods);
     }
     parts.extend(manner_adverbs);
     parts.extend(pre_iobjs);

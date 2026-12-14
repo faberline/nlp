@@ -20,7 +20,27 @@ pub(super) fn predicate_id(atoms: &[Atom]) -> Option<usize> {
     if degree_adverbs.next().is_some() {
         return None;
     }
-    let predicate_id = degree.head?;
+    let degree_head = degree.head?;
+    let degree_target = atoms
+        .iter()
+        .find(|atom| atom.doc_tok_idx == Some(degree_head) && !atom.is_locked)?;
+    let predicate_id = match (degree_target.upos, degree_target.lemma.as_deref()) {
+        (Some(faberline_nlp::doc::Upos::Verb), Some(_)) => degree_head,
+        (Some(faberline_nlp::doc::Upos::Adj), _) if degree_target.deprel == "advcl" => {
+            degree_target.head?
+        }
+        (Some(faberline_nlp::doc::Upos::Verb), None) if degree_target.deprel == "advcl" => {
+            let action = atoms.iter().find(|atom| {
+                atom.doc_tok_idx == degree_target.head
+                    && !atom.is_locked
+                    && atom.upos == Some(faberline_nlp::doc::Upos::Verb)
+                    && atom.lemma.as_deref() == Some("する")
+                    && degree_target.span.end_char == atom.span.start_char
+            })?;
+            action.doc_tok_idx?
+        }
+        _ => return None,
+    };
     atoms.iter().find(|atom| {
         atom.doc_tok_idx == Some(predicate_id)
             && !atom.is_locked
@@ -82,6 +102,30 @@ pub(super) fn predicate_id(atoms: &[Atom]) -> Option<usize> {
     }
 
     Some(predicate_id)
+}
+
+pub(super) fn is_early_wake(atoms: &[Atom], predicate_id: usize) -> bool {
+    let Some(degree) = atoms.iter().find(|atom| {
+        !atom.is_locked
+            && atom.surface == "あまり"
+            && atom.upos == Some(faberline_nlp::doc::Upos::Adv)
+    }) else {
+        return false;
+    };
+    atoms.iter().any(|modifier| {
+        !modifier.is_locked
+            && modifier.doc_tok_idx == degree.head
+            && modifier.upos == Some(faberline_nlp::doc::Upos::Adj)
+            && modifier.lemma.as_deref() == Some("早い")
+            && modifier.surface.ends_with('く')
+            && modifier.deprel == "advcl"
+            && modifier.head == Some(predicate_id)
+            && atoms.iter().any(|action| {
+                !action.is_locked
+                    && action.doc_tok_idx == Some(predicate_id)
+                    && action.lemma.as_deref() == Some("起きる")
+            })
+    })
 }
 
 pub(super) fn merge_degree_negation(adverbs: &mut Vec<String>, modifiers: &mut [String]) {

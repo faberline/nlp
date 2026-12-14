@@ -89,10 +89,11 @@ mod verified_content_focus;
 mod weather_service_desk;
 pub(crate) mod written_opening;
 
-#[cfg(test)]
-mod focused_negative_go_tests;
+mod conjectural_darou;
 #[cfg(test)]
 mod conjectural_darou_tests;
+#[cfg(test)]
+mod focused_negative_go_tests;
 
 use faberline_nlp::Span;
 use faberline_nlp::doc::{Document, FrameRole, SemanticClass, Token, Upos};
@@ -715,6 +716,9 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut atoms = time_atoms.unwrap_or_else(|| {
         normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table)
     });
+    if target == TargetVariant::ZhHant {
+        conjectural_darou::normalize_terminal(&mut atoms, chars);
+    }
     if let Some((_, _, locks)) = filing.as_ref() {
         locks.apply(&mut atoms);
     }
@@ -2359,6 +2363,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     sonomono_antecedent: sonomono_antecedent.clone(),
                     prior_letter_distribution,
                     meeting_evidence: Some(meeting_evidence.clone()),
+                    conjectural_modal: false,
                 };
                 let receiving_request = if target == TargetVariant::ZhHant
                     && nominal_receiving_request_position(&segments, seg_idx, doc)
@@ -7843,6 +7848,7 @@ struct ClauseDiscourseCtx<'a> {
     inside_quote: bool,
     elapsed_modal_applied: Option<std::rc::Rc<std::cell::Cell<bool>>>,
     in_nagara_follow: bool,
+    conjectural_modal: bool,
     in_concessive_follow: bool,
     in_kuseni_follow: bool,
     in_toshitemo_follow: bool,
@@ -9398,6 +9404,18 @@ fn translate_clause_atoms(
         return (String::new(), false);
     }
 
+    if let Some(rendered) = conjectural_darou::render(
+        atoms,
+        doc,
+        sentence_idx,
+        conditioning,
+        allow_pro_drop_inject,
+        ctx,
+        target,
+    ) {
+        return rendered;
+    }
+
     if target == TargetVariant::ZhHant
         && let Some(text) = render_past_experience(atoms, doc, sentence_idx, ctx, target)
     {
@@ -9815,6 +9833,22 @@ fn translate_clause_atoms(
         grouped = fold_locked_document_demonstratives(grouped, doc, ctx.source_chars, locks);
     }
     let mut bunsetsus = merge_adnominal_bunsetsus(grouped, body, doc, target, Some(ctx));
+    if target == TargetVariant::ZhHant && ctx.conjectural_modal {
+        localize_indefinite_modifiers(&mut bunsetsus);
+        let action = bunsetsus
+            .iter()
+            .flat_map(|group| &group.atoms)
+            .find(|atom| {
+                !atom.is_locked
+                    && atom.upos == Some(Upos::Verb)
+                    && atom.deprel == "root"
+                    && atom.doc_tok_idx.is_some()
+            })
+            .cloned();
+        if let Some(action) = action {
+            localize_indefinite_arguments(&mut bunsetsus, &action, body);
+        }
+    }
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
         && proposal.is_none()
@@ -16788,6 +16822,13 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::IObj => {
+                if target == TargetVariant::ZhHant
+                    && ctx.conjectural_modal
+                    && b.case_particle.as_deref() == Some("に")
+                    && b.atoms.last().is_some_and(|atom| atom.surface == "も")
+                {
+                    adverbs.push("也".to_owned());
+                }
                 let s = render_bunsetsu_iobj(&b, target);
                 if !s.is_empty() {
                     iobjs.push(PlacedArg {
@@ -30650,6 +30691,53 @@ fn indefinite_object_modifier(
     Some(modifier)
 }
 
+fn localize_indefinite_modifiers(groups: &mut Vec<Bunsetsu>) {
+    for index in (1..groups.len()).rev() {
+        let modifier = groups[index]
+            .atoms
+            .first()
+            .filter(|object| !object.is_locked)
+            .and_then(|object| object.head)
+            .and_then(|predicate| {
+                if groups[index].role == BunsetsuRole::Obj {
+                    indefinite_object_modifier(&groups[index - 1], &groups[index], predicate)
+                } else {
+                    indefinite_subject_modifier(&groups[index - 1], &groups[index], predicate)
+                }
+            });
+        if let Some(modifier) = modifier {
+            groups[index].atoms.insert(0, modifier);
+            groups.remove(index - 1);
+        }
+    }
+}
+
+fn indefinite_subject_modifier(
+    prior: &Bunsetsu,
+    argument: &Bunsetsu,
+    predicate: usize,
+) -> Option<Atom> {
+    let subject = argument.atoms.first()?;
+    let word = prior.atoms.first()?;
+    if argument.role != BunsetsuRole::Subj
+        || subject.is_locked
+        || subject.deprel != "nsubj"
+        || subject.head != Some(predicate)
+        || word.surface != "何"
+        || word.deprel != "nmod"
+    {
+        return None;
+    }
+    let (mut modifier, None) = indefinite_argument(&prior.atoms, subject.doc_tok_idx?)? else {
+        return None;
+    };
+    if modifier.span.end_char != subject.span.start_char {
+        return None;
+    }
+    modifier.surface = "什麼".to_owned();
+    Some(modifier)
+}
+
 // Consume only a か attached to its own pronoun. Keep the original case for
 // clause assembly so an unknown actor does not introduce a sentence question.
 fn localize_indefinite_arguments(groups: &mut Vec<Bunsetsu>, action: &Atom, source: &[Atom]) {
@@ -34488,4 +34576,3 @@ mod negative_intention_scope_tests {
         assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
     }
 }
-

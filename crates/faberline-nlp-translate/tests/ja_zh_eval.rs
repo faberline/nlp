@@ -317,11 +317,13 @@ fn conjecture_dev_bank_parser_rejects_invalid_header_duplicates_and_group_sizes(
 fn conjecture_dev_report_groups_metrics_and_hashes_the_bank() {
     let rows = conjecture_sample_rows();
     let fake = "first-party test bank";
+    let exact_chrf = chrf("same", "same");
+    let different_chrf = chrf("left", "right");
     let mut scores = Vec::new();
     for row in &rows {
         let target = row.phenomenon == CONJECTURE_TARGET;
         scores.push(Scored {
-            chrf: if target { 75.0 } else { 25.0 },
+            chrf: if target { exact_chrf } else { different_chrf },
             exact: target,
             kana_left: false,
             passthrough: false,
@@ -333,8 +335,8 @@ fn conjecture_dev_report_groups_metrics_and_hashes_the_bank() {
         conjecture_report_lines(fake, &rows, &scores),
         [
             format!("report\tconjecture_dev_v1_sha256\t{}", sha256_hex(fake)),
-            "report\tdev/conjecture_control\tn=8\tchrF=25.00\texact=0/8".to_owned(),
-            "report\tdev/conjecture_target\tn=8\tchrF=75.00\texact=8/8".to_owned(),
+            format!("report\tdev/conjecture_control\tn=8\tchrF={different_chrf:.2}\texact=0/8"),
+            format!("report\tdev/conjecture_target\tn=8\tchrF={exact_chrf:.2}\texact=8/8"),
         ]
     );
     let bank = format!(

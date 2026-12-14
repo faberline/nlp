@@ -667,11 +667,12 @@ fn parse_name_title_dev(text: &str) -> Result<Vec<Row>, String> {
         }
     }
     let sources: HashSet<_> = rows.iter().map(|row| row.ja.as_str()).collect();
+    let reference_count: usize = rows.iter().map(|row| row.refs.len()).sum();
     let refs: HashSet<_> = rows
         .iter()
         .flat_map(|row| row.refs.iter().map(String::as_str))
         .collect();
-    if sources.len() != rows.len() || refs.len() != rows.len() {
+    if sources.len() != rows.len() || refs.len() != reference_count {
         return Err("duplicate source or reference sentence".to_owned());
     }
     Ok(rows)

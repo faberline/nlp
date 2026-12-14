@@ -1,16 +1,16 @@
 id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
-nt01	dev	daily	named_person_title	佐藤という医師が、午後から診察に入ります。	佐藤醫師下午開始看診。
-nt02	dev	daily	named_person_title	田中という店員に、サイズを聞きました。	向田中店員詢問了尺寸。
-nt03	dev	daily	named_person_title	鈴木という先生は、今日は学校に来ません。	鈴木老師今天不會來學校。
-nt04	dev	daily	named_person_title	高橋という編集者と、原稿を確認しました。	和高橋編輯確認了稿件。
-nt05	dev	daily	named_person_title	中村という料理人が、昼食を作りました。	中村廚師做了午餐。
-nt06	dev	daily	named_person_title	小林という看護師は、夜勤も担当します。	小林護理師也負責夜班。
-nt07	dev	daily	named_person_title	伊藤という運転手には、まだ連絡していません。	還沒聯絡伊藤司機。
-nt08	dev	daily	named_person_title	山本という作家が、この町に住んでいます。	山本作家住在這個鎮上。
+nt01	dev	daily	named_person_title	佐藤という医師が、午後から診察に入ります。	名叫佐藤的醫師下午開始看診。
+nt02	dev	daily	named_person_title	田中という店員に、サイズを聞きました。	向一位名叫田中的店員詢問了尺寸。
+nt03	dev	daily	named_person_title	鈴木という先生は、今日は学校に来ません。	名叫鈴木的老師今天不會來學校。
+nt04	dev	daily	named_person_title	高橋という編集者と、原稿を確認しました。	和一位名叫高橋的編輯確認了原稿。
+nt05	dev	daily	named_person_title	中村という料理人が、昼食を作りました。	一位名叫中村的廚師做了午餐。
+nt06	dev	daily	named_person_title	小林という男性看護師は、夜勤も担当します。	名叫小林的男性護理師也負責夜班。
+nt07	dev	daily	named_person_title	伊藤という女性運転手には、まだ連絡していません。	還沒聯絡名叫伊藤的女性司機。
+nt08	dev	daily	named_person_title	山本という作家が、この町に住んでいます。	一位名叫山本的作家住在這個鎮上。
 nt09	dev	daily	quotation_and_nonperson_controls	佐藤は「今日は休みます」と言いました。	佐藤說：「今天休假。」
 nt10	dev	daily	quotation_and_nonperson_controls	田中が「先に帰ります」と伝えていました。	田中有轉告：「我先回去了。」
-nt11	dev	daily	quotation_and_nonperson_controls	鈴木という人から電話がありました。	有一位叫鈴木的人打電話來。
-nt12	dev	daily	quotation_and_nonperson_controls	高橋という人が受付にいます。	有一位叫高橋的人在櫃台。
+nt11	dev	daily	quotation_and_nonperson_controls	資料はまだ届いていないという人がいました。	有人說資料還沒送到。
+nt12	dev	daily	quotation_and_nonperson_controls	受付は午後から開くという人もいました。	也有人說服務櫃檯下午才開始服務。
 nt13	dev	daily	quotation_and_nonperson_controls	中村が来るという話を聞きました。	聽說中村會來。
 nt14	dev	daily	quotation_and_nonperson_controls	会議は中止だという話です。	聽說會議取消了。
 nt15	dev	daily	quotation_and_nonperson_controls	この店は「花」という名前です。	這家店名叫「花」。

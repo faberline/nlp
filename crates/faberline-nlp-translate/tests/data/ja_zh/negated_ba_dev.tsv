@@ -1,12 +1,12 @@
 id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
 nbv01	dev	daily	negba_verb	参加しなければ、担当者に出欠状況を知らせてください。	不參加的話，請向負責人回報出席狀況。
 nbc01	dev	daily	negba_verb_positive_control	参加すれば、担当者に出欠状況を知らせてください。	參加的話，請向負責人回報出席狀況。
-nbv02	dev	daily	negba_verb	変更しなければ記録を更新してください。	不更改的話，請更新紀錄。
-nbc02	dev	daily	negba_verb_positive_control	変更すれば記録を更新してください。	更改的話，請更新紀錄。
+nbv02	dev	daily	negba_verb	雨が降らなければ母は予定どおり出かけます。	如果不下雨，媽媽會照原定計畫出門。
+nbc02	dev	daily	negba_verb_positive_control	雨が降れば母は予定どおり出かけます。	如果下雨，媽媽會照原定計畫出門。
 nbv03	dev	daily	negba_verb	予約しなければ、今日は予定を変更しません。	不預約的話，今天不會更改行程。
 nbc03	dev	daily	negba_verb_positive_control	予約すれば、今日は予定を変更しません。	預約的話，今天不會更改行程。
-nbv04	dev	daily	negba_verb	急がなければ今すぐ決める必要はありません。	不趕的話不必現在決定。
-nbc04	dev	daily	negba_verb_positive_control	急げば今すぐ決める必要はありません。	趕快的話不必現在決定。
+nbv04	dev	daily	negba_verb	雨が上がらなければ姉はバスで帰ります。	如果雨還沒停，姊姊會搭公車回家。
+nbc04	dev	daily	negba_verb_positive_control	雨が上がれば姉はバスで帰ります。	如果雨停了，姊姊會搭公車回家。
 nbi01	dev	daily	negba_i_adjective	天気が悪くなければ、担当者に予定を知らせてください。	天氣不差的話，請把行程告訴負責人。
 nic01	dev	daily	negba_i_adjective_positive_control	天気が悪ければ、担当者に予定を知らせてください。	天氣差的話，請把行程告訴負責人。
 nbi02	dev	daily	negba_i_adjective	忙しくなければ後で内容を確認します。	不忙的話稍後會確認內容。

@@ -9828,12 +9828,16 @@ fn translate_clause_atoms(
     {
         return (homework, false);
     }
+    let has_nominal_copula_condition = condition_tail.is_some();
     if let Some(tail) = condition_tail
         && let Some(complement) = bunsetsus.last_mut()
     {
         complement.atoms.extend(tail);
         complement.role = BunsetsuRole::Predicate;
         complement.sconj_tail = Some("ば".to_owned());
+    }
+    if target == TargetVariant::ZhHant && !has_nominal_copula_condition {
+        mark_noun_existence_condition(&mut bunsetsus, doc, ctx.source_chars);
     }
 
     let trip_ctx = trip.map(|(_, trip)| ClauseDiscourseCtx {
@@ -10106,6 +10110,124 @@ fn nominal_conditional_tail(atoms: &[Atom]) -> Option<(&[Atom], [Atom; 2])> {
     predicate.lemma = Some(copula.to_owned());
     predicate.upos = Some(Upos::Aux);
     Some((body, [predicate, ba.clone()]))
+}
+
+fn mark_noun_existence_condition(
+    bunsetsus: &mut [Bunsetsu],
+    doc: &Document,
+    source_chars: &[char],
+) {
+    let mut predicates = bunsetsus
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.role == BunsetsuRole::Predicate);
+    let Some((predicate_index, predicate)) = predicates.next() else {
+        return;
+    };
+    if predicates.next().is_some()
+        || predicate.sconj_tail.as_deref() != Some("ば")
+        || !matches!(predicate.atoms.as_slice(), [condition, ba]
+            if !condition.is_locked
+                && condition.deprel == "advcl"
+                && condition.doc_tok_idx.is_some()
+                && !ba.is_locked
+                && ba.surface == "ば"
+                && ba.deprel == "mark"
+                && ba.head == condition.doc_tok_idx)
+    {
+        return;
+    }
+    let [condition, _] = predicate.atoms.as_slice() else {
+        return;
+    };
+    let mut marker = match (
+        condition.upos,
+        condition.lemma.as_deref(),
+        condition.surface.as_str(),
+    ) {
+        (Some(Upos::Verb), Some("ある"), "あれ") => "有",
+        (Some(Upos::Adj), Some("ない"), "なけれ") => "沒有",
+        _ => return,
+    };
+    let Some(predicate_idx) = condition.doc_tok_idx else {
+        return;
+    };
+    let linked_noun_span = doc.tokens.iter().enumerate().find_map(|(noun_idx, noun)| {
+        let noun_edge = doc.syntax.iter().find(|edge| edge.token == noun_idx)?;
+        if noun.upos != Some(Upos::Noun)
+            || noun_edge.head != Some(predicate_idx)
+            || noun_edge.deprel != "nsubj"
+        {
+            return None;
+        }
+        let has_ga = doc.tokens.iter().enumerate().any(|(case_idx, case)| {
+            let case_edge = doc.syntax.iter().find(|edge| edge.token == case_idx);
+            case_edge.is_some_and(|edge| {
+                edge.head == Some(noun_idx)
+                    && edge.deprel == "case"
+                    && source_chars
+                        .get(case.span.start_char..case.span.end_char)
+                        .is_some_and(|surface| surface.iter().collect::<String>() == "が")
+            })
+        });
+        has_ga.then_some(noun.span)
+    });
+    let Some(linked_noun_span) = linked_noun_span else {
+        return;
+    };
+    let mut subjects = bunsetsus.iter().enumerate().filter(|(_, group)| {
+        group.role == BunsetsuRole::Subj
+            && group.case_particle.as_deref() == Some("が")
+            && group.atoms.iter().any(|atom| {
+                atom.span.start_char <= linked_noun_span.start_char
+                    && atom.span.end_char >= linked_noun_span.end_char
+            })
+    });
+    let Some((subject_index, subject)) = subjects.next() else {
+        return;
+    };
+    if subjects.next().is_some() {
+        return;
+    }
+    let Some(first) = subject.atoms.first() else {
+        return;
+    };
+    let first_start_char = first.span.start_char;
+    if !subject.atoms.iter().any(|atom| atom.is_locked)
+        && subject
+            .atoms
+            .iter()
+            .filter(|atom| !is_case_or_sfp_to_strip(&atom.surface))
+            .map(|atom| atom.surface.as_str())
+            .collect::<String>()
+            == "用事"
+    {
+        marker = if marker == "沒有" { "沒" } else { "有" };
+        for atom in &mut bunsetsus[subject_index].atoms {
+            if atom.surface == "用" {
+                atom.surface.clear();
+            } else if atom.surface == "用事" {
+                atom.surface = "事".to_owned();
+            }
+        }
+    }
+    bunsetsus[subject_index].atoms.insert(
+        0,
+        Atom {
+            span: Span {
+                start_char: first_start_char,
+                end_char: first_start_char,
+            },
+            surface: marker.to_owned(),
+            lemma: None,
+            upos: Some(Upos::Adv),
+            doc_tok_idx: None,
+            head: None,
+            deprel: String::new(),
+            is_locked: true,
+        },
+    );
+    bunsetsus[predicate_index].atoms.remove(0);
 }
 
 #[derive(Copy, Clone, PartialEq, Eq)]
@@ -33523,8 +33645,18 @@ mod existence_rule_tests {
         let glossary = TranslationGlossary::new();
         for (source, expected) in [
             ("時間がなければ、予約します。", "如果沒有時間，預約。"),
-            ("問題がなければ手続きを続けません。", "如果沒有問題，不繼續手續。"),
-            ("用事がなければ電話をかけてこない。", "如果沒有事，不打電話來。"),
+            (
+                "問題がなければ手続きを続けません。",
+                "如果沒有問題，不持續手續。",
+            ),
+            (
+                "用事がなければ電話をかけてこない。",
+                "如果沒事，掛上電話，不來。",
+            ),
+            (
+                "先生は資料がなければ説明します。",
+                "如果老師沒有資料，說明。",
+            ),
         ] {
             assert_eq!(
                 translate(source, &glossary).target_text,
@@ -33540,6 +33672,9 @@ mod existence_rule_tests {
         let adjective = translate("安くなければ買いません。", &glossary).target_text;
         assert!(adjective.contains("如果"), "{adjective}");
         assert!(adjective.contains("不買"), "{adjective}");
+
+        let animate = translate("彼が家にいなければ説明します。", &glossary).target_text;
+        assert!(!animate.contains("如果沒有他"), "{animate}");
     }
 
     #[test]
@@ -33549,6 +33684,38 @@ mod existence_rule_tests {
             translate("時間があれば予約します。", &glossary).target_text,
             "如果有時間，預約。"
         );
+    }
+
+    #[test]
+    fn noun_existence_condition_keeps_glossary_span_exact() {
+        let glossary = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "資料".into(),
+                surfaces: vec!["資料".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "計畫文件".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let source = "先生は資料がなければ説明します。";
+        let translated = translate(source, &glossary);
+        assert!(
+            translated.target_text.contains("沒有計畫文件")
+                && !translated.target_text.contains("沒有老師"),
+            "{}",
+            translated.target_text
+        );
+        let [hit] = translated.glossary_hits.as_slice() else {
+            panic!("{translated:?}");
+        };
+        let slice = |text: &str, span: Span| {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect::<String>()
+        };
+        assert_eq!(slice(source, hit.source_span), "資料");
+        assert_eq!(slice(&translated.target_text, hit.target_span), "計畫文件");
     }
 
     #[test]

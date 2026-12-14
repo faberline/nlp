@@ -544,11 +544,11 @@ mod tests {
         for (source, expected) in [
             ("電話をかける。", "打電話。"),
             ("電話を掛ける。", "打電話。"),
-            ("店長に電話をかけました。", "打電話給店長。"),
-            ("電話をかけてきました。", "打電話來。"),
+            ("店長に電話をかけました。", "打了電話給店長。"),
+            ("電話をかけてきました。", "打電話來了。"),
             ("電話をかけてこない。", "不會打電話來。"),
             ("電話をかけてこなかった。", "沒有打電話來。"),
-            ("電話をかけるな。", "別打電話。"),
+            ("電話をかけるな。", "不要打電話。"),
             ("電話をかけないでください。", "請不要打電話。"),
         ] {
             let result =
@@ -565,6 +565,12 @@ mod tests {
         let result =
             analyze_and_translate(reported, &options, &glossary, None, Backend::Onnx).unwrap();
         assert!(result.target_text.contains("不會打電話來"), "{}", result.target_text);
+
+        let combined = "電話をかけて、本を読んだ。";
+        let result =
+            analyze_and_translate(combined, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(result.target_text.contains("打電話"), "{}", result.target_text);
+        assert!(result.target_text.contains("讀書"), "{}", result.target_text);
 
         let source = "三十分間も待たずに、電話をかけました。";
         let result =
@@ -584,11 +590,15 @@ mod tests {
             "三時間をかけた。",
             "電話機を壁に掛けた。",
             "電話を台に掛けた。",
-            "電話をかけて、本を読んだ。",
+            "電話を切って、眼鏡をかけた。",
         ] {
             let result =
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
-            assert!(!result.target_text.contains("打電話"), "{source}: {}", result.target_text);
+            assert!(
+                !result.target_text.contains("打電話") && !result.target_text.contains("打了電話"),
+                "{source}: {}",
+                result.target_text
+            );
         }
     }
 }

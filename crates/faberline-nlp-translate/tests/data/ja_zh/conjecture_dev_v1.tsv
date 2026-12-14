@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+conj01	dev	daily	conjecture_target	この雨は夕方まで続くのだろう。	這場雨大概會下到傍晚吧。
+conj02	dev	daily	conjecture_target	私は明日なら一人で行けるだろう。	如果是明天，我應該可以自己去吧。
+conj03	dev	daily	conjecture_target	彼は私からの連絡を待っているのでしょう。	他應該是在等我聯絡他吧。
+conj04	dev	daily	conjecture_target	私は何か見落としているのだろう。	我應該是漏看了什麼吧。
+conj05	dev	daily	conjecture_target	私は何時ごろ戻れるだろうか。	我大概幾點能回來呢？
+conj06	dev	daily	conjecture_target	この料理は、私たち二人で食べるには足りるでしょうか。	這道菜夠我們兩個人吃嗎？
+conj07	dev	daily	conjecture_target	今日は店が休みなのだろうか。	今天店裡是不是休息呢？
+conj08	dev	daily	conjecture_target	私はまだ申し込めないのでしょうか。	我是不是還不能報名呢？
+conj09	dev	daily	conjecture_control	私は明日、一人で駅まで歩く。	我明天會自己走到車站。
+conj10	dev	daily	conjecture_control	今日は店が休みではない。	今天店裡沒有休息。
+conj11	dev	daily	conjecture_control	私は何時に戻りますか。	我幾點回來？
+conj12	dev	daily	conjecture_control	雨なので、私は傘を持っていく。	因為下雨，我會帶傘出門。
+conj13	dev	daily	conjecture_control	掲示板に「だろう」と書いてある。	公告欄上寫著「だろう」。
+conj14	dev	daily	conjecture_control	私は何か温かい飲み物を買う。	我會買點熱飲。
+conj15	dev	daily	conjecture_control	この道をまっすぐ進むと駅に着く。	沿著這條路直走就會到車站。
+conj16	dev	daily	conjecture_control	この料理は、私たち二人で食べるには足りる。	這道菜夠我們兩個人吃。

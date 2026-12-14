@@ -117,21 +117,27 @@ pub(super) fn has_terminal_modal(atoms: &[Atom]) -> bool {
         return false;
     };
     let mut end_char = atoms[end].span.end_char;
-    let mut source_tail = String::new();
+    let suffix_limit = "でしょうか".chars().count();
+    let mut reversed_tail = Vec::with_capacity(suffix_limit);
     for atom in atoms[..=end].iter().rev() {
         if atom.is_locked || atom.span.end_char != end_char {
             break;
         }
-        source_tail.insert_str(0, &atom.surface);
+        for ch in atom.surface.chars().rev() {
+            if reversed_tail.len() == suffix_limit {
+                break;
+            }
+            reversed_tail.push(ch);
+        }
         end_char = atom.span.start_char;
-        if ["だろうか", "でしょうか", "だろう", "でしょう"]
-            .iter()
-            .any(|suffix| source_tail.ends_with(suffix))
-        {
-            return true;
+        if reversed_tail.len() == suffix_limit || atom.surface.is_empty() {
+            break;
         }
     }
-    false
+    let source_tail: String = reversed_tail.into_iter().rev().collect();
+    ["だろうか", "でしょうか", "だろう", "でしょう"]
+        .iter()
+        .any(|suffix| source_tail.ends_with(suffix))
 }
 
 pub(super) fn render(

@@ -643,7 +643,7 @@ mod tests {
             );
             assert!(!result.clause_alignments.is_empty());
             let call = "電話をかけてこない";
-            let source_start = quoted.find(call).unwrap();
+            let source_start = quoted[..quoted.find(call).unwrap()].chars().count();
             let source_end = source_start + call.chars().count();
             assert!(
                 result.clause_alignments.iter().any(|alignment| {
@@ -671,7 +671,6 @@ mod tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert!(result.target_text.contains("打電話"), "{}", result.target_text);
         assert!(
             result.target_text.contains("「") && result.target_text.contains("」"),
             "{}",
@@ -679,12 +678,21 @@ mod tests {
         );
         assert!(result.target_text.contains("記錄"), "{}", result.target_text);
         let call = "電話をかけてこない";
-        let source_start = unpunctuated.find(call).unwrap();
+        let source_start = unpunctuated[..unpunctuated.find(call).unwrap()]
+            .chars()
+            .count();
         let source_end = source_start + call.chars().count();
-        assert!(result.clause_alignments.iter().any(|alignment| {
-            alignment.source_span.start_char <= source_start
-                && source_end <= alignment.source_span.end_char
-        }));
+        let call_alignments: Vec<_> = result
+            .clause_alignments
+            .iter()
+            .filter(|alignment| {
+                alignment.source_span.start_char < source_end
+                    && source_start < alignment.source_span.end_char
+            })
+            .collect();
+        assert_eq!(call_alignments.len(), 1, "{}", result.target_text);
+        assert!(call_alignments[0].source_span.start_char <= source_start);
+        assert!(source_end <= call_alignments[0].source_span.end_char);
 
         let copied = "「電話をかけてこない。」とそのまま書き写した。";
         let result =

@@ -1,6 +1,6 @@
 id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
 conj01	dev	daily	conjecture_target	この雨は夕方まで続くのだろう。	這場雨大概會下到傍晚吧。
-conj02	dev	daily	conjecture_target	私は明日なら一人で行けるだろう。	如果是明天，我應該可以自己去吧。
+conj02	dev	daily	conjecture_target	私は明日、一人では行けないだろう。	我明天大概沒辦法自己去吧。
 conj03	dev	daily	conjecture_target	彼は私からの連絡を待っているのでしょう。	他應該是在等我聯絡他吧。
 conj04	dev	daily	conjecture_target	私は何か見落としているのだろう。	我應該是漏看了什麼吧。
 conj05	dev	daily	conjecture_target	私は何時ごろ戻れるだろうか。	我大概幾點能回來呢？

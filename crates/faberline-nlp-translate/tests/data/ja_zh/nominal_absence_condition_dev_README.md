@@ -8,13 +8,15 @@ development only. It has no held-out rows.
 
 The target rows vary the noun, comma use, and main clause. They cover positive
 and negative statements, an adjective predicate, and expressed necessity or
-prohibition. The controls keep the sentence frames close and change the
-existence condition to its positive form.
+prohibition. Six controls form close positive-condition pairs with the targets.
+The other two controls cover a negative completeness condition and a negative
+adjective condition with negative necessity in the main clause.
 
 The checker rejects repeated IDs, repeated Japanese source sentences, a wrong
 split, missing or unknown groups, and a row count other than 8 target rows and
-8 control rows. The report uses an empty glossary and prints only each group's
-row count, chrF, exact count, and the bank SHA-256.
+8 control rows. An empty alternate reference is omitted as a sixth field. The
+report uses an empty glossary and prints only each group's row count, chrF,
+exact count, and the bank SHA-256.
 
 Run the focused report from the repository root:
 

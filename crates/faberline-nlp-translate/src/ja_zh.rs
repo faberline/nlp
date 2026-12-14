@@ -10888,23 +10888,19 @@ fn comma_wait_companion_moves_to_return(atoms: &[Atom], next: &[Atom], doc: &Doc
     let [place, direction] = &next[..root_position] else {
         return false;
     };
-    if place.head != Some(root)
-        || direction.surface != "へ"
-        || direction.upos != Some(Upos::Adp)
-        || direction.deprel != "case"
-        || direction.head != place.doc_tok_idx
-        || next[root_position + 1..].iter().any(|atom| {
-            !is_punct_atom(atom)
-                && !(atom.upos == Some(Upos::Aux)
+    place.head == Some(root)
+        && direction.surface == "へ"
+        && direction.upos == Some(Upos::Adp)
+        && direction.deprel == "case"
+        && direction.head == place.doc_tok_idx
+        && next[root_position + 1..].iter().all(|atom| {
+            is_punct_atom(atom)
+                || (atom.upos == Some(Upos::Aux)
                     && matches!(
                         (atom.surface.as_str(), atom.lemma.as_deref()),
                         ("まし" | "ます", Some("ます")) | ("た", _)
                     ))
         })
-    {
-        return false;
-    }
-    true
 }
 
 fn wait_companion_links_duration(atoms: &[Atom], wait: &Atom, companion: &Atom) -> bool {
@@ -10922,7 +10918,7 @@ fn wait_companion_links_duration(atoms: &[Atom], wait: &Atom, companion: &Atom) 
     };
     (0..wait_position).any(|start| {
         let (amount, focus) = duration_focus::amount_atoms(&atoms[start..wait_position], true);
-        let valid = focus == duration_focus::Focus::Emphasis
+        focus == duration_focus::Focus::Emphasis
             && !amount.is_empty()
             && atoms[wait_position - 1].span.end_char == wait_span_start
             && amount
@@ -10932,11 +10928,7 @@ fn wait_companion_links_duration(atoms: &[Atom], wait: &Atom, companion: &Atom) 
             && {
                 let surface: String = amount.iter().map(|atom| atom.surface.as_str()).collect();
                 elapsed_duration_surface(&surface).is_some()
-            };
-        if !valid {
-            return false;
-        }
-        true
+            }
     })
 }
 

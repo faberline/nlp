@@ -408,6 +408,12 @@ fn quoted_negative_conjectural_question_keeps_one_terminal_question_mark() {
         ),
         "她「他不生氣嗎？」詢問了。"
     );
+
+    let degree = translate(
+        "彼女は「彼はあまり怒らないでしょうか？」と尋ねた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(degree.contains("？」") && !degree.contains("？？"), "{degree}");
 }
 
 #[test]

@@ -33525,7 +33525,6 @@ mod existence_rule_tests {
             ("時間がなければ、予約します。", "如果沒有時間，預約。"),
             ("問題がなければ手続きを続けません。", "如果沒有問題，不繼續手續。"),
             ("用事がなければ電話をかけてこない。", "如果沒有事，不打電話來。"),
-            ("時間があれば予約します。", "如果有時間，預約。"),
         ] {
             assert_eq!(
                 translate(source, &glossary).target_text,
@@ -33541,6 +33540,15 @@ mod existence_rule_tests {
         let adjective = translate("安くなければ買いません。", &glossary).target_text;
         assert!(adjective.contains("如果"), "{adjective}");
         assert!(adjective.contains("不買"), "{adjective}");
+    }
+
+    #[test]
+    fn noun_existence_positive_condition_renders_as_presence() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("時間があれば予約します。", &glossary).target_text,
+            "如果有時間，預約。"
+        );
     }
 
     #[test]

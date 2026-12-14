@@ -202,3 +202,114 @@ fn a_nominal_yes_no_question_preserves_the_demonstrative_and_noun() {
         "那是什麼玩笑嗎？"
     );
 }
+
+#[test]
+fn indefinite_noun_predicates_keep_the_indefinite_and_conjectural_polarity() {
+    for (source, expected) in [
+        ("何かの理由だろう。", "大概是什麼理由吧。"),
+        ("何かの理由でしょうか？", "是什麼理由嗎？"),
+        (
+            "この箱には何か入っているのだろう。",
+            "大概這個箱子裡有什麼吧。",
+        ),
+        (
+            "あの機械は何か問題があるでしょう。",
+            "大概那台機器有什麼問題吧。",
+        ),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn noun_predicates_keep_the_copula_and_negative_scope() {
+    for (source, expected) in [
+        ("彼は学生なのだろう。", "大概他是學生吧。"),
+        ("彼は学生でしょう。", "大概他是學生吧。"),
+        ("彼女は先生だろう。", "大概她是老師吧。"),
+        ("彼は学生ではないだろう。", "大概他不是學生吧。"),
+        ("彼は学生でしょうか。", "他是學生嗎？"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn modal_question_marks_follow_the_source_question_form() {
+    for (source, expected) in [
+        ("彼は来るだろうか。", "他來嗎？"),
+        ("彼は来るでしょうか。", "他來嗎？"),
+        ("彼は来るだろう？", "他來吧？"),
+        ("彼は来るでしょう？", "他來吧？"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
+    let self_question = translate(
+        "「何時に着くのだろう」と彼は考えた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(
+        self_question.contains("幾點") && self_question.contains("？」"),
+        "{self_question}"
+    );
+    assert!(
+        !self_question.contains("大概") && !self_question.contains("吧"),
+        "{self_question}"
+    );
+
+    for source in [
+        "彼らはいつか来るのだろう。",
+        "彼はどこかに行くだろう。",
+        "誰か来るでしょう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("大概") && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(!text.contains("嗎"), "{source}: {text}");
+    }
+}
+
+#[test]
+fn nominal_inference_keeps_both_locked_terms_around_the_copula() {
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.extend([
+        GlossaryEntry {
+            canonical: "星見台".into(),
+            surfaces: vec!["星見台".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "星台觀測站".into())]),
+            ..GlossaryEntry::default()
+        },
+        GlossaryEntry {
+            canonical: "静かな場所".into(),
+            surfaces: vec!["静かな場所".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "寧靜區域".into())]),
+            ..GlossaryEntry::default()
+        },
+    ]);
+    assert_eq!(
+        translate_with_glossary(
+            "星見台は静かな場所なのだろう。",
+            TargetVariant::ZhHant,
+            &glossary,
+        ),
+        "大概星台觀測站是寧靜區域吧。"
+    );
+}

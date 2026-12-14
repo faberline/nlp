@@ -168,6 +168,17 @@ mod tests {
         ]
     }
 
+    fn nominal_ability_negative() -> Vec<Atom> {
+        let mut ability = atom("でき", Upos::Verb, 2, None, "root");
+        ability.lemma = Some("できる".into());
+        vec![
+            atom("あまり", Upos::Adv, 0, Some(1), "advmod"),
+            atom("参加", Upos::Noun, 1, Some(2), "compound"),
+            ability,
+            atom("ない", Upos::Aux, 3, Some(2), "aux"),
+        ]
+    }
+
     #[test]
     fn directly_attached_amari_negative_verb_is_a_candidate() {
         assert!(is_candidate(&basic_negative()));
@@ -274,6 +285,7 @@ mod tests {
                 atoms.push(atom("な", Upos::Aux, 3, Some(1), "ja:prohibitive"));
                 atoms
             },
+            nominal_ability_negative(),
         ];
         for atoms in &cases {
             assert!(!is_candidate(atoms));
@@ -289,6 +301,40 @@ mod tests {
         ] {
             let target = translate(source, TargetVariant::ZhHant);
             assert_eq!(target, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn negative_manner_and_suru_actions_keep_the_degree_negation() {
+        for (source, expected) in [
+            ("私はあまり早く起きません。", "我不太早起。"),
+            ("姉はあまり勉強しない。", "姊姊不太學習。"),
+            ("あまり食べないし、あまり飲まない。", "不太吃，而且不太喝。"),
+        ] {
+            assert_eq!(translate(source, TargetVariant::ZhHant), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn each_conjoined_negative_keeps_its_own_degree_scope() {
+        let target = translate(
+            "彼はあまり怒らないし、彼女もあまり笑わない。",
+            TargetVariant::ZhHant,
+        );
+        assert!(target.contains("他不太生氣"), "{target}");
+        assert!(target.contains("她也不太笑"), "{target}");
+        assert!(!target.contains("不太不"), "{target}");
+    }
+
+    #[test]
+    fn reported_negative_verbs_keep_the_reporting_phrase() {
+        for source in [
+            "彼はあまり来なかったそうです。",
+            "この機械はあまり故障しないそうです。",
+        ] {
+            let target = translate(source, TargetVariant::ZhHant);
+            assert!(!target.contains("不太不") && !target.contains("不太沒有"), "{target}");
+            assert!(target.contains("那樣"), "{target}");
         }
     }
 

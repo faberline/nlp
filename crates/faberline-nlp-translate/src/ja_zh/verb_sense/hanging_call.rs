@@ -671,14 +671,8 @@ mod tests {
         }
 
         let unpunctuated = "「電話をかけてこない」と記録した。";
-        let result = analyze_and_translate(
-            unpunctuated,
-            &options,
-            &glossary,
-            None,
-            Backend::Onnx,
-        )
-        .unwrap();
+        let result =
+            analyze_and_translate(unpunctuated, &options, &glossary, None, Backend::Onnx).unwrap();
         assert!(
             result.target_text.contains("不會打電話來"),
             "{}",
@@ -689,7 +683,11 @@ mod tests {
             "{}",
             result.target_text
         );
-        assert!(result.target_text.contains("記錄"), "{}", result.target_text);
+        assert!(
+            result.target_text.contains("記錄"),
+            "{}",
+            result.target_text
+        );
         let call = "電話をかけてこない";
         let source_start = unpunctuated[..unpunctuated.find(call).unwrap()]
             .chars()
@@ -710,7 +708,9 @@ mod tests {
             .target_text
             .chars()
             .skip(call_alignments[0].target_span.start_char)
-            .take(call_alignments[0].target_span.end_char - call_alignments[0].target_span.start_char)
+            .take(
+                call_alignments[0].target_span.end_char - call_alignments[0].target_span.start_char,
+            )
             .collect::<String>();
         assert!(aligned_call.contains("不會打電話來"), "{aligned_call}");
 

@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+ama01	dev	daily	amari_negative	私は朝食をあまり食べない。	我不太吃早餐。	我很少吃早餐。
+ama02	dev	daily	amari_negative	夜間はこの施設をあまり利用しません。	晚上不太使用這個設施。	晚上很少使用這個設施。
+ama03	dev	daily	amari_negative	先週はあまり眠れなかった。	上週不太睡得著。	上週很難睡著。
+ama04	dev	daily	amari_negative	彼女は甘い物をあまり買わなかった。	她沒怎麼買甜食。	她不太常買甜食。
+ama05	dev	daily	amari_negative	その説明はあまり分かりません。	不太懂那段說明。	那段說明不太好懂。
+ama06	dev	daily	amari_negative	会議では資料をあまり配らなかった。	開會時沒發多少資料。	會議上沒發多少資料。
+ama07	dev	daily	amari_negative	今年は海であまり泳がなかった。	今年沒怎麼在海裡游泳。	今年不太常在海裡游泳。
+ama08	dev	daily	amari_negative	この道は夜になると人があまり通らない。	這條路到了晚上就很少有人經過。	這條路晚上不太有人經過。
+ama09	dev	daily	amari_negative_control	今朝は牛乳を飲まなかった。	今天早上沒喝牛奶。	今天早上沒有喝牛奶。
+ama10	dev	daily	amari_negative_control	図書館には週に一度しか行かない。	一週只去圖書館一次。	每週只去圖書館一次。
+ama11	dev	daily	amari_negative_control	休日はときどき自転車に乗る。	假日偶爾騎腳踏車。	休假時有時會騎腳踏車。
+ama12	dev	daily	amari_negative_control	会場はあまりにも静かだった。	會場安靜得不得了。	會場實在太安靜了。
+ama13	dev	daily	amari_negative_control	この荷物はあまりにも重い。	這件行李實在太重了。	這件行李重得不得了。
+ama14	dev	daily	amari_negative_control	緊張のあまり、声が出なかった。	太緊張，發不出聲音。	緊張到說不出話來。
+ama15	dev	daily	amari_negative_control	会費の余りは次回の会合に使う。	會費剩下的錢留到下次聚會使用。	會費的餘額留著下次聚會使用。
+ama16	dev	daily	amari_negative_control	資料の印刷で出た余りの紙を棚に戻した。	把印資料剩下的紙放回架上。	把印刷後剩下的紙放回架上。

@@ -6778,6 +6778,51 @@ fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) 
     split_ja_atoms(atoms, doc, parent_span, None)
 }
 
+fn is_telephone_call_te_kuru(atoms: &[Atom], connective: usize) -> bool {
+    let linked = |child: &Atom, parent: &Atom, relation: &str| {
+        parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
+    };
+    let Some(te) = atoms.get(connective) else {
+        return false;
+    };
+    let Some(kuru) = atoms.get(connective + 1) else {
+        return false;
+    };
+    if te.surface != "て"
+        || te.upos != Some(Upos::Sconj)
+        || !matches!(
+            kuru.lemma.as_deref().unwrap_or(&kuru.surface),
+            "来る" | "くる"
+        )
+        || kuru.deprel != "root"
+    {
+        return false;
+    }
+    atoms.windows(3).any(|phrase| {
+        let [phone, wo, kakeru] = phrase else {
+            return false;
+        };
+        phone.surface == "電話"
+            && !phone.is_locked
+            && wo.surface == "を"
+            && linked(wo, phone, "case")
+            && kakeru.upos == Some(Upos::Verb)
+            && !wo.is_locked
+            && !kakeru.is_locked
+            && matches!(
+                kakeru.lemma.as_deref().unwrap_or(&kakeru.surface),
+                "かける" | "掛ける"
+            )
+            && linked(phone, kakeru, "obj")
+            && linked(te, kakeru, "mark")
+            && !te.is_locked
+            && !kuru.is_locked
+            && linked(kakeru, kuru, "advcl")
+            && kakeru.span.end_char == te.span.start_char
+            && te.span.end_char == kuru.span.start_char
+    })
+}
+
 fn split_ja_atoms(
     atoms: &[Atom],
     doc: &Document,
@@ -7154,6 +7199,7 @@ fn split_ja_atoms(
             && !prev_is_yotte
             && a.upos == Some(Upos::Sconj)
             && matches!(a.surface.as_str(), "て" | "で")
+            && !is_telephone_call_te_kuru(atoms, i)
             && let Some(next_atom) = atoms.get(i + 1)
             && !is_punct_atom(next_atom)
             && next_atom.surface != "初めて"
@@ -16962,6 +17008,94 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
+    if target == TargetVariant::ZhHant
+        && !ctx.inside_quote
+        && let Some(call) = verb_sense::telephone_call(source, doc, ctx.source_chars)
+        && objs
+            .iter()
+            .filter(|object| object.as_str() == "電話")
+            .count()
+            == 1
+    {
+        objs.retain(|object| object != "電話");
+        let recipient = if call.recipient {
+            let io_candidates = iobjs
+                .iter()
+                .enumerate()
+                .filter(|(_, arg)| matches!(arg.case_particle.as_deref(), Some("に" | "へ")))
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>();
+            let oblique_candidates = obliques
+                .iter()
+                .enumerate()
+                .filter(|(_, arg)| {
+                    matches!(arg.case_particle.as_deref(), Some("に" | "へ"))
+                        && !arg.is_event_time_ni
+                })
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>();
+            if io_candidates.len() + oblique_candidates.len() == 1 && !io_candidates.is_empty() {
+                let index = io_candidates[0];
+                let arg = iobjs.remove(index);
+                let name = arg.text.strip_prefix("對").unwrap_or(&arg.text);
+                Some(format!("給{name}"))
+            } else if io_candidates.len() + oblique_candidates.len() == 1 {
+                let arg = obliques.remove(oblique_candidates[0]);
+                let prefix = match arg.case_particle.as_deref() {
+                    Some("へ") => "往",
+                    Some("に") | Some("で") => "在",
+                    _ => "",
+                };
+                let name = arg.text.strip_prefix(prefix).unwrap_or(&arg.text);
+                Some(format!("給{name}"))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let simple_past = (!call.incoming || recipient.is_some())
+            && post_verb_mods.iter().any(|modifier| modifier == "了");
+        verb_core = if call.incoming && recipient.is_none() {
+            "打電話來".to_owned()
+        } else if simple_past {
+            post_verb_mods.retain(|modifier| modifier != "了");
+            "打了電話".to_owned()
+        } else {
+            "打電話".to_owned()
+        };
+        if let Some(recipient) = recipient {
+            verb_core.push_str(&recipient);
+        }
+        match call.force {
+            verb_sense::TelephoneCallForce::Normal => {}
+            verb_sense::TelephoneCallForce::Negative => {
+                if call.incoming {
+                    pre_verb_mods.retain(|modifier| modifier != "不");
+                    pre_verb_mods.push("不會".to_owned());
+                }
+            }
+            verb_sense::TelephoneCallForce::NegativePast => {
+                pre_verb_mods.retain(|modifier| modifier != "不");
+                if !pre_verb_mods.iter().any(|modifier| modifier == "沒有") {
+                    pre_verb_mods.push("沒有".to_owned());
+                }
+                post_verb_mods.retain(|modifier| modifier != "了");
+            }
+            verb_sense::TelephoneCallForce::Prohibition => {
+                pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
+                if !pre_verb_mods.iter().any(|modifier| modifier == "不要") {
+                    pre_verb_mods.push("不要".to_owned());
+                }
+            }
+            verb_sense::TelephoneCallForce::PoliteNegativeRequest => {
+                pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
+                if !pre_verb_mods.iter().any(|modifier| modifier == "請不要") {
+                    pre_verb_mods.push("請不要".to_owned());
+                }
+            }
+        }
+    }
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
     let unfinished_reading = source.windows(6).any(|w| {

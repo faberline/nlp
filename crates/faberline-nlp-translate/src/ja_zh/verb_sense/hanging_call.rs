@@ -43,6 +43,14 @@ fn actor_text(actor: Nominal<'_>) -> String {
     }
 }
 
+pub(super) fn known_phone_recipient_label(recipient: Nominal<'_>) -> Option<String> {
+    match spelling(recipient).as_str() {
+        "受付" => Some("櫃台".to_owned()),
+        _ if recipient.person() => Some(actor_text(recipient)),
+        _ => None,
+    }
+}
+
 fn spelling(noun: Nominal<'_>) -> String {
     noun.0.iter().map(|word| word.surface.as_str()).collect()
 }
@@ -210,11 +218,7 @@ fn call(words: &[Atom], verb: &Atom, actor: &str) -> Option<String> {
     if wo.surface != "を" || spelling(phone) != "電話" {
         return None;
     }
-    let recipient = match spelling(recipient).as_str() {
-        "受付" => "櫃台".to_owned(),
-        _ if recipient.person() => actor_text(recipient),
-        _ => return None,
-    };
+    let recipient = known_phone_recipient_label(recipient)?;
     Some(format!("{actor}打電話給{recipient}"))
 }
 
@@ -545,11 +549,14 @@ mod tests {
             ("電話をかける。", "打電話。"),
             ("電話を掛ける。", "打電話。"),
             ("電話をかけた。", "打了電話。"),
+            ("電話を掛けた。", "打了電話。"),
             ("電話をかけない。", "不打電話。"),
             ("電話をかけなかった。", "沒有打電話。"),
             ("電話をかけませんでした。", "沒有打電話。"),
             ("店長に電話をかけました。", "打了電話給店長。"),
             ("病院へ電話をかけた。", "打了電話給醫院。"),
+            ("病院に電話をかけました。", "打了電話給醫院。"),
+            ("受付に電話をかけました。", "打了電話給櫃台。"),
             ("会社に電話をかけました。", "打了電話給公司。"),
             ("電話をかけてきました。", "打電話來了。"),
             ("電話をかけてこない。", "不會打電話來。"),
@@ -614,6 +621,7 @@ mod tests {
             "上着を掛けた。",
             "三時間をかけた。",
             "電話機を壁に掛けた。",
+            "電話を壁に掛けた。",
             "電話を台に掛けた。",
             "電話を切って、眼鏡をかけた。",
             "電話番号をノートに書き写した。",

@@ -388,23 +388,70 @@ fn bind_trip_destination(
     atoms.splice(lodging_index..lodging_index + 3, [joined]);
 }
 
-fn named_person_title(atom: &Atom, doc: &Document) -> bool {
-    if atom.is_locked || atom.upos != Some(Upos::Noun) {
+fn named_person_title(atoms: &[Atom], doc: &Document) -> bool {
+    let Some(head) = atoms.last() else {
+        return false;
+    };
+    if atoms
+        .iter()
+        .any(|atom| atom.is_locked || atom.upos != Some(Upos::Noun))
+    {
         return false;
     }
-    super::is_person_like_atom(atom)
+    let surface = atoms
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect::<String>();
+    // These roles lack a reliable person class in the lexicon, so list them by whole word.
+    (atoms.len() == 1 && super::is_person_like_atom(head))
         || matches!(
-            atom.surface.as_str(),
-            "男" | "女" | "男性" | "女性" | "人物"
+            surface.as_str(),
+            "男" | "女"
+                | "男性"
+                | "女性"
+                | "人物"
+                | "作曲家"
+                | "作家"
+                | "医師"
+                | "医者"
+                | "店員"
+                | "研究者"
+                | "看護師"
+                | "教授"
+                | "教師"
+                | "運転手"
         )
-        || atom
-            .doc_tok_idx
-            .and_then(|index| doc.tokens.get(index))
-            .is_some_and(|token| token.sem_class == Some(SemanticClass::Person))
-        || atom.surface.chars().count() > 1
-            && ["家", "者", "師", "員", "官", "士", "手"]
-                .iter()
-                .any(|suffix| atom.surface.ends_with(suffix))
+        || atoms.iter().any(|atom| {
+            atom.doc_tok_idx
+                .and_then(|index| doc.tokens.get(index))
+                .is_some_and(|token| token.sem_class == Some(SemanticClass::Person))
+        })
+}
+
+fn named_person_title_end(atoms: &[Atom], marker_index: usize, doc: &Document) -> Option<usize> {
+    let start = marker_index + 1;
+    let mut end = start;
+    while let (Some(current), Some(next)) = (atoms.get(end), atoms.get(end + 1)) {
+        if current.is_locked
+            || current.upos != Some(Upos::Noun)
+            || current.deprel != "compound"
+            || current.head != next.doc_tok_idx
+            || current.span.end_char != next.span.start_char
+        {
+            break;
+        }
+        end += 1;
+    }
+    let title = atoms.get(start..=end)?;
+    let head = title.last()?;
+    (!head.is_locked
+        && head.doc_tok_idx.is_some()
+        && matches!(
+            head.deprel.as_str(),
+            "nsubj" | "obj" | "iobj" | "obl" | "conj"
+        )
+        && named_person_title(title, doc))
+    .then_some(end)
 }
 
 fn has_name_entity(span: Span, doc: &Document) -> bool {
@@ -414,6 +461,13 @@ fn has_name_entity(span: Span, doc: &Document) -> bool {
 }
 
 fn is_non_person_name(span: Span, doc: &Document, source_name: &str) -> bool {
+    has_non_person_semantics(span, doc, source_name)
+        || lookup_ja(source_name).is_some_and(|entry| {
+            entry.sem_class.is_none() && !entry.upos_candidates.contains(&Upos::Propn)
+        })
+}
+
+fn has_non_person_semantics(span: Span, doc: &Document, source_name: &str) -> bool {
     doc.tokens
         .iter()
         .filter(|token| {
@@ -430,10 +484,16 @@ fn is_non_person_name(span: Span, doc: &Document, source_name: &str) -> bool {
                 )
             )
         })
-        || lookup_ja(source_name).is_some_and(|entry| match entry.sem_class {
-            Some(SemanticClass::Person) => false,
-            Some(_) => true,
-            None => !entry.upos_candidates.contains(&Upos::Propn),
+        || lookup_ja(source_name).is_some_and(|entry| {
+            matches!(
+                entry.sem_class,
+                Some(
+                    SemanticClass::Location
+                        | SemanticClass::Organization
+                        | SemanticClass::Time
+                        | SemanticClass::Artifact
+                )
+            )
         })
 }
 
@@ -479,14 +539,11 @@ fn named_person_span(
         end_char: name.last()?.span.end_char,
     };
     let source_name: String = chars.get(span.start_char..span.end_char)?.iter().collect();
-    if source_name.ends_with('者')
-        || doc.tokens.iter().any(|token| {
-            token.span.start_char >= span.start_char
-                && token.span.end_char <= span.end_char
-                && token.upos == Some(Upos::Pron)
-        })
-        || is_non_person_name(span, doc, &source_name)
-    {
+    if doc.tokens.iter().any(|token| {
+        token.span.start_char >= span.start_char
+            && token.span.end_char <= span.end_char
+            && token.upos == Some(Upos::Pron)
+    }) {
         return None;
     }
     let locks_here: Vec<_> = locks
@@ -499,6 +556,17 @@ fn named_person_span(
         .collect();
     let valid_lock = locks_here.len() == 1 && locks_here[0].source_span == span;
     if name.iter().any(|atom| atom.is_locked) && !valid_lock {
+        return None;
+    }
+    let actor_name = valid_lock
+        && matches!(
+            &locks_here[0].origin,
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Actor,
+                ..
+            }
+        );
+    if !actor_name && is_non_person_name(span, doc, &source_name) {
         return None;
     }
     let lexical_person = lookup_ja(&source_name).is_some_and(|entry| {
@@ -518,7 +586,7 @@ fn named_person_span(
         && !source_name.ends_with('者')
         && (has_name_entity(span, doc) || unglossed_component)
         && lookup_ja(&source_name).is_none();
-    (lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
+    (actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
         .then_some(start..marker_index)
 }
 
@@ -544,19 +612,19 @@ fn bind_named_person(
             marker_index += 1;
             continue;
         };
-        let title_index = marker_index + 1;
-        let Some(title) = atoms.get(title_index) else {
+        let Some(title_end) = named_person_title_end(atoms, marker_index, doc) else {
             marker_index += 1;
             continue;
         };
+        let title_start = marker_index + 1;
+        let title_atoms = &atoms[title_start..=title_end];
+        let title = &atoms[title_end];
         let name_span = Span {
             start_char: atoms[name_range.start].span.start_char,
             end_char: atoms[marker_index - 1].span.end_char,
         };
         let last_name = &atoms[marker_index - 1];
-        if !named_person_title(title, doc)
-            || title.doc_tok_idx.is_none()
-            || marker.head != last_name.doc_tok_idx
+        if marker.head != last_name.doc_tok_idx
             || last_name.deprel != "obl"
             || last_name.head.is_none()
             || last_name.head != title.head
@@ -565,7 +633,7 @@ fn bind_named_person(
                 "nsubj" | "obj" | "iobj" | "obl" | "conj"
             )
             || last_name.span.end_char != marker.span.start_char
-            || marker.span.end_char != title.span.start_char
+            || marker.span.end_char != atoms[title_start].span.start_char
             || locks.locks.iter().any(|lock| {
                 lock.source_span.start_char < title.span.end_char
                     && name_span.start_char < lock.source_span.end_char
@@ -575,7 +643,9 @@ fn bind_named_person(
                 atoms[name_range.clone()]
                     .iter()
                     .any(|atom| state.span_is_quoted(atom.span, doc, chars))
-                    || state.span_is_quoted(title.span, doc, chars)
+                    || title_atoms
+                        .iter()
+                        .any(|atom| state.span_is_quoted(atom.span, doc, chars))
             })
         {
             marker_index += 1;
@@ -600,8 +670,10 @@ fn bind_named_person(
         } else {
             name_text
         };
-        let title_text =
-            translate_single_ja_term(&title.surface, title.lemma.as_deref(), title.upos);
+        let title_text = title_atoms
+            .iter()
+            .map(|atom| translate_single_ja_term(&atom.surface, atom.lemma.as_deref(), atom.upos))
+            .collect::<String>();
         let lexical_name_translation = !name_locked
             && name_text != source_name
             && lookup_ja(&source_name)
@@ -616,7 +688,7 @@ fn bind_named_person(
             format!("一個叫{name_text}的{title_text}")
         };
         person.is_locked = true;
-        atoms.splice(name_range.start..=title_index, [person]);
+        atoms.splice(name_range.start..=title_end, [person]);
         marker_index = name_range.start + 1;
     }
 }
@@ -2815,6 +2887,7 @@ mod tests {
             "田中という手が助けた。",
             "患者という先生が集まった。",
             "研究者という男が来た。",
+            "山という人物が集まった。",
             "日本という男が来た。",
             "会社という男が来た。",
             "山田さんという人が来た。",
@@ -2836,11 +2909,14 @@ mod tests {
             "{modifier}"
         );
 
-        let unlisted_name = translate("森という研究者が結果を発表した。");
-        assert!(!unlisted_name.contains("一個叫"), "{unlisted_name}");
+        let dictionary_name = translate("森という研究者が結果を発表した。");
         assert!(
-            unlisted_name.contains("森") && unlisted_name.contains("研究者"),
-            "{unlisted_name}"
+            dictionary_name.contains("一個叫森的研究者"),
+            "{dictionary_name}"
+        );
+        assert!(
+            dictionary_name.contains("結果") && dictionary_name.contains("發表"),
+            "{dictionary_name}"
         );
 
         let mut actor_name = TranslationGlossary::new();
@@ -2860,8 +2936,9 @@ mod tests {
         .unwrap();
         assert!(
             actor_named.target_text.contains("一個叫森的研究者"),
-            "{}",
-            actor_named.target_text
+            "{} {:?}",
+            actor_named.target_text,
+            actor_named.glossary_hits
         );
         assert_eq!(actor_named.glossary_hits.len(), 1);
 

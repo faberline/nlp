@@ -353,15 +353,25 @@ fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
             "大概那台裝置有什麼問題吧。",
         ),
     ] {
-        assert_eq!(translate(source, TargetVariant::ZhHant), expected, "{source}");
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
     }
 
     let non_equipment = translate("あの箱は何か理由があるでしょう。", TargetVariant::ZhHant);
     assert!(!non_equipment.contains("台"), "{non_equipment}");
-    assert!(non_equipment.contains("箱子") && non_equipment.ends_with("吧。"), "{non_equipment}");
+    assert!(
+        non_equipment.contains("箱子") && non_equipment.ends_with("吧。"),
+        "{non_equipment}"
+    );
 
     let plain = translate("あの機械は何か問題がある。", TargetVariant::ZhHant);
-    assert!(!plain.contains("大概") && !plain.contains("吧") && !plain.contains("台"), "{plain}");
+    assert!(
+        !plain.contains("大概") && !plain.contains("吧") && !plain.contains("台"),
+        "{plain}"
+    );
 
     let mut glossary = TranslationGlossary::new();
     glossary.domain_terms.push(GlossaryEntry {
@@ -375,5 +385,8 @@ fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
         TargetVariant::ZhHant,
         &glossary,
     );
-    assert!(locked.contains("專用機具") && !locked.contains("那台機器"), "{locked}");
+    assert!(
+        locked.contains("專用機具") && !locked.contains("那台機器"),
+        "{locked}"
+    );
 }

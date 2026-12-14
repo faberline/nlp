@@ -47,60 +47,6 @@ fn is_blank(s: &str) -> bool {
     s.chars().all(char::is_whitespace)
 }
 
-fn parse_challenge(text: &str) -> Result<Vec<Row>, String> {
-    let mut lines = text.lines();
-    if lines.next() != Some(HEADER) {
-        return Err("challenge.tsv header mismatch".to_owned());
-    }
-    let mut rows = Vec::new();
-    let mut seen = HashSet::new();
-    for (idx, line) in lines.enumerate() {
-        let lineno = idx + 2;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let cols: Vec<&str> = line.split('\t').collect();
-        if cols.len() != 6 && cols.len() != 7 {
-            return Err(format!(
-                "challenge.tsv line {lineno}: expected 7 columns, got {}",
-                cols.len()
-            ));
-        }
-        let set = match cols[1] {
-            "dev" => Split::Dev,
-            "test" => Split::Test,
-            other => return Err(format!("challenge.tsv line {lineno}: bad set {other:?}")),
-        };
-        if !seen.insert(cols[0].to_owned()) {
-            return Err(format!(
-                "challenge.tsv line {lineno}: duplicate id {}",
-                cols[0]
-            ));
-        }
-        if is_blank(cols[4]) {
-            return Err(format!("challenge.tsv line {lineno}: empty source"));
-        }
-        // An empty primary reference would make chrF score an empty output as 100.
-        if is_blank(cols[5]) {
-            return Err(format!(
-                "challenge.tsv line {lineno}: empty primary reference"
-            ));
-        }
-        let mut refs = vec![cols[5].to_owned()];
-        if let Some(alt) = cols.get(6).filter(|s| !is_blank(s)) {
-            refs.push((*alt).to_owned());
-        }
-        rows.push(Row {
-            id: cols[0].to_owned(),
-            set,
-            phenomenon: cols[3].to_owned(),
-            ja: cols[4].to_owned(),
-            refs,
-        });
-    }
-    Ok(rows)
-}
-
 fn parse_rare_frequency_dev(text: &str) -> Result<Vec<Row>, String> {
     // Check the split before parsing row contents or including any row IDs in errors.
     if text
@@ -186,6 +132,60 @@ fn ja_zh_hant_rare_frequency_dev_report() {
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }
     }
+}
+
+fn parse_challenge(text: &str) -> Result<Vec<Row>, String> {
+    let mut lines = text.lines();
+    if lines.next() != Some(HEADER) {
+        return Err("challenge.tsv header mismatch".to_owned());
+    }
+    let mut rows = Vec::new();
+    let mut seen = HashSet::new();
+    for (idx, line) in lines.enumerate() {
+        let lineno = idx + 2;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let cols: Vec<&str> = line.split('\t').collect();
+        if cols.len() != 6 && cols.len() != 7 {
+            return Err(format!(
+                "challenge.tsv line {lineno}: expected 7 columns, got {}",
+                cols.len()
+            ));
+        }
+        let set = match cols[1] {
+            "dev" => Split::Dev,
+            "test" => Split::Test,
+            other => return Err(format!("challenge.tsv line {lineno}: bad set {other:?}")),
+        };
+        if !seen.insert(cols[0].to_owned()) {
+            return Err(format!(
+                "challenge.tsv line {lineno}: duplicate id {}",
+                cols[0]
+            ));
+        }
+        if is_blank(cols[4]) {
+            return Err(format!("challenge.tsv line {lineno}: empty source"));
+        }
+        // An empty primary reference would make chrF score an empty output as 100.
+        if is_blank(cols[5]) {
+            return Err(format!(
+                "challenge.tsv line {lineno}: empty primary reference"
+            ));
+        }
+        let mut refs = vec![cols[5].to_owned()];
+        if let Some(alt) = cols.get(6).filter(|s| !is_blank(s)) {
+            refs.push((*alt).to_owned());
+        }
+        rows.push(Row {
+            id: cols[0].to_owned(),
+            set,
+            phenomenon: cols[3].to_owned(),
+            ja: cols[4].to_owned(),
+            refs,
+        });
+    }
+    Ok(rows)
 }
 
 fn has_kana(text: &str) -> bool {

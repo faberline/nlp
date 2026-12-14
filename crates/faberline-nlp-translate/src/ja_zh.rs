@@ -34622,6 +34622,61 @@ mod rare_frequency_scope_tests {
     }
 
     #[test]
+    fn past_rare_frequency_keeps_habitual_past_without_completive_le() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("彼は滅多に怒らなかった。", &glossary).target_text,
+            "他以前很少生氣。"
+        );
+        assert_eq!(
+            translate("彼女はめったに笑いませんでした。", &glossary).target_text,
+            "她以前很少笑。"
+        );
+        assert_eq!(
+            translate("彼は先週、滅多に怒らなかった。", &glossary).target_text,
+            "他上週很少生氣。"
+        );
+    }
+
+    #[test]
+    fn light_verb_actions_and_location_keep_their_roles() {
+        let glossary = TranslationGlossary::new();
+        for source in ["父は滅多に外食しない。", "父はめったに外食しない。"]
+        {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                "父親很少外食。",
+                "{source}"
+            );
+        }
+        assert_eq!(
+            translate("この店は滅多に休業しませんでした。", &glossary).target_text,
+            "這家商店以前很少休業。"
+        );
+        assert_eq!(
+            translate("母は滅多に病院へ行かない。", &glossary).target_text,
+            "母親很少去醫院。"
+        );
+    }
+
+    #[test]
+    fn rare_frequency_rule_is_limited_to_taiwanese_traditional_chinese() {
+        let translated = analyze_and_translate(
+            "彼は滅多に怒らない。",
+            &TranslateOptions::new(TargetVariant::ZhHans),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese without a model");
+        assert!(
+            translated.target_text.contains('不'),
+            "{}",
+            translated.target_text
+        );
+    }
+
+    #[test]
     fn rare_frequency_stays_with_its_predicate_across_quotes_and_clause_boundaries() {
         let glossary = TranslationGlossary::new();
         let quoted = translate("彼は「滅多に怒らない」と言った。", &glossary).target_text;

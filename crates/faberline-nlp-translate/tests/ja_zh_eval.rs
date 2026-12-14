@@ -707,6 +707,25 @@ fn amari_negative_dev_bank_validates_header_rows_groups_sources_and_alts() {
     );
     assert_eq!(rows[0].set, Split::Dev);
 
+    let fifteen_rows = valid.lines().take(16).collect::<Vec<_>>().join("\n");
+    assert!(
+        parse_amari_negative_dev(&fifteen_rows)
+            .err()
+            .expect("15 rows must fail")
+            .contains("expected 16")
+    );
+    let imbalanced = valid.replacen(
+        "\tdev\tdaily\tamari_negative\t例文amari_negative1。",
+        "\tdev\tdaily\tamari_negative_control\t例文amari_negative1。",
+        1,
+    );
+    assert!(
+        parse_amari_negative_dev(&imbalanced)
+            .err()
+            .expect("7/9 groups must fail")
+            .contains("expected 8 rows")
+    );
+
     let first_id = "amari-amari_negative-1";
     let second_id = "amari-amari_negative-2";
     let duplicate_id = valid.replace(second_id, first_id);
@@ -756,7 +775,9 @@ fn amari_negative_dev_bank_validates_header_rows_groups_sources_and_alts() {
             .expect("empty primary reference must fail")
             .contains("empty primary reference")
     );
-    assert!(parse_amari_negative_dev(&valid.replace("\t替代譯文amari_negative1。", "\t")).is_ok());
+    let six_column_row = valid.replace("\t替代譯文amari_negative1。", "");
+    let rows = parse_amari_negative_dev(&six_column_row).unwrap();
+    assert_eq!(rows[0].refs, ["譯文amari_negative1。"]);
 }
 
 #[test]

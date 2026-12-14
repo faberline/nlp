@@ -3863,7 +3863,6 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
             || genitive.upos != Some(Upos::Adp)
             || genitive.deprel != "case"
             || genitive.head != Some(word_id)
-            || noun.is_locked
             || !matches!(noun.upos, Some(Upos::Noun | Upos::Propn))
             || word.span.end_char != ka.span.start_char
             || ka.span.end_char != genitive.span.start_char
@@ -3874,7 +3873,7 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
         }
         let mut modifier = word.clone();
         modifier.surface = "某".to_owned();
-        modifier.lemma = None;
+        modifier.lemma = Some(INDEFINITE_GENITIVE_NANI.to_owned());
         modifier.upos = Some(Upos::Noun);
         modifier.head = noun.doc_tok_idx.or(word.head);
         modifier.deprel = "nmod".to_owned();
@@ -3884,6 +3883,8 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
         index += 1;
     }
 }
+
+const INDEFINITE_GENITIVE_NANI: &str = "__ja_indefinite_genitive_nani";
 
 // The inflection analyzer can read 引き出し as the stem of 引き出す. A linked
 // から source on an extraction predicate instead identifies the drawer noun.
@@ -14307,6 +14308,15 @@ fn existential_location_link(b: &Bunsetsu, predicate_idx: usize) -> bool {
     })
 }
 
+fn existential_surface_location(b: &Bunsetsu) -> bool {
+    matches!(b.atoms.as_slice(), [desk, case]
+        if !desk.is_locked
+            && desk.surface == "机"
+            && case.surface == "に"
+            && case.deprel == "case"
+            && case.head == desk.doc_tok_idx)
+}
+
 // Bare negative past can express inanimate absence. Reject other predicates
 // and all unknown morphology so this never admits animate いる past.
 fn bare_absence_past(predicates: &[Bunsetsu]) -> bool {
@@ -15830,6 +15840,7 @@ fn translate_clause_bunsetsus(
     struct PlacedArg {
         text: String,
         case_particle: Option<String>,
+        is_surface_location: bool,
         is_instrument_de: bool,
         is_progressive_place: bool,
         is_spatial_made: bool,
@@ -16787,6 +16798,7 @@ fn translate_clause_bunsetsus(
                     obliques.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
+                        is_surface_location: existential_surface_location(&b),
                         is_instrument_de: is_inst,
                         is_progressive_place: target == TargetVariant::ZhHant
                             && !is_inst
@@ -16855,6 +16867,7 @@ fn translate_clause_bunsetsus(
                     iobjs.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
+                        is_surface_location: existential_surface_location(&b),
                         is_instrument_de: false,
                         is_progressive_place: false,
                         is_spatial_made: false,
@@ -17468,7 +17481,18 @@ fn translate_clause_bunsetsus(
                         .or_else(|| o.text.strip_prefix('對'))
                         .or_else(|| o.text.strip_prefix('給'))
                         .unwrap_or(&o.text);
-                    subjects.push(raw_np.to_owned());
+                    let indefinite_subject =
+                        subj_entries.iter().any(|entry| entry.text == "某樣東西");
+                    subjects.push(
+                        if target == TargetVariant::ZhHant
+                            && o.is_surface_location
+                            && indefinite_subject
+                        {
+                            format!("{raw_np}上")
+                        } else {
+                            raw_np.to_owned()
+                        },
+                    );
                 } else {
                     kept_obls.push(o);
                 }
@@ -17590,6 +17614,7 @@ fn translate_clause_bunsetsus(
                 obliques.push(PlacedArg {
                     text: format!("跟{np}"),
                     case_particle: Some("と".to_owned()),
+                    is_surface_location: false,
                     is_instrument_de: false,
                     is_progressive_place: false,
                     is_spatial_made: false,
@@ -30693,12 +30718,20 @@ fn indefinite_object_modifier(
 ) -> Option<Atom> {
     let object = argument.atoms.first()?;
     if !matches!(argument.role, BunsetsuRole::Obj | BunsetsuRole::Subj)
-        || object.is_locked
+        || object.doc_tok_idx.is_none()
         || !matches!(object.upos, Some(Upos::Noun | Upos::Propn))
         || !matches!(object.deprel.as_str(), "obj" | "nsubj")
         || object.head != Some(predicate)
     {
         return None;
+    }
+    if let [modifier] = prior.atoms.as_slice()
+        && modifier.is_locked
+        && modifier.lemma.as_deref() == Some(INDEFINITE_GENITIVE_NANI)
+        && modifier.head == object.doc_tok_idx
+        && modifier.span.end_char == object.span.start_char
+    {
+        return Some(modifier.clone());
     }
     let (word, ka, genitive) = match prior.atoms.as_slice() {
         [word, ka] => (word, ka, None),
@@ -30793,16 +30826,41 @@ fn localize_indefinite_statement_arguments(groups: &mut Vec<Bunsetsu>, predicate
         let Some((mut noun, case)) = indefinite_argument(&group.atoms, owner) else {
             continue;
         };
-        if word.surface != "何" || case.as_ref().is_some_and(|case| case.surface != "を") {
+        if word.surface != "何"
+            || case
+                .as_ref()
+                .is_some_and(|case| !matches!(case.surface.as_str(), "を" | "が"))
+        {
             continue;
         }
         noun.surface = "某樣東西".to_owned();
         group.sfp_tail = None;
+        if case.as_ref().is_some_and(|case| case.surface == "が") {
+            group.role = BunsetsuRole::Subj;
+        }
         group.atoms.clear();
         group.atoms.push(noun);
         group.atoms.extend(case);
     }
     for i in (1..groups.len()).rev() {
+        let normalized_modifier = groups[i - 1]
+            .atoms
+            .first()
+            .filter(|atom| {
+                atom.is_locked && atom.lemma.as_deref() == Some(INDEFINITE_GENITIVE_NANI)
+            })
+            .cloned();
+        if let Some(modifier) = normalized_modifier
+            && let Some(noun_index) = groups[i].atoms.iter().position(|atom| {
+                atom.doc_tok_idx == modifier.head
+                    && atom.span.start_char == modifier.span.end_char
+                    && matches!(atom.upos, Some(Upos::Noun | Upos::Propn))
+            })
+        {
+            groups[i].atoms.insert(noun_index, modifier);
+            groups.remove(i - 1);
+            continue;
+        }
         let modifier = groups[i]
             .atoms
             .first()
@@ -30962,6 +31020,18 @@ fn render_bunsetsu_np(b: &Bunsetsu, target: TargetVariant) -> String {
         {
             out.push_str(phrase);
             i += consumed;
+            continue;
+        }
+        if a.lemma.as_deref() == Some(INDEFINITE_GENITIVE_NANI) {
+            out.push_str(&a.surface);
+            if let Some(noun) = b.atoms.get(i + 1)
+                && !noun.is_locked
+            {
+                let word =
+                    translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
+                out.push_str(demonstrative_classifier(&word, noun, Some(target)));
+            }
+            i += 1;
             continue;
         }
         if !a.is_locked

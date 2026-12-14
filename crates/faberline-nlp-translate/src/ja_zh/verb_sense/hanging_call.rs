@@ -558,6 +558,7 @@ mod tests {
             ("病院に電話をかけました。", "打了電話給醫院。"),
             ("受付に電話をかけました。", "打了電話給櫃台。"),
             ("会社に電話をかけました。", "打了電話給公司。"),
+            ("友人に電話を掛けた。", "打了電話給朋友。"),
             ("電話をかけてきました。", "打電話來了。"),
             ("電話をかけてこない。", "不會打電話來。"),
             ("電話をかけてこなかった。", "沒有打電話來。"),
@@ -615,8 +616,6 @@ mod tests {
         let glossary = TranslationGlossary::new();
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, expected) in [
-            ("私は壁に電話を掛けました。", "我把電話掛在牆上了。"),
-            ("壁に電話を掛ける。", "把電話掛在牆上。"),
             ("電話をかける", "打電話"),
             ("友人に電話をかける", "打電話給朋友"),
             ("電話をかけた", "打了電話"),
@@ -625,10 +624,37 @@ mod tests {
             ("電話をかけるな", "不要打電話"),
             ("電話をかけてください。", "請打電話。"),
             ("妹に電話をかけてください。", "請打電話給妹妹。"),
+            ("私は壁に電話を掛けました。", "我把電話掛在牆上了。"),
+            ("壁に電話を掛ける。", "把電話掛在牆上。"),
         ] {
             let result =
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
             assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_r2_keeps_people_homes_and_organizations_as_receivers() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for source in [
+            "店長に電話を掛けました。",
+            "友人に電話を掛けた。",
+            "家に電話を掛けました。",
+            "会社に電話を掛けました。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("打了電話"),
+                "{source}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("掛"),
+                "{source}: {}",
+                result.target_text
+            );
         }
     }
 

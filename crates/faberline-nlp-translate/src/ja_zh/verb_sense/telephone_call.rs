@@ -29,7 +29,12 @@ fn is_time_argument(atom: &Atom, source: &[char]) -> bool {
         || surface.ends_with('間')
 }
 
-pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Option<TelephoneCall> {
+pub(super) fn recognize(
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+    inside_quote: bool,
+) -> Option<TelephoneCall> {
     let (phone_index, phone) = source
         .iter()
         .enumerate()
@@ -58,19 +63,38 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
     }
 
     let root = source.iter().find(|atom| atom.deprel == "root");
-    let incoming = root.is_some_and(|root| {
+    let quoted_kuru = source
+        .iter()
+        .find(|atom| {
+            matches!(
+                atom.lemma.as_deref().unwrap_or(&atom.surface),
+                "来る" | "くる"
+            ) && atom.deprel == "advcl"
+        })
+        .filter(|kuru| {
+            inside_quote
+                && root.is_none()
+                && kuru
+                    .head
+                    .is_some_and(|head| source.iter().all(|atom| atom.doc_tok_idx != Some(head)))
+        });
+    let call_te = source.iter().any(|atom| {
+        matches!(atom.surface.as_str(), "て" | "で")
+            && atom.deprel == "mark"
+            && linked(atom, verb, "mark")
+            && adjacent(verb, atom)
+            && (root.is_some_and(|kuru| adjacent(atom, kuru))
+                || quoted_kuru.is_some_and(|kuru| adjacent(atom, kuru)))
+    });
+    let incoming = (root.is_some_and(|root| {
         matches!(
             root.lemma.as_deref().unwrap_or(&root.surface),
             "来る" | "くる"
         )
-    }) && verb.deprel == "advcl"
-        && root.is_some_and(|root| linked(verb, root, "advcl"))
-        && source.iter().any(|atom| {
-            matches!(atom.surface.as_str(), "て" | "で")
-                && atom.deprel == "mark"
-                && linked(atom, verb, "mark")
-                && adjacent(verb, atom)
-        });
+    }) && root.is_some_and(|root| linked(verb, root, "advcl"))
+        || quoted_kuru.is_some_and(|kuru| linked(verb, kuru, "advcl")))
+        && verb.deprel == "advcl"
+        && call_te;
 
     // A receiver comes before the phone object. A destination after 電話を
     // belongs to a physical掛ける frame, so leave that sentence to the base renderer.
@@ -158,7 +182,8 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
     }
 
     let root_id = root.and_then(|atom| atom.doc_tok_idx);
-    let is_negative = root_id.is_some_and(|root_id| {
+    let inflection_id = root_id.or_else(|| quoted_kuru.and_then(|atom| atom.doc_tok_idx));
+    let is_negative = inflection_id.is_some_and(|root_id| {
         source.iter().any(|atom| {
             atom.deprel == "aux"
                 && atom.head == Some(root_id)
@@ -166,7 +191,7 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
                     || matches!(atom.surface.as_str(), "ない" | "なかっ" | "ん"))
         })
     });
-    let is_past = root_id.is_some_and(|root_id| {
+    let is_past = inflection_id.is_some_and(|root_id| {
         source
             .iter()
             .any(|atom| atom.deprel == "aux" && atom.head == Some(root_id) && atom.surface == "た")
@@ -344,7 +369,7 @@ pub(super) fn render_sentence(
     if atoms.iter().any(|atom| atom.is_locked) || verified != Some(*span) {
         return None;
     }
-    let Some(call) = recognize(atoms, doc, source) else {
+    let Some(call) = recognize(atoms, doc, source, false) else {
         return render_physical_phone_hanging(atoms, sentence, *clause, *span, source);
     };
     let phone = atoms.iter().find(|atom| atom.surface == "電話")?;

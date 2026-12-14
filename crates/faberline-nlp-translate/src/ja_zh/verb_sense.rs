@@ -50,8 +50,9 @@ pub(super) fn telephone_call(
     source: &[Atom],
     doc: &Document,
     chars: &[char],
+    inside_quote: bool,
 ) -> Option<TelephoneCall> {
-    telephone_call::recognize(source, doc, chars)
+    telephone_call::recognize(source, doc, chars, inside_quote)
 }
 
 pub(super) fn telephone_recipient_text(recipient: Nominal<'_>) -> String {

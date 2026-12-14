@@ -6778,7 +6778,7 @@ fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) 
     split_ja_atoms(atoms, doc, parent_span, None)
 }
 
-fn is_telephone_call_te_kuru(atoms: &[Atom], connective: usize) -> bool {
+fn is_telephone_call_te_kuru(atoms: &[Atom], connective: usize, parent_span: Span) -> bool {
     let linked = |child: &Atom, parent: &Atom, relation: &str| {
         parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
     };
@@ -6788,13 +6788,26 @@ fn is_telephone_call_te_kuru(atoms: &[Atom], connective: usize) -> bool {
     let Some(kuru) = atoms.get(connective + 1) else {
         return false;
     };
+    let quote_scope = atoms.first().is_some_and(|first| {
+        parent_span.start_char < first.span.start_char
+            && atoms
+                .last()
+                .is_some_and(|last| last.span.end_char < parent_span.end_char)
+    });
+    // In an unpunctuated quote, the reporting verb may own くる outside the
+    // quoted atom slice. Keep the complete te-kuru predicate together.
+    let detached_quoted_kuru = quote_scope
+        && kuru.deprel == "advcl"
+        && kuru
+            .head
+            .is_some_and(|head| atoms.iter().all(|atom| atom.doc_tok_idx != Some(head)));
     if te.surface != "て"
         || te.upos != Some(Upos::Sconj)
         || !matches!(
             kuru.lemma.as_deref().unwrap_or(&kuru.surface),
             "来る" | "くる"
         )
-        || kuru.deprel != "root"
+        || (kuru.deprel != "root" && !detached_quoted_kuru)
     {
         return false;
     }
@@ -7199,7 +7212,7 @@ fn split_ja_atoms(
             && !prev_is_yotte
             && a.upos == Some(Upos::Sconj)
             && matches!(a.surface.as_str(), "て" | "で")
-            && !is_telephone_call_te_kuru(atoms, i)
+            && !is_telephone_call_te_kuru(atoms, i, parent_span)
             && let Some(next_atom) = atoms.get(i + 1)
             && !is_punct_atom(next_atom)
             && next_atom.surface != "初めて"
@@ -17009,8 +17022,8 @@ fn translate_clause_bunsetsus(
             naide_adverbial.map(|adverbial| adverbial.past),
         );
     if target == TargetVariant::ZhHant
-        && !ctx.inside_quote
-        && let Some(call) = verb_sense::telephone_call(source, doc, ctx.source_chars)
+        && let Some(call) =
+            verb_sense::telephone_call(source, doc, ctx.source_chars, ctx.inside_quote)
         && objs
             .iter()
             .filter(|object| object.as_str() == "電話")

@@ -90,6 +90,45 @@ mod tests {
         .target_text
     }
 
+    fn assert_glossary_range(
+        source: &str,
+        target: &str,
+        hits: &[crate::schema::GlossaryHit],
+        canonical: &str,
+        translated: &str,
+    ) {
+        let hit = hits
+            .iter()
+            .find(|hit| hit.canonical == canonical)
+            .unwrap_or_else(|| panic!("missing {canonical} glossary hit"));
+        let source_byte = source.find(canonical).unwrap();
+        let source_start = source[..source_byte].chars().count();
+        let target_byte = target.find(translated).unwrap();
+        let target_start = target[..target_byte].chars().count();
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (source_start, source_start + canonical.chars().count()),
+            "{canonical}"
+        );
+        assert_eq!(
+            (hit.target_span.start_char, hit.target_span.end_char),
+            (target_start, target_start + translated.chars().count()),
+            "{canonical}"
+        );
+    }
+
+    fn glossary_entry(canonical: &str, target: &str) -> crate::schema::GlossaryEntry {
+        crate::schema::GlossaryEntry {
+            canonical: canonical.to_owned(),
+            surfaces: vec![canonical.to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                target.to_owned(),
+            )]),
+            ..Default::default()
+        }
+    }
+
     #[test]
     fn only_after_elapsed_duration_limits_the_duration() {
         assert_eq!(
@@ -714,6 +753,107 @@ mod tests {
                 "{canonical}"
             );
         }
+    }
+
+    #[test]
+    fn comma_wait_keeps_an_actor_glossary_companion_separate_from_the_destination() {
+        let source = "三十分間も待たずに、同行者と駅へ帰りました。";
+        let mut glossary = TranslationGlossary::new();
+        glossary
+            .actors
+            .push(glossary_entry("同行者", "同行夥伴甲"));
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            result.target_text,
+            "還沒等滿三十分鐘，就跟同行夥伴甲回到車站了。"
+        );
+        assert_glossary_range(
+            source,
+            &result.target_text,
+            &result.glossary_hits,
+            "同行者",
+            "同行夥伴甲",
+        );
+    }
+
+    #[test]
+    fn comma_wait_keeps_actor_and_place_glossaries_as_separate_arguments() {
+        let source = "三十分間も待たずに、同行者と駅へ帰りました。";
+        let mut glossary = TranslationGlossary::new();
+        glossary
+            .actors
+            .push(glossary_entry("同行者", "同行夥伴甲"));
+        glossary
+            .places
+            .push(glossary_entry("駅", "台北車站"));
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "還沒等滿三十分鐘，就跟同行夥伴甲回到台北車站了。");
+        assert_glossary_range(
+            source,
+            &result.target_text,
+            &result.glossary_hits,
+            "同行者",
+            "同行夥伴甲",
+        );
+        assert_glossary_range(
+            source,
+            &result.target_text,
+            &result.glossary_hits,
+            "駅",
+            "台北車站",
+        );
+    }
+
+    #[test]
+    fn comma_wait_keeps_a_friend_and_place_glossary_separate_from_the_return() {
+        let friend_source = "三十分間も待たずに、友達と駅へ帰りました。";
+        let mut friend_and_place = TranslationGlossary::new();
+        friend_and_place
+            .actors
+            .push(glossary_entry("友達", "朋友甲"));
+        friend_and_place
+            .places
+            .push(glossary_entry("駅", "北站"));
+        let friend_result = analyze_and_translate(
+            friend_source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &friend_and_place,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            friend_result.target_text,
+            "還沒等滿三十分鐘，就跟朋友甲回到北站了。"
+        );
+        assert_glossary_range(
+            friend_source,
+            &friend_result.target_text,
+            &friend_result.glossary_hits,
+            "友達",
+            "朋友甲",
+        );
+        assert_glossary_range(
+            friend_source,
+            &friend_result.target_text,
+            &friend_result.glossary_hits,
+            "駅",
+            "北站",
+        );
     }
 
     #[test]

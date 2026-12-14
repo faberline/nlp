@@ -647,6 +647,44 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
 }
 
 #[test]
+fn ja_zh_hant_indefinite_dev_report() {
+    let path = data_dir().join("indefinite_dev_v1.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read indefinite_dev_v1.tsv");
+    let rows = parse_challenge(&bank)
+        .unwrap_or_else(|e| panic!("indefinite_dev_v1.tsv: {e}"));
+    let mut seen_sources = HashSet::new();
+    for row in &rows {
+        assert_eq!(row.set, Split::Dev, "indefinite bank must be dev-only");
+        assert!(seen_sources.insert(row.ja.as_str()), "duplicate source sentence");
+    }
+    let target = rows.iter().filter(|row| row.phenomenon == "indefinite").count();
+    let controls = rows
+        .iter()
+        .filter(|row| row.phenomenon == "indefinite_control")
+        .count();
+    assert_eq!((target, controls), (8, 8));
+
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    println!(
+        "report\tindefinite_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();
     let challenge = std::fs::read_to_string(dir.join("challenge.tsv")).expect("read challenge.tsv");

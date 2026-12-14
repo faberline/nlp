@@ -536,4 +536,59 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn telephone_kakeru_keeps_call_direction_and_grammatical_force() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected) in [
+            ("電話をかける。", "打電話。"),
+            ("電話を掛ける。", "打電話。"),
+            ("店長に電話をかけました。", "打電話給店長。"),
+            ("電話をかけてきました。", "打電話來。"),
+            ("電話をかけてこない。", "不會打電話來。"),
+            ("電話をかけてこなかった。", "沒有打電話來。"),
+            ("電話をかけるな。", "別打電話。"),
+            ("電話をかけないでください。", "請不要打電話。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_handles_the_reported_clause_and_time_preface() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let reported = "田中という男は、用事がなければ電話をかけてこない。";
+        let result =
+            analyze_and_translate(reported, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(result.target_text.contains("不會打電話來"), "{}", result.target_text);
+
+        let source = "三十分間も待たずに、電話をかけました。";
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(result.target_text.ends_with("打了電話。"), "{}", result.target_text);
+    }
+
+    #[test]
+    fn telephone_kakeru_does_not_capture_other_kakeru_arguments() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for source in [
+            "電話を切った。",
+            "電話に出た。",
+            "眼鏡をかけた。",
+            "上着を掛けた。",
+            "三時間をかけた。",
+            "電話機を壁に掛けた。",
+            "電話を台に掛けた。",
+            "電話をかけて、本を読んだ。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(!result.target_text.contains("打電話"), "{source}: {}", result.target_text);
+        }
+    }
 }

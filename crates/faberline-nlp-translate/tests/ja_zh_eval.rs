@@ -605,6 +605,140 @@ fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+#[test]
+fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
+    let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
+    let control = "dp2\tdev\tdialogue\tdirect_prohibition_control\t行くかな。\t會去嗎？";
+    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+    let rows = parse_direct_prohibition_dev(&valid).unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(parse_direct_prohibition_dev(&challenge_with(positive)).is_err());
+    assert!(parse_direct_prohibition_dev(&challenge_with(control)).is_err());
+    assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
+    assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
+}
+
+#[test]
+fn ja_zh_hant_direct_prohibition_dev_report() {
+    let path = data_dir().join("direct_prohibition_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");
+    let rows = parse_direct_prohibition_dev(&bank)
+        .unwrap_or_else(|e| panic!("direct_prohibition_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!(
+        "report\tdirect_prohibition_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
+fn ja_zh_hant_challenge_ratchet() {
+    let dir = data_dir();
+    let challenge = std::fs::read_to_string(dir.join("challenge.tsv")).expect("read challenge.tsv");
+    let challenge_sha = sha256_hex(&challenge);
+    let rows = parse_challenge(&challenge).unwrap_or_else(|e| panic!("{e}"));
+    let glossary = TranslationGlossary::new();
+    let verbose = env_flag("JA_ZH_EVAL_VERBOSE");
+
+    let scored: Vec<Scored> = rows.iter().map(|r| score_row(r, &glossary)).collect();
+
+    if verbose {
+        for (row, s) in rows.iter().zip(&scored) {
+            // Never print test sentences, outputs or per-row scores.
+            if row.set == Split::Dev {
+                println!(
+                    "{}\t{}\tchrF={:.1}{}{}\t{} => {}",
+                    row.id,
+                    row.phenomenon,
+                    s.chrf,
+                    if s.kana_left { " kana" } else { "" },
+                    if s.passthrough { " passthrough" } else { "" },
+                    row.ja,
+                    s.output.trim()
+                );
+            }
+        }
+    }
+
+    let aggs = aggregate(&rows, &scored);
+    println!("key\tn\tchrF\texact%\tkana_left\tpassthrough\terrors");
+    for (k, a) in &aggs {
+        println!(
+            "{k}\t{}\t{:.2}\t{:.1}\t{}\t{}\t{}",
+            a.n,
+            a.chrf(),
+            a.exact_pct(),
+            a.kana_left,
+            a.passthrough,
+            a.errors
+        );
+    }
+
+    // Report-only numbers: printed and stored as comments, never part of the ratchet.
+    let report = report_lines(&rows, &scored);
+    for line in &report {
+        println!("{line}");
+    }
+
+    let baseline_path = dir.join("baseline.tsv");
+    if env_flag("JA_ZH_EVAL_WRITE_BASELINE") {
+        let rev = clean_engine_revision().unwrap_or_else(|e| panic!("{e}"));
+        let mut text = render_baseline(&rev, &challenge_sha, &aggs);
+        for line in &report {
+            writeln!(text, "# {line}").unwrap();
+        }
+        std::fs::write(&baseline_path, text).expect("write baseline.tsv");
+        println!("wrote {}", baseline_path.display());
+        return;
+    }
+
+    let expected = expected_keys(&rows);
+    let baseline = parse_baseline(
+        &std::fs::read_to_string(&baseline_path)
+            .expect("read baseline.tsv (run with JA_ZH_EVAL_WRITE_BASELINE=1 to create it)"),
+        &expected,
+    )
+    .unwrap_or_else(|e| panic!("baseline.tsv: {e}"));
+    assert_eq!(
+        baseline.challenge_sha, challenge_sha,
+        "challenge.tsv changed since baseline.tsv was written. \
+         Merge the reflected challenge change first. Then measure a clean, named main \
+         with JA_ZH_EVAL_WRITE_BASELINE=1. Submit the generated baseline.tsv alone in a separate PR."
+    );
+    let current: BTreeMap<&str, f64> = aggs.iter().map(|(k, a)| (k.as_str(), a.chrf())).collect();
+    let mut failures = Vec::new();
+    for key in &expected {
+        let base = baseline.chrf[key];
+        match current.get(key.as_str()) {
+            None => failures.push(format!("{key}: missing from this run")),
+            Some(&now) if chrf_below_baseline(key, now, base) => {
+                failures.push(format!("{key}: chrF {now:.2} < baseline {base:.2}"));
+            }
+            Some(_) => {}
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "chrF ratchet failed (overall and set/dev must not drop at baseline precision; other keys allow {CHRF_TOLERANCE} points):\n{}",
+        failures.join("\n")
+    );
+}
+
 fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
     if text.lines().next() != Some(HEADER) {
         return Err("indefinite_dev_v1.tsv header mismatch".to_owned());
@@ -644,20 +778,6 @@ fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
         return Err("indefinite development bank must contain 8 targets and 8 controls".to_owned());
     }
     Ok(rows)
-}
-
-#[test]
-fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
-    let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
-    let control = "dp2\tdev\tdialogue\tdirect_prohibition_control\t行くかな。\t會去嗎？";
-    let valid = format!("{HEADER}\n{positive}\n{control}\n");
-    let rows = parse_direct_prohibition_dev(&valid).unwrap();
-    assert_eq!(rows.len(), 2);
-    assert!(parse_direct_prohibition_dev(&challenge_with(positive)).is_err());
-    assert!(parse_direct_prohibition_dev(&challenge_with(control)).is_err());
-    assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
-    let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
-    assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
 }
 
 #[test]
@@ -775,33 +895,6 @@ fn indefinite_scorer_uses_primary_when_no_alternate_is_present() {
 }
 
 #[test]
-fn ja_zh_hant_direct_prohibition_dev_report() {
-    let path = data_dir().join("direct_prohibition_dev.tsv");
-    let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");
-    let rows = parse_direct_prohibition_dev(&bank)
-        .unwrap_or_else(|e| panic!("direct_prohibition_dev.tsv: {e}"));
-    let glossary = TranslationGlossary::new();
-    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
-
-    println!(
-        "report\tdirect_prohibition_bank_sha256\t{}",
-        sha256_hex(&bank)
-    );
-    for (key, agg) in aggregate(&rows, &scored) {
-        if key.starts_with("dev/") {
-            println!(
-                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
-                agg.n,
-                agg.chrf(),
-                agg.exact,
-                agg.n,
-            );
-            assert_eq!(agg.errors, 0, "translation errors in {key}");
-        }
-    }
-}
-
-#[test]
 fn ja_zh_hant_indefinite_dev_report() {
     let path = data_dir().join("indefinite_dev_v1.tsv");
     let bank = std::fs::read_to_string(&path).expect("read indefinite_dev_v1.tsv");
@@ -822,97 +915,4 @@ fn ja_zh_hant_indefinite_dev_report() {
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }
     }
-}
-
-#[test]
-fn ja_zh_hant_challenge_ratchet() {
-    let dir = data_dir();
-    let challenge = std::fs::read_to_string(dir.join("challenge.tsv")).expect("read challenge.tsv");
-    let challenge_sha = sha256_hex(&challenge);
-    let rows = parse_challenge(&challenge).unwrap_or_else(|e| panic!("{e}"));
-    let glossary = TranslationGlossary::new();
-    let verbose = env_flag("JA_ZH_EVAL_VERBOSE");
-
-    let scored: Vec<Scored> = rows.iter().map(|r| score_row(r, &glossary)).collect();
-
-    if verbose {
-        for (row, s) in rows.iter().zip(&scored) {
-            // Never print test sentences, outputs or per-row scores.
-            if row.set == Split::Dev {
-                println!(
-                    "{}\t{}\tchrF={:.1}{}{}\t{} => {}",
-                    row.id,
-                    row.phenomenon,
-                    s.chrf,
-                    if s.kana_left { " kana" } else { "" },
-                    if s.passthrough { " passthrough" } else { "" },
-                    row.ja,
-                    s.output.trim()
-                );
-            }
-        }
-    }
-
-    let aggs = aggregate(&rows, &scored);
-    println!("key\tn\tchrF\texact%\tkana_left\tpassthrough\terrors");
-    for (k, a) in &aggs {
-        println!(
-            "{k}\t{}\t{:.2}\t{:.1}\t{}\t{}\t{}",
-            a.n,
-            a.chrf(),
-            a.exact_pct(),
-            a.kana_left,
-            a.passthrough,
-            a.errors
-        );
-    }
-
-    // Report-only numbers: printed and stored as comments, never part of the ratchet.
-    let report = report_lines(&rows, &scored);
-    for line in &report {
-        println!("{line}");
-    }
-
-    let baseline_path = dir.join("baseline.tsv");
-    if env_flag("JA_ZH_EVAL_WRITE_BASELINE") {
-        let rev = clean_engine_revision().unwrap_or_else(|e| panic!("{e}"));
-        let mut text = render_baseline(&rev, &challenge_sha, &aggs);
-        for line in &report {
-            writeln!(text, "# {line}").unwrap();
-        }
-        std::fs::write(&baseline_path, text).expect("write baseline.tsv");
-        println!("wrote {}", baseline_path.display());
-        return;
-    }
-
-    let expected = expected_keys(&rows);
-    let baseline = parse_baseline(
-        &std::fs::read_to_string(&baseline_path)
-            .expect("read baseline.tsv (run with JA_ZH_EVAL_WRITE_BASELINE=1 to create it)"),
-        &expected,
-    )
-    .unwrap_or_else(|e| panic!("baseline.tsv: {e}"));
-    assert_eq!(
-        baseline.challenge_sha, challenge_sha,
-        "challenge.tsv changed since baseline.tsv was written. \
-         Merge the reflected challenge change first. Then measure a clean, named main \
-         with JA_ZH_EVAL_WRITE_BASELINE=1. Submit the generated baseline.tsv alone in a separate PR."
-    );
-    let current: BTreeMap<&str, f64> = aggs.iter().map(|(k, a)| (k.as_str(), a.chrf())).collect();
-    let mut failures = Vec::new();
-    for key in &expected {
-        let base = baseline.chrf[key];
-        match current.get(key.as_str()) {
-            None => failures.push(format!("{key}: missing from this run")),
-            Some(&now) if chrf_below_baseline(key, now, base) => {
-                failures.push(format!("{key}: chrF {now:.2} < baseline {base:.2}"));
-            }
-            Some(_) => {}
-        }
-    }
-    assert!(
-        failures.is_empty(),
-        "chrF ratchet failed (overall and set/dev must not drop at baseline precision; other keys allow {CHRF_TOLERANCE} points):\n{}",
-        failures.join("\n")
-    );
 }

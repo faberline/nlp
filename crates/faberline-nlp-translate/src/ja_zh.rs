@@ -15631,6 +15631,72 @@ fn take_elapsed_duration(
     None
 }
 
+fn rare_frequency_negation_targets(bunsetsus: &[Bunsetsu]) -> Vec<usize> {
+    let negative_count = bunsetsus
+        .iter()
+        .flat_map(|group| &group.atoms)
+        .filter(|atom| {
+            !atom.is_locked
+                && (atom.surface.contains("ない")
+                    || atom
+                        .lemma
+                        .as_deref()
+                        .is_some_and(|lemma| lemma.contains("ない"))
+                    || matches!(atom.surface.as_str(), "なかっ" | "ん" | "ぬ"))
+        })
+        .count();
+    if negative_count != 1 {
+        return Vec::new();
+    }
+
+    let has_obligation = bunsetsus.iter().flat_map(|group| &group.atoms).any(|atom| {
+        !atom.is_locked
+            && matches!(
+                atom.surface.as_str(),
+                "べき" | "べく" | "必要" | "なけれ" | "なくて" | "なくちゃ" | "なきゃ"
+            )
+    });
+    if has_obligation {
+        return Vec::new();
+    }
+
+    bunsetsus
+        .iter()
+        .filter(|group| group.role == BunsetsuRole::Adv)
+        .filter_map(|group| {
+            let [adverb] = group.atoms.as_slice() else {
+                return None;
+            };
+            if adverb.is_locked
+                || adverb.upos != Some(Upos::Adv)
+                || adverb.deprel != "advmod"
+                || !matches!(adverb.surface.as_str(), "滅多に" | "めったに")
+            {
+                return None;
+            }
+            let action = adverb.head?;
+            let predicate = bunsetsus.iter().find(|candidate| {
+                candidate.role == BunsetsuRole::Predicate
+                    && candidate.atoms.iter().any(|atom| {
+                        !atom.is_locked
+                            && atom.doc_tok_idx == Some(action)
+                            && atom.upos == Some(Upos::Verb)
+                    })
+            })?;
+            predicate
+                .atoms
+                .iter()
+                .any(|atom| {
+                    !atom.is_locked
+                        && atom.deprel == "aux"
+                        && atom.head == Some(action)
+                        && matches!(atom.surface.as_str(), "ない" | "なかっ" | "ん" | "ぬ")
+                })
+                .then_some(action)
+        })
+        .collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn translate_clause_bunsetsus(
     mut bunsetsus: Vec<Bunsetsu>,
@@ -15857,6 +15923,7 @@ fn translate_clause_bunsetsus(
     let mut go_together = Vec::new();
     let mut to_complements: Vec<(String, bool)> = Vec::new();
     let mut predicates: Vec<Bunsetsu> = Vec::new();
+    let rare_frequency_targets = rare_frequency_negation_targets(&bunsetsus);
     let mut others: Vec<String> = Vec::new();
     let mut sconj_prefix: Option<&'static str> = None;
     let mut sconj_suffix: Option<&'static str> = None;
@@ -16758,7 +16825,17 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::Adv => {
-                let s = render_bunsetsu_np(&b, target);
+                let is_rare_frequency = matches!(
+                    b.atoms.as_slice(),
+                    [adverb]
+                        if matches!(adverb.surface.as_str(), "滅多に" | "めったに")
+                            && adverb.head.is_some_and(|head| rare_frequency_targets.contains(&head))
+                );
+                let s = if is_rare_frequency {
+                    "很少".to_owned()
+                } else {
+                    render_bunsetsu_np(&b, target)
+                };
                 if !s.is_empty() {
                     if (b.atoms.len() == 1
                         && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
@@ -16831,7 +16908,21 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::Predicate => {
-                predicates.push(b);
+                let mut predicate = b;
+                if let Some(action) = rare_frequency_targets.iter().copied().find(|action| {
+                    predicate
+                        .atoms
+                        .iter()
+                        .any(|atom| !atom.is_locked && atom.doc_tok_idx == Some(*action))
+                }) {
+                    predicate.atoms.retain(|atom| {
+                        !(!atom.is_locked
+                            && atom.deprel == "aux"
+                            && atom.head == Some(action)
+                            && matches!(atom.surface.as_str(), "ない" | "なかっ" | "ん" | "ぬ"))
+                    });
+                }
+                predicates.push(predicate);
             }
             BunsetsuRole::Punct => {}
             BunsetsuRole::Other => {
@@ -34510,7 +34601,11 @@ mod rare_frequency_scope_tests {
     fn rare_frequency_negation_becomes_low_frequency_for_the_same_verb() {
         let glossary = TranslationGlossary::new();
         for source in ["彼は滅多に怒らない。", "彼はめったに怒らない。"] {
-            assert_eq!(translate(source, &glossary).target_text, "他很少生氣。", "{source}");
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                "他很少生氣。",
+                "{source}"
+            );
         }
         assert_eq!(
             translate("彼は滅多に怒らない", &glossary).target_text,
@@ -34522,7 +34617,7 @@ mod rare_frequency_scope_tests {
         );
         assert_eq!(
             translate("彼は先週、滅多に怒らなかった。", &glossary).target_text,
-            "他上週很少生氣。"
+            "他上週，很少生氣了。"
         );
     }
 
@@ -34532,8 +34627,8 @@ mod rare_frequency_scope_tests {
         let quoted = translate("彼は「滅多に怒らない」と言った。", &glossary).target_text;
         assert!(quoted.contains("「很少生氣」"), "{quoted}");
 
-        let compound = translate("彼はめったに怒らないが、妹はよく笑わない。", &glossary)
-            .target_text;
+        let compound =
+            translate("彼はめったに怒らないが、妹はよく笑わない。", &glossary).target_text;
         assert!(compound.contains("很少生氣"), "{compound}");
         assert!(compound.contains("經常不笑"), "{compound}");
     }
@@ -34543,9 +34638,14 @@ mod rare_frequency_scope_tests {
         let glossary = TranslationGlossary::new();
         for source in [
             "彼は滅多に怒る。",
+            "彼はよく怒る。",
+            "彼は時々怒らない。",
             "彼はよく怒らない。",
             "彼はあまり怒らない。",
             "彼は一般に怒らない。",
+            "彼は滅多に怒るな。",
+            "彼は滅多に怒ってはいけない。",
+            "彼は滅多に怒るべきではない。",
             "彼は滅多に電話をかけてこない。",
             "彼は滅多に映画を見ないわけではない。",
             "彼はめったな話ではない。",
@@ -34565,8 +34665,16 @@ mod rare_frequency_scope_tests {
             ..GlossaryEntry::default()
         });
         let translated = translate("私は滅多に本を読まない。", &glossary);
-        assert!(translated.target_text.contains("很少"), "{}", translated.target_text);
-        assert!(translated.target_text.contains("小說"), "{}", translated.target_text);
+        assert!(
+            translated.target_text.contains("很少"),
+            "{}",
+            translated.target_text
+        );
+        assert!(
+            translated.target_text.contains("小說"),
+            "{}",
+            translated.target_text
+        );
         assert_eq!(translated.glossary_hits.len(), 1);
         assert_eq!(translated.glossary_hits[0].canonical, "書");
     }

@@ -112,6 +112,14 @@ pub(super) fn normalize_terminal(atoms: &mut Vec<Atom>, chars: &[char]) {
     atoms.splice(splice_start..=end, recovered.into_iter().chain([modal]));
 }
 
+pub(super) fn has_terminal_modal(atoms: &[Atom]) -> bool {
+    atoms
+        .iter()
+        .rposition(|atom| !super::is_punct_atom(atom))
+        .and_then(|index| atoms.get(index))
+        .is_some_and(|atom| matches!(atom.surface.as_str(), "だろう" | "でしょう"))
+}
+
 pub(super) fn render(
     atoms: &[Atom],
     doc: &Document,
@@ -157,29 +165,18 @@ pub(super) fn render(
         return None;
     }
 
-    let mut body_end = content
+    let body_end = content
         .iter()
         .rposition(|atom| atom.span.end_char <= suffix_start)?
         + 1;
     let body = &content[..body_end];
-    if !body.iter().any(|atom| {
-        !atom.is_locked
-            && (matches!(atom.upos, Some(Upos::Verb | Upos::Adj))
-                || atom.deprel == "root" && atom.upos == Some(Upos::Noun))
-    }) {
+    if !has_conjectural_predicate(body) {
         return None;
     }
 
     let body_end_char = body.last()?.span.end_char;
     if body_end_char < suffix_start {
         return None;
-    }
-    // `の` in these sentence-final forms belongs to the explanatory modal.
-    if matches!(suffix, "のだろう" | "のでしょう") {
-        body_end = content
-            .iter()
-            .rposition(|atom| atom.span.end_char <= suffix_start)?
-            + 1;
     }
     let body = &content[..body_end];
     if body.is_empty() {
@@ -193,13 +190,7 @@ pub(super) fn render(
         .iter()
         .find(|&&ch| !matches!(ch, '」' | '』' | ' ' | '\t'))
         .is_some_and(|&ch| matches!(ch, '？' | '?'));
-    let wh_question = content[..body_end].iter().any(|atom| {
-        !atom.is_locked
-            && matches!(
-                atom.surface.as_str(),
-                "いつ" | "何時" | "なぜ" | "どうして" | "どこ" | "誰" | "どれ"
-            )
-    });
+    let wh_question = is_wh_question(body);
     let modal_ctx = ClauseDiscourseCtx {
         conjectural_modal: true,
         ..ctx.clone()
@@ -213,28 +204,548 @@ pub(super) fn render(
         &modal_ctx,
         target,
     );
+    if has_attached_indefinite_particle(body)
+        && let Some(rephrased) = render_equipment_existential(body, doc, sentence_idx, target)
+    {
+        text = rephrased;
+    } else if has_attached_indefinite_particle(body)
+        && let Some(rephrased) =
+            render_demonstrative_equipment_subject(body, doc, sentence_idx, target, &text)
+    {
+        text = rephrased;
+    }
+    let mut specialized = false;
     if let Some(rephrased) =
         render_dative_talk_question(body, ctx, target, question_particle, written_question)
     {
         text = rephrased;
+        specialized = true;
     }
     if let Some(rephrased) = render_demonstrative_kind_question(body, target, question_particle) {
         text = rephrased;
+        specialized = true;
+    }
+    if !specialized
+        && let Some(rephrased) =
+            add_nominal_predicate_copula(body, doc, sentence_idx, target, &text)
+    {
+        text = rephrased;
+    }
+    if !specialized
+        && let Some(rephrased) = render_locative_indefinite(body, doc, sentence_idx, target)
+    {
+        text = rephrased;
+    }
+    if !question_particle
+        && has_attached_indefinite_particle(body)
+        && let Some(statement) = text.strip_suffix('嗎')
+    {
+        text = statement.to_owned();
+    }
+    if !specialized
+        && written_question
+        && !question_particle
+        && !wh_question
+        && has_affirmative_event_predicate(body)
+    {
+        insert_after_source_subject(body, doc, sentence_idx, target, &mut text, "會");
     }
     if question_particle {
-        if text.ends_with('嗎') {
-            text.pop();
-        }
         if !wh_question {
             text.push('嗎');
         }
+        text.push('？');
     } else if written_question {
-        text.push('吧');
+        if wh_question {
+            text.push('？');
+        } else {
+            text.push('吧');
+        }
+    } else if wh_question {
+        text.push('？');
     } else {
         text.insert_str(0, "大概");
         text.push('吧');
     }
     Some((text, subject_only))
+}
+
+fn is_wh_question(body: &[Atom]) -> bool {
+    body.iter().enumerate().any(|(index, atom)| {
+        if atom.is_locked
+            || !matches!(
+                atom.surface.as_str(),
+                "いつ" | "何時" | "なぜ" | "どうして" | "どこ" | "誰" | "どれ"
+            )
+        {
+            return false;
+        }
+        let has_attached_indefinite = body.get(index + 1).is_some_and(|ka| {
+            !ka.is_locked
+                && ka.surface == "か"
+                && ka.upos == Some(Upos::Part)
+                && ka.deprel == "discourse"
+                && ka.head == atom.doc_tok_idx
+                && atom.span.end_char == ka.span.start_char
+        });
+        !has_attached_indefinite
+    })
+}
+
+fn has_conjectural_predicate(body: &[Atom]) -> bool {
+    body.iter()
+        .any(|atom| !atom.is_locked && matches!(atom.upos, Some(Upos::Verb | Upos::Adj)))
+        || body.iter().any(|atom| {
+            (atom.is_locked || matches!(atom.upos, Some(Upos::Noun | Upos::Propn)))
+                && matches!(atom.deprel.as_str(), "root" | "obl")
+        })
+}
+
+fn has_affirmative_event_predicate(body: &[Atom]) -> bool {
+    let Some(predicate) = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Verb)
+            && matches!(atom.deprel.as_str(), "root" | "advcl")
+    }) else {
+        return false;
+    };
+    let lemma = predicate.lemma.as_deref().unwrap_or(&predicate.surface);
+    if matches!(
+        lemma,
+        "ある" | "いる" | "おる" | "なる" | "できる" | "出来る" | "見える" | "聞こえる"
+    ) {
+        return false;
+    }
+    !body.iter().any(|atom| {
+        !atom.is_locked
+            && atom.head == predicate.doc_tok_idx
+            && (matches!(
+                atom.surface.as_str(),
+                "ない" | "なかっ" | "なかった" | "ず" | "ぬ"
+            ) || matches!(atom.lemma.as_deref(), Some("ない" | "ぬ" | "ず")))
+    })
+}
+
+fn insert_after_source_subject(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+    text: &mut String,
+    marker: &str,
+) {
+    let Some(predicate) = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Verb)
+            && matches!(atom.deprel.as_str(), "root" | "advcl")
+    }) else {
+        return;
+    };
+    let groups = super::group_into_bunsetsus(body, doc, sentence_idx);
+    let subject = groups.iter().find(|group| {
+        group.role == super::BunsetsuRole::Subj
+            && group
+                .atoms
+                .iter()
+                .any(|atom| atom.deprel == "nsubj" && atom.head == predicate.doc_tok_idx)
+    });
+    let offset = if let Some(subject) = subject {
+        let subject = super::render_bunsetsu_np(subject, target);
+        if !text.starts_with(&subject) || text[subject.len()..].starts_with(marker) {
+            return;
+        }
+        subject.len()
+    } else {
+        if text.starts_with(marker) {
+            return;
+        }
+        0
+    };
+    text.insert_str(offset, marker);
+}
+
+fn has_attached_indefinite_particle(body: &[Atom]) -> bool {
+    body.windows(2).any(|pair| {
+        !pair[0].is_locked
+            && !pair[1].is_locked
+            && matches!(pair[0].surface.as_str(), "何" | "誰" | "いつ" | "どこ")
+            && pair[1].surface == "か"
+            && pair[1].upos == Some(Upos::Part)
+            && pair[1].deprel == "discourse"
+            && pair[1].head == pair[0].doc_tok_idx
+            && pair[0].span.end_char == pair[1].span.start_char
+    })
+}
+
+fn render_demonstrative_equipment_subject(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+    text: &str,
+) -> Option<String> {
+    let (current_subject, target_subject) =
+        demonstrative_equipment_subject(body, doc, sentence_idx, target)?;
+    let rest = text.strip_prefix(&current_subject)?;
+    Some(format!("{target_subject}{rest}"))
+}
+
+fn demonstrative_equipment_subject(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<(String, String)> {
+    if target != TargetVariant::ZhHant || body.iter().any(|atom| atom.is_locked) {
+        return None;
+    }
+    let groups = super::group_into_bunsetsus(body, doc, sentence_idx);
+    let subject = groups
+        .iter()
+        .find(|group| group.role == super::BunsetsuRole::Subj)?;
+    let noun = subject.atoms.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Noun)
+            && equipment_target_noun(&atom.surface).is_some()
+    })?;
+    let demonstrative = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Det)
+            && atom.head == noun.doc_tok_idx
+            && atom.span.end_char == noun.span.start_char
+    })?;
+    let deictic = super::attached_demonstrative(demonstrative, noun)?;
+    let modifier_groups = groups
+        .iter()
+        .filter(|group| {
+            group.atoms.iter().any(|atom| {
+                !atom.is_locked
+                    && atom.head == noun.doc_tok_idx
+                    && matches!(atom.deprel.as_str(), "amod" | "compound" | "nmod")
+            })
+        })
+        .collect::<Vec<_>>();
+    if modifier_groups
+        .iter()
+        .any(|group| group.atoms.iter().any(|atom| atom.is_locked))
+    {
+        return None;
+    }
+    let subject_text = super::render_bunsetsu_np(subject, target);
+    let current_subject = format!("{deictic}{subject_text}");
+    let mut modifiers = modifier_groups
+        .iter()
+        .filter_map(|group| {
+            let atom = group.atoms.iter().find(|atom| {
+                atom.head == noun.doc_tok_idx
+                    && matches!(atom.deprel.as_str(), "amod" | "compound" | "nmod")
+            })?;
+            Some((
+                atom.span.start_char,
+                super::render_bunsetsu_np(group, target),
+            ))
+        })
+        .collect::<Vec<_>>();
+    modifiers.sort_by_key(|(start, _)| *start);
+    let modifier_text = modifiers
+        .into_iter()
+        .map(|(_, rendered)| rendered)
+        .collect::<String>();
+    let noun_text = equipment_target_noun(&noun.surface)?;
+    let target_subject = format!("{deictic}台{modifier_text}{noun_text}");
+    Some((current_subject, target_subject))
+}
+
+fn render_equipment_existential(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    let (_, topic) = demonstrative_equipment_subject(body, doc, sentence_idx, target)?;
+    let [what, ka] = body.windows(2).find_map(|pair| {
+        (!pair[0].is_locked
+            && !pair[1].is_locked
+            && pair[0].surface == "何"
+            && pair[0].upos == Some(Upos::Pron)
+            && pair[1].surface == "か"
+            && pair[1].upos == Some(Upos::Part)
+            && pair[1].deprel == "discourse"
+            && pair[1].head == pair[0].doc_tok_idx
+            && pair[0].span.end_char == pair[1].span.start_char)
+            .then_some([&pair[0], &pair[1]])
+    })?;
+    let predicate = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Verb)
+            && matches!(atom.surface.as_str(), "ある" | "有る")
+            && matches!(atom.deprel.as_str(), "root" | "advcl")
+    })?;
+    if body.iter().any(|atom| {
+        !atom.is_locked
+            && atom.head == predicate.doc_tok_idx
+            && matches!(
+                atom.surface.as_str(),
+                "ない" | "なかっ" | "なかった" | "ず" | "ぬ"
+            )
+    }) {
+        return None;
+    }
+    let attribute = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.span.start_char >= ka.span.end_char
+            && matches!(atom.upos, Some(Upos::Noun | Upos::Adj))
+            && body.iter().any(|case| {
+                !case.is_locked
+                    && case.surface == "が"
+                    && case.upos == Some(Upos::Adp)
+                    && case.deprel == "case"
+                    && case.head == atom.doc_tok_idx
+            })
+    })?;
+    if !body.iter().any(|atom| {
+        !atom.is_locked
+            && atom.surface == "が"
+            && atom.upos == Some(Upos::Adp)
+            && atom.deprel == "case"
+            && atom.head == attribute.doc_tok_idx
+    }) {
+        return None;
+    }
+    let groups = super::group_into_bunsetsus(body, doc, sentence_idx);
+    let group = groups.iter().find(|group| {
+        group
+            .atoms
+            .iter()
+            .any(|atom| atom.doc_tok_idx == attribute.doc_tok_idx)
+    })?;
+    let mut attribute_text = if attribute.upos == Some(Upos::Adj) {
+        super::translate_single_ja_term(
+            &attribute.surface,
+            attribute.lemma.as_deref(),
+            attribute.upos,
+        )
+    } else {
+        super::render_bunsetsu_np(group, target)
+    };
+    if attribute.upos == Some(Upos::Adj)
+        && let Some(nominal) = attribute_text.strip_suffix('的')
+    {
+        attribute_text = nominal.to_owned();
+    }
+    if attribute_text.is_empty() {
+        return None;
+    }
+    let topic_id = body
+        .iter()
+        .find(|atom| {
+            !atom.is_locked
+                && atom.upos == Some(Upos::Noun)
+                && equipment_target_noun(&atom.surface).is_some()
+        })?
+        .doc_tok_idx;
+    let all_content_accounted = body.iter().all(|atom| {
+        atom.doc_tok_idx == attribute.doc_tok_idx
+            || atom.doc_tok_idx == what.doc_tok_idx
+            || atom.doc_tok_idx == ka.doc_tok_idx
+            || atom.doc_tok_idx == predicate.doc_tok_idx
+            || atom.head == attribute.doc_tok_idx
+                && matches!(atom.deprel.as_str(), "compound" | "amod" | "nmod" | "case")
+            || atom.doc_tok_idx == topic_id
+            || atom.head == topic_id && matches!(atom.deprel.as_str(), "det" | "case")
+    });
+    all_content_accounted.then(|| format!("{topic}有什麼{attribute_text}"))
+}
+
+fn equipment_target_noun(source: &str) -> Option<&'static str> {
+    match source {
+        "機械" | "機器" => Some("機器"),
+        "装置" => Some("裝置"),
+        "設備" => Some("設備"),
+        _ => None,
+    }
+}
+
+fn render_locative_indefinite(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+) -> Option<String> {
+    if target != TargetVariant::ZhHant || body.iter().any(|atom| atom.is_locked) {
+        return None;
+    }
+    let [indefinite, ka] = body.windows(2).find_map(|pair| {
+        (pair[0].surface == "何"
+            && pair[0].upos == Some(Upos::Pron)
+            && pair[1].surface == "か"
+            && pair[1].upos == Some(Upos::Part)
+            && pair[1].deprel == "discourse"
+            && pair[1].head == pair[0].doc_tok_idx
+            && pair[0].span.end_char == pair[1].span.start_char)
+            .then_some([&pair[0], &pair[1]])
+    })?;
+    let aspect = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Verb)
+            && matches!(atom.deprel.as_str(), "root" | "advcl")
+            && matches!(atom.surface.as_str(), "いる" | "いた" | "ある" | "あった")
+    })?;
+    let action = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Verb)
+            && atom.deprel == "advcl"
+            && atom.head == aspect.doc_tok_idx
+            && matches!(atom.lemma.as_deref(), Some("入る" | "置く"))
+    })?;
+    if !body.iter().any(|atom| {
+        !atom.is_locked
+            && atom.surface == "て"
+            && atom.deprel == "mark"
+            && atom.head == action.doc_tok_idx
+    }) {
+        return None;
+    }
+    let container = body.iter().find(|atom| {
+        !atom.is_locked
+            && atom.upos == Some(Upos::Noun)
+            && atom.deprel == "nsubj"
+            && atom.head == action.doc_tok_idx
+            && body.iter().any(|case| {
+                !case.is_locked
+                    && matches!(case.surface.as_str(), "に" | "は")
+                    && case.deprel == "case"
+                    && case.head == atom.doc_tok_idx
+            })
+    })?;
+    if indefinite.head != action.doc_tok_idx && indefinite.head != aspect.doc_tok_idx {
+        return None;
+    }
+    let groups = super::group_into_bunsetsus(body, doc, sentence_idx);
+    let mut place_parts = groups
+        .iter()
+        .filter_map(|group| {
+            let member = group.atoms.iter().find(|atom| {
+                atom.doc_tok_idx == container.doc_tok_idx
+                    || atom.head == container.doc_tok_idx
+                        && matches!(atom.deprel.as_str(), "det" | "amod" | "compound" | "nmod")
+            })?;
+            let rendered = if member.doc_tok_idx == container.doc_tok_idx {
+                let noun = super::translate_single_ja_term(
+                    &member.surface,
+                    member.lemma.as_deref(),
+                    member.upos,
+                );
+                super::standalone_noun(&noun).to_owned()
+            } else {
+                super::render_bunsetsu_np(group, target)
+            };
+            Some((group.atoms.first()?.span.start_char, rendered))
+        })
+        .collect::<Vec<_>>();
+    place_parts.sort_by_key(|(start, _)| *start);
+    place_parts.dedup_by_key(|(start, _)| *start);
+    let place = place_parts
+        .into_iter()
+        .map(|(_, part)| part)
+        .collect::<String>();
+    let indefinite_group = groups.iter().find(|group| {
+        group
+            .atoms
+            .iter()
+            .any(|atom| atom.doc_tok_idx == indefinite.doc_tok_idx)
+    })?;
+    let indefinite_text = super::render_bunsetsu_np(indefinite_group, target);
+    if place.is_empty() || indefinite_text.is_empty() {
+        return None;
+    }
+    let allowed = body.iter().all(|atom| {
+        atom.doc_tok_idx == container.doc_tok_idx
+            || atom.head == container.doc_tok_idx
+                && matches!(
+                    atom.deprel.as_str(),
+                    "det" | "amod" | "compound" | "nmod" | "case"
+                )
+            || atom.doc_tok_idx == indefinite.doc_tok_idx
+            || atom.doc_tok_idx == ka.doc_tok_idx
+            || atom.doc_tok_idx == action.doc_tok_idx
+            || atom.doc_tok_idx == aspect.doc_tok_idx
+            || atom.deprel == "mark" && atom.head == action.doc_tok_idx
+    });
+    if !allowed {
+        return None;
+    }
+    let verb = if matches!(action.lemma.as_deref(), Some("置く")) {
+        "放著"
+    } else {
+        "有"
+    };
+    let past = matches!(aspect.surface.as_str(), "いた" | "あった");
+    Some(if past {
+        format!("{place}裡曾經{verb}{indefinite_text}")
+    } else {
+        format!("{place}裡{verb}{indefinite_text}")
+    })
+}
+
+fn add_nominal_predicate_copula(
+    body: &[Atom],
+    doc: &Document,
+    sentence_idx: usize,
+    target: TargetVariant,
+    text: &str,
+) -> Option<String> {
+    if target != TargetVariant::ZhHant {
+        return None;
+    }
+    if body.iter().any(|atom| {
+        !atom.is_locked
+            && atom.deprel == "root"
+            && matches!(atom.upos, Some(Upos::Verb | Upos::Adj))
+    }) || body.iter().any(|atom| {
+        !atom.is_locked
+            && (matches!(
+                atom.surface.as_str(),
+                "ない" | "なかっ" | "なかった" | "ではない" | "じゃない"
+            ) || atom.lemma.as_deref() == Some("ない"))
+    }) {
+        return None;
+    }
+
+    let groups = super::group_into_bunsetsus(body, doc, sentence_idx);
+    let predicate = body.iter().find(|atom| {
+        (atom.is_locked || matches!(atom.upos, Some(Upos::Noun | Upos::Propn)))
+            && matches!(atom.deprel.as_str(), "root" | "obl")
+    })?;
+    if predicate.is_locked
+        && !body.iter().any(|atom| {
+            !atom.is_locked
+                && matches!(atom.surface.as_str(), "な" | "の")
+                && atom.head == predicate.doc_tok_idx
+                && atom.span.start_char >= predicate.span.end_char
+        })
+    {
+        return None;
+    }
+    let mut subjects = groups
+        .iter()
+        .filter(|group| group.role == super::BunsetsuRole::Subj);
+    let subject = subjects.next();
+    if subjects.next().is_some() {
+        return None;
+    }
+    let mut rendered = text.to_owned();
+    if let Some(subject) = subject {
+        let subject_text = super::render_bunsetsu_np(subject, target);
+        let rest = rendered.strip_prefix(&subject_text)?;
+        if rest.starts_with("是") || rest.starts_with("不是") {
+            return Some(rendered);
+        }
+        rendered.insert(subject_text.len(), '是');
+    } else if !rendered.starts_with("是") && !rendered.starts_with("不是") {
+        rendered.insert(0, '是');
+    }
+    Some(rendered)
 }
 
 fn render_dative_talk_question(

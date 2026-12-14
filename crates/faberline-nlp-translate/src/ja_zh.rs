@@ -1879,6 +1879,10 @@ pub(crate) fn translate_ja_sentence<'source>(
                                 && catoms.last().is_some_and(|a| {
                                     a.lemma.as_deref() == Some(application_form::CONTRAST)
                                 }))
+                            && !(target == TargetVariant::ZhHant
+                                && conjectural_darou::has_terminal_modal(catoms)
+                                && rendered.ends_with('？')
+                                && matches!(p.as_str(), "。" | "？" | "?"))
                         {
                             out.push_str(&localize_punct(p));
                         }
@@ -1959,7 +1963,12 @@ pub(crate) fn translate_ja_sentence<'source>(
                         )
                         .0;
                         out.push_str(&rendered);
-                        if let Some(p) = trailing_punct {
+                        if let Some(p) = trailing_punct
+                            && !(target == TargetVariant::ZhHant
+                                && conjectural_darou::has_terminal_modal(catoms)
+                                && rendered.ends_with('？')
+                                && matches!(p.as_str(), "。" | "？" | "?"))
+                        {
                             out.push_str(&localize_punct(p));
                         }
                     } else if let Segment::Punct(p, _) = iseg {
@@ -9416,6 +9425,13 @@ fn translate_clause_atoms(
         return rendered;
     }
 
+    let conjectural_atoms = (target == TargetVariant::ZhHant && ctx.conjectural_modal).then(|| {
+        let mut normalized = atoms.to_vec();
+        normalize_indefinite_genitive_atoms(&mut normalized);
+        normalized
+    });
+    let atoms = conjectural_atoms.as_deref().unwrap_or(atoms);
+
     if target == TargetVariant::ZhHant
         && let Some(text) = render_past_experience(atoms, doc, sentence_idx, ctx, target)
     {
@@ -9843,6 +9859,17 @@ fn translate_clause_atoms(
                     && atom.upos == Some(Upos::Verb)
                     && atom.deprel == "root"
                     && atom.doc_tok_idx.is_some()
+            })
+            .or_else(|| {
+                bunsetsus
+                    .iter()
+                    .flat_map(|group| &group.atoms)
+                    .find(|atom| {
+                        !atom.is_locked
+                            && atom.upos == Some(Upos::Verb)
+                            && atom.deprel == "advcl"
+                            && atom.doc_tok_idx.is_some()
+                    })
             })
             .cloned();
         if let Some(action) = action {
@@ -30691,6 +30718,24 @@ fn indefinite_object_modifier(
     Some(modifier)
 }
 
+fn normalize_indefinite_genitive_atoms(atoms: &mut Vec<Atom>) {
+    let mut index = atoms.len().saturating_sub(3);
+    while index > 0 {
+        index -= 1;
+        if index + 3 >= atoms.len() {
+            continue;
+        }
+        if let Some(modifier) = indefinite_genitive_modifier(
+            &atoms[index],
+            &atoms[index + 1],
+            &atoms[index + 2],
+            &atoms[index + 3],
+        ) {
+            atoms.splice(index..index + 3, [modifier]);
+        }
+    }
+}
+
 fn localize_indefinite_modifiers(groups: &mut Vec<Bunsetsu>) {
     for index in (1..groups.len()).rev() {
         let modifier = groups[index]
@@ -30712,17 +30757,50 @@ fn localize_indefinite_modifiers(groups: &mut Vec<Bunsetsu>) {
     }
 }
 
+fn indefinite_genitive_modifier(what: &Atom, ka: &Atom, no: &Atom, noun: &Atom) -> Option<Atom> {
+    if what.is_locked
+        || ka.is_locked
+        || no.is_locked
+        || what.surface != "何"
+        || what.upos != Some(Upos::Pron)
+        || what.deprel != "nmod"
+        || ka.surface != "か"
+        || ka.upos != Some(Upos::Part)
+        || ka.deprel != "discourse"
+        || ka.head != what.doc_tok_idx
+        || no.surface != "の"
+        || no.upos != Some(Upos::Adp)
+        || no.deprel != "case"
+        || !matches!(no.head, Some(head) if Some(head) == what.doc_tok_idx || Some(head) == noun.doc_tok_idx)
+        || what.span.end_char != ka.span.start_char
+        || ka.span.end_char != no.span.start_char
+        || no.span.end_char != noun.span.start_char
+        || what.head != noun.doc_tok_idx
+    {
+        return None;
+    }
+    let mut modifier = what.clone();
+    modifier.surface = "什麼".to_owned();
+    modifier.lemma = None;
+    modifier.span.end_char = no.span.end_char;
+    modifier.head = noun.doc_tok_idx;
+    modifier.is_locked = true;
+    Some(modifier)
+}
+
 fn indefinite_subject_modifier(
     prior: &Bunsetsu,
     argument: &Bunsetsu,
-    predicate: usize,
+    _predicate: usize,
 ) -> Option<Atom> {
-    let subject = argument.atoms.first()?;
     let word = prior.atoms.first()?;
+    let subject = argument.atoms.iter().find(|atom| {
+        atom.doc_tok_idx == word.head
+            && matches!(atom.deprel.as_str(), "nsubj" | "root" | "compound")
+    })?;
+    let first = argument.atoms.first()?;
     if argument.role != BunsetsuRole::Subj
         || subject.is_locked
-        || subject.deprel != "nsubj"
-        || subject.head != Some(predicate)
         || word.surface != "何"
         || word.deprel != "nmod"
     {
@@ -30731,7 +30809,7 @@ fn indefinite_subject_modifier(
     let (mut modifier, None) = indefinite_argument(&prior.atoms, subject.doc_tok_idx?)? else {
         return None;
     };
-    if modifier.span.end_char != subject.span.start_char {
+    if modifier.span.end_char != first.span.start_char {
         return None;
     }
     modifier.surface = "什麼".to_owned();

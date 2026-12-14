@@ -33519,6 +33519,31 @@ mod existence_rule_tests {
     }
 
     #[test]
+    fn noun_existence_negation_keeps_condition_and_main_clause_separate() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("時間がなければ、予約します。", "如果沒有時間，預約。"),
+            ("問題がなければ手続きを続けません。", "如果沒有問題，不繼續手續。"),
+            ("用事がなければ電話をかけてこない。", "如果沒有事，不打電話來。"),
+            ("時間があれば予約します。", "如果有時間，預約。"),
+        ] {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
+
+        let obligation = translate("時間がなければならない。", &glossary).target_text;
+        assert!(obligation.contains("必須"), "{obligation}");
+        assert!(!obligation.contains("如果"), "{obligation}");
+
+        let adjective = translate("安くなければ買いません。", &glossary).target_text;
+        assert!(adjective.contains("如果"), "{adjective}");
+        assert!(adjective.contains("不買"), "{adjective}");
+    }
+
+    #[test]
     fn nominal_conditions_leave_locative_obligation_and_proportion_alone() {
         let glossary = TranslationGlossary::new();
         for (source, expected) in [

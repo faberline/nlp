@@ -2555,6 +2555,49 @@ mod tests {
     }
 
     #[test]
+    fn named_person_titles_bind_only_a_proper_name_and_preserve_the_clause() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+
+        let positives = [
+            "田中という男は本を読む。",
+            "杉山という先生は新聞を読む。",
+            "佐藤という男は、朝に本を読む。",
+            "先生は杉山という人を呼んだ。",
+            "田中という男は、用事がなければ電話をかけてこない。",
+        ]
+        .map(|source| (source, translate(source)));
+        for (source, target) in positives {
+            assert!(
+                target.contains("一個叫田中的男人")
+                    || target.contains("一個叫杉山的老師")
+                    || target.contains("一個叫佐藤的男人")
+                    || target.contains("一個叫杉山的人"),
+                "{source}: {target}"
+            );
+            if source.contains("電話") {
+                assert!(target.contains("電話") && target.contains("不"), "{source}: {target}");
+            }
+        }
+
+        for source in [
+            "彼という男がいる。",
+            "田中という話を聞いた。",
+            "山ということを説明した。",
+            "彼は来るという話を聞いた。",
+            "田中は、先生が電話すると言った。",
+        ] {
+            let target = translate(source);
+            assert!(!target.contains("一個叫"), "{source}: {target}");
+        }
+    }
+
+    #[test]
     fn failure_subject_names_equipment_not_bathing() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         let glossary = TranslationGlossary::new();

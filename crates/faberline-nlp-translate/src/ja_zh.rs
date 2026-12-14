@@ -1672,6 +1672,7 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut pending_ijou: Option<bool> = None;
     let mut pending_appearance_link: Option<&str> = None;
     let wait_incomplete_comma_consumed = std::cell::Cell::new(false);
+    let comma_wait_return_companion = std::cell::Cell::new(None);
 
     for (seg_idx, seg) in segments.iter().enumerate() {
         let prior_ijou = pending_ijou.take();
@@ -2273,6 +2274,30 @@ pub(crate) fn translate_ja_sentence<'source>(
                             _ => false,
                         }
                     });
+                let wait_companion_move_lead = wait_incomplete_comma_lead
+                    && segments.get(seg_idx + 1).is_some_and(|next| match next {
+                        Segment::Clause { atoms, .. } => {
+                            comma_wait_companion_moves_to_return(trimmed_atoms, atoms, doc)
+                        }
+                        _ => false,
+                    });
+                let wait_companion_move_follow =
+                    seg_idx.checked_sub(1).is_some_and(|previous_idx| {
+                        match (&segments[previous_idx], seg) {
+                            (
+                                Segment::Clause {
+                                    atoms: previous,
+                                    trailing_punct: Some(comma),
+                                    ..
+                                },
+                                Segment::Clause { atoms: current, .. },
+                            ) => {
+                                matches!(comma.as_str(), "、" | "，")
+                                    && comma_wait_companion_moves_to_return(previous, current, doc)
+                            }
+                            _ => false,
+                        }
+                    });
                 let previous_preparation = previous_preparation.filter(|_| {
                     !inside_quote
                         && previous_clause_comma.is_some_and(
@@ -2314,6 +2339,9 @@ pub(crate) fn translate_ja_sentence<'source>(
                     wait_incomplete_comma_lead,
                     wait_incomplete_comma_follow,
                     wait_incomplete_comma_consumed: Some(&wait_incomplete_comma_consumed),
+                    wait_companion_move_lead,
+                    wait_companion_move_follow,
+                    comma_wait_return_companion: Some(&comma_wait_return_companion),
                     prior_meal: match segments.as_slice() {
                         [Segment::Clause { atoms: meal, trailing_punct: Some(comma), .. }, Segment::Clause { atoms: trip, .. }]
                             if matches!(comma.as_str(), "、" | "，")
@@ -6282,6 +6310,87 @@ fn return_companion_owner(source: &[Atom], marker: usize) -> Option<usize> {
     .then_some(owner)
 }
 
+fn comma_wait_return_companion_owner(source: &[Atom], marker: usize) -> Option<usize> {
+    let case = source.get(marker)?;
+    if case.is_locked
+        || case.surface != "と"
+        || case.upos != Some(Upos::Adp)
+        || case.deprel != "case"
+    {
+        return None;
+    }
+    let noun = source[..marker]
+        .iter()
+        .rev()
+        .take(2)
+        .find(|atom| atom.doc_tok_idx.is_some() && atom.doc_tok_idx == case.head)?;
+    let owner = noun.head?;
+    if noun.is_locked || noun.deprel != "obl" || !linked_joint_case(noun, case) {
+        return None;
+    }
+    let returning = source.iter().any(|atom| {
+        !atom.is_locked
+            && atom.doc_tok_idx == Some(owner)
+            && atom.deprel == "root"
+            && matches!(atom.lemma.as_deref(), Some("帰る" | "戻る"))
+    });
+    let has_destination = source.windows(2).any(|pair| {
+        matches!(pair, [place, direction]
+            if place.head == Some(owner)
+                && direction.surface == "へ"
+                && direction.upos == Some(Upos::Adp)
+                && direction.deprel == "case"
+                && direction.head == place.doc_tok_idx
+                && place.span.end_char == direction.span.start_char)
+    });
+    let end = source[..marker]
+        .iter()
+        .position(|atom| atom.doc_tok_idx == noun.doc_tok_idx)?;
+    let mut start = end;
+    while start > 0
+        && source[start - 1].head == noun.doc_tok_idx
+        && source[start - 1].deprel == "compound"
+        && source[start - 1].span.end_char == source[start].span.start_char
+    {
+        start -= 1;
+    }
+    let person_compound = source[start..=end]
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect::<String>()
+        .ends_with('者');
+    (returning && has_destination && (is_companion_person(noun) || person_compound))
+        .then_some(owner)
+}
+
+fn mark_comma_wait_return_companions(
+    groups: &mut [Bunsetsu],
+    source: &[Atom],
+    ctx: &ClauseDiscourseCtx<'_>,
+) {
+    if !ctx.wait_incomplete_comma_follow
+        || !ctx
+            .wait_incomplete_comma_consumed
+            .is_some_and(std::cell::Cell::get)
+    {
+        return;
+    }
+    for (index, case) in source.iter().enumerate() {
+        let Some(owner) = comma_wait_return_companion_owner(source, index) else {
+            continue;
+        };
+        if let Some(group) = groups.iter_mut().find(|group| {
+            group
+                .atoms
+                .iter()
+                .any(|atom| atom.doc_tok_idx == case.doc_tok_idx)
+        }) && group.atoms.iter().any(|atom| atom.head == Some(owner))
+        {
+            group.role = BunsetsuRole::TravelCompanion;
+        }
+    }
+}
+
 fn travel_manner(verb: &Atom) -> Option<&'static str> {
     match verb.lemma.as_deref().unwrap_or(&verb.surface) {
         "歩く" => Some("走"),
@@ -7859,6 +7968,9 @@ struct ClauseDiscourseCtx<'a> {
     wait_incomplete_comma_lead: bool,
     wait_incomplete_comma_follow: bool,
     wait_incomplete_comma_consumed: Option<&'a std::cell::Cell<bool>>,
+    wait_companion_move_lead: bool,
+    wait_companion_move_follow: bool,
+    comma_wait_return_companion: Option<&'a std::cell::Cell<Option<String>>>,
     prior_meal: Option<usize>,
     recovered_meal_trip: Option<trip_after_meal::RecoveredTrip>,
     measured_activity: Option<&'a std::cell::Cell<Option<MeasuredActivity>>>,
@@ -9790,6 +9902,7 @@ fn translate_clause_atoms(
     // Group into bunsetsus, then fold adnominal modifiers (`の`, prenominal `Adj`, `acl`).
     let mut grouped = group_into_bunsetsus(&norm_atoms, doc, sentence_idx);
     mark_return_arguments(&mut grouped, original_body, doc);
+    mark_comma_wait_return_companions(&mut grouped, original_body, ctx);
     if target == TargetVariant::ZhHant && !ctx.inside_quote {
         finished_go::mark_companions(
             &mut grouped,
@@ -10691,6 +10804,128 @@ fn comma_waits_for_following_root(atoms: &[Atom], next: &[Atom], doc: &Document)
         return false;
     };
     next[..root_pos].iter().all(|atom| !is_punct_atom(atom))
+}
+
+fn comma_wait_companion_moves_to_return(atoms: &[Atom], next: &[Atom], doc: &Document) -> bool {
+    if !comma_waits_for_following_root(atoms, next, doc) {
+        return false;
+    }
+    let before = core_non_punct(atoms);
+    let [.., wait, _, _] = before else {
+        return false;
+    };
+    let (Some(wait_id), Some(root)) = (wait.doc_tok_idx, wait.head) else {
+        return false;
+    };
+    if !next.iter().any(|atom| {
+        atom.doc_tok_idx == Some(root) && matches!(atom.lemma.as_deref(), Some("帰る" | "戻る"))
+    }) {
+        return false;
+    }
+    if before
+        .iter()
+        .any(|atom| !atom.is_locked && atom.surface == "一緒")
+    {
+        return false;
+    }
+    let companions: Vec<&Atom> = atoms
+        .iter()
+        .enumerate()
+        .filter_map(|(index, case)| {
+            if case.is_locked
+                || case.surface != "と"
+                || case.upos != Some(Upos::Adp)
+                || case.deprel != "case"
+            {
+                return None;
+            }
+            let noun = atoms[..index]
+                .iter()
+                .rev()
+                .take(2)
+                .find(|atom| atom.doc_tok_idx.is_some() && atom.doc_tok_idx == case.head)?;
+            let linked_person = if noun.is_locked {
+                honorific::is_bound_person(noun)
+                    && noun.span.end_char == case.span.start_char
+                    && case.head == noun.doc_tok_idx
+                    && case.deprel == "case"
+                    && case.upos == Some(Upos::Adp)
+            } else {
+                linked_joint_case(noun, case)
+            };
+            (noun.deprel == "obl"
+                && linked_person
+                && (noun.head == Some(wait_id) || wait_companion_links_duration(atoms, wait, noun)))
+            .then_some(noun)
+        })
+        .collect();
+    if companions.len() != 1
+        || !is_person_like_atom(companions[0]) && !honorific::is_bound_person(companions[0])
+    {
+        return false;
+    }
+    if next.iter().any(|atom| {
+        atom.deprel == "nsubj" && atom.head == Some(root)
+            || !atom.is_locked && atom.surface == "一緒"
+    }) {
+        return false;
+    }
+    let Some(root_position) = next.iter().position(|atom| atom.doc_tok_idx == Some(root)) else {
+        return false;
+    };
+    let [place, direction] = &next[..root_position] else {
+        return false;
+    };
+    if place.head != Some(root)
+        || direction.surface != "へ"
+        || direction.upos != Some(Upos::Adp)
+        || direction.deprel != "case"
+        || direction.head != place.doc_tok_idx
+        || next[root_position + 1..].iter().any(|atom| {
+            !is_punct_atom(atom)
+                && !(atom.upos == Some(Upos::Aux)
+                    && matches!(
+                        (atom.surface.as_str(), atom.lemma.as_deref()),
+                        ("まし" | "ます", Some("ます")) | ("た", _)
+                    ))
+        })
+    {
+        return false;
+    }
+    true
+}
+
+fn wait_companion_links_duration(atoms: &[Atom], wait: &Atom, companion: &Atom) -> bool {
+    let (Some(wait_id), Some(companion_head)) = (wait.doc_tok_idx, companion.head) else {
+        return false;
+    };
+    let Some(wait_position) = atoms
+        .iter()
+        .position(|atom| atom.doc_tok_idx == Some(wait_id))
+    else {
+        return false;
+    };
+    let Some(wait_span_start) = atoms.get(wait_position).map(|atom| atom.span.start_char) else {
+        return false;
+    };
+    (0..wait_position).any(|start| {
+        let (amount, focus) = duration_focus::amount_atoms(&atoms[start..wait_position], true);
+        let valid = focus == duration_focus::Focus::Emphasis
+            && !amount.is_empty()
+            && atoms[wait_position - 1].span.end_char == wait_span_start
+            && amount
+                .iter()
+                .any(|atom| atom.doc_tok_idx == Some(companion_head))
+            && amount.iter().any(|atom| atom.head == Some(wait_id))
+            && {
+                let surface: String = amount.iter().map(|atom| atom.surface.as_str()).collect();
+                elapsed_duration_surface(&surface).is_some()
+            };
+        if !valid {
+            return false;
+        }
+        true
+    })
 }
 
 fn try_translate_keigo_or_mirative(
@@ -16264,6 +16499,15 @@ fn translate_clause_bunsetsus(
         }
         ElapsedDurationScope::WaitIncomplete => Some(format!("還沒等滿{}就", duration.text)),
     });
+    let comma_wait_owner = ctx
+        .wait_incomplete_comma_lead
+        .then(|| {
+            elapsed
+                .as_ref()
+                .filter(|duration| duration.scope == ElapsedDurationScope::WaitIncomplete)
+                .map(|duration| duration.owner)
+        })
+        .flatten();
     let mut elapsed_duration = elapsed.as_ref().and_then(|duration| {
         (duration.scope == ElapsedDurationScope::Plain).then(|| duration.text.clone())
     });
@@ -17373,7 +17617,18 @@ fn translate_clause_bunsetsus(
                 } else {
                     render_bunsetsu_np(&b, target)
                 };
-                if let Some(marker) = motion
+                let waited_for_object = comma_wait_owner.is_some_and(|wait| {
+                    b.case_particle.as_deref() == Some("を")
+                        && b.atoms
+                            .iter()
+                            .any(|atom| atom.deprel == "obj" && atom.head == Some(wait))
+                });
+                if waited_for_object
+                    && let (Some(prefix), Some(duration)) =
+                        (elapsed_prefix.as_mut(), elapsed.as_ref())
+                {
+                    *prefix = format!("等{text}還不到{}", duration.text);
+                } else if let Some(marker) = motion
                     .filter(|m| !m.expressed_by_verb)
                     .and_then(|m| route_marker(&b, source, m.head))
                 {
@@ -18077,25 +18332,33 @@ fn translate_clause_bunsetsus(
             pre_verb_mods.retain(|m| m != "正在");
             post_verb_mods.retain(|m| m != "了");
         } else {
+            let move_wait_companion = ctx.wait_companion_move_lead
+                && comma_wait_owner.is_some()
+                && to_complements.len() == 1
+                && ctx.comma_wait_return_companion.is_some();
             for (np, _) in to_complements.drain(..) {
-                obliques.push(PlacedArg {
-                    text: format!("跟{np}"),
-                    case_particle: Some("と".to_owned()),
-                    is_instrument_de: false,
-                    is_progressive_place: false,
-                    is_spatial_made: false,
-                    temporal_made_time: None,
-                    is_event_time: false,
-                    is_building_floor: false,
-                    deadline_endpoint: DeadlineEndpoint::Calendar,
-                    deadline_has_detached_negation: false,
-                    is_event_time_ni: false,
-                    transfer_dative: false,
-                    physical_goal_head: None,
-                    household_goal_head: None,
-                    focused_goal_head: None,
-                    completed_go_place: None,
-                });
+                if move_wait_companion && let Some(companion) = ctx.comma_wait_return_companion {
+                    companion.set(Some(format!("跟{np}")));
+                } else {
+                    obliques.push(PlacedArg {
+                        text: format!("跟{np}"),
+                        case_particle: Some("と".to_owned()),
+                        is_instrument_de: false,
+                        is_progressive_place: false,
+                        is_spatial_made: false,
+                        temporal_made_time: None,
+                        is_event_time: false,
+                        is_building_floor: false,
+                        deadline_endpoint: DeadlineEndpoint::Calendar,
+                        deadline_has_detached_negation: false,
+                        is_event_time_ni: false,
+                        transfer_dative: false,
+                        physical_goal_head: None,
+                        household_goal_head: None,
+                        focused_goal_head: None,
+                        completed_go_place: None,
+                    });
+                }
             }
         }
     }
@@ -18704,6 +18967,12 @@ fn translate_clause_bunsetsus(
         && ctx
             .wait_incomplete_comma_consumed
             .is_some_and(std::cell::Cell::get);
+    let mut carried_wait_companion = if comma_wait_follow && ctx.wait_companion_move_follow {
+        ctx.comma_wait_return_companion
+            .and_then(std::cell::Cell::take)
+    } else {
+        None
+    };
     if comma_wait_follow && let Some(consumed) = ctx.wait_incomplete_comma_consumed {
         consumed.set(false);
     }
@@ -18741,6 +19010,9 @@ fn translate_clause_bunsetsus(
         if comma_wait_follow && overt_subject_marker {
             parts.push("就".to_owned());
         }
+    }
+    if let Some(companion) = carried_wait_companion.take() {
+        parts.push(companion);
     }
     if (ctx.in_kuseni_follow || ctx.in_noni_follow) && sconj_prefix.is_none() {
         parts.push("卻".to_owned());
@@ -22656,6 +22928,53 @@ fn is_broadcast_news_modifier(modifier: &[Atom], news: &Atom) -> bool {
         && genitive.span.end_char == news.span.start_char
 }
 
+fn comma_wait_return_companion(
+    companion: &Bunsetsu,
+    destination: &Bunsetsu,
+    source: &[Atom],
+    ctx: Option<&ClauseDiscourseCtx<'_>>,
+) -> bool {
+    let Some(ctx) = ctx else {
+        return false;
+    };
+    if !ctx.wait_incomplete_comma_follow
+        || !ctx
+            .wait_incomplete_comma_consumed
+            .is_some_and(std::cell::Cell::get)
+    {
+        return false;
+    }
+    let Some(action) = source.iter().find(|atom| {
+        !atom.is_locked
+            && atom.deprel == "root"
+            && matches!(atom.lemma.as_deref(), Some("帰る" | "戻る"))
+    }) else {
+        return false;
+    };
+    let Some(action_id) = action.doc_tok_idx else {
+        return false;
+    };
+    let companion_linked = source.iter().enumerate().any(|(index, case)| {
+        case.surface == "と"
+            && comma_wait_return_companion_owner(source, index) == Some(action_id)
+            && companion.atoms.iter().any(|atom| {
+                atom.doc_tok_idx == case.doc_tok_idx
+                    || atom.span.start_char <= case.span.start_char
+                        && case.span.end_char <= atom.span.end_char
+            })
+    });
+    let destination_linked = destination.case_particle.as_deref() == Some("へ")
+        && source.windows(2).any(|pair| {
+            matches!(pair, [place, case]
+                if place.head == Some(action_id)
+                    && case.surface == "へ"
+                    && case.deprel == "case"
+                    && case.head == place.doc_tok_idx
+                    && destination.atoms.iter().any(|atom| atom.doc_tok_idx == case.doc_tok_idx))
+        });
+    companion_linked && destination_linked
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
@@ -22832,7 +23151,8 @@ fn merge_adnominal_bunsetsus(
                 if let Some(mut to_b) = res.pop_if(|prev| {
                     ends_in_coord_to(prev)
                         && !(target == TargetVariant::ZhHant
-                            && (partner_before_elapsed(prev, &b, source)
+                            && (comma_wait_return_companion(prev, &b, source, ctx)
+                                || partner_before_elapsed(prev, &b, source)
                                 || elapsed_relative_after_coord(prev, &b, source, None)))
                         && !matches!(
                             b.role,

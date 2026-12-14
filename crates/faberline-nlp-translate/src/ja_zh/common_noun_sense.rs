@@ -223,7 +223,7 @@ pub(super) fn bind(
     }
     if allow_katakana {
         bind_trip_destination(atoms, locks, honorifics, doc, chars);
-        bind_named_composer(atoms, locks, honorifics, doc, chars);
+        bind_named_person(atoms, locks, honorifics, doc, chars);
         bind_appositions(atoms, locks, honorifics, doc, chars);
     }
     for index in 1..atoms.len() {
@@ -386,58 +386,133 @@ fn bind_trip_destination(
     atoms.splice(lodging_index..lodging_index + 3, [joined]);
 }
 
-fn bind_named_composer(
+fn named_person_title(atom: &Atom, doc: &Document) -> bool {
+    super::is_person_like_atom(atom)
+        || matches!(atom.surface.as_str(), "男" | "女")
+        || atom.surface.chars().count() > 1
+            && ["家", "者", "師", "員", "官", "士"]
+                .iter()
+                .any(|suffix| atom.surface.ends_with(suffix))
+        || atom
+            .doc_tok_idx
+            .and_then(|index| doc.tokens.get(index))
+            .is_some_and(|token| token.sem_class == Some(faberline_nlp::doc::SemanticClass::Person))
+}
+
+fn named_person_span(atoms: &[Atom], marker_index: usize) -> Option<std::ops::Range<usize>> {
+    let last_index = marker_index.checked_sub(1)?;
+    let last = &atoms[last_index];
+    if last.is_locked || last.doc_tok_idx.is_none() {
+        return None;
+    }
+    if last.upos == Some(Upos::Propn) {
+        return Some(last_index..marker_index);
+    }
+    if last.upos != Some(Upos::Noun) {
+        return None;
+    }
+
+    let mut start = last_index;
+    while start > 0 {
+        let previous = &atoms[start - 1];
+        let current = &atoms[start];
+        if previous.is_locked
+            || previous.upos != Some(Upos::Noun)
+            || previous.deprel != "compound"
+            || previous.head != current.doc_tok_idx
+            || previous.span.end_char != current.span.start_char
+        {
+            break;
+        }
+        start -= 1;
+    }
+    let name = &atoms[start..marker_index];
+    let text = name
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect::<String>();
+    (name.len() > 1
+        && name.len() <= 4
+        && name.iter().all(|atom| atom.upos == Some(Upos::Noun))
+        && text.chars().count() <= 4
+        && text.chars().all(super::is_han))
+    .then_some(start..marker_index)
+}
+
+fn bind_named_person(
     atoms: &mut Vec<Atom>,
     locks: &SpanLockTable,
     honorifics: Option<&super::honorific::HonorificContext>,
     doc: &Document,
     chars: &[char],
 ) {
-    let Some(index) = atoms.windows(3).position(|w| {
-        let [name, marker, title] = w else {
-            return false;
-        };
-        !name.is_locked
-            && !marker.is_locked
-            && !title.is_locked
-            && name.surface == "リスト"
-            && marker.surface == "という"
-            && marker.deprel == "case"
-            && marker.head == name.doc_tok_idx
-            && name.doc_tok_idx.is_some()
-            && title.doc_tok_idx.is_some()
-            && name.deprel == "obl"
-            && title.deprel == "nsubj"
-            && name.head.is_some()
-            && name.head == title.head
-            && title.surface == "作曲家"
-            && name.span.end_char == marker.span.start_char
-            && marker.span.end_char == title.span.start_char
-            && !locks.locks.iter().any(|lock| {
-                lock.source_span.start_char < title.span.end_char
-                    && name.span.start_char < lock.source_span.end_char
-            })
-            && !honorifics.is_some_and(|state| {
-                state.span_is_quoted(name.span, doc, chars)
-                    || state.span_is_quoted(title.span, doc, chars)
-            })
-            && {
-                let proper =
-                    faberline_nlp::lexicon::ja::lookup_ja_gloss(&name.surface, Some(Upos::Propn));
-                proper.is_some() && render(&name.surface, name.lemma.as_deref()) == proper
-            }
+    let Some(marker_index) = atoms.iter().position(|atom| {
+        !atom.is_locked
+            && atom.surface == "という"
+            && atom.upos == Some(Upos::Adp)
+            && atom.deprel == "case"
     }) else {
         return;
     };
-    let name = &atoms[index];
-    let title = &atoms[index + 2];
-    let name_text = render(&name.surface, name.lemma.as_deref()).unwrap_or(&name.surface);
+
+    let Some(name_range) = named_person_span(atoms, marker_index) else {
+        return;
+    };
+    let title_index = marker_index + 1;
+    let Some(title) = atoms.get(title_index) else {
+        return;
+    };
+    let name = &atoms[name_range.clone()];
+    let marker = &atoms[marker_index];
+    let Some(last_name) = name.last() else {
+        return;
+    };
+    if title.is_locked
+        || !named_person_title(title, doc)
+        || title.doc_tok_idx.is_none()
+        || marker.head != last_name.doc_tok_idx
+        || name[..name.len() - 1]
+            .iter()
+            .zip(&name[1..])
+            .any(|(part, next)| {
+                part.is_locked
+                    || part.deprel != "compound"
+                    || part.head != next.doc_tok_idx
+                    || part.span.end_char != next.span.start_char
+            })
+        || last_name.deprel != "obl"
+        || last_name.head.is_none()
+        || last_name.head != title.head
+        || !matches!(title.deprel.as_str(), "nsubj" | "obj" | "obl")
+        || last_name.span.end_char != marker.span.start_char
+        || marker.span.end_char != title.span.start_char
+        || locks.locks.iter().any(|lock| {
+            lock.source_span.start_char < title.span.end_char
+                && name[0].span.start_char < lock.source_span.end_char
+        })
+        || honorifics.is_some_and(|state| {
+            name.iter()
+                .any(|atom| state.span_is_quoted(atom.span, doc, chars))
+                || state.span_is_quoted(title.span, doc, chars)
+        })
+    {
+        return;
+    }
+    let name_surface = name
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect::<String>();
+    let name_text = if name.len() == 1 {
+        render(&name_surface, name[0].lemma.as_deref()).unwrap_or(&name_surface)
+    } else {
+        &name_surface
+    };
     let title_text = translate_single_ja_term(&title.surface, title.lemma.as_deref(), title.upos);
     let mut subject = title.clone();
-    subject.span.start_char = name.span.start_char;
-    subject.surface = format!("{title_text}{name_text}");
+    subject.span.start_char = name[0].span.start_char;
+    subject.surface = format!("一個叫{name_text}的{title_text}");
     subject.is_locked = true;
-    atoms.splice(index..index + 3, [subject]);
+    atoms.splice(name_range.start..=title_index, [subject]);
 }
 
 fn bind_appositions(
@@ -2537,7 +2612,7 @@ mod tests {
         };
         let person = translate("リストという作曲家が交響曲を書いた。");
         assert!(
-            person.contains("作曲家李斯特") && person.contains("交響曲"),
+            person.contains("李斯特") && person.contains("作曲家") && person.contains("交響曲"),
             "{person}"
         );
         let list = translate("作曲家のリストを見た。");
@@ -2581,7 +2656,10 @@ mod tests {
                 "{source}: {target}"
             );
             if source.contains("電話") {
-                assert!(target.contains("電話") && target.contains("不"), "{source}: {target}");
+                assert!(
+                    target.contains("電話") && target.contains("不"),
+                    "{source}: {target}"
+                );
             }
         }
 
@@ -2591,10 +2669,48 @@ mod tests {
             "山ということを説明した。",
             "彼は来るという話を聞いた。",
             "田中は、先生が電話すると言った。",
+            "「田中という男が来た。」と先生が言った。",
         ] {
             let target = translate(source);
             assert!(!target.contains("一個叫"), "{source}: {target}");
         }
+
+        let mut named = TranslationGlossary::new();
+        named.domain_terms.push(GlossaryEntry {
+            canonical: "田中".to_owned(),
+            surfaces: vec!["田中".to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, "張三".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let locked = analyze_and_translate(
+            "田中という男は本を読む。",
+            &options,
+            &named,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            locked.target_text.contains("張三"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(
+            locked.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = locked.target_text.find("張三").unwrap();
+        let target_start_char = locked.target_text[..target_start].chars().count();
+        assert_eq!(
+            locked.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "張三".chars().count()
+            }
+        );
     }
 
     #[test]

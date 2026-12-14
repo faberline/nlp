@@ -311,7 +311,11 @@ mod tests {
             ("姉はあまり勉強しない。", "姊姊不太學習。"),
             ("あまり食べないし、あまり飲まない。", "不太吃，而且不太喝。"),
         ] {
-            assert_eq!(translate(source, TargetVariant::ZhHant), expected, "{source}");
+            assert_eq!(
+                translate(source, TargetVariant::ZhHant),
+                expected,
+                "{source}"
+            );
         }
     }
 
@@ -328,14 +332,38 @@ mod tests {
 
     #[test]
     fn reported_negative_verbs_keep_the_reporting_phrase() {
-        for source in [
-            "彼はあまり来なかったそうです。",
-            "この機械はあまり故障しないそうです。",
+        for (source, control, action) in [
+            (
+                "彼はあまり来なかったそうです。",
+                "彼は来なかったそうです。",
+                "來",
+            ),
+            (
+                "この機械はあまり故障しないそうです。",
+                "この機械は故障しないそうです。",
+                "故障",
+            ),
         ] {
             let target = translate(source, TargetVariant::ZhHant);
-            assert!(!target.contains("不太不") && !target.contains("不太沒有"), "{target}");
-            assert!(target.contains("那樣"), "{target}");
+            let plain = translate(control, TargetVariant::ZhHant);
+            assert!(
+                !target.contains("不太不") && !target.contains("不太沒有"),
+                "{target}"
+            );
+            let target_report = target.rsplit_once(action).unwrap().1;
+            let plain_report = plain.rsplit_once(action).unwrap().1;
+            assert_eq!(target_report, plain_report, "{source}");
         }
+    }
+
+    #[test]
+    fn potential_action_keeps_its_current_order_when_unmatched() {
+        let target = translate("私はあまり参加できない。", TargetVariant::ZhHant);
+        assert!(
+            target.contains("參加") && target.contains("能夠"),
+            "{target}"
+        );
+        assert!(!target.starts_with("我不太能夠參加"), "{target}");
     }
 
     #[test]

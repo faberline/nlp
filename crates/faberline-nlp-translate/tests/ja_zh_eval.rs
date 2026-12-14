@@ -605,6 +605,42 @@ fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+const AMARI_NEGATIVE_GROUPS: [&str; 2] = ["amari_negative", "amari_negative_control"];
+const AMARI_NEGATIVE_ROWS_PER_GROUP: usize = 8;
+
+fn parse_amari_negative_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text.lines().next() != Some(HEADER) {
+        return Err("amari_negative_dev_v1.tsv header mismatch".to_owned());
+    }
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    if rows.len() != AMARI_NEGATIVE_ROWS_PER_GROUP * AMARI_NEGATIVE_GROUPS.len() {
+        return Err("expected 16 amari negative dev rows".to_owned());
+    }
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(AMARI_NEGATIVE_GROUPS) {
+        return Err("expected amari_negative and amari_negative_control groups".to_owned());
+    }
+    for group in AMARI_NEGATIVE_GROUPS {
+        if rows.iter().filter(|row| row.phenomenon == group).count()
+            != AMARI_NEGATIVE_ROWS_PER_GROUP
+        {
+            return Err(format!("expected 8 rows in {group}"));
+        }
+    }
+    let mut sources = HashSet::new();
+    if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
+        return Err("duplicate Japanese source".to_owned());
+    }
+    Ok(rows)
+}
+
 #[test]
 fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
@@ -632,6 +668,107 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
         "report\tdirect_prohibition_bank_sha256\t{}",
         sha256_hex(&bank)
     );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+fn fake_amari_negative_bank() -> String {
+    let mut text = format!("{HEADER}\n");
+    for group in AMARI_NEGATIVE_GROUPS {
+        for index in 1..=AMARI_NEGATIVE_ROWS_PER_GROUP {
+            writeln!(
+                text,
+                "amari-{group}-{index}\tdev\tdaily\t{group}\t例文{group}{index}。\t譯文{group}{index}。\t替代譯文{group}{index}。"
+            )
+            .unwrap();
+        }
+    }
+    text
+}
+
+#[test]
+fn amari_negative_dev_bank_validates_header_rows_groups_sources_and_alts() {
+    let valid = fake_amari_negative_bank();
+    let rows = parse_amari_negative_dev(&valid).unwrap();
+    assert_eq!(rows.len(), 16);
+    assert_eq!(
+        rows[0].refs,
+        ["譯文amari_negative1。", "替代譯文amari_negative1。"]
+    );
+    assert_eq!(rows[0].set, Split::Dev);
+
+    let first_id = "amari-amari_negative-1";
+    let second_id = "amari-amari_negative-2";
+    let duplicate_id = valid.replace(second_id, first_id);
+    assert!(
+        parse_amari_negative_dev(&duplicate_id)
+            .err()
+            .expect("duplicate id must fail")
+            .contains("duplicate id")
+    );
+
+    let first_source = "例文amari_negative1。";
+    let second_source = "例文amari_negative2。";
+    let duplicate_source = valid.replace(second_source, first_source);
+    assert!(
+        parse_amari_negative_dev(&duplicate_source)
+            .err()
+            .expect("duplicate source must fail")
+            .contains("duplicate Japanese source")
+    );
+    assert!(
+        parse_amari_negative_dev(&valid.replace("\tdev\t", "\ttest\t"))
+            .err()
+            .expect("test rows must fail")
+            .contains("only dev")
+    );
+    assert!(
+        parse_amari_negative_dev(&valid.replace("amari_negative_control", "other"))
+            .err()
+            .expect("unknown groups must fail")
+            .contains("groups")
+    );
+    assert!(
+        parse_amari_negative_dev(&valid.replace("\t例文amari_negative1。\t", "\t\t"))
+            .err()
+            .expect("empty source must fail")
+            .contains("empty source")
+    );
+    assert!(
+        parse_amari_negative_dev(&valid.replacen(HEADER, "id\tset", 1))
+            .err()
+            .expect("wrong header must fail")
+            .contains("header mismatch")
+    );
+    assert!(
+        parse_amari_negative_dev(&valid.replace("\t譯文amari_negative1。\t", "\t\t"))
+            .err()
+            .expect("empty primary reference must fail")
+            .contains("empty primary reference")
+    );
+    assert!(parse_amari_negative_dev(&valid.replace("\t替代譯文amari_negative1。", "\t")).is_ok());
+}
+
+#[test]
+fn ja_zh_hant_amari_negative_dev_report() {
+    let path = data_dir().join("amari_negative_dev_v1.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read amari_negative_dev_v1.tsv");
+    let rows = parse_amari_negative_dev(&bank)
+        .unwrap_or_else(|e| panic!("amari_negative_dev_v1.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tamari_negative_bank_sha256\t{}", sha256_hex(&bank));
     for (key, agg) in aggregate(&rows, &scored) {
         if key.starts_with("dev/") {
             println!(

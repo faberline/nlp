@@ -17082,6 +17082,11 @@ fn translate_clause_bunsetsus(
                 }
                 post_verb_mods.retain(|modifier| modifier != "了");
             }
+            verb_sense::TelephoneCallForce::PoliteRequest => {
+                if !pre_verb_mods.iter().any(|modifier| modifier == "請") {
+                    pre_verb_mods.push("請".to_owned());
+                }
+            }
             verb_sense::TelephoneCallForce::Prohibition => {
                 pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
                 if !pre_verb_mods.iter().any(|modifier| modifier == "不要") {

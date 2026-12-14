@@ -109,6 +109,10 @@ fn like(atom: &Atom, words: &[&str]) -> bool {
             .is_some_and(|lemma| words.contains(&lemma))
 }
 
+pub(super) fn wall_noun_sense(atom: &Atom) -> Option<&'static str> {
+    (!atom.is_locked && atom.upos == Some(Upos::Noun) && like(atom, &["壁"])).then_some("牆壁")
+}
+
 // Preserve the noun's original surface and grammatical identity for rendering.
 pub(super) fn bind(
     atoms: &mut Vec<Atom>,
@@ -247,8 +251,7 @@ pub(super) fn bind(
                     && predicate.is_some()
                     && endpoint.head == predicate
                     && endpoint.deprel == "obj"
-                    && endpoint.upos == Some(Upos::Noun)
-                    && like(endpoint, &["壁"])
+                    && wall_noun_sense(endpoint).is_some()
                 {
                     endpoint.lemma = Some(CONNECTED_WALL.to_owned());
                 }
@@ -2430,12 +2433,12 @@ mod tests {
 
     #[test]
     fn wall_noun_sense_requires_an_unlocked_common_noun() {
-        assert!(is_wall_noun(&noun("壁", false)));
-        assert!(!is_wall_noun(&noun("壁", true)));
-        assert!(!is_wall_noun(&noun("家", false)));
+        assert_eq!(wall_noun_sense(&noun("壁", false)), Some("牆壁"));
+        assert_eq!(wall_noun_sense(&noun("壁", true)), None);
+        assert_eq!(wall_noun_sense(&noun("家", false)), None);
         let mut verb = noun("壁", false);
         verb.upos = Some(Upos::Verb);
-        assert!(!is_wall_noun(&verb));
+        assert_eq!(wall_noun_sense(&verb), None);
     }
 
     #[test]

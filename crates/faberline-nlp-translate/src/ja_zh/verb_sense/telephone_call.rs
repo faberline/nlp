@@ -117,6 +117,21 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
         ) {
             return None;
         }
+        let verb_surface: String = chars
+            .get(verb.span.start_char..verb.span.end_char)?
+            .iter()
+            .collect();
+        let kanji_kakeru = verb_surface.contains('掛')
+            || verb
+                .lemma
+                .as_deref()
+                .is_some_and(|lemma| lemma.contains('掛'));
+        if kanji_kakeru
+            && marker.surface == "に"
+            && super::super::common_noun_sense::wall_noun_sense(candidate).is_some()
+        {
+            return None;
+        }
         recipient = true;
     }
 
@@ -134,7 +149,9 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
         && verb.deprel == "advcl"
         && root.is_some_and(|root| linked(verb, root, "advcl"))
         && source.iter().any(|atom| {
-            atom.surface == "で" && atom.deprel == "mark" && linked(atom, verb, "mark")
+            matches!(atom.surface.as_str(), "て" | "で")
+                && atom.deprel == "mark"
+                && linked(atom, verb, "mark")
         });
     if verb.deprel != "root" && !incoming && !detached_action && !request_link {
         return None;
@@ -169,6 +186,8 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
         });
     let force = if polite_negative_request {
         TelephoneCallForce::PoliteNegativeRequest
+    } else if request_link {
+        TelephoneCallForce::PoliteRequest
     } else if prohibited {
         TelephoneCallForce::Prohibition
     } else if is_negative && is_past {
@@ -184,6 +203,128 @@ pub(super) fn recognize(source: &[Atom], doc: &Document, chars: &[char]) -> Opti
         recipient,
         past: is_past,
     })
+}
+
+fn render_physical_phone_hanging(
+    atoms: &[Atom],
+    sentence: usize,
+    clause: usize,
+    span: Span,
+    source: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let phone = atoms.iter().find(|atom| atom.surface == "電話")?;
+    let phone_case = atoms
+        .iter()
+        .find(|atom| atom.surface == "を" && linked(atom, phone, "case"))?;
+    if phone.is_locked
+        || phone.upos != Some(Upos::Noun)
+        || phone_case.is_locked
+        || !adjacent(phone, phone_case)
+    {
+        return None;
+    }
+    let verb = atoms
+        .iter()
+        .find(|atom| is_kakeru(atom) && atom.deprel == "root" && linked(phone, atom, "obj"))?;
+    let verb_surface: String = source
+        .get(verb.span.start_char..verb.span.end_char)?
+        .iter()
+        .collect();
+    if !verb_surface.contains('掛') {
+        return None;
+    }
+    let phone_objects = atoms
+        .iter()
+        .filter(|atom| atom.deprel == "obj" && atom.head == verb.doc_tok_idx)
+        .count();
+    if phone_objects != 1 {
+        return None;
+    }
+    let support = atoms.iter().find(|atom| {
+        atom.deprel == "obl"
+            && atom.head == verb.doc_tok_idx
+            && atoms.iter().any(|marker| {
+                marker.head == atom.doc_tok_idx && marker.deprel == "case" && marker.surface == "に"
+            })
+            && !is_time_argument(atom, source)
+    })?;
+    let support_sense = super::super::common_noun_sense::wall_noun_sense(support)?;
+    let support_case = atoms.iter().find(|marker| {
+        marker.head == support.doc_tok_idx && marker.deprel == "case" && marker.surface == "に"
+    })?;
+    let root_id = verb.doc_tok_idx?;
+    let subject = atoms.iter().find(|atom| {
+        atom.deprel == "nsubj"
+            && atom.head == Some(root_id)
+            && atoms.iter().any(|marker| {
+                marker.head == atom.doc_tok_idx
+                    && marker.deprel == "case"
+                    && matches!(marker.surface.as_str(), "は" | "が")
+            })
+    });
+    let subject_text = match subject {
+        Some(atom) => Some(read_nominal(std::slice::from_ref(atom))?.text()),
+        None => None,
+    };
+    let support_text = support_sense.strip_suffix('壁').unwrap_or(support_sense);
+    let past = atoms
+        .iter()
+        .any(|atom| atom.deprel == "aux" && atom.head == Some(root_id) && atom.surface == "た");
+    let mut included = HashSet::from([
+        phone.doc_tok_idx?,
+        phone_case.doc_tok_idx?,
+        verb.doc_tok_idx?,
+        support.doc_tok_idx?,
+        support_case.doc_tok_idx?,
+    ]);
+    if let Some(subject) = subject {
+        included.insert(subject.doc_tok_idx?);
+        let marker = atoms.iter().find(|marker| {
+            marker.head == subject.doc_tok_idx
+                && marker.deprel == "case"
+                && matches!(marker.surface.as_str(), "は" | "が")
+        })?;
+        included.insert(marker.doc_tok_idx?);
+    }
+    let mut punct = String::new();
+    for atom in atoms {
+        if atom
+            .doc_tok_idx
+            .is_some_and(|index| included.contains(&index))
+        {
+            continue;
+        }
+        if atom.upos == Some(Upos::Aux)
+            && atom.head == Some(root_id)
+            && matches!(atom.surface.as_str(), "ます" | "まし" | "た" | "だ")
+        {
+            included.insert(atom.doc_tok_idx?);
+        } else if atom.upos == Some(Upos::Punct)
+            && matches!(atom.surface.as_str(), "。" | "！" | "!")
+        {
+            punct = localize_punct(&atom.surface);
+            included.insert(atom.doc_tok_idx?);
+        } else {
+            return None;
+        }
+    }
+    let text = format!(
+        "{}把電話掛在{support_text}上{}{punct}",
+        subject_text.as_deref().unwrap_or_default(),
+        if past { "了" } else { "" }
+    );
+    Some((
+        text.clone(),
+        vec![ClauseAlignment {
+            clause,
+            sentence,
+            source_span: span,
+            target_span: Span {
+                start_char: 0,
+                end_char: text.chars().count(),
+            },
+        }],
+    ))
 }
 
 pub(super) fn render_sentence(
@@ -203,7 +344,9 @@ pub(super) fn render_sentence(
     if atoms.iter().any(|atom| atom.is_locked) || verified != Some(*span) {
         return None;
     }
-    let call = recognize(atoms, doc, source)?;
+    let Some(call) = recognize(atoms, doc, source) else {
+        return render_physical_phone_hanging(atoms, sentence, *clause, *span, source);
+    };
     let phone = atoms.iter().find(|atom| atom.surface == "電話")?;
     let verb = atoms
         .iter()
@@ -218,9 +361,16 @@ pub(super) fn render_sentence(
         .iter()
         .find(|atom| atom.surface == "を" && linked(atom, phone, "case"))?;
     included.insert(phone_case.doc_tok_idx?);
-    if call.incoming {
+    if call.incoming
+        || matches!(
+            call.force,
+            TelephoneCallForce::PoliteRequest | TelephoneCallForce::PoliteNegativeRequest
+        )
+    {
         let te = atoms.iter().find(|atom| {
-            atom.surface == "て" && atom.deprel == "mark" && linked(atom, verb, "mark")
+            matches!(atom.surface.as_str(), "て" | "で")
+                && atom.deprel == "mark"
+                && linked(atom, verb, "mark")
         })?;
         included.insert(te.doc_tok_idx?);
     }
@@ -286,7 +436,9 @@ pub(super) fn render_sentence(
             continue;
         }
         let auxiliary = atom.upos == Some(Upos::Aux)
-            && atom.head == Some(root_id)
+            && (atom.head == Some(root_id)
+                || call.force == TelephoneCallForce::PoliteNegativeRequest
+                    && atom.head == verb.doc_tok_idx)
             && matches!(
                 atom.surface.as_str(),
                 "まし" | "ます" | "た" | "だ" | "ない" | "なかっ" | "ん"
@@ -304,6 +456,12 @@ pub(super) fn render_sentence(
     }
 
     let phrase = match call.force {
+        TelephoneCallForce::PoliteRequest => format!(
+            "請打電話{}",
+            recipient_text
+                .as_deref()
+                .map_or_else(String::new, |name| format!("給{name}"))
+        ),
         TelephoneCallForce::PoliteNegativeRequest => format!(
             "請不要打電話{}",
             recipient_text
@@ -363,11 +521,12 @@ pub(super) fn render_sentence(
         ),
     };
     let subject_text = subject_text.unwrap_or_default();
-    let punctuation = atoms.last()?;
-    let text = format!(
-        "{subject_text}{phrase}{}",
-        localize_punct(&punctuation.surface)
-    );
+    let punctuation = atoms
+        .last()
+        .filter(|atom| atom.upos == Some(Upos::Punct))
+        .map(|atom| localize_punct(&atom.surface))
+        .unwrap_or_default();
+    let text = format!("{subject_text}{phrase}{punctuation}");
     let target_span = Span {
         start_char: 0,
         end_char: text.chars().count(),

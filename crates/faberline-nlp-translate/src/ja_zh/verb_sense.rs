@@ -36,10 +36,12 @@ pub(super) struct TelephoneCall {
     pub past: bool,
 }
 
+#[derive(PartialEq, Eq)]
 pub(super) enum TelephoneCallForce {
     Normal,
     Negative,
     NegativePast,
+    PoliteRequest,
     Prohibition,
     PoliteNegativeRequest,
 }

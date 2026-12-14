@@ -2754,6 +2754,10 @@ mod tests {
             ("杉山という先生は新聞を読む。", "一個叫杉山的老師"),
             ("佐藤という女性は本を読む。", "一個叫佐藤的女性"),
             ("佐藤という男性は本を読む。", "一個叫佐藤的男性"),
+            ("佐藤という作曲家が交響曲を書いた。", "一個叫佐藤的作曲家"),
+            ("佐藤という医師が診察を始めた。", "一個叫佐藤的醫師"),
+            ("小林という店員を呼んだ。", "一個叫小林的店員"),
+            ("田中という作家は本を書く。", "一個叫田中的作家"),
             ("田中という人物が来た。", "一個叫田中的人物"),
             ("田中という学生は本を読む。", "一個叫田中的學生"),
             ("私は田中という先生に会った。", "一個叫田中的老師"),
@@ -2807,6 +2811,8 @@ mod tests {
             "「田中という男が来た。」と先生が言った。",
             "誰かが「杉山という先生」と書いた。",
             "田中という先生の書いた本を読んだ。",
+            "田中という国家が存続した。",
+            "田中という手が助けた。",
             "患者という先生が集まった。",
             "研究者という男が来た。",
             "日本という男が来た。",
@@ -2822,6 +2828,42 @@ mod tests {
                 "{source}: {target}"
             );
         }
+
+        let modifier = translate("鈴木という先生の説明を聞いた。");
+        assert!(!modifier.contains("一個叫"), "{modifier}");
+        assert!(
+            modifier.contains("老師") && modifier.contains("說明"),
+            "{modifier}"
+        );
+
+        let unlisted_name = translate("森という研究者が結果を発表した。");
+        assert!(!unlisted_name.contains("一個叫"), "{unlisted_name}");
+        assert!(
+            unlisted_name.contains("森") && unlisted_name.contains("研究者"),
+            "{unlisted_name}"
+        );
+
+        let mut actor_name = TranslationGlossary::new();
+        actor_name.actors.push(GlossaryEntry {
+            canonical: "森".to_owned(),
+            surfaces: vec!["森".to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, "森".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let actor_named = analyze_and_translate(
+            "森という研究者が結果を発表した。",
+            &options,
+            &actor_name,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            actor_named.target_text.contains("一個叫森的研究者"),
+            "{}",
+            actor_named.target_text
+        );
+        assert_eq!(actor_named.glossary_hits.len(), 1);
 
         let list_target = translate("リストという作曲家が交響曲を書いた。");
         assert!(list_target.contains("作曲家李斯特"), "{list_target}");

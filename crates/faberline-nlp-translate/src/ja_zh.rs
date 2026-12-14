@@ -33650,10 +33650,6 @@ mod existence_rule_tests {
                 "如果沒有問題，不持續手續。",
             ),
             (
-                "用事がなければ電話をかけてこない。",
-                "如果沒事，掛上電話，不來。",
-            ),
-            (
                 "先生は資料がなければ説明します。",
                 "如果老師沒有資料，說明。",
             ),
@@ -33675,6 +33671,35 @@ mod existence_rule_tests {
 
         let animate = translate("彼が家にいなければ説明します。", &glossary).target_text;
         assert!(!animate.contains("如果沒有他"), "{animate}");
+    }
+
+    #[test]
+    fn root_noun_existence_condition_keeps_negative_and_main_clause_polarity() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "連絡がなければ確認を開始しない。",
+            "必要がなければ作業を省略します。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.contains("如果沒有"), "{source}: {output}");
+            assert!(!output.contains("如果連絡") && !output.contains("如果必要"), "{output}");
+        }
+
+        let modified = translate("先生は重要な資料がなければ説明します。", &glossary).target_text;
+        assert!(modified.contains("老師沒有重要資料"), "{modified}");
+
+        let condition = translate("用事がなければ。", &glossary).target_text;
+        assert!(condition.contains("如果沒事"), "{condition}");
+    }
+
+    #[test]
+    fn noun_condition_does_not_replace_the_separate_main_clause_translation() {
+        let glossary = TranslationGlossary::new();
+        let condition = translate("用事がなければ。", &glossary).target_text;
+        let main = translate("電話をかけてこない。", &glossary).target_text;
+        let combined = translate("用事がなければ電話をかけてこない。", &glossary).target_text;
+        let expected = format!("{}，{main}", condition.trim_end_matches('。'));
+        assert_eq!(combined, expected);
     }
 
     #[test]

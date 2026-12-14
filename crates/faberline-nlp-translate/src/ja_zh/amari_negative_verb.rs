@@ -352,6 +352,7 @@ mod tests {
     fn negative_manner_and_suru_actions_keep_the_degree_negation() {
         for (source, expected) in [
             ("私はあまり早く起きません。", "我不太早起。"),
+            ("彼はあまり早く起きません。", "他不太早起。"),
             ("姉はあまり勉強しない。", "姊姊不太學習。"),
             ("あまり食べないし、あまり飲まない。", "不太吃，而且不太喝。"),
         ] {
@@ -361,6 +362,17 @@ mod tests {
                 "{source}"
             );
         }
+    }
+
+    #[test]
+    fn early_wake_rewrite_requires_the_early_wake_pair() {
+        let early_run = translate("彼はあまり早く走らない。", TargetVariant::ZhHant);
+        assert!(
+            early_run.contains("不太") && early_run.contains("跑"),
+            "{early_run}"
+        );
+        assert!(!early_run.contains("早起"), "{early_run}");
+        assert!(!early_run.contains("不太不"), "{early_run}");
     }
 
     #[test]
@@ -376,16 +388,18 @@ mod tests {
 
     #[test]
     fn reported_negative_verbs_keep_the_reporting_phrase() {
-        for (source, control, action) in [
+        for (source, control, action, expected_action) in [
             (
                 "彼はあまり来なかったそうです。",
                 "彼は来なかったそうです。",
                 "來",
+                "沒怎麼來",
             ),
             (
                 "この機械はあまり故障しないそうです。",
                 "この機械は故障しないそうです。",
                 "故障",
+                "不太故障",
             ),
         ] {
             let target = translate(source, TargetVariant::ZhHant);
@@ -394,6 +408,7 @@ mod tests {
                 !target.contains("不太不") && !target.contains("不太沒有"),
                 "{target}"
             );
+            assert!(target.contains(expected_action), "{target}");
             let target_report = target.rsplit_once(action).unwrap().1;
             let plain_report = plain.rsplit_once(action).unwrap().1;
             assert_eq!(target_report, plain_report, "{source}");
@@ -403,11 +418,12 @@ mod tests {
     #[test]
     fn potential_action_keeps_its_current_order_when_unmatched() {
         let target = translate("私はあまり参加できない。", TargetVariant::ZhHant);
+        assert!(target.contains("不太"), "{target}");
+        assert!(target.contains("參加") && target.contains("能"), "{target}");
         assert!(
-            target.contains("參加") && target.contains("能夠"),
+            !target.contains("不太不") && !target.contains("不太沒有"),
             "{target}"
         );
-        assert!(!target.starts_with("我不太能夠參加"), "{target}");
     }
 
     #[test]

@@ -605,6 +605,47 @@ fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
+fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text.lines().next() != Some(HEADER) {
+        return Err("indefinite_dev_v1.tsv header mismatch".to_owned());
+    }
+    let lines: Vec<_> = text
+        .lines()
+        .skip(1)
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    if lines.iter().any(|line| line.split('\t').count() != 7) {
+        return Err("indefinite_dev_v1.tsv rows must have seven columns".to_owned());
+    }
+    if lines
+        .iter()
+        .any(|line| line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("indefinite development bank must contain only dev rows".to_owned());
+    }
+
+    let rows = parse_challenge(text)?;
+    if rows.len() != 16 {
+        return Err("indefinite development bank must contain 16 rows".to_owned());
+    }
+    let mut sources = HashSet::new();
+    if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
+        return Err("indefinite development bank has duplicate source sentences".to_owned());
+    }
+    let targets = rows
+        .iter()
+        .filter(|row| row.phenomenon == "indefinite")
+        .count();
+    let controls = rows
+        .iter()
+        .filter(|row| row.phenomenon == "indefinite_control")
+        .count();
+    if targets != 8 || controls != 8 || targets + controls != rows.len() {
+        return Err("indefinite development bank must contain 8 targets and 8 controls".to_owned());
+    }
+    Ok(rows)
+}
+
 #[test]
 fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
@@ -617,6 +658,120 @@ fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
     assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
     let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
     assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
+}
+
+#[test]
+fn indefinite_dev_bank_parser_enforces_header_split_shape_and_unique_sentences() {
+    let mut valid = vec![HEADER.to_owned()];
+    let target_sources = [
+        "何かを買った。",
+        "何かを読んでいる。",
+        "何かを選んでいない。",
+        "何かを見つけなかった。",
+        "何か新しい店ができた。",
+        "何か大切な資料は残っていない。",
+        "何かの理由で配送が遅れた。",
+        "何かの都合で店は開かなかった。",
+    ];
+    let control_sources = [
+        "何を買いましたか。",
+        "何を読みましたか。",
+        "何を選びましたか。",
+        "何を見つけましたか。",
+        "誰かが来ましたか。",
+        "どこで資料を読みますか。",
+        "まだ注文していない。",
+        "昨日は誰も来なかった。",
+    ];
+    for i in 0..8 {
+        valid.push(format!(
+            "it{i}\tdev\tdaily\tindefinite\t{}\t某樣東西。\t",
+            target_sources[i]
+        ));
+        valid.push(format!(
+            "ic{i}\tdev\tdaily\tindefinite_control\t{}\t什麼？\t",
+            control_sources[i]
+        ));
+    }
+    let valid = valid.join("\n");
+    assert_eq!(parse_indefinite_dev(&valid).unwrap().len(), 16);
+    assert!(parse_indefinite_dev(&valid.replacen(HEADER, "wrong header", 1)).is_err());
+    assert!(parse_indefinite_dev(&valid.replace("\t\n", "\n")).is_err());
+    assert!(parse_indefinite_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let duplicate_id = format!("{valid}\n{}", valid.lines().nth(1).unwrap());
+    assert!(parse_indefinite_dev(&duplicate_id).is_err());
+    let duplicate_source = valid.replacen("何を読みましたか。", "何を買いましたか。", 1);
+    assert!(parse_indefinite_dev(&duplicate_source).is_err());
+    let fifteen = valid.lines().take(16).collect::<Vec<_>>().join("\n");
+    assert!(parse_indefinite_dev(&fifteen).is_err());
+    let seven_targets_nine_controls = valid.replacen("\tindefinite\t", "\tindefinite_control\t", 1);
+    assert_eq!(
+        seven_targets_nine_controls
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').nth(3) == Some("indefinite"))
+            .count(),
+        7
+    );
+    assert_eq!(
+        seven_targets_nine_controls
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').nth(3) == Some("indefinite_control"))
+            .count(),
+        9
+    );
+    assert!(parse_indefinite_dev(&seven_targets_nine_controls).is_err());
+    let unbalanced_groups = valid.replace("\tindefinite_control\t", "\tindefinite\t");
+    assert!(parse_indefinite_dev(&unbalanced_groups).is_err());
+}
+
+#[test]
+fn indefinite_scorer_accepts_an_alternate_reference() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let output = analyze_and_translate(
+        "水を飲む。",
+        &options,
+        &TranslationGlossary::new(),
+        None,
+        Backend::Onnx,
+    )
+    .unwrap()
+    .target_text;
+    let row = Row {
+        id: "score-alt".to_owned(),
+        set: Split::Dev,
+        phenomenon: "indefinite".to_owned(),
+        ja: "水を飲む。".to_owned(),
+        refs: vec![format!("{}錯", output.trim()), output.trim().to_owned()],
+    };
+    let result = score_row(&row, &TranslationGlossary::new());
+    assert_eq!(result.chrf, 100.0);
+    assert!(result.exact);
+}
+
+#[test]
+fn indefinite_scorer_uses_primary_when_no_alternate_is_present() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let output = analyze_and_translate(
+        "水を飲む。",
+        &options,
+        &TranslationGlossary::new(),
+        None,
+        Backend::Onnx,
+    )
+    .unwrap()
+    .target_text;
+    let row = Row {
+        id: "score-primary".to_owned(),
+        set: Split::Dev,
+        phenomenon: "indefinite".to_owned(),
+        ja: "水を飲む。".to_owned(),
+        refs: vec![format!("{}錯", output.trim())],
+    };
+    let result = score_row(&row, &TranslationGlossary::new());
+    assert!(result.chrf < 100.0);
+    assert!(!result.exact);
 }
 
 #[test]
@@ -650,26 +805,11 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
 fn ja_zh_hant_indefinite_dev_report() {
     let path = data_dir().join("indefinite_dev_v1.tsv");
     let bank = std::fs::read_to_string(&path).expect("read indefinite_dev_v1.tsv");
-    let rows = parse_challenge(&bank)
-        .unwrap_or_else(|e| panic!("indefinite_dev_v1.tsv: {e}"));
-    let mut seen_sources = HashSet::new();
-    for row in &rows {
-        assert_eq!(row.set, Split::Dev, "indefinite bank must be dev-only");
-        assert!(seen_sources.insert(row.ja.as_str()), "duplicate source sentence");
-    }
-    let target = rows.iter().filter(|row| row.phenomenon == "indefinite").count();
-    let controls = rows
-        .iter()
-        .filter(|row| row.phenomenon == "indefinite_control")
-        .count();
-    assert_eq!((target, controls), (8, 8));
+    let rows = parse_indefinite_dev(&bank).unwrap_or_else(|e| panic!("indefinite_dev_v1.tsv: {e}"));
 
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
-    println!(
-        "report\tindefinite_bank_sha256\t{}",
-        sha256_hex(&bank)
-    );
+    println!("report\tindefinite_bank_sha256\t{}", sha256_hex(&bank));
     for (key, agg) in aggregate(&rows, &scored) {
         if key.starts_with("dev/") {
             println!(

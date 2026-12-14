@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+iv01	dev	daily	indefinite	机の上に何かを置いた。	把某樣東西放在桌上。	把某件東西放在桌上。
+iv02	dev	daily	indefinite	休憩中に何かを読んでいる。	休息時正在看些東西。	休息時正在讀某樣東西。
+iv03	dev	daily	indefinite	まだ何かを選んでいない。	還沒有選任何東西。	還沒選好某樣東西。
+iv04	dev	daily	indefinite	先ほど何かを落とさなかった。	剛才沒有弄掉任何東西。	剛才沒有讓某樣東西掉下去。
+iv05	dev	daily	indefinite	何か大切な資料が届いている。	已收到某份重要資料。	有一份重要資料送到了。
+iv06	dev	daily	indefinite	何か大きな音は聞こえない。	聽不見什麼大的聲音。	聽不到任何大的聲響。
+iv07	dev	daily	indefinite	何かの理由で配送が遅れている。	配送因某個原因而延遲。	因為某個原因，配送一直延誤。
+iv08	dev	daily	indefinite	何かの事情で店は開かなかった。	店因為某些情況沒有營業。	店因某些情況而沒有開門。
+iv09	dev	daily	indefinite_control	何か必要な物はありますか。	有什麼需要的東西嗎？	有沒有需要的東西？
+iv10	dev	daily	indefinite_control	何か新しい話を聞きましたか。	有聽到什麼新消息嗎？	有聽見什麼新消息嗎？
+iv11	dev	daily	indefinite_control	何を買いましたか。	買了什麼？	買了什麼東西？
+iv12	dev	daily	indefinite_control	何を読みましたか。	看了什麼？	讀了什麼？
+iv13	dev	daily	indefinite_control	まだ注文していない。	還沒下訂。	還沒有訂購。
+iv14	dev	daily	indefinite_control	昨日は連絡がなかった。	昨天沒有消息。	昨天沒有人聯絡。
+iv15	dev	daily	indefinite_control	誰が会議を始めましたか。	誰開始了會議？	是誰開始會議的？
+iv16	dev	daily	indefinite_control	どこに資料を置きましたか。	把資料放在哪裡？	資料放在哪裡了？

@@ -1,0 +1,22 @@
+# Japanese indefinite 何か development bank
+
+This first-party bank contains 16 ordinary sentences for development. It compares
+indefinite uses of `何か` with real questions and nearby controls. It has eight
+target sentences and eight controls. Every row uses the shared seven-column
+header. All rows are `dev` rows.
+
+The target rows cover `何かを` with a verb, `何か` before a noun phrase, and
+`何かの` before a noun. They include affirmative and negative statements in
+present and past forms. The controls include genuine `何か` questions, `何を`
+questions, negative statements without `何か`, and questions with other
+question words.
+
+The Japanese sentences and Taiwan Traditional Chinese references were written
+for this bank. The alternate reference may be empty. This bank uses the
+repository's MIT licence and contains no held-out rows.
+
+Run the focused report from the workspace root:
+
+```sh
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_indefinite_dev_report -- --exact --nocapture
+```

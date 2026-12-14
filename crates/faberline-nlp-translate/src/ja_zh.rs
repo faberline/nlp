@@ -16996,28 +16996,6 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
-    if target == TargetVariant::ZhHant && rare_frequency_targets.iter().any(|target| target.past) {
-        post_verb_mods.retain(|modifier| modifier != "了");
-        let sentence = source.iter().find_map(|atom| {
-            atom.doc_tok_idx
-                .and_then(|idx| doc.tokens.get(idx))
-                .map(|token| token.sentence)
-        });
-        let has_explicit_time = sentence.is_some_and(|sentence| {
-            rare_frequency_has_explicit_time(doc, sentence, &rare_frequency_targets)
-        }) || source.iter().any(|atom| {
-            calendar::is_date(atom)
-                || calendar::is_interval(atom)
-                || is_daypart_surface(&atom.surface)
-                || is_clock_atom(atom)
-                || temporal_glossary::is_verified_noon(atom)
-        }) || !temporal_others.is_empty()
-            || obliques.iter().any(|oblique| oblique.is_event_time)
-            || !first_steps.is_empty();
-        if !has_explicit_time {
-            temporal_others.insert(0, "以前".to_owned());
-        }
-    }
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
     let unfinished_reading = source.windows(6).any(|w| {
@@ -18819,6 +18797,29 @@ fn translate_clause_bunsetsus(
     }
     parts.extend(made_endpoints);
     parts.extend(result_value);
+    let rare_frequency_past =
+        target == TargetVariant::ZhHant && rare_frequency_targets.iter().any(|target| target.past);
+    if rare_frequency_past {
+        post_verb_mods.retain(|modifier| modifier != "了");
+        let sentence = source.iter().find_map(|atom| {
+            atom.doc_tok_idx
+                .and_then(|idx| doc.tokens.get(idx))
+                .map(|token| token.sentence)
+        });
+        let has_explicit_time = sentence.is_some_and(|sentence| {
+            rare_frequency_has_explicit_time(doc, sentence, &rare_frequency_targets)
+        }) || source.iter().any(|atom| {
+            calendar::is_date(atom)
+                || calendar::is_interval(atom)
+                || is_daypart_surface(&atom.surface)
+                || is_clock_atom(atom)
+                || temporal_glossary::is_verified_noon(atom)
+        });
+        if !has_explicit_time && let Some(position) = parts.iter().position(|part| part == "很少")
+        {
+            parts.insert(position, "以前".to_owned());
+        }
+    }
     let is_change_of_state_you =
         raw_clause.contains("ようになり") || raw_clause.contains("ようになった");
     let trailing_change_le = if (completed_departure

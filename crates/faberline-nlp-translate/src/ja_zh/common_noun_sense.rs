@@ -2412,6 +2412,32 @@ mod tests {
 
     use super::*;
 
+    fn noun(surface: &str, locked: bool) -> Atom {
+        Atom {
+            span: Span {
+                start_char: 0,
+                end_char: surface.chars().count(),
+            },
+            surface: surface.to_owned(),
+            lemma: None,
+            upos: Some(Upos::Noun),
+            doc_tok_idx: Some(0),
+            head: None,
+            deprel: "root".to_owned(),
+            is_locked: locked,
+        }
+    }
+
+    #[test]
+    fn wall_noun_sense_requires_an_unlocked_common_noun() {
+        assert!(is_wall_noun(&noun("壁", false)));
+        assert!(!is_wall_noun(&noun("壁", true)));
+        assert!(!is_wall_noun(&noun("家", false)));
+        let mut verb = noun("壁", false);
+        verb.upos = Some(Upos::Verb);
+        assert!(!is_wall_noun(&verb));
+    }
+
     #[test]
     fn eye_with_a_side_uses_a_taiwanese_compound() {
         let output = analyze_and_translate(

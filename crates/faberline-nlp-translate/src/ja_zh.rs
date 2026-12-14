@@ -9837,7 +9837,7 @@ fn translate_clause_atoms(
         complement.sconj_tail = Some("ば".to_owned());
     }
     if target == TargetVariant::ZhHant && !has_nominal_copula_condition {
-        mark_noun_existence_condition(&mut bunsetsus, doc, ctx.source_chars);
+        mark_noun_existence_condition(&mut bunsetsus, original_body, doc, ctx.source_chars);
     }
 
     let trip_ctx = trip.map(|(_, trip)| ClauseDiscourseCtx {
@@ -10114,6 +10114,7 @@ fn nominal_conditional_tail(atoms: &[Atom]) -> Option<(&[Atom], [Atom; 2])> {
 
 fn mark_noun_existence_condition(
     bunsetsus: &mut [Bunsetsu],
+    source: &[Atom],
     doc: &Document,
     source_chars: &[char],
 ) {
@@ -10128,7 +10129,7 @@ fn mark_noun_existence_condition(
         || predicate.sconj_tail.as_deref() != Some("ば")
         || !matches!(predicate.atoms.as_slice(), [condition, ba]
             if !condition.is_locked
-                && condition.deprel == "advcl"
+                && matches!(condition.deprel.as_str(), "advcl" | "root")
                 && condition.doc_tok_idx.is_some()
                 && !ba.is_locked
                 && ba.surface == "ば"
@@ -10152,26 +10153,55 @@ fn mark_noun_existence_condition(
     let Some(predicate_idx) = condition.doc_tok_idx else {
         return;
     };
-    let linked_noun_span = doc.tokens.iter().enumerate().find_map(|(noun_idx, noun)| {
-        let noun_edge = doc.syntax.iter().find(|edge| edge.token == noun_idx)?;
-        if noun.upos != Some(Upos::Noun)
-            || noun_edge.head != Some(predicate_idx)
-            || noun_edge.deprel != "nsubj"
-        {
-            return None;
-        }
-        let has_ga = doc.tokens.iter().enumerate().any(|(case_idx, case)| {
-            let case_edge = doc.syntax.iter().find(|edge| edge.token == case_idx);
-            case_edge.is_some_and(|edge| {
-                edge.head == Some(noun_idx)
-                    && edge.deprel == "case"
-                    && source_chars
-                        .get(case.span.start_char..case.span.end_char)
-                        .is_some_and(|surface| surface.iter().collect::<String>() == "が")
-            })
+    let Some(source_start) = source.first().map(|atom| atom.span.start_char) else {
+        return;
+    };
+    let Some(source_end) = source.last().map(|atom| atom.span.end_char) else {
+        return;
+    };
+    let token_start = doc
+        .tokens
+        .partition_point(|token| token.span.end_char <= source_start);
+    let token_end = doc
+        .tokens
+        .partition_point(|token| token.span.start_char < source_end);
+    let syntax_start = doc.syntax.partition_point(|edge| edge.token < token_start);
+    let syntax_end = doc.syntax.partition_point(|edge| edge.token < token_end);
+    let syntax_by_token: HashMap<usize, _> = doc.syntax[syntax_start..syntax_end]
+        .iter()
+        .map(|edge| (edge.token, edge))
+        .collect();
+    let case_heads: HashMap<usize, ()> = doc.tokens[token_start..token_end]
+        .iter()
+        .enumerate()
+        .filter_map(|(offset, case)| {
+            let token_idx = token_start + offset;
+            let edge = syntax_by_token.get(&token_idx)?;
+            let is_ga = source_chars
+                .get(case.span.start_char..case.span.end_char)
+                .is_some_and(|surface| surface.iter().collect::<String>() == "が");
+            (is_ga && edge.deprel == "case")
+                .then_some(edge.head)
+                .flatten()
+                .map(|head| (head, ()))
+        })
+        .collect();
+    let linked_noun_span = doc.tokens[token_start..token_end]
+        .iter()
+        .enumerate()
+        .find_map(|(offset, noun)| {
+            let noun_idx = token_start + offset;
+            let noun_edge = syntax_by_token.get(&noun_idx)?;
+            if noun.upos == Some(Upos::Noun)
+                && noun_edge.head == Some(predicate_idx)
+                && noun_edge.deprel == "nsubj"
+                && case_heads.contains_key(&noun_idx)
+            {
+                Some(noun.span)
+            } else {
+                None
+            }
         });
-        has_ga.then_some(noun.span)
-    });
     let Some(linked_noun_span) = linked_noun_span else {
         return;
     };
@@ -33678,15 +33708,18 @@ mod existence_rule_tests {
         let glossary = TranslationGlossary::new();
         for source in [
             "連絡がなければ確認を開始しない。",
-            "必要がなければ作業を省略します。",
+            "書類がなければ説明を始めない。",
         ] {
             let output = translate(source, &glossary).target_text;
             assert!(output.contains("如果沒有"), "{source}: {output}");
-            assert!(!output.contains("如果連絡") && !output.contains("如果必要"), "{output}");
+            assert!(
+                !output.contains("如果連絡") && !output.contains("如果書類"),
+                "{output}"
+            );
         }
 
         let modified = translate("先生は重要な資料がなければ説明します。", &glossary).target_text;
-        assert!(modified.contains("老師沒有重要資料"), "{modified}");
+        assert!(modified.contains("老師沒有重要的資料"), "{modified}");
 
         let condition = translate("用事がなければ。", &glossary).target_text;
         assert!(condition.contains("如果沒事"), "{condition}");

@@ -34702,11 +34702,90 @@ mod negative_intention_scope_tests {
 
 #[cfg(test)]
 mod rare_frequency_scope_tests {
+    use super::{Atom, Bunsetsu, BunsetsuRole, rare_frequency_negation_targets};
     use crate::{
         GlossaryEntry, TargetVariant, TranslateOptions, TranslatedDocument, TranslationGlossary,
         analyze_and_translate,
     };
+    use faberline_nlp::Span;
+    use faberline_nlp::doc::Upos;
     use faberline_nlp::doc::model::Backend;
+
+    fn atom(
+        id: usize,
+        surface: &str,
+        lemma: Option<&str>,
+        upos: Upos,
+        deprel: &str,
+        head: Option<usize>,
+        span: (usize, usize),
+    ) -> Atom {
+        let (start_char, end_char) = span;
+        Atom {
+            span: Span {
+                start_char,
+                end_char,
+            },
+            surface: surface.to_owned(),
+            lemma: lemma.map(str::to_owned),
+            upos: Some(upos),
+            doc_tok_idx: Some(id),
+            head,
+            deprel: deprel.to_owned(),
+            is_locked: false,
+        }
+    }
+
+    fn group(role: BunsetsuRole, atoms: Vec<Atom>) -> Bunsetsu {
+        Bunsetsu {
+            atoms,
+            role,
+            case_particle: None,
+            sconj_tail: None,
+            sfp_tail: None,
+        }
+    }
+
+    fn rare_adverb(head: usize) -> Bunsetsu {
+        group(
+            BunsetsuRole::Adv,
+            vec![atom(
+                1,
+                "滅多に",
+                None,
+                Upos::Adv,
+                "advmod",
+                Some(head),
+                (0, 3),
+            )],
+        )
+    }
+
+    fn negative_action(action_id: usize, lemma: &str) -> Bunsetsu {
+        group(
+            BunsetsuRole::Predicate,
+            vec![
+                atom(
+                    action_id,
+                    "怒ら",
+                    Some(lemma),
+                    Upos::Verb,
+                    "root",
+                    None,
+                    (3, 5),
+                ),
+                atom(
+                    action_id + 1,
+                    "ない",
+                    None,
+                    Upos::Aux,
+                    "aux",
+                    Some(action_id),
+                    (5, 7),
+                ),
+            ],
+        )
+    }
 
     fn translate(text: &str, glossary: &TranslationGlossary) -> TranslatedDocument {
         analyze_and_translate(
@@ -34837,12 +34916,92 @@ mod rare_frequency_scope_tests {
     }
 
     #[test]
-    fn rare_frequency_keeps_a_compound_call_negation_on_the_linked_action() {
-        let glossary = TranslationGlossary::new();
-        let translated = translate("彼は滅多に電話をかけてこない。", &glossary).target_text;
-        assert!(translated.contains("掛上電話"), "{translated}");
-        assert!(translated.contains("不來"), "{translated}");
-        assert!(!translated.contains("不生氣"), "{translated}");
+    fn rare_frequency_negation_targets_require_the_same_action_id() {
+        let same_action = vec![rare_adverb(3), negative_action(3, "怒る")];
+        let targets = rare_frequency_negation_targets(&same_action);
+        let [target] = targets.as_slice() else {
+            panic!("expected the adverb to target its linked negative action");
+        };
+        assert_eq!(target.adverb_head, 3);
+        assert_eq!(target.predicate_action, 3);
+
+        let cross_action = vec![
+            rare_adverb(3),
+            group(
+                BunsetsuRole::Predicate,
+                vec![
+                    atom(
+                        3,
+                        "かけ",
+                        Some("かける"),
+                        Upos::Verb,
+                        "advcl",
+                        Some(4),
+                        (3, 5),
+                    ),
+                    atom(4, "来", Some("来る"), Upos::Verb, "root", None, (5, 7)),
+                    atom(5, "ない", None, Upos::Aux, "aux", Some(4), (7, 9)),
+                ],
+            ),
+        ];
+        assert!(rare_frequency_negation_targets(&cross_action).is_empty());
+    }
+
+    #[test]
+    fn rare_frequency_does_not_cross_a_nonadjacent_suru_stem() {
+        let groups = vec![
+            rare_adverb(2),
+            group(
+                BunsetsuRole::Predicate,
+                vec![
+                    atom(
+                        2,
+                        "外食",
+                        Some("外食"),
+                        Upos::Verb,
+                        "advcl",
+                        Some(4),
+                        (3, 5),
+                    ),
+                    atom(3, "を", None, Upos::Adp, "case", Some(2), (5, 6)),
+                    atom(4, "し", Some("する"), Upos::Verb, "root", None, (6, 7)),
+                    atom(5, "ない", None, Upos::Aux, "aux", Some(4), (7, 9)),
+                ],
+            ),
+        ];
+        assert!(rare_frequency_negation_targets(&groups).is_empty());
+    }
+
+    #[test]
+    fn phone_te_kuru_fixture_keeps_rare_and_negative_actions_distinct() {
+        let groups = vec![
+            rare_adverb(4),
+            group(
+                BunsetsuRole::Obj,
+                vec![
+                    atom(2, "電話", None, Upos::Noun, "obj", Some(4), (3, 5)),
+                    atom(3, "を", None, Upos::Adp, "case", Some(2), (5, 6)),
+                ],
+            ),
+            group(
+                BunsetsuRole::Predicate,
+                vec![
+                    atom(
+                        4,
+                        "かけ",
+                        Some("かける"),
+                        Upos::Verb,
+                        "advcl",
+                        Some(6),
+                        (6, 8),
+                    ),
+                    atom(5, "て", None, Upos::Sconj, "mark", Some(4), (8, 9)),
+                    atom(6, "こ", Some("来る"), Upos::Verb, "root", None, (9, 10)),
+                    atom(7, "ない", None, Upos::Aux, "aux", Some(6), (10, 12)),
+                ],
+            ),
+        ];
+        assert!(rare_frequency_negation_targets(&groups).is_empty());
     }
 
     #[test]

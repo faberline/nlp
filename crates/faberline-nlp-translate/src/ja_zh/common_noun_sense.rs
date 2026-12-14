@@ -415,6 +415,8 @@ fn named_person_title(atoms: &[Atom], doc: &Document) -> bool {
                 | "医師"
                 | "医者"
                 | "店員"
+                | "係員"
+                | "講師"
                 | "研究者"
                 | "看護師"
                 | "教授"
@@ -497,6 +499,76 @@ fn has_non_person_semantics(span: Span, doc: &Document, source_name: &str) -> bo
         })
 }
 
+fn compound_name_source_evidence(
+    span: Span,
+    source_name: &str,
+    doc: &Document,
+    chars: &[char],
+) -> bool {
+    if source_name.ends_with('者') || lookup_ja(source_name).is_some() {
+        return false;
+    }
+    let tokens: Vec<_> = doc
+        .tokens
+        .iter()
+        .enumerate()
+        .filter(|(_, token)| {
+            token.span.start_char >= span.start_char && token.span.end_char <= span.end_char
+        })
+        .collect();
+    let Some((_, first)) = tokens.first() else {
+        return false;
+    };
+    let Some((last_index, last)) = tokens.last() else {
+        return false;
+    };
+    if tokens.len() < 2
+        || first.span.start_char != span.start_char
+        || last.span.end_char != span.end_char
+        || tokens
+            .iter()
+            .any(|(_, token)| token.upos != Some(Upos::Noun))
+        || !(has_name_entity(span, doc)
+            || tokens.iter().any(|(_, token)| {
+                chars
+                    .get(token.span.start_char..token.span.end_char)
+                    .is_some_and(|surface| {
+                        let surface: String = surface.iter().collect();
+                        lookup_ja(&surface).is_none_or(|entry| entry.counterpart.is_none())
+                    })
+            }))
+    {
+        return false;
+    }
+    let edges: Vec<_> = tokens
+        .iter()
+        .filter_map(|(index, token)| {
+            doc.syntax
+                .iter()
+                .find(|edge| edge.token == *index && edge.span == token.span)
+        })
+        .collect();
+    edges.len() == tokens.len()
+        && edges
+            .windows(2)
+            .all(|pair| pair[0].deprel == "compound" && pair[0].head == Some(pair[1].token))
+        && edges.last().is_some_and(|edge| edge.deprel == "obl")
+        && edges.last().is_some_and(|edge| edge.token == *last_index)
+}
+
+fn name_syntax_head(span: Span, doc: &Document) -> Option<(usize, String, Option<usize>)> {
+    let (index, token) = doc.tokens.iter().enumerate().rev().find(|(_, token)| {
+        token.span.end_char == span.end_char
+            && token.span.start_char >= span.start_char
+            && token.span.end_char <= span.end_char
+    })?;
+    let edge = doc
+        .syntax
+        .iter()
+        .find(|edge| edge.token == index && edge.span == token.span)?;
+    Some((index, edge.deprel.clone(), edge.head))
+}
+
 fn named_person_span(
     atoms: &[Atom],
     marker_index: usize,
@@ -506,7 +578,9 @@ fn named_person_span(
 ) -> Option<std::ops::Range<usize>> {
     let last_index = marker_index.checked_sub(1)?;
     let last = &atoms[last_index];
-    if matches!(last.surface.as_str(), "さん" | "氏") || last.doc_tok_idx.is_none() {
+    if matches!(last.surface.as_str(), "さん" | "氏")
+        || last.doc_tok_idx.is_none() && !last.is_locked
+    {
         return None;
     }
     let mut start = last_index;
@@ -578,14 +652,7 @@ fn named_person_span(
             && token.span.end_char <= span.end_char
             && token.upos == Some(Upos::Propn)
     });
-    let unglossed_component = name
-        .iter()
-        .any(|atom| lookup_ja(&atom.surface).is_none_or(|entry| entry.counterpart.is_none()));
-    let compound_name = name.len() > 1
-        && name.iter().all(|atom| atom.upos == Some(Upos::Noun))
-        && !source_name.ends_with('者')
-        && (has_name_entity(span, doc) || unglossed_component)
-        && lookup_ja(&source_name).is_none();
+    let compound_name = compound_name_source_evidence(span, &source_name, doc, chars);
     (actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
         .then_some(start..marker_index)
 }
@@ -623,16 +690,20 @@ fn bind_named_person(
             start_char: atoms[name_range.start].span.start_char,
             end_char: atoms[marker_index - 1].span.end_char,
         };
-        let last_name = &atoms[marker_index - 1];
-        if marker.head != last_name.doc_tok_idx
-            || last_name.deprel != "obl"
-            || last_name.head.is_none()
-            || last_name.head != title.head
+        let Some((name_head_index, name_relation, name_governor)) =
+            name_syntax_head(name_span, doc)
+        else {
+            marker_index += 1;
+            continue;
+        };
+        if marker.head != Some(name_head_index)
+            || name_relation != "obl"
+            || name_governor != title.head
             || !matches!(
                 title.deprel.as_str(),
                 "nsubj" | "obj" | "iobj" | "obl" | "conj"
             )
-            || last_name.span.end_char != marker.span.start_char
+            || name_span.end_char != marker.span.start_char
             || marker.span.end_char != atoms[title_start].span.start_char
             || locks.locks.iter().any(|lock| {
                 lock.source_span.start_char < title.span.end_char
@@ -2885,6 +2956,8 @@ mod tests {
             "田中という先生の書いた本を読んだ。",
             "田中という国家が存続した。",
             "田中という手が助けた。",
+            "杉山という会社が存続した。",
+            "杉山という組織が活動した。",
             "患者という先生が集まった。",
             "研究者という男が来た。",
             "山という人物が集まった。",
@@ -3073,6 +3146,19 @@ mod tests {
             );
         }
 
+        let lecturer_modifier = translate("野々村という講師の説明を聞いた。", &actors);
+        assert!(
+            !lecturer_modifier.target_text.contains("一個叫"),
+            "{}",
+            lecturer_modifier.target_text
+        );
+        assert!(
+            lecturer_modifier.target_text.contains("講師")
+                && lecturer_modifier.target_text.contains("說明"),
+            "{}",
+            lecturer_modifier.target_text
+        );
+
         let handed_off = translate(
             "野々村という講師は、佐伯という学生に課題を渡した。",
             &actors,
@@ -3125,10 +3211,11 @@ mod tests {
             .push(person("sugiyama_name", "杉山", "李四"));
         let locked = translate("杉山という先生は新聞を読む。", &domain_name);
         assert!(
-            locked.target_text.contains("一個叫李四的老師"),
+            !locked.target_text.contains("一個叫"),
             "{}",
             locked.target_text
         );
+        assert_eq!(locked.target_text.matches("李四").count(), 1);
         assert_eq!(locked.glossary_hits.len(), 1);
         assert_eq!(
             locked.glossary_hits[0].source_span,
@@ -3141,6 +3228,34 @@ mod tests {
         let target_start_char = locked.target_text[..target_start].chars().count();
         assert_eq!(
             locked.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "李四".chars().count()
+            }
+        );
+
+        let mut actor_name = TranslationGlossary::new();
+        actor_name
+            .actors
+            .push(person("sugiyama_person", "杉山", "李四"));
+        let named = translate("杉山という先生は新聞を読む。", &actor_name);
+        assert!(
+            named.target_text.contains("一個叫李四的老師"),
+            "{}",
+            named.target_text
+        );
+        assert_eq!(named.glossary_hits.len(), 1);
+        assert_eq!(
+            named.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = named.target_text.find("李四").unwrap();
+        let target_start_char = named.target_text[..target_start].chars().count();
+        assert_eq!(
+            named.glossary_hits[0].target_span,
             Span {
                 start_char: target_start_char,
                 end_char: target_start_char + "李四".chars().count()

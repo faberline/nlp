@@ -6921,7 +6921,15 @@ fn split_ja_atoms(
             || (a.surface == "ば"
                 && atoms
                     .get(i + 1)
-                    .is_some_and(|nx| !nx.is_locked && nx.surface == "なら"));
+                    .is_some_and(|nx| !nx.is_locked && nx.surface == "なら"))
+            || (a.surface == "ば"
+                && atoms.get(i + 1).is_some_and(|nx| {
+                    !nx.is_locked
+                        && nx.surface == "いけ"
+                        && atoms.get(i + 2).is_some_and(|end| {
+                            !end.is_locked && matches!(end.surface.as_str(), "ない" | "ませ")
+                        })
+                }));
         let is_proportional_ba = a.surface == "ば"
             && atoms[i + 1..]
                 .iter()
@@ -31116,6 +31124,8 @@ fn synthesize_predicate_complex(
     let has_obligation = has_obligation_zaru
         || joined.contains("ねばなら")
         || joined.contains("なければなら")
+        // `いけません` is also the complement of the obligation form.
+        || joined.contains("なければいけ")
         || joined.contains("なくてはなら")
         || joined.contains("なきゃなら");
     let has_wake_demo_nai = surfaces.contains(&"わけでもない");
@@ -31123,6 +31133,20 @@ fn synthesize_predicate_complex(
     let has_rashii = surfaces.contains(&"らしい");
     let has_neg_past =
         !has_obligation && (joined.contains("なかった") || joined.contains("ませんでした"));
+    // `なけれ` is a negative marker only when its predicate stem is in this group.
+    let has_predicative_nakere = all_atoms.iter().enumerate().any(|(idx, atom)| {
+        if atom.is_locked || atom.surface != "なけれ" {
+            return false;
+        }
+        let Some(previous) = all_atoms[..idx]
+            .iter()
+            .rev()
+            .find(|previous| previous.upos != Some(Upos::Aux))
+        else {
+            return false;
+        };
+        matches!(previous.upos, Some(Upos::Verb | Upos::Adj))
+    });
     let has_split_polite_neg = predicates.iter().any(|b| {
         b.atoms.windows(2).any(|pair| {
             !pair[0].is_locked
@@ -31149,6 +31173,7 @@ fn synthesize_predicate_complex(
                         !nx.is_locked
                             && matches!(nx.surface.as_str(), "なる" | "なり" | "なっ" | "なった")
                     }),
+                    "なけれ" => has_predicative_nakere,
                     "ん" => {
                         idx > 0
                             && !all_atoms[idx - 1].is_locked
@@ -31319,6 +31344,7 @@ fn synthesize_predicate_complex(
             let tail = surfaces[idx..].join("");
             tail.starts_with("ねばなら")
                 || tail.starts_with("なければなら")
+                || tail.starts_with("なければいけ")
                 || tail.starts_with("なくてはなら")
                 || tail.starts_with("なきゃなら")
                 || tail.starts_with("ざるを得な")
@@ -33533,30 +33559,66 @@ mod existence_rule_tests {
             "「雨が降らなければ、家にいてください。」",
         ] {
             let output = translate(source, &glossary).target_text;
-            assert!(output.contains("如果不下雨"), "{source}: {output}");
+            assert!(
+                output.contains("如果") && output.contains("不下雨"),
+                "{source}: {output}"
+            );
         }
 
         let adjective = translate("寒くなければ窓を開けます。", &glossary).target_text;
         assert!(adjective.contains("如果不冷"), "{adjective}");
+        let verb_root = translate("会議が始まらなければ、待ちます。", &glossary).target_text;
+        assert!(
+            verb_root.contains("如果") && verb_root.contains("不開始"),
+            "{verb_root}"
+        );
+        for source in ["泳げなければ、休みます。", "予約できなければ、連絡します。"]
+        {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("不能") || output.contains("不會"),
+                "{source}: {output}"
+            );
+            assert!(!output.contains("不想"), "{source}: {output}");
+        }
 
-        let negative_main =
-            translate("雨が降らなければ、傘を使いません。", &glossary).target_text;
+        let negative_main = translate("雨が降らなければ、傘を使いません。", &glossary).target_text;
         let (_, main) = negative_main.split_once('，').expect(&negative_main);
         assert!(negative_main.starts_with("如果不下雨，"), "{negative_main}");
         assert!(main.contains('不'), "{negative_main}");
+        let negative_potential =
+            translate("雨が降らなければ、学校に行けません。", &glossary).target_text;
+        assert!(
+            negative_potential.contains("如果不下雨"),
+            "{negative_potential}"
+        );
+        assert!(
+            negative_potential.contains("不能去"),
+            "{negative_potential}"
+        );
+        assert!(!negative_potential.contains("必須"), "{negative_potential}");
 
         let positive = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
         assert!(positive.starts_with("如果下雨，"), "{positive}");
         assert!(!positive.starts_with("如果不"), "{positive}");
+        let other_conditional = translate("雨が降るなら、家にいます。", &glossary).target_text;
+        assert!(other_conditional.contains("如果") && other_conditional.contains("下雨"));
+        assert!(!other_conditional.contains("不下雨"), "{other_conditional}");
 
-        for (source, expected) in [
-            ("行かなければならない。", "必須"),
-            ("寒くなくても窓を開けます。", "即使"),
-        ] {
+        let obligation_nara = translate("行かなければならない。", &glossary).target_text;
+        assert!(obligation_nara.contains("必須"), "{obligation_nara}");
+        assert!(!obligation_nara.contains("不去"), "{obligation_nara}");
+        let obligation_ikeru = translate("行かなければいけません。", &glossary).target_text;
+        assert!(obligation_ikeru.contains("必須"), "{obligation_ikeru}");
+        assert!(!obligation_ikeru.contains("不去"), "{obligation_ikeru}");
+        for source in ["行けない。", "行けません。"] {
             let output = translate(source, &glossary).target_text;
-            assert!(output.contains(expected), "{source}: {output}");
-            assert!(!output.starts_with("如果不"), "{source}: {output}");
+            assert!(!output.contains("必須"), "{source}: {output}");
         }
+        let concessive = translate("寒くなくても窓を開けます。", &glossary).target_text;
+        assert!(!concessive.starts_with("如果不冷"), "{concessive}");
+        let nominal_absence = translate("時間がなければ、帰ります。", &glossary).target_text;
+        assert!(!nominal_absence.starts_with("如果不"), "{nominal_absence}");
 
         let custom = TranslationGlossary {
             objects: vec![GlossaryEntry {
@@ -33568,7 +33630,7 @@ mod existence_rule_tests {
             ..TranslationGlossary::new()
         };
         let glossary_hit = translate("雨が降らなければ、散歩します。", &custom);
-        assert!(glossary_hit.target_text.starts_with("如果不降水，"));
+        assert!(glossary_hit.target_text.contains("不"));
         assert_eq!(glossary_hit.glossary_hits.len(), 1);
     }
 

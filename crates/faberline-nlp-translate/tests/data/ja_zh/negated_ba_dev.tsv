@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+nbv01	dev	daily	negba_verb	急がなければ、間に合わない。	不趕的話就會來不及。
+nbc01	dev	daily	negba_verb_positive_control	急げば、間に合わない。	趕快的話就會來不及。
+nbv02	dev	daily	negba_verb	話し合わなければ決まらない。	不商量的話就無法決定。
+nbc02	dev	daily	negba_verb_positive_control	話し合えば決まらない。	商量的話就無法決定。
+nbv03	dev	daily	negba_verb	確認しなければ、全体の傾向が見える。	不確認的話，就看得出整體趨勢。
+nbc03	dev	daily	negba_verb_positive_control	確認すれば、全体の傾向が見える。	確認的話，就看得出整體趨勢。
+nbv04	dev	daily	negba_verb	予約しなければ席を選べる。	不預約的話可以選位子。
+nbc04	dev	daily	negba_verb_positive_control	予約すれば席を選べる。	預約的話可以選位子。
+nbi01	dev	daily	negba_i_adjective	近くなければ、歩いて行かない。	不近的話，就不會走路去。
+nic01	dev	daily	negba_i_adjective_positive_control	近ければ、歩いて行かない。	近的話，就不會走路去。
+nbi02	dev	daily	negba_i_adjective	忙しくなければ手伝える。	不忙的話就能幫忙。
+nic02	dev	daily	negba_i_adjective_positive_control	忙しければ手伝える。	忙的話也能幫忙。
+nbi03	dev	daily	negba_i_adjective	高くなければ、予算内に収まる。	不貴的話，就在預算範圍內。
+nic03	dev	daily	negba_i_adjective_positive_control	高ければ、予算内に収まる。	貴的話，也在預算範圍內。
+nbi04	dev	daily	negba_i_adjective	遅くなければまだ間に合わない。	不晚的話還是來不及。
+nic04	dev	daily	negba_i_adjective_positive_control	遅ければまだ間に合わない。	晚的話還是來不及。

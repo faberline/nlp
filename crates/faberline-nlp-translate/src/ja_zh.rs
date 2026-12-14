@@ -30705,9 +30705,7 @@ fn indefinite_object_modifier(
         [word, ka, genitive] => (word, ka, Some(genitive)),
         _ => return None,
     };
-    let Some(word_id) = word.doc_tok_idx else {
-        return None;
-    };
+    let word_id = word.doc_tok_idx?;
     let modifier_head_matches = word.head == object.doc_tok_idx
         || word.deprel == "nsubj" && word.head == object.head
         || genitive

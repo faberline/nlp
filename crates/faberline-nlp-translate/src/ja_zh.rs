@@ -6778,6 +6778,82 @@ fn split_atoms_into_segments(atoms: &[Atom], doc: &Document, parent_span: Span) 
     split_ja_atoms(atoms, doc, parent_span, None)
 }
 
+fn negative_ba_ikeru_obligation(atoms: &[Atom], ba_idx: usize) -> bool {
+    let Some([stem, negative, ba]) = ba_idx
+        .checked_sub(2)
+        .and_then(|start| atoms.get(start..=ba_idx))
+    else {
+        return false;
+    };
+    if [stem, negative, ba].iter().any(|atom| atom.is_locked)
+        || !matches!(stem.upos, Some(Upos::Verb | Upos::Adj))
+        || negative.surface != "なけれ"
+        || negative.lemma.as_deref() != Some("ない")
+        || negative.upos != Some(Upos::Aux)
+        || negative.deprel != "aux"
+        || negative.head != stem.doc_tok_idx
+        || ba.surface != "ば"
+        || ba.upos != Some(Upos::Sconj)
+        || ba.deprel != "mark"
+        || ba.head != stem.doc_tok_idx
+        || [stem, negative, ba]
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return false;
+    }
+
+    let Some(ikeru) = atoms.get(ba_idx + 1) else {
+        return false;
+    };
+    if ikeru.is_locked
+        || ikeru.surface != "いけ"
+        || !matches!(ikeru.lemma.as_deref(), Some("いける" | "いく"))
+        || ikeru.upos != Some(Upos::Verb)
+        || ikeru.deprel != "root"
+        || ikeru.head.is_some()
+    {
+        return false;
+    }
+
+    let Some(core_end) = atoms.iter().rposition(|atom| !is_punct_atom(atom)) else {
+        return false;
+    };
+    let Some(suffix) = atoms.get(ba_idx + 2..=core_end) else {
+        return false;
+    };
+    match suffix {
+        [ending]
+            if !ending.is_locked
+                && ending.surface == "ない"
+                && ending.upos == Some(Upos::Aux)
+                && ending.deprel == "aux"
+                && ending.head == ikeru.doc_tok_idx
+                && ikeru.span.end_char == ending.span.start_char =>
+        {
+            true
+        }
+        [masu, n]
+            if !masu.is_locked
+                && !n.is_locked
+                && masu.surface == "ませ"
+                && masu.lemma.as_deref() == Some("ます")
+                && masu.upos == Some(Upos::Aux)
+                && masu.deprel == "aux"
+                && masu.head == ikeru.doc_tok_idx
+                && n.surface == "ん"
+                && n.upos == Some(Upos::Aux)
+                && n.deprel == "aux"
+                && n.head == ikeru.doc_tok_idx
+                && ikeru.span.end_char == masu.span.start_char
+                && masu.span.end_char == n.span.start_char =>
+        {
+            true
+        }
+        _ => false,
+    }
+}
+
 fn split_ja_atoms(
     atoms: &[Atom],
     doc: &Document,
@@ -6922,14 +6998,7 @@ fn split_ja_atoms(
                 && atoms
                     .get(i + 1)
                     .is_some_and(|nx| !nx.is_locked && nx.surface == "なら"))
-            || (a.surface == "ば"
-                && atoms.get(i + 1).is_some_and(|nx| {
-                    !nx.is_locked
-                        && nx.surface == "いけ"
-                        && atoms.get(i + 2).is_some_and(|end| {
-                            !end.is_locked && matches!(end.surface.as_str(), "ない" | "ませ")
-                        })
-                }));
+            || (a.surface == "ば" && negative_ba_ikeru_obligation(atoms, i));
         let is_proportional_ba = a.surface == "ば"
             && atoms[i + 1..]
                 .iter()
@@ -15639,6 +15708,50 @@ fn take_elapsed_duration(
     None
 }
 
+fn merge_ikeru_obligation_predicates(groups: &mut Vec<Bunsetsu>, source: &[Atom]) {
+    let mut index = 0;
+    while index < groups.len() {
+        if groups[index].sconj_tail.as_deref() != Some("ば") {
+            index += 1;
+            continue;
+        }
+        let Some(ba) = groups[index]
+            .atoms
+            .iter()
+            .find(|atom| !atom.is_locked && atom.surface == "ば")
+        else {
+            index += 1;
+            continue;
+        };
+        let Some(ba_idx) = source.iter().position(|atom| atom.span == ba.span) else {
+            index += 1;
+            continue;
+        };
+        if !negative_ba_ikeru_obligation(source, ba_idx) {
+            index += 1;
+            continue;
+        }
+
+        groups[index].sconj_tail = None;
+        let ikeru = &source[ba_idx + 1];
+        let Some(predicate_idx) = groups.iter().position(|group| {
+            group
+                .atoms
+                .iter()
+                .any(|atom| atom.doc_tok_idx == ikeru.doc_tok_idx)
+                && group.role == BunsetsuRole::Predicate
+        }) else {
+            index += 1;
+            continue;
+        };
+        if predicate_idx != index {
+            let predicate = groups.remove(predicate_idx);
+            groups[index].atoms.extend(predicate.atoms);
+            groups[index].role = BunsetsuRole::Predicate;
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn translate_clause_bunsetsus(
     mut bunsetsus: Vec<Bunsetsu>,
@@ -15650,6 +15763,7 @@ fn translate_clause_bunsetsus(
     ctx: &ClauseDiscourseCtx,
     target: TargetVariant,
 ) -> (String, bool) {
+    merge_ikeru_obligation_predicates(&mut bunsetsus, source);
     let restored_tobacco = if target == TargetVariant::ZhHant
         && !ctx.inside_quote
         && let Some(locks) = ctx.source_locks
@@ -18944,6 +19058,19 @@ fn recover_split_kana_noun(atoms: &[Atom], start: usize) -> Option<(Atom, usize)
 }
 
 fn normalize_ja_atoms(atoms: &[Atom]) -> Vec<Atom> {
+    let mut obligation_adjective = None;
+    for (ba_idx, atom) in atoms.iter().enumerate() {
+        if atom.surface == "ば"
+            && negative_ba_ikeru_obligation(atoms, ba_idx)
+            && let Some(stem_idx) = ba_idx.checked_sub(2)
+            && atoms[stem_idx].upos == Some(Upos::Adj)
+            && let Some(lemma) = atoms[stem_idx].lemma.as_deref()
+        {
+            obligation_adjective.get_or_insert_with(|| atoms.to_vec())[stem_idx].surface =
+                lemma.to_owned();
+        }
+    }
+    let atoms = obligation_adjective.as_deref().unwrap_or(atoms);
     let mut out = Vec::with_capacity(atoms.len());
     let mut i = 0usize;
     while i < atoms.len() {
@@ -24356,16 +24483,23 @@ mod negative_ba_condition_tests {
         }
 
         for source in [
+            "行かなければならない。",
             "行かなければいけない。",
             "行かなければいけません。",
             "食べなければいけない。",
             "受付で名前を書かなければいけません。",
-            "寒くなければいけない。",
         ] {
             let output = translate(source, &glossary).target_text;
             assert!(!output.contains("如果"), "{source}: {output}");
             assert!(output.contains("必須"), "{source}: {output}");
             assert!(!output.contains("沒有不"), "{source}: {output}");
+        }
+        for source in ["寒くなければいけない。", "部屋は明るくなければいけません。"]
+        {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("如果"), "{source}: {output}");
+            assert!(output.contains("必須"), "{source}: {output}");
+            assert!(!output.contains('地'), "{source}: {output}");
         }
 
         let counterexample =
@@ -24373,6 +24507,10 @@ mod negative_ba_condition_tests {
         assert!(counterexample.contains("如果不下雨"), "{counterexample}");
         assert!(counterexample.contains("不能去"), "{counterexample}");
         assert!(!counterexample.contains("必須"), "{counterexample}");
+        for source in ["行けない。", "行けません。"] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("必須"), "{source}: {output}");
+        }
 
         let positive_ba = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
         assert!(positive_ba.starts_with("如果下雨，"), "{positive_ba}");
@@ -31447,7 +31585,6 @@ fn synthesize_predicate_complex(
     } else {
         None
     };
-
     for (idx, a) in all_atoms.iter().enumerate() {
         if let Some(obl_start) = obl_start_idx
             && idx >= obl_start

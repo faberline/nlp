@@ -121,9 +121,15 @@ mod tests {
             ("何かの予定を記録した。", "記錄", "指定日程"),
         ] {
             let output = translate(source, TargetVariant::ZhHant, &glossary);
-            let action = output.find(verb).expect("translated action");
-            let indefinite = output.find('某').expect("indefinite determiner");
-            let locked = output.find(noun).expect("locked glossary noun");
+            let action = output
+                .find(verb)
+                .unwrap_or_else(|| panic!("{source}: {output}"));
+            let indefinite = output
+                .find('某')
+                .unwrap_or_else(|| panic!("{source}: {output}"));
+            let locked = output
+                .find(noun)
+                .unwrap_or_else(|| panic!("{source}: {output}"));
             assert!(
                 action < indefinite && indefinite < locked,
                 "{source}: {output}"

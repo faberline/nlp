@@ -34486,3 +34486,96 @@ mod negative_intention_scope_tests {
         assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
     }
 }
+
+#[cfg(test)]
+mod rare_frequency_scope_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslatedDocument, TranslationGlossary,
+        analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+
+    fn translate(text: &str, glossary: &TranslationGlossary) -> TranslatedDocument {
+        analyze_and_translate(
+            text,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            glossary,
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese without a model")
+    }
+
+    #[test]
+    fn rare_frequency_negation_becomes_low_frequency_for_the_same_verb() {
+        let glossary = TranslationGlossary::new();
+        for source in ["彼は滅多に怒らない。", "彼はめったに怒らない。"] {
+            assert_eq!(translate(source, &glossary).target_text, "他很少生氣。", "{source}");
+        }
+        assert_eq!(
+            translate("彼は滅多に怒らない", &glossary).target_text,
+            "他很少生氣"
+        );
+        assert_eq!(
+            translate("犬は滅多に泳ぎません。", &glossary).target_text,
+            "狗很少游泳。"
+        );
+        assert_eq!(
+            translate("彼は先週、滅多に怒らなかった。", &glossary).target_text,
+            "他上週很少生氣。"
+        );
+    }
+
+    #[test]
+    fn rare_frequency_stays_with_its_predicate_across_quotes_and_clause_boundaries() {
+        let glossary = TranslationGlossary::new();
+        let quoted = translate("彼は「滅多に怒らない」と言った。", &glossary).target_text;
+        assert!(quoted.contains("「很少生氣」"), "{quoted}");
+
+        let compound = translate("彼はめったに怒らないが、妹はよく笑わない。", &glossary)
+            .target_text;
+        assert!(compound.contains("很少生氣"), "{compound}");
+        assert!(compound.contains("經常不笑"), "{compound}");
+    }
+
+    #[test]
+    fn rare_frequency_requires_a_direct_negative_and_does_not_expand_its_scope() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "彼は滅多に怒る。",
+            "彼はよく怒らない。",
+            "彼はあまり怒らない。",
+            "彼は一般に怒らない。",
+            "彼は滅多に電話をかけてこない。",
+            "彼は滅多に映画を見ないわけではない。",
+            "彼はめったな話ではない。",
+        ] {
+            let translated = translate(source, &glossary).target_text;
+            assert!(!translated.contains("很少"), "{source} => {translated}");
+        }
+    }
+
+    #[test]
+    fn a_glossary_locked_object_keeps_its_boundary_with_rare_frequency() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "書".to_owned(),
+            surfaces: vec!["本".to_owned()],
+            targets: [(TargetVariant::ZhHant, "小說".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        let translated = translate("私は滅多に本を読まない。", &glossary);
+        assert!(translated.target_text.contains("很少"), "{}", translated.target_text);
+        assert!(translated.target_text.contains("小說"), "{}", translated.target_text);
+        assert_eq!(translated.glossary_hits.len(), 1);
+        assert_eq!(translated.glossary_hits[0].canonical, "書");
+    }
+
+    #[test]
+    fn an_unknown_action_remains_visible_after_its_negation_is_consumed() {
+        let glossary = TranslationGlossary::new();
+        let translated = translate("彼は滅多にズルピョンしない。", &glossary).target_text;
+        assert!(translated.contains("很少"), "{translated}");
+        assert!(translated.contains("ズルピョン"), "{translated}");
+    }
+}

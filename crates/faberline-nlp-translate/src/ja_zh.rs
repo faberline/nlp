@@ -34486,3 +34486,43 @@ mod negative_intention_scope_tests {
         assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
     }
 }
+
+#[cfg(test)]
+mod conjectural_darou_tests {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    fn translate(source: &str) -> String {
+        analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .expect("translate Japanese without a model")
+        .target_text
+    }
+
+    #[test]
+    fn conjecture_is_not_a_question_and_a_real_modal_question_stays_a_question() {
+        for (source, expected) in [
+            ("彼は明日来るのだろう。", "他明天大概會來吧。"),
+            ("彼は明日来るだろう", "他明天大概會來吧。"),
+            ("彼は明日来るでしょう。", "他明天大概會來吧。"),
+            ("彼は明日来ないでしょう。", "他明天大概不會來吧。"),
+            ("彼にも何か理由があるのだろう。", "他大概也有什麼理由吧。"),
+            ("彼は明日来るだろうか？", "他明天會來嗎？"),
+            ("あれは何かの冗談だろうか？", "那是什麼玩笑嗎？"),
+            ("「私に話があるのでしょう？」", "「你有話要跟我說吧？」"),
+        ] {
+            assert_eq!(translate(source), expected, "{source}");
+        }
+
+        let causal = translate("彼が来るので、私は帰る。");
+        assert!(!causal.contains("大概") && !causal.contains("吧？"), "{causal}");
+        let plain_question = translate("彼は明日来るか？");
+        assert!(plain_question.ends_with("嗎？"), "{plain_question}");
+        assert!(!plain_question.contains("大概"), "{plain_question}");
+    }
+}

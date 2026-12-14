@@ -612,6 +612,37 @@ mod tests {
     }
 
     #[test]
+    fn telephone_kakeru_preserves_quoted_negative_call_and_unquoted_control() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let quoted = "「彼は電話をかけてこない」と記録した。";
+        let result =
+            analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+        assert!(
+            result.target_text.contains("「") && result.target_text.contains("」"),
+            "{}",
+            result.target_text
+        );
+        assert!(result.target_text.contains("記錄"), "{}", result.target_text);
+        assert!(!result.target_text.contains("不掛"), "{}", result.target_text);
+        assert!(!result.clause_alignments.is_empty());
+
+        let direct = "彼は電話をかけてこない。";
+        let result =
+            analyze_and_translate(direct, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+    }
+
+    #[test]
     fn telephone_kakeru_r2_preserves_physical_hanging_open_endings_and_positive_requests() {
         let glossary = TranslationGlossary::new();
         let options = TranslateOptions::new(TargetVariant::ZhHant);

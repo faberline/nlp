@@ -667,7 +667,10 @@ fn parse_name_title_dev(text: &str) -> Result<Vec<Row>, String> {
         }
     }
     let sources: HashSet<_> = rows.iter().map(|row| row.ja.as_str()).collect();
-    let refs: HashSet<_> = rows.iter().flat_map(|row| row.refs.iter().map(String::as_str)).collect();
+    let refs: HashSet<_> = rows
+        .iter()
+        .flat_map(|row| row.refs.iter().map(String::as_str))
+        .collect();
     if sources.len() != rows.len() || refs.len() != rows.len() {
         return Err("duplicate source or reference sentence".to_owned());
     }
@@ -704,7 +707,9 @@ fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
     assert!(parse_name_title_dev(&duplicate_source).is_err());
     let missing_row = valid.lines().take(16).collect::<Vec<_>>().join("\n") + "\n";
     assert!(parse_name_title_dev(&missing_row).is_err());
-    let malformed = format!("{HEADER}\nnt1\tdev\tdaily\tnamed_person_title\t佐藤という医師が来ました。\t佐藤醫師來了。\t\n");
+    let malformed = format!(
+        "{HEADER}\nnt1\tdev\tdaily\tnamed_person_title\t佐藤という医師が来ました。\t佐藤醫師來了。\t\n"
+    );
     assert!(parse_name_title_dev(&malformed).is_err());
 }
 
@@ -712,8 +717,7 @@ fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
 fn ja_zh_hant_name_title_dev_report() {
     let path = data_dir().join("name_title_dev.tsv");
     let bank = std::fs::read_to_string(path).expect("read name_title_dev.tsv");
-    let rows = parse_name_title_dev(&bank)
-        .unwrap_or_else(|e| panic!("name_title_dev.tsv: {e}"));
+    let rows = parse_name_title_dev(&bank).unwrap_or_else(|e| panic!("name_title_dev.tsv: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
 
@@ -722,9 +726,15 @@ fn ja_zh_hant_name_title_dev_report() {
         if let Some(group) = key.strip_prefix("dev/") {
             println!(
                 "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
-                agg.n, agg.chrf(), agg.exact, agg.n,
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
             );
-            assert!(NAME_TITLE_GROUPS.contains(&group), "unexpected report group {group}");
+            assert!(
+                NAME_TITLE_GROUPS.contains(&group),
+                "unexpected report group {group}"
+            );
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }
     }

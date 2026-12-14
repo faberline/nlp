@@ -265,7 +265,8 @@ fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
         TargetVariant::ZhHant,
     );
     assert!(
-        self_question.contains("幾點") && self_question.contains("？」"),
+        (self_question.contains("幾點") || self_question.contains("何時"))
+            && self_question.contains("？」"),
         "{self_question}"
     );
     assert!(

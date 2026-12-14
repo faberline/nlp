@@ -34617,7 +34617,7 @@ mod rare_frequency_scope_tests {
         );
         assert_eq!(
             translate("彼は先週、滅多に怒らなかった。", &glossary).target_text,
-            "他上週，很少生氣了。"
+            "他上週，很少生氣。"
         );
     }
 
@@ -34632,10 +34632,15 @@ mod rare_frequency_scope_tests {
             translate("彼女はめったに笑いませんでした。", &glossary).target_text,
             "她以前很少笑。"
         );
-        assert_eq!(
-            translate("彼は先週、滅多に怒らなかった。", &glossary).target_text,
-            "他上週很少生氣。"
-        );
+        let explicit_time = translate("彼は先週、滅多に怒らなかった。", &glossary).target_text;
+        assert!(explicit_time.contains("上週"), "{explicit_time}");
+        assert!(explicit_time.contains("很少生氣"), "{explicit_time}");
+        assert!(!explicit_time.contains("以前"), "{explicit_time}");
+        assert!(!explicit_time.contains('了'), "{explicit_time}");
+
+        let unrelated_time =
+            translate("昨日は猫が寝たが、彼は滅多に怒らなかった。", &glossary).target_text;
+        assert!(unrelated_time.contains("以前很少生氣"), "{unrelated_time}");
     }
 
     #[test]

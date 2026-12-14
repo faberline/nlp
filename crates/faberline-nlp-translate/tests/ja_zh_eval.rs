@@ -676,32 +676,34 @@ fn parse_conjecture_dev(text: &str) -> Result<Vec<Row>, String> {
 }
 
 fn conjecture_report_lines(bank: &str, rows: &[Row], scored: &[Scored]) -> Vec<String> {
-    let mut grouped: BTreeMap<&str, Agg> = BTreeMap::new();
-    for (row, score) in rows.iter().zip(scored) {
-        grouped.entry(&row.phenomenon).or_default().add(score);
-    }
     let mut lines = vec![format!(
         "report\tconjecture_dev_v1_sha256\t{}",
         sha256_hex(bank)
     )];
-    lines.extend(grouped.into_iter().map(|(group, agg)| {
-        format!(
-            "report\tdev/{group}\tn={}\tchrF={:.2}\texact={}/{}",
-            agg.n, agg.chrf(), agg.exact, agg.n
-        )
-    }));
+    lines.extend(
+        aggregate(rows, scored)
+            .into_iter()
+            .filter(|(key, _)| key.starts_with("dev/"))
+            .map(|(group, agg)| {
+                format!(
+                    "report\t{group}\tn={}\tchrF={:.2}\texact={}/{}",
+                    agg.n,
+                    agg.chrf(),
+                    agg.exact,
+                    agg.n
+                )
+            }),
+    );
     lines
 }
 
 fn conjecture_sample_rows() -> Vec<Row> {
     let mut lines = vec![HEADER.to_owned()];
-    for (group, prefix, count) in [
-        (CONJECTURE_TARGET, "ct", 8),
-        (CONJECTURE_CONTROL, "cc", 8),
-    ] {
+    for (group, prefix, count) in [(CONJECTURE_TARGET, "ct", 8), (CONJECTURE_CONTROL, "cc", 8)] {
         for i in 0..count {
+            let source_id = lines.len() - 1;
             lines.push(format!(
-                "{prefix}{i}\tdev\tdaily\t{group}\t日文來源{i}。\t繁體中文譯文{i}。"
+                "{prefix}{i}\tdev\tdaily\t{group}\t日文來源{source_id}。\t繁體中文譯文{source_id}。"
             ));
         }
     }
@@ -725,33 +727,44 @@ fn conjecture_dev_bank_parser_rejects_invalid_header_duplicates_and_group_sizes(
     assert!(parse_conjecture_dev(&valid.replacen("ct1\tdev", "ct0\tdev", 1)).is_err());
 
     let duplicate_source = valid.replacen("日文來源1。", "日文來源0。", 1);
-    assert!(parse_conjecture_dev(&duplicate_source)
-        .err()
-        .unwrap()
-        .contains("duplicate Japanese source"));
+    assert!(
+        parse_conjecture_dev(&duplicate_source)
+            .err()
+            .unwrap()
+            .contains("duplicate Japanese source")
+    );
     assert!(parse_conjecture_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
 
     let fifteen = valid.lines().take(16).collect::<Vec<_>>().join("\n");
-    assert!(parse_conjecture_dev(&fifteen)
-        .err()
-        .unwrap()
-        .contains("8 conjecture_target and 8 conjecture_control"));
-    let seven_nine = valid.replacen("cc7\tdev\tdaily\tconjecture_control", "cc7\tdev\tdaily\tconjecture_target", 1);
-    assert!(parse_conjecture_dev(&seven_nine)
-        .err()
-        .unwrap()
-        .contains("8 conjecture_target and 8 conjecture_control"));
+    assert!(
+        parse_conjecture_dev(&fifteen)
+            .err()
+            .unwrap()
+            .contains("8 conjecture_target and 8 conjecture_control")
+    );
+    let seven_nine = valid.replacen(
+        "cc7\tdev\tdaily\tconjecture_control",
+        "cc7\tdev\tdaily\tconjecture_target",
+        1,
+    );
+    assert!(
+        parse_conjecture_dev(&seven_nine)
+            .err()
+            .unwrap()
+            .contains("8 conjecture_target and 8 conjecture_control")
+    );
 }
 
 #[test]
 fn conjecture_dev_report_groups_metrics_and_hashes_the_bank() {
     let rows = conjecture_sample_rows();
-    let fake = vec!["first-party test bank".to_owned()];
+    let fake = "first-party test bank";
     let mut scores = Vec::new();
-    for i in 0..16 {
+    for row in &rows {
+        let target = row.phenomenon == CONJECTURE_TARGET;
         scores.push(Scored {
-            chrf: if i % 8 == 0 { 100.0 } else { 50.0 },
-            exact: i % 8 == 0,
+            chrf: if target { 75.0 } else { 25.0 },
+            exact: target,
             kana_left: false,
             passthrough: false,
             error: false,
@@ -759,31 +772,39 @@ fn conjecture_dev_report_groups_metrics_and_hashes_the_bank() {
         });
     }
     assert_eq!(
-        conjecture_report_lines(&fake[0], &rows, &scores),
+        conjecture_report_lines(fake, &rows, &scores),
         [
-            format!("report\tconjecture_dev_v1_sha256\t{}", sha256_hex(&fake[0])),
-            "report\tdev/conjecture_control\tn=8\tchrF=56.25\texact=1/8".to_owned(),
-            "report\tdev/conjecture_target\tn=8\tchrF=56.25\texact=1/8".to_owned(),
+            format!("report\tconjecture_dev_v1_sha256\t{}", sha256_hex(fake)),
+            "report\tdev/conjecture_control\tn=8\tchrF=25.00\texact=0/8".to_owned(),
+            "report\tdev/conjecture_target\tn=8\tchrF=75.00\texact=8/8".to_owned(),
         ]
     );
-    let with_alt = parse_challenge(&challenge_with(
-        "alt1\tdev\tdaily\tcontrol\t來源。\t譯文。\t替代譯文",
-    ))
-    .unwrap();
-    assert_eq!(with_alt[0].refs, ["譯文。", "替代譯文"]);
-    let without_alt = parse_challenge(&challenge_with(
-        "alt1\tdev\tdaily\tcontrol\t來源。\t譯文。\t",
-    ))
-    .unwrap();
-    assert_eq!(without_alt[0].refs, ["譯文。"]);
+    let bank = format!(
+        "{HEADER}\n{}\n",
+        rows.iter()
+            .map(|row| format!(
+                "{}\tdev\tdaily\t{}\t{}\t{}",
+                row.id, row.phenomenon, row.ja, row.refs[0]
+            ))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    let with_alt = bank.replacen("\t繁體中文譯文0。", "\t繁體中文譯文0。\t替代譯文。", 1);
+    assert_eq!(
+        parse_conjecture_dev(&with_alt).unwrap()[0].refs,
+        ["繁體中文譯文0。", "替代譯文。"]
+    );
+    assert_eq!(
+        parse_conjecture_dev(&bank).unwrap()[0].refs,
+        ["繁體中文譯文0。"]
+    );
 }
 
 #[test]
 fn ja_zh_hant_conjecture_dev_report() {
     let path = data_dir().join("conjecture_dev_v1.tsv");
     let bank = std::fs::read_to_string(&path).expect("read conjecture_dev_v1.tsv");
-    let rows = parse_conjecture_dev(&bank)
-        .unwrap_or_else(|e| panic!("conjecture_dev_v1.tsv: {e}"));
+    let rows = parse_conjecture_dev(&bank).unwrap_or_else(|e| panic!("conjecture_dev_v1.tsv: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
     for score in &scored {

@@ -390,3 +390,89 @@ fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
         "{locked}"
     );
 }
+
+#[test]
+fn quoted_short_conjectural_question_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate("「来るだろうか？」", TargetVariant::ZhHant),
+        "「來嗎？」"
+    );
+}
+
+#[test]
+fn quoted_negative_conjectural_question_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate(
+            "彼女は「彼は怒らないでしょうか？」と尋ねた。",
+            TargetVariant::ZhHant
+        ),
+        "她「他不生氣嗎？」詢問了。"
+    );
+}
+
+#[test]
+fn quoted_wh_conjectural_question_keeps_one_question_and_the_wh_word() {
+    let wh = translate(
+        "彼女は「彼は何時に来ないだろうか？」と尋ねた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(wh.contains("何時"), "{wh}");
+    assert!(!wh.contains("嗎嗎") && !wh.contains("？？"), "{wh}");
+    assert!(wh.contains("？」"), "{wh}");
+}
+
+#[test]
+fn quoted_ascii_question_mark_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate(
+            "彼女は「彼は来るだろうか?」と尋ねた。",
+            TargetVariant::ZhHant
+        ),
+        "她「他來嗎？」詢問了。"
+    );
+}
+
+fn modal_question_glossary() -> TranslationGlossary {
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.extend([
+        GlossaryEntry {
+            canonical: "何かの理由".into(),
+            surfaces: vec!["何かの理由".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "某種理由嗎".into())]),
+            ..GlossaryEntry::default()
+        },
+        GlossaryEntry {
+            canonical: "何時に来る".into(),
+            surfaces: vec!["何時に来る".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "什麼時候會來嗎".into())]),
+            ..GlossaryEntry::default()
+        },
+    ]);
+    glossary
+}
+
+#[test]
+fn locked_modal_question_tail_does_not_get_a_second_particle() {
+    let glossary = modal_question_glossary();
+    assert_eq!(
+        translate_with_glossary("何かの理由だろうか？", TargetVariant::ZhHant, &glossary),
+        "某種理由嗎？"
+    );
+}
+
+#[test]
+fn locked_wh_question_tail_does_not_get_a_second_particle() {
+    let glossary = modal_question_glossary();
+    assert_eq!(
+        translate_with_glossary("何時に来るだろうか？", TargetVariant::ZhHant, &glossary),
+        "什麼時候會來嗎？"
+    );
+}
+
+#[test]
+fn a_locked_question_particle_is_not_removed_from_a_conjectural_statement() {
+    let glossary = modal_question_glossary();
+    let statement = translate_with_glossary("何かの理由だろう。", TargetVariant::ZhHant, &glossary);
+    assert!(statement.contains("某種理由嗎"), "{statement}");
+    assert!(statement.ends_with("吧。"), "{statement}");
+}

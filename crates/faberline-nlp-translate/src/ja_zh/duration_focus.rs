@@ -672,6 +672,98 @@ mod tests {
     }
 
     #[test]
+    fn comma_wait_carries_one_waiting_companion_to_an_unambiguous_return() {
+        let source = "美咲と五分も待たずに、図書館へ戻りました。";
+        let mut glossary = TranslationGlossary::new();
+        let entry = |canonical: &str, target: &str| crate::schema::GlossaryEntry {
+            canonical: canonical.to_owned(),
+            surfaces: vec![canonical.to_owned()],
+            targets: std::collections::BTreeMap::from([(
+                TargetVariant::ZhHant,
+                target.to_owned(),
+            )]),
+            ..Default::default()
+        };
+        glossary.actors.push(entry("美咲", "美咲老師"));
+        glossary.places.push(entry("図書館", "城中圖書館"));
+
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            result.target_text,
+            "還沒等滿五分鐘，就跟美咲老師回到城中圖書館了。"
+        );
+        for (canonical, target) in [("美咲", "美咲老師"), ("図書館", "城中圖書館")] {
+            let hit = result
+                .glossary_hits
+                .iter()
+                .find(|hit| hit.canonical == canonical)
+                .unwrap_or_else(|| panic!("missing {canonical} glossary hit"));
+            let source_start = source.find(canonical).unwrap();
+            let source_start = source[..source_start].chars().count();
+            let target_start = result.target_text.find(target).unwrap();
+            let target_start = result.target_text[..target_start].chars().count();
+            assert_eq!(
+                (hit.source_span.start_char, hit.source_span.end_char),
+                (source_start, source_start + canonical.chars().count()),
+                "{canonical}"
+            );
+            assert_eq!(
+                (hit.target_span.start_char, hit.target_span.end_char),
+                (target_start, target_start + target.chars().count()),
+                "{canonical}"
+            );
+        }
+    }
+
+    #[test]
+    fn comma_wait_keeps_companions_in_their_own_clauses_when_context_conflicts() {
+        let explicit_subject =
+            translate("友達と三十分間も待たずに、彼は一人で駅へ帰りました。");
+        assert!(
+            explicit_subject.starts_with("跟朋友還沒等滿三十分鐘"),
+            "{explicit_subject}"
+        );
+        assert!(explicit_subject.contains("他"), "{explicit_subject}");
+        assert!(
+            explicit_subject.contains("一人") || explicit_subject.contains("一個人"),
+            "{explicit_subject}"
+        );
+        assert!(explicit_subject.contains("車站"), "{explicit_subject}");
+        assert!(!explicit_subject.contains("就跟朋友"), "{explicit_subject}");
+
+        let together = translate("友達と一緒に三十分間も待たずに、駅へ帰りました。");
+        assert!(!together.contains("就跟朋友"), "{together}");
+        assert!(together.contains("朋友"), "{together}");
+        assert!(together.contains("一起"), "{together}");
+        assert!(together.contains("車站"), "{together}");
+
+        let later_companion =
+            translate("友達と三十分間も待たずに、同行者と駅へ帰りました。");
+        assert!(
+            later_companion.starts_with("跟朋友還沒等滿三十分鐘"),
+            "{later_companion}"
+        );
+        assert!(later_companion.contains("同行者"), "{later_companion}");
+        assert!(later_companion.contains("車站"), "{later_companion}");
+
+        let non_return =
+            translate("友達と三十分間も待たずに、駅で本を読みました。");
+        assert!(
+            non_return.starts_with("跟朋友還沒等滿三十分鐘"),
+            "{non_return}"
+        );
+        assert!(non_return.contains("讀"), "{non_return}");
+        assert!(!non_return.contains("就跟朋友"), "{non_return}");
+    }
+
+    #[test]
     fn focused_duration_preserves_a_user_supplied_actor_glossary_term() {
         let mut glossary = TranslationGlossary::new();
         glossary.actors.push(crate::schema::GlossaryEntry {

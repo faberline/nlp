@@ -677,9 +677,8 @@ fn parse_name_title_dev(text: &str) -> Result<Vec<Row>, String> {
     Ok(rows)
 }
 
-#[test]
-fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
-    let mut valid = format!("{HEADER}\n");
+fn name_title_fixture() -> String {
+    let mut bank = format!("{HEADER}\n");
     for index in 0..16 {
         let group = if index < 8 {
             NAME_TITLE_GROUPS[0]
@@ -687,11 +686,42 @@ fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
             NAME_TITLE_GROUPS[1]
         };
         writeln!(
-            valid,
+            bank,
             "nt{index}\tdev\tdaily\t{group}\t佐藤という医師は{index}時に来ました。\t佐藤醫師在{index}點到了。"
         )
         .unwrap();
     }
+    bank
+}
+
+#[test]
+fn name_title_dev_bank_counts_all_unique_references() {
+    let valid = name_title_fixture();
+    let valid_alt = valid.replace(
+        "\t佐藤醫師在0點到了。\n",
+        "\t佐藤醫師在0點到了。\t佐藤醫師在凌晨抵達。\n",
+    );
+    assert_eq!(parse_name_title_dev(&valid_alt).unwrap().len(), 16);
+
+    let duplicate_primary = valid.replace("\t佐藤醫師在1點到了。\n", "\t佐藤醫師在0點到了。\n");
+    assert!(parse_name_title_dev(&duplicate_primary).is_err());
+
+    let duplicate_alt = valid_alt.replace("\t佐藤醫師在凌晨抵達。\n", "\t佐藤醫師在1點到了。\n");
+    assert!(parse_name_title_dev(&duplicate_alt).is_err());
+
+    let duplicate_id = valid.replace("nt1\tdev\t", "nt0\tdev\t");
+    assert!(parse_name_title_dev(&duplicate_id).is_err());
+
+    let unbalanced_groups = valid.replace(
+        "nt8\tdev\tdaily\tquotation_and_nonperson_controls",
+        "nt8\tdev\tdaily\tnamed_person_title",
+    );
+    assert!(parse_name_title_dev(&unbalanced_groups).is_err());
+}
+
+#[test]
+fn name_title_dev_bank_requires_two_groups_and_unique_dev_rows() {
+    let valid = name_title_fixture();
     assert_eq!(parse_name_title_dev(&valid).unwrap().len(), 16);
 
     let challenge = valid.replace("\tdev\t", "\ttest\t");

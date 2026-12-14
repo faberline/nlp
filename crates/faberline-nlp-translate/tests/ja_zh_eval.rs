@@ -458,6 +458,45 @@ fn kana_detection_covers_halfwidth_katakana() {
     assert!(!has_kana("咖啡・紅茶"));
 }
 
+#[test]
+fn phone_call_dev_bank_rejects_invalid_scope_and_shape() {
+    let rows = (1..=8)
+        .map(|n| format!("pc{n:02}\tdev\tfiction\tphone_call\t電話をかけた。\t打了電話。\t"))
+        .chain((1..=8).map(|n| {
+            format!(
+                "pcc{n:02}\tdev\tfiction\tphone_call_control\t電話を切った。\t掛斷了電話。\t"
+            )
+        }))
+        .collect::<Vec<_>>();
+    let valid = format!("{HEADER}\n{}\n", rows.join("\n"));
+    assert_eq!(parse_phone_call_dev(&valid).unwrap().len(), 16);
+
+    let duplicate = valid.replacen("pcc01", "pc01", 1);
+    assert!(parse_phone_call_dev(&duplicate)
+        .unwrap_err()
+        .contains("duplicate id"));
+
+    let held_out = valid.replacen("\tdev\t", "\ttest\t", 1);
+    assert!(parse_phone_call_dev(&held_out)
+        .unwrap_err()
+        .contains("only dev rows"));
+
+    let missing_group = format!("{HEADER}\n{}\n", rows[..8].join("\n"));
+    assert!(parse_phone_call_dev(&missing_group)
+        .unwrap_err()
+        .contains("both phone_call groups"));
+
+    let unknown_group = valid.replacen("\tphone_call_control\t", "\tother\t", 1);
+    assert!(parse_phone_call_dev(&unknown_group)
+        .unwrap_err()
+        .contains("unknown phone_call group"));
+
+    let wrong_count = format!("{HEADER}\n{}\n", rows[..15].join("\n"));
+    assert!(parse_phone_call_dev(&wrong_count)
+        .unwrap_err()
+        .contains("expected 8 rows per group"));
+}
+
 const TEST_HEADER_ROW: &str = "jz1\tdev\tdaily\tnegation\t行かない。\t不去。\t";
 
 fn challenge_with(row: &str) -> String {

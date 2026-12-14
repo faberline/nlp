@@ -654,7 +654,8 @@ fn named_person_span(
             && token.upos == Some(Upos::Propn)
     });
     let compound_name = compound_name_source_evidence(span, &source_name, doc, chars);
-    if !(actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name) {
+    if !(actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
+    {
         return None;
     }
 
@@ -3315,13 +3316,26 @@ mod tests {
         ] {
             let output = translate(source, &empty);
             assert!(
-                name.iter().any(|phrase| output.target_text.contains(phrase)),
+                name.iter()
+                    .any(|phrase| output.target_text.contains(phrase)),
                 "{source}: {}",
                 output.target_text
             );
-            assert!(output.target_text.contains(title), "{source}: {}", output.target_text);
-            assert!(output.target_text.contains(action), "{source}: {}", output.target_text);
-            assert!(!output.target_text.contains("という"), "{source}: {}", output.target_text);
+            assert!(
+                output.target_text.contains(title),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                output.target_text.contains(action),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                !output.target_text.contains("という"),
+                "{source}: {}",
+                output.target_text
+            );
         }
 
         let two_people = translate("野々村という講師と佐々木という先生は来ない。", &empty);
@@ -3334,8 +3348,16 @@ mod tests {
             .find_map(|phrase| two_people.target_text.find(phrase))
             .unwrap();
         assert!(lecturer < teacher, "{}", two_people.target_text);
-        assert!(two_people.target_text.contains("不來"), "{}", two_people.target_text);
-        assert!(!two_people.target_text.contains("という"), "{}", two_people.target_text);
+        assert!(
+            two_people.target_text.contains("不來"),
+            "{}",
+            two_people.target_text
+        );
+        assert!(
+            !two_people.target_text.contains("という"),
+            "{}",
+            two_people.target_text
+        );
 
         let mut actors = TranslationGlossary::new();
         for (canonical, surface, target) in [
@@ -3360,7 +3382,11 @@ mod tests {
             locked.target_text
         );
         assert_eq!(locked.glossary_hits.len(), 2);
-        assert!(!locked.target_text.contains("という"), "{}", locked.target_text);
+        assert!(
+            !locked.target_text.contains("という"),
+            "{}",
+            locked.target_text
+        );
 
         for source in [
             "時々という言葉を説明した。",
@@ -3381,8 +3407,16 @@ mod tests {
             "{}",
             adverb.target_text
         );
-        assert!(adverb.target_text.contains("不來"), "{}", adverb.target_text);
-        assert!(!adverb.target_text.contains("という"), "{}", adverb.target_text);
+        assert!(
+            adverb.target_text.contains("不來"),
+            "{}",
+            adverb.target_text
+        );
+        assert!(
+            !adverb.target_text.contains("という"),
+            "{}",
+            adverb.target_text
+        );
     }
 
     #[test]

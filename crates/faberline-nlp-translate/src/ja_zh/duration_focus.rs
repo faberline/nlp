@@ -610,10 +610,7 @@ mod tests {
         let entry = |canonical: &str, target: &str| crate::schema::GlossaryEntry {
             canonical: canonical.to_owned(),
             surfaces: vec![canonical.to_owned()],
-            targets: std::collections::BTreeMap::from([(
-                TargetVariant::ZhHant,
-                target.to_owned(),
-            )]),
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
             ..Default::default()
         };
         glossary.actors.push(entry("佐藤さん", "佐藤老師"));
@@ -678,10 +675,7 @@ mod tests {
         let entry = |canonical: &str, target: &str| crate::schema::GlossaryEntry {
             canonical: canonical.to_owned(),
             surfaces: vec![canonical.to_owned()],
-            targets: std::collections::BTreeMap::from([(
-                TargetVariant::ZhHant,
-                target.to_owned(),
-            )]),
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
             ..Default::default()
         };
         glossary.actors.push(entry("美咲", "美咲老師"));
@@ -724,8 +718,7 @@ mod tests {
 
     #[test]
     fn comma_wait_keeps_companions_in_their_own_clauses_when_context_conflicts() {
-        let explicit_subject =
-            translate("友達と三十分間も待たずに、彼は一人で駅へ帰りました。");
+        let explicit_subject = translate("友達と三十分間も待たずに、彼は一人で駅へ帰りました。");
         assert!(
             explicit_subject.starts_with("跟朋友還沒等滿三十分鐘"),
             "{explicit_subject}"
@@ -744,8 +737,7 @@ mod tests {
         assert!(together.contains("一起"), "{together}");
         assert!(together.contains("車站"), "{together}");
 
-        let later_companion =
-            translate("友達と三十分間も待たずに、同行者と駅へ帰りました。");
+        let later_companion = translate("友達と三十分間も待たずに、同行者と駅へ帰りました。");
         assert!(
             later_companion.starts_with("跟朋友還沒等滿三十分鐘"),
             "{later_companion}"
@@ -753,8 +745,7 @@ mod tests {
         assert!(later_companion.contains("同行者"), "{later_companion}");
         assert!(later_companion.contains("車站"), "{later_companion}");
 
-        let non_return =
-            translate("友達と三十分間も待たずに、駅で本を読みました。");
+        let non_return = translate("友達と三十分間も待たずに、駅で本を読みました。");
         assert!(
             non_return.starts_with("跟朋友還沒等滿三十分鐘"),
             "{non_return}"

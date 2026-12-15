@@ -100,6 +100,8 @@ use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::{ClauseAlignment, GlossaryKind, SentenceConditioning, TargetVariant};
 use crate::variant::{convert_zh_text_to_target, convert_zh_text_to_target_with_spans};
 
+#[cfg(test)]
+mod kana_address;
 mod honorific;
 pub(crate) use honorific::HonorificContext;
 

@@ -235,29 +235,6 @@ pub(super) fn protect_initial(
         group.lemma = None;
         group.upos = Some(Upos::Pron);
         atoms.splice(..case_index, [group]);
-        // A linked 人とも counts the subject. Preserve the count and its
-        // distributive meaning as one target phrase.
-        if plural
-            && let [_, _, num, person, to, mo, ..] = atoms.as_slice()
-            && num.upos == Some(Upos::Num)
-            && num.deprel == "nummod"
-            && num.head == person.doc_tok_idx
-            && person.surface == "人"
-            && person.deprel == "nsubj"
-            && to.surface == "と"
-            && mo.surface == "も"
-            && to.head == person.doc_tok_idx
-            && mo.head == person.doc_tok_idx
-            && num.surface.chars().count() == 1
-            && "二三四五六七八九".contains(num.surface.as_str())
-        {
-            let mut count = num.clone();
-            count.span.end_char = mo.span.end_char;
-            count.surface = format!("{}人都", num.surface);
-            count.lemma = None;
-            count.is_locked = true;
-            atoms.splice(2..6, [count]);
-        }
         return None;
     }
     let mut address_atom = atoms[head_index].clone();
@@ -268,6 +245,105 @@ pub(super) fn protect_initial(
     address_atom.is_locked = true;
     atoms.splice(..case_index, [address_atom]);
     Some(span)
+}
+
+// Render a counted collective only when the count and the recipient have
+// separate, verified roles in the same telephone predicate.
+pub(super) fn render_counted_group(
+    atoms: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<super::ClauseAlignment>)> {
+    use super::{is_kana, render_clause_parts, translate_single_ja_term, verified_source_sentence};
+    if !doc.options.cpu_syntax || !doc.options.enrich_morphology {
+        return None;
+    }
+    let [
+        subject,
+        topic,
+        num,
+        person,
+        to,
+        mo,
+        recipient,
+        ni,
+        phone,
+        verb,
+        rest @ ..,
+    ] = atoms
+    else {
+        return None;
+    };
+    let linked = |child: &Atom, relation: &str, parent: &Atom| {
+        parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
+    };
+    if !matches!(subject.surface.as_str(), "みなさん" | "みんなさん")
+        || subject.upos != Some(Upos::Pron)
+        || !(linked(subject, "nsubj", verb) || linked(subject, "nsubj", phone))
+        || topic.surface != "は"
+        || !linked(topic, "case", subject)
+        || num.upos != Some(Upos::Num)
+        || !linked(num, "nummod", person)
+        || num.surface.chars().count() != 1
+        || !"二三四五六七八九".contains(num.surface.as_str())
+        || person.surface != "人"
+        || !(linked(person, "nsubj", verb) || linked(person, "nsubj", phone))
+        || to.surface != "と"
+        || !linked(to, "case", person)
+        || mo.surface != "も"
+        || !linked(mo, "case", person)
+        || recipient.upos != Some(Upos::Noun)
+        || !linked(recipient, "obl", phone)
+        || ni.surface != "に"
+        || !linked(ni, "case", recipient)
+        || phone.surface != "電話"
+        || !linked(phone, "advcl", verb)
+        || verb.lemma.as_deref() != Some("する")
+        || verb.deprel != "root"
+        || verb.head.is_some()
+    {
+        return None;
+    }
+    let (end, aux) = rest.split_last()?;
+    if end.surface != "。"
+        || !linked(end, "punct", verb)
+        || aux.iter().any(|a| !linked(a, "aux", verb))
+    {
+        return None;
+    }
+    let negative = match aux {
+        [polite, past] if polite.surface == "まし" && past.surface == "た" => false,
+        [polite, neg, copula, past]
+            if polite.surface == "ませ"
+                && neg.surface == "ん"
+                && copula.surface == "でし"
+                && past.surface == "た" =>
+        {
+            true
+        }
+        _ => return None,
+    };
+    let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
+    let target = translate_single_ja_term(
+        &recipient.surface,
+        recipient.lemma.as_deref(),
+        recipient.upos,
+    );
+    if target.is_empty() || target.chars().any(is_kana) {
+        return None;
+    }
+    let action = if negative {
+        format!("沒有打電話給{target}。")
+    } else {
+        format!("打電話給{target}了。")
+    };
+    render_clause_parts(
+        doc,
+        sentence,
+        [(span, format!("大家{}人都{action}", num.surface))],
+    )
 }
 
 #[cfg(test)]
@@ -836,5 +912,89 @@ mod group_count_regression {
                 out.target_text
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod full_group_count_regression {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+    #[test]
+    fn count_stays_with_subject_in_full_sentence() {
+        for number in ["二", "三", "四"] {
+            for negative in [false, true] {
+                let verb = if negative {
+                    "電話しませんでした"
+                } else {
+                    "電話しました"
+                };
+                let source = format!("名前はみなです。みなさんは{number}人とも店員に{verb}。");
+                let expected = if negative {
+                    format!("大家{number}人都沒有打電話給店員。")
+                } else {
+                    format!("大家{number}人都打電話給店員了。")
+                };
+                let out = analyze_and_translate(
+                    &source,
+                    &TranslateOptions::new(TargetVariant::ZhHant),
+                    &TranslationGlossary::new(),
+                    None,
+                    Backend::Onnx,
+                )
+                .unwrap();
+                let second = out.target_text.split_inclusive('。').nth(1).unwrap_or("");
+                assert_eq!(second, expected, "{source}: {}", out.target_text);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod counted_group_controls {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+    #[test]
+    fn recipient_count_and_quoted_text_do_not_use_subject_count_rule() {
+        for source in [
+            "みなさんは店員三人に電話しました。",
+            "「みなさんは三人とも店員に電話しました。」",
+            "名前はみなです。みなさんは店員三人に電話しました。",
+        ] {
+            let out = analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                !out.target_text.contains("大家三人都打電話給店員了"),
+                "{source}: {}",
+                out.target_text
+            );
+        }
+    }
+    #[test]
+    fn glossary_keeps_priority_over_counted_group_rule() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "店員".into(),
+            surfaces: vec!["店員".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定店員".into())]),
+            ..GlossaryEntry::default()
+        });
+        let out = analyze_and_translate(
+            "みなさんは三人とも店員に電話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(out.target_text.contains("指定店員"), "{}", out.target_text);
     }
 }

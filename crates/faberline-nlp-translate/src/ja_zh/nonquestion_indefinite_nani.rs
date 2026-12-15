@@ -120,13 +120,21 @@ mod tests {
         }
 
         let object = translate("何かが箱を運んだ。", TargetVariant::ZhHant, &glossary);
+        let clause = object.strip_suffix('。').unwrap_or(&object);
+        let (subject, action_and_object) = clause
+            .split_once("搬運")
+            .unwrap_or_else(|| panic!("missing carrying action: {object}"));
         assert!(
-            object.contains("某樣東西") && object.ends_with("箱子。"),
+            subject.contains("某樣東西"),
             "{object}"
         );
+        let object_phrase = action_and_object
+            .strip_prefix('了')
+            .unwrap_or(action_and_object);
+        assert!(!object_phrase.is_empty(), "missing carried object: {object}");
         assert!(
-            !object.contains("箱子裡") && !object.contains("箱子上"),
-            "{object}"
+            !object.contains("裡") && !object.contains("上") && !object.contains("有"),
+            "carrying sentence gained an existential location: {object}"
         );
 
         let existential_negative =

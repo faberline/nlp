@@ -1850,6 +1850,15 @@ mod name_tests {
         )
         .unwrap();
         assert_eq!(three.target_text, "那三位客人來了。");
+        let focused_count = analyze_and_translate(
+            "このお客さんが二人も電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(focused_count.target_text, "這兩位客人也打電話了。");
         let plural = analyze_and_translate(
             "このお客さんたちは店長に電話しました。",
             &options,

@@ -1725,7 +1725,11 @@ mod name_tests {
         .unwrap();
         assert!(result.target_text.contains("客人"), "{}", result.target_text);
         assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
-        assert!(result.target_text.contains("店長") && result.target_text.contains("電話"));
+        assert!(
+            result.target_text.contains("客人給店長打電話"),
+            "{}",
+            result.target_text
+        );
 
         let quoted = analyze_and_translate(
             "彼は「このお客さんは店長に電話しました。」と話した。",
@@ -1737,6 +1741,11 @@ mod name_tests {
         .unwrap();
         assert!(quoted.target_text.contains("客人"), "{}", quoted.target_text);
         assert!(!quoted.target_text.contains("小姐") && !quoted.target_text.contains("女士"));
+        assert!(
+            quoted.target_text.contains("客人給店長打電話"),
+            "{}",
+            quoted.target_text
+        );
 
         let named_person = analyze_and_translate(
             "田中さんは店長に電話しました。",

@@ -22146,6 +22146,51 @@ fn customer_count_prefix(
     Some((format!("{pointer}{number}位"), case_after_count, focused))
 }
 
+// The count and the customer must share the same predicate. Follow a verbal
+// noun to its light verb before checking that verb's own auxiliaries.
+fn customer_count_negative(count: &Bunsetsu, source: &[Atom]) -> Option<bool> {
+    let people = count.atoms.get(1)?;
+    let verb_id = people.head?;
+    let verb = source.iter().find(|a| a.doc_tok_idx == Some(verb_id))?;
+    if verb.is_locked || verb.upos != Some(Upos::Verb) {
+        return None;
+    }
+    let predicate = if verb.deprel == "advcl" {
+        let light = source.iter().find(|a| a.doc_tok_idx == verb.head)?;
+        if light.is_locked
+            || light.upos != Some(Upos::Verb)
+            || light.lemma.as_deref() != Some("する")
+            || verb.span.end_char != light.span.start_char
+        {
+            return None;
+        }
+        light
+    } else {
+        verb
+    };
+    let id = predicate.doc_tok_idx?;
+    if predicate.deprel != "root" {
+        return None;
+    }
+    let mut negative = false;
+    for aux in source
+        .iter()
+        .filter(|a| a.head == Some(id) && a.deprel == "aux")
+    {
+        if aux.is_locked {
+            return None;
+        }
+        match aux.surface.as_str() {
+            "ない" | "なかっ" | "なかった" | "ぬ" | "ず" | "ません" | "ん" => {
+                negative = true
+            }
+            "ませ" | "ます" | "まし" | "でし" | "た" | "だ" => {}
+            _ => return None,
+        }
+    }
+    Some(negative)
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
@@ -22165,27 +22210,62 @@ fn merge_adnominal_bunsetsus(
             let counted = groups
                 .peek()
                 .and_then(|count| customer_count_prefix(prefix, &b, count));
-            res.pop();
-            if let Some((counted_prefix, case_after_count, focused)) = counted {
-                let count = groups.next().expect("peeked count");
-                if case_after_count {
-                    b.role = count.role;
-                    b.case_particle = count.case_particle;
-                    b.sconj_tail = count.sconj_tail;
-                    b.sfp_tail = count.sfp_tail;
-                    b.atoms.extend(count.atoms.into_iter().skip(2));
-                } else if focused {
-                    let mut focus = count.atoms[2].clone();
-                    focus.surface = "也".to_owned();
-                    focus.is_locked = true;
-                    b.atoms.push(focus);
-                }
-                prepend_locked_atom(&mut b, counted_prefix);
+            let one_with_mo = counted.as_ref().is_some_and(|(_, _, focused)| {
+                *focused
+                    && groups
+                        .peek()
+                        .and_then(|count| count.atoms.first())
+                        .and_then(|number| elapsed_number(&number.surface))
+                        == Some(1)
+            });
+            let polarity = if one_with_mo {
+                groups
+                    .peek()
+                    .and_then(|count| customer_count_negative(count, source))
             } else {
-                if prefix.ends_with('些') {
-                    b.atoms.remove(2);
+                None
+            };
+            // Leave an unproven scope to the ordinary renderer.
+            if !one_with_mo || polarity.is_some() {
+                res.pop();
+                if let Some((counted_prefix, case_after_count, focused)) = counted {
+                    let count = groups.next().expect("peeked count");
+                    if one_with_mo {
+                        let mut scope = count.atoms[2].clone();
+                        scope.surface = if polarity == Some(true) {
+                            "一位也".to_owned()
+                        } else {
+                            "中有一位也".to_owned()
+                        };
+                        scope.is_locked = true;
+                        b.atoms.push(scope);
+                        let plural = if prefix.starts_with('這') {
+                            "這些"
+                        } else {
+                            "那些"
+                        };
+                        prepend_locked_atom(&mut b, plural.to_owned());
+                    } else {
+                        if case_after_count {
+                            b.role = count.role;
+                            b.case_particle = count.case_particle;
+                            b.sconj_tail = count.sconj_tail;
+                            b.sfp_tail = count.sfp_tail;
+                            b.atoms.extend(count.atoms.into_iter().skip(2));
+                        } else if focused {
+                            let mut focus = count.atoms[2].clone();
+                            focus.surface = "也".to_owned();
+                            focus.is_locked = true;
+                            b.atoms.push(focus);
+                        }
+                        prepend_locked_atom(&mut b, counted_prefix);
+                    }
+                } else {
+                    if prefix.ends_with('些') {
+                        b.atoms.remove(2);
+                    }
+                    prepend_locked_atom(&mut b, prefix.to_owned());
                 }
-                prepend_locked_atom(&mut b, prefix.to_owned());
             }
         }
         if (is_noun_bunsetsu(&b) || ends_in_genitive_no(&b))

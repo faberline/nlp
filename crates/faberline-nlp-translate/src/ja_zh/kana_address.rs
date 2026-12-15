@@ -32,9 +32,13 @@ pub(super) fn protect_initial(
                 return false;
             };
             let text: String = text.iter().collect();
-            text.strip_prefix("名前は")
-                .and_then(|s| s.strip_suffix("です。"))
-                == Some(stem.as_str())
+            // A name can be introduced with a possessive topic or with
+            // という名前. Even an uncertain introduction blocks a group guess.
+            let name_topic = text
+                .split_once("名前は")
+                .is_some_and(|(_, rest)| rest.starts_with(&stem));
+            let name_before_marker = text.contains(&format!("{stem}という名前"));
+            (name_topic || name_before_marker)
                 && !locks.locks.iter().any(|l| {
                     l.source_span.start_char < prior.span.end_char
                         && prior.span.start_char < l.source_span.end_char
@@ -358,6 +362,48 @@ mod tests {
                     .any(|u| u.kind == TranslateUnknownKind::LowConfidence
                         && u.source_span.start_char == 0
                         && u.source_span.end_char == name.chars().count()),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn prior_name_statements_override_collective_readings() {
+        for prior in [
+            "私の名前はみなです。",
+            "彼女の名前はみなです。",
+            "彼はみなという名前です。",
+            "みなという名前です。",
+            "私の名前はみんなです。",
+            "みんなという名前です。",
+        ] {
+            let name = if prior.contains("みんな") {
+                "みんな"
+            } else {
+                "みな"
+            };
+            let source = format!("{prior}{name}さんは店員に電話しました。");
+            let start = prior.chars().count();
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.contains(&format!("{name}さん")),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == start
+                        && u.source_span.end_char == start + name.chars().count() + 2),
                 "{source}: {:?}",
                 out.unknown
             );

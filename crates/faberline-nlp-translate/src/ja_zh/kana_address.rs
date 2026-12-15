@@ -71,8 +71,15 @@ pub(super) fn protect_initial(
     }
     // A preceding relative clause or case-marked phrase belongs to the
     // sentence, not to the address. Do not absorb it into the source span.
+    let suffix_start = sent.start_char + suffix_at;
+    let suffix_head = atoms[..case_index].iter().any(|a| {
+        a.doc_tok_idx == case.head
+            && a.span.start_char <= suffix_start
+            && a.span.end_char > suffix_start
+    });
     if atoms[..case_index].iter().any(|a| {
-        (a.deprel == "acl" && a.head == case.head) || (a.deprel == "case" && a.head != case.head)
+        (a.deprel == "acl" && a.head == case.head)
+            || (!suffix_head && a.deprel == "case" && a.head != case.head)
     }) {
         return None;
     }
@@ -290,6 +297,35 @@ mod tests {
                 !out.unknown
                     .iter()
                     .any(|u| u.kind == TranslateUnknownKind::LowConfidence),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn fragmented_ambiguous_names_remain_whole() {
+        for name in ["ももさん", "さとうさん"] {
+            let source = format!("{name}は先週、店長に電話しました。");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.starts_with(name),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == 0
+                        && u.source_span.end_char == name.chars().count()),
                 "{source}: {:?}",
                 out.unknown
             );

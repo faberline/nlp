@@ -1830,6 +1830,47 @@ mod name_tests {
     }
 
     #[test]
+    fn customer_demonstratives_keep_plural_and_count_scope() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "このお客さんが二人電話しました。",
+            "このお客さん二人が電話しました。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("這兩位客人") && result.target_text.contains("電話"),
+                "{source}: {}",
+                result.target_text
+            );
+        }
+        let plural = analyze_and_translate(
+            "このお客さんたちは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            plural.target_text.contains("這些客人")
+                && plural.target_text.contains("客人給店長打電話"),
+            "{}",
+            plural.target_text
+        );
+        let bare = analyze_and_translate(
+            "お客さんたちは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(bare.target_text.contains("客人們給店長打電話"), "{}", bare.target_text);
+    }
+
+    #[test]
     fn ambiguous_initial_call_keeps_source_and_uncertainty() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, expected) in [

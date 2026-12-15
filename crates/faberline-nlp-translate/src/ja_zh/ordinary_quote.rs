@@ -2,6 +2,40 @@
 
 use super::*;
 
+/// Render the manner of an explicitly literal copying action.
+pub(super) fn copy_manner(atoms: &[Atom]) -> Option<String> {
+    if atoms.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    let (manner, verb, past) = match atoms {
+        [original, text, no, mama, verb, past]
+            if original.surface == "原"
+                && text.surface == "文"
+                && original.head == text.doc_tok_idx
+                && original.deprel == "compound"
+                && no.surface == "の"
+                && no.head == text.doc_tok_idx
+                && mama.surface == "まま"
+                && mama.head == text.doc_tok_idx =>
+        {
+            ("照原文", verb, past)
+        }
+        [mama, verb, past]
+            if mama.surface == "そのまま"
+                && mama.deprel == "advmod"
+                && mama.head == verb.doc_tok_idx =>
+        {
+            ("原樣", verb, past)
+        }
+        _ => return None,
+    };
+    (verb.lemma.as_deref() == Some("書き写す")
+        && past.surface == "た"
+        && past.head == verb.doc_tok_idx
+        && past.deprel == "aux")
+        .then(|| format!("{manner}抄寫了"))
+}
+
 // A quoted written reading is source text, not a number to be translated.
 pub(super) fn written_number_reading(
     chars: &[char],
@@ -756,5 +790,51 @@ mod attribution_tests {
             result.target_text,
             "佐藤告訴田中：「中村代表預計下週公開檔案。」不過，這項安排是否已正式定案，目前還不清楚。"
         );
+    }
+
+    #[test]
+    fn outer_judgments_preserve_their_proposition() {
+        let glossary = TranslationGlossary::new();
+        for (ending, expected) in [
+            ("とは言えない", "還不能說這項安排是否已正式定案仍不清楚"),
+            ("とは限らない", "這項安排是否已正式定案，未必仍不清楚"),
+            ("と言える", "可以說這項安排是否已正式定案仍不清楚"),
+        ] {
+            let source = format!(
+                "佐藤は田中に「中村が来週、資料を公開する予定だ」と伝えた。ただ、その予定が正式に決まったかどうかはまだ明らかではない{ending}。"
+            );
+            let text = translate(&source, &glossary).target_text;
+            assert!(
+                text.starts_with("佐藤告訴田中：「中村預計下週公開資料。」不過，"),
+                "{text}"
+            );
+            assert!(text.ends_with(&format!("{expected}。")), "{source}: {text}");
+        }
+        assert_eq!(
+            translate(
+                "佐藤は田中に「中村が来週、資料を公開する予定だ。ただ、その予定が正式に決まったかどうかはまだ明らかではないとは限らない」と伝えた。",
+                &glossary,
+            )
+            .target_text,
+            "佐藤告訴田中：「中村預計下週公開資料。不過，這項安排是否已正式定案，未必仍不清楚。」"
+        );
+    }
+
+    #[test]
+    fn explicit_copy_keeps_the_quoted_plan_in_japanese() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "「中村が来週、資料を公開する予定だ」と原文のまま書き写した。",
+                "「中村が来週、資料を公開する予定だ」照原文抄寫了。",
+            ),
+            (
+                "「中村が来週、資料を公開する予定だ」とそのまま書き写した。",
+                "「中村が来週、資料を公開する予定だ」原樣抄寫了。",
+            ),
+        ] {
+            let text = translate(source, &glossary).target_text;
+            assert_eq!(text, expected, "{source}");
+        }
     }
 }

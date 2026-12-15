@@ -1839,12 +1839,17 @@ mod name_tests {
         ] {
             let result =
                 analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
-            assert!(
-                result.target_text.contains("這兩位客人") && result.target_text.contains("電話"),
-                "{source}: {}",
-                result.target_text
-            );
+            assert_eq!(result.target_text, "這兩位客人打電話了。", "{source}");
         }
+        let three = analyze_and_translate(
+            "そのお客さんが三人来ました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(three.target_text, "那三位客人來了。");
         let plural = analyze_and_translate(
             "このお客さんたちは店長に電話しました。",
             &options,
@@ -1867,7 +1872,24 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert!(bare.target_text.contains("客人們給店長打電話"), "{}", bare.target_text);
+        assert!(
+            bare.target_text.contains("客人們給店長打電話"),
+            "{}",
+            bare.target_text
+        );
+        let other_count = analyze_and_translate(
+            "このお客さんは二人の店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            other_count.target_text.contains("這位客人") && other_count.target_text.contains('二'),
+            "{}",
+            other_count.target_text
+        );
     }
 
     #[test]

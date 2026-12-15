@@ -14308,13 +14308,48 @@ fn existential_location_link(b: &Bunsetsu, predicate_idx: usize) -> bool {
     })
 }
 
-fn existential_surface_location(b: &Bunsetsu) -> bool {
-    matches!(b.atoms.as_slice(), [desk, case]
-        if !desk.is_locked
-            && desk.surface == "机"
-            && case.surface == "に"
-            && case.deprel == "case"
-            && case.head == desk.doc_tok_idx)
+#[derive(Clone, Copy)]
+struct ExistentialLocation {
+    suffix: &'static str,
+    site_name: Option<&'static str>,
+}
+
+fn existential_location(b: &Bunsetsu, source_chars: &[char]) -> Option<ExistentialLocation> {
+    if b.case_particle.as_deref() != Some("に") {
+        return None;
+    }
+    let first = b.atoms.first()?;
+    let case = b
+        .atoms
+        .iter()
+        .find(|atom| !atom.is_locked && atom.surface == "に" && atom.deprel == "case")?;
+    let source_name: String = source_chars
+        .get(first.span.start_char..case.span.start_char)?
+        .iter()
+        .collect();
+    if source_name.is_empty() {
+        return None;
+    }
+    if ["上", "中", "内", "外", "下", "前", "後", "奥"]
+        .iter()
+        .any(|suffix| source_name.ends_with(suffix))
+    {
+        return Some(ExistentialLocation {
+            suffix: "",
+            site_name: None,
+        });
+    }
+    let relation = return_endpoint::spatial_relation(&source_name)?;
+    let suffix = match relation {
+        return_endpoint::SpatialRelation::Inside => "裡",
+        return_endpoint::SpatialRelation::Above => "上",
+    };
+    let site_name = if b.atoms.iter().any(|atom| atom.is_locked) {
+        None
+    } else {
+        return_endpoint::existential_spatial_site_name(&source_name)
+    };
+    Some(ExistentialLocation { suffix, site_name })
 }
 
 // Bare negative past can express inanimate absence. Reject other predicates
@@ -15840,7 +15875,7 @@ fn translate_clause_bunsetsus(
     struct PlacedArg {
         text: String,
         case_particle: Option<String>,
-        is_surface_location: bool,
+        existential_location: Option<ExistentialLocation>,
         is_instrument_de: bool,
         is_progressive_place: bool,
         is_spatial_made: bool,
@@ -16798,7 +16833,7 @@ fn translate_clause_bunsetsus(
                     obliques.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
-                        is_surface_location: existential_surface_location(&b),
+                        existential_location: existential_location(&b, ctx.source_chars),
                         is_instrument_de: is_inst,
                         is_progressive_place: target == TargetVariant::ZhHant
                             && !is_inst
@@ -16867,7 +16902,7 @@ fn translate_clause_bunsetsus(
                     iobjs.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
-                        is_surface_location: existential_surface_location(&b),
+                        existential_location: existential_location(&b, ctx.source_chars),
                         is_instrument_de: false,
                         is_progressive_place: false,
                         is_spatial_made: false,
@@ -17466,7 +17501,21 @@ fn translate_clause_bunsetsus(
                         .or_else(|| io.text.strip_prefix('給'))
                         .or_else(|| io.text.strip_prefix('在'))
                         .unwrap_or(&io.text);
-                    subjects.push(raw_np.to_owned());
+                    let indefinite_subject =
+                        subj_entries.iter().any(|entry| entry.text == "某樣東西");
+                    let location = if target == TargetVariant::ZhHant && indefinite_subject {
+                        io.existential_location
+                            .map(|location| {
+                                location
+                                    .site_name
+                                    .map(str::to_owned)
+                                    .unwrap_or_else(|| format!("{raw_np}{}", location.suffix))
+                            })
+                            .unwrap_or_else(|| io.text.clone())
+                    } else {
+                        raw_np.to_owned()
+                    };
+                    subjects.push(location);
                 } else {
                     kept_iobjs.push(io);
                 }
@@ -17483,16 +17532,19 @@ fn translate_clause_bunsetsus(
                         .unwrap_or(&o.text);
                     let indefinite_subject =
                         subj_entries.iter().any(|entry| entry.text == "某樣東西");
-                    subjects.push(
-                        if target == TargetVariant::ZhHant
-                            && o.is_surface_location
-                            && indefinite_subject
-                        {
-                            format!("{raw_np}上")
-                        } else {
-                            raw_np.to_owned()
-                        },
-                    );
+                    let location = if target == TargetVariant::ZhHant && indefinite_subject {
+                        o.existential_location
+                            .map(|location| {
+                                location
+                                    .site_name
+                                    .map(str::to_owned)
+                                    .unwrap_or_else(|| format!("{raw_np}{}", location.suffix))
+                            })
+                            .unwrap_or_else(|| o.text.clone())
+                    } else {
+                        raw_np.to_owned()
+                    };
+                    subjects.push(location);
                 } else {
                     kept_obls.push(o);
                 }
@@ -17614,7 +17666,7 @@ fn translate_clause_bunsetsus(
                 obliques.push(PlacedArg {
                     text: format!("跟{np}"),
                     case_particle: Some("と".to_owned()),
-                    is_surface_location: false,
+                    existential_location: None,
                     is_instrument_de: false,
                     is_progressive_place: false,
                     is_spatial_made: false,

@@ -999,6 +999,36 @@ pub(super) fn is_place(noun: &Atom) -> bool {
             }))
 }
 
+pub(super) fn existential_spatial_site_name(surface: &str) -> Option<&'static str> {
+    match surface {
+        "棚" => Some("架上"),
+        "本棚" | "書棚" => Some("書架上"),
+        "机" => Some("書桌上"),
+        "箱" => Some("箱子裡"),
+        "引き出し" => Some("抽屜裡"),
+        "車庫" => Some("車庫"),
+        "庭" => Some("院子裡"),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum SpatialRelation {
+    Inside,
+    Above,
+}
+
+pub(super) fn spatial_relation(surface: &str) -> Option<SpatialRelation> {
+    let site = existential_spatial_site_name(surface)?;
+    if site.ends_with('上') {
+        Some(SpatialRelation::Above)
+    } else if site.ends_with("裡") {
+        Some(SpatialRelation::Inside)
+    } else {
+        None
+    }
+}
+
 // A relative clause and a linked clause render before the main verb.
 // Keep a daypart with the local 戻る if it has a destination or a mover.
 pub(super) fn local_motion(verb: &Atom, clause: &[Bunsetsu], source: &[Atom]) -> bool {

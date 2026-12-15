@@ -1723,7 +1723,11 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert!(result.target_text.contains("客人"), "{}", result.target_text);
+        assert!(
+            result.target_text.contains("客人"),
+            "{}",
+            result.target_text
+        );
         assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
         assert!(
             result.target_text.contains("客人給店長打電話"),
@@ -1739,7 +1743,11 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
-        assert!(quoted.target_text.contains("客人"), "{}", quoted.target_text);
+        assert!(
+            quoted.target_text.contains("客人"),
+            "{}",
+            quoted.target_text
+        );
         assert!(!quoted.target_text.contains("小姐") && !quoted.target_text.contains("女士"));
         assert!(
             quoted.target_text.contains("客人給店長打電話"),
@@ -1756,8 +1764,7 @@ mod name_tests {
         )
         .unwrap();
         assert!(
-            named_person.target_text.contains("田中")
-                && !named_person.target_text.contains("客人"),
+            named_person.target_text.contains("田中") && !named_person.target_text.contains("客人"),
             "{}",
             named_person.target_text
         );

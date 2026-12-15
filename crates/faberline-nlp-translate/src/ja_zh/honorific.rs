@@ -1712,6 +1712,49 @@ mod name_tests {
     }
 
     #[test]
+    fn customer_role_with_san_keeps_the_role_without_inventing_gender() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let result = analyze_and_translate(
+            "このお客さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(result.target_text.contains("客人"), "{}", result.target_text);
+        assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        assert!(result.target_text.contains("店長") && result.target_text.contains("電話"));
+
+        let quoted = analyze_and_translate(
+            "彼は「このお客さんは店長に電話しました。」と話した。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(quoted.target_text.contains("客人"), "{}", quoted.target_text);
+        assert!(!quoted.target_text.contains("小姐") && !quoted.target_text.contains("女士"));
+
+        let named_person = analyze_and_translate(
+            "田中さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            named_person.target_text.contains("田中")
+                && !named_person.target_text.contains("客人"),
+            "{}",
+            named_person.target_text
+        );
+    }
+
+    #[test]
     fn ambiguous_initial_call_keeps_source_and_uncertainty() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, expected) in [

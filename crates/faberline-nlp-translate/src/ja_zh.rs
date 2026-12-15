@@ -100,9 +100,8 @@ use crate::lock::{LockOrigin, LockedSpan, SpanLockTable};
 use crate::schema::{ClauseAlignment, GlossaryKind, SentenceConditioning, TargetVariant};
 use crate::variant::{convert_zh_text_to_target, convert_zh_text_to_target_with_spans};
 
-#[cfg(test)]
-mod kana_address;
 mod honorific;
+mod kana_address;
 pub(crate) use honorific::HonorificContext;
 
 /// Returns `true` if `text` contains Hiragana or Katakana and no Hangul.

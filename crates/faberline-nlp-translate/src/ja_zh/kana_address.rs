@@ -1,21 +1,249 @@
-use crate::{TargetVariant, TranslateOptions, TranslateUnknownKind, TranslationGlossary, analyze_and_translate};
-use faberline_nlp::doc::model::Backend;
+//! Preserve an unconfirmed sentence-initial kana address without guessing a name.
+use super::{Atom, Document, Span, Upos, ordinary_quote};
+use crate::lock::SpanLockTable;
 
-#[test]
-fn ambiguous_kana_address_preserves_source_and_phone_roles() {
-    let options = TranslateOptions::new(TargetVariant::ZhHant);
-    let glossary = TranslationGlossary::new();
-    for (source, name, time, recipient) in [
-        ("はなさんは先週、店長に電話しました。", "はなさん", "上週", "店長"),
-        ("つばささんは来週、担当者に電話します。", "つばささん", "下週", "擔當者"),
-        ("あきらさんは明日、店員に電話します。", "あきらさん", "明天", "店員"),
-    ] {
-        let out = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
-        assert!(out.target_text.starts_with(name), "{source}: {}", out.target_text);
-        assert!(out.target_text.contains(time) && out.target_text.contains(recipient)
-            && out.target_text.contains("打電話"), "{source}: {}", out.target_text);
-        assert!(out.unknown.iter().any(|u| u.kind == TranslateUnknownKind::LowConfidence
-            && u.source_span.start_char == 0 && u.source_span.end_char == name.chars().count()),
-            "{source}: {:?}", out.unknown);
+pub(super) fn protect_initial(
+    atoms: &mut Vec<Atom>,
+    chars: &[char],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    has_binding: impl Fn(&str) -> bool,
+) -> Option<Span> {
+    let sent = doc.segmentation.sentences.get(sentence)?.span;
+    if !doc.options.cpu_syntax
+        || !doc.options.enrich_morphology
+        || atoms.first()?.span.start_char != sent.start_char
+    {
+        return None;
+    }
+    let source = chars.get(sent.start_char..sent.end_char)?;
+    let suffix_at = source.windows(2).position(|w| w == ['さ', 'ん'])?;
+    let stem_chars = source.get(..suffix_at)?;
+    // The polite prefixes お and ご often introduce ordinary kinship terms.
+    // Leave those forms to the lexical pipeline when their reading is unclear.
+    if stem_chars.len() < 2
+        || matches!(stem_chars.first(), Some('お' | 'ご'))
+        || !stem_chars.iter().all(|c| ('ぁ'..='ゖ').contains(c))
+    {
+        return None;
+    }
+    let stem: String = stem_chars.iter().collect();
+    let address: String = source[..suffix_at + 2].iter().collect();
+    // A lexical word or an established collective is not an unknown name.
+    if has_binding(&stem) || address == "みなさん" || super::honorific::known_whole(&address) {
+        return None;
+    }
+    let particle = *source.get(suffix_at + 2)?;
+    if !matches!(particle, 'は' | 'が' | 'に') {
+        return None;
+    }
+    let span = Span {
+        start_char: sent.start_char,
+        end_char: sent.start_char + suffix_at + 2,
+    };
+    if locks.locks.iter().any(|l| {
+        l.source_span.start_char < span.end_char && span.start_char < l.source_span.end_char
+    }) {
+        return None;
+    }
+    let case_index = atoms
+        .iter()
+        .position(|a| a.span.start_char == span.end_char)?;
+    if case_index == 0
+        || atoms[..=case_index].iter().any(|a| a.is_locked)
+        || atoms[..case_index].last()?.span.end_char != span.end_char
+        || atoms[..=case_index]
+            .windows(2)
+            .any(|p| p[0].span.end_char != p[1].span.start_char)
+    {
+        return None;
+    }
+    let case = &atoms[case_index];
+    if case.surface != particle.to_string() || case.deprel != "case" {
+        return None;
+    }
+    // A preceding relative clause or case-marked phrase belongs to the
+    // sentence, not to the address. Do not absorb it into the source span.
+    if atoms[..case_index].iter().any(|a| {
+        (a.deprel == "acl" && a.head == case.head) || (a.deprel == "case" && a.head != case.head)
+    }) {
+        return None;
+    }
+    let head_index = atoms[..case_index].iter().position(|a| {
+        a.doc_tok_idx.is_some()
+            && a.doc_tok_idx == case.head
+            && if particle == 'に' {
+                a.deprel == "obl"
+            } else {
+                a.deprel == "nsubj"
+            }
+    })?;
+    let phone = atoms
+        .iter()
+        .find(|a| a.surface == "電話" && !a.is_locked && a.deprel == "advcl" && a.head.is_some())?;
+    let verb = atoms.iter().find(|a| a.doc_tok_idx == phone.head)?;
+    if verb.is_locked
+        || verb.lemma.as_deref() != Some("する")
+        || verb.deprel != "root"
+        || !(atoms[head_index].head == phone.doc_tok_idx
+            || atoms[head_index].head == verb.doc_tok_idx)
+    {
+        return None;
+    }
+    if ordinary_quote::sentence_touches_quote(chars, doc, sentence)
+        || ordinary_quote::prefix_touches_quote(chars, doc, 0, sent.start_char)
+    {
+        return None;
+    }
+    let mut address_atom = atoms[head_index].clone();
+    address_atom.span = span;
+    address_atom.surface = address;
+    address_atom.lemma = None;
+    address_atom.upos = Some(Upos::Noun);
+    address_atom.is_locked = true;
+    atoms.splice(..case_index, [address_atom]);
+    Some(span)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        TargetVariant, TranslateOptions, TranslateUnknownKind, TranslationGlossary,
+        analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn ambiguous_kana_address_preserves_source_and_phone_roles() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, name, time, recipient) in [
+            (
+                "はなさんは先週、店長に電話しました。",
+                "はなさん",
+                "上週",
+                "店長",
+            ),
+            (
+                "つばささんは来週、担当者に電話します。",
+                "つばささん",
+                "下週",
+                "擔當者",
+            ),
+            (
+                "あきらさんは明日、店員に電話します。",
+                "あきらさん",
+                "明天",
+                "店員",
+            ),
+        ] {
+            let out =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                out.target_text.starts_with(name),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.target_text.contains(time)
+                    && out.target_text.contains(recipient)
+                    && out.target_text.contains("打電話"),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == 0
+                        && u.source_span.end_char == name.chars().count()),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn ambiguous_recipient_keeps_negative_scope() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let out = analyze_and_translate(
+            "はなさんに電話しませんでした。",
+            &options,
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(out.target_text.contains("はなさん"), "{}", out.target_text);
+        assert!(out.target_text.contains("電話"), "{}", out.target_text);
+        assert!(
+            out.target_text.contains("沒有") || out.target_text.contains("沒"),
+            "{}",
+            out.target_text
+        );
+        assert!(
+            out.unknown
+                .iter()
+                .any(|u| u.kind == TranslateUnknownKind::LowConfidence)
+        );
+    }
+
+    #[test]
+    fn lexical_words_names_quotes_and_other_roles_do_not_trigger() {
+        use crate::lock::SpanLockTable;
+        use faberline_nlp::doc::{Options, analyze_document_all_layers};
+        for source in [
+            "みなさんは店長に電話しました。",
+            "ここにいるみなさんは全員、店長に電話しました。",
+            "あそこにいるみなさんは全員、先生に電話しました。",
+            "おかあさんは店長に電話しました。",
+            "おじさんは店長に電話しました。",
+            "たくさんは電話しません。",
+            "田中さんは店長に電話しました。",
+            "このお客さんは店長に電話しました。",
+            "「はなさんは店長に電話しました。」",
+            "はなを買いました。",
+        ] {
+            let chars: Vec<_> = source.chars().collect();
+            let doc = analyze_document_all_layers(
+                source,
+                &Options {
+                    cpu_syntax: true,
+                    enrich_morphology: true,
+                    ..Options::default()
+                },
+            );
+            let locks = SpanLockTable::new();
+            let tokens: Vec<_> = doc.tokens.iter().filter(|t| t.sentence == 0).collect();
+            let mut atoms =
+                super::super::normalized_sentence_atoms(0, &chars, &doc, &tokens, &locks);
+            assert!(
+                super::protect_initial(&mut atoms, &chars, &doc, 0, &locks, |_| false).is_none(),
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn caller_glossary_wins_over_ambiguous_source() {
+        use crate::GlossaryEntry;
+        use std::collections::BTreeMap;
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "はな".into(),
+            surfaces: vec!["はな".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定人物".into())]),
+            ..GlossaryEntry::default()
+        });
+        let out = analyze_and_translate(
+            "はなさんは先週、店長に電話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(out.target_text.contains("指定人物"), "{}", out.target_text);
     }
 }

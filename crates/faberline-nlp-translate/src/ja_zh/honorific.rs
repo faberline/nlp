@@ -1586,7 +1586,11 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
 
 #[cfg(test)]
 mod name_tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use std::collections::BTreeMap;
+
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
     use faberline_nlp::doc::model::Backend;
 
     #[test]
@@ -1723,6 +1727,7 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
+        assert_eq!(result.target_text, "這位客人給店長打電話了。");
         assert!(
             result.target_text.contains("客人"),
             "{}",
@@ -1743,6 +1748,11 @@ mod name_tests {
             Backend::Onnx,
         )
         .unwrap();
+        assert!(
+            quoted.target_text.contains("這位客人"),
+            "{}",
+            quoted.target_text
+        );
         assert!(
             quoted.target_text.contains("客人"),
             "{}",
@@ -1767,6 +1777,55 @@ mod name_tests {
             named_person.target_text.contains("田中") && !named_person.target_text.contains("客人"),
             "{}",
             named_person.target_text
+        );
+    }
+
+    #[test]
+    fn customer_demonstratives_respect_other_roles_and_glossary() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, phrase) in [
+            ("そのお客さんは店長に電話しました。", "那位客人"),
+            ("あのお客さんは店長に電話しました。", "那位客人"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, format!("{phrase}給店長打電話了。"));
+        }
+        let other = analyze_and_translate(
+            "この店員さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            other.target_text.contains("店員") && !other.target_text.contains("客人"),
+            "{}",
+            other.target_text
+        );
+
+        let mut locked = TranslationGlossary::new();
+        locked.actors.push(GlossaryEntry {
+            canonical: "お客さん".to_owned(),
+            surfaces: vec!["お客さん".to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定來賓".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let result = analyze_and_translate(
+            "このお客さんは店長に電話しました。",
+            &options,
+            &locked,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.glossary_hits.len(), 1);
+        assert!(
+            result.target_text.contains("指定來賓") && !result.target_text.contains("客人"),
+            "{}",
+            result.target_text
         );
     }
 

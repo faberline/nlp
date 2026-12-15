@@ -129,8 +129,8 @@ mod tests {
             .strip_prefix('了')
             .unwrap_or(action_and_object);
         assert!(
-            !object_phrase.is_empty(),
-            "missing carried object: {object}"
+            object_phrase.contains("箱") || object_phrase.contains("指定容器"),
+            "carried object was lost: {object}"
         );
         assert!(
             !object.contains("裡") && !object.contains("上") && !object.contains("有"),
@@ -174,6 +174,22 @@ mod tests {
                 .unwrap_or_else(|| panic!("{source}: {output}"));
             assert!(location < spatial, "{source}: {output}");
         }
+
+        let carried = translate("何かが箱を運んだ。", TargetVariant::ZhHant, &glossary);
+        let (_, action_and_object) = carried
+            .split_once("搬運")
+            .unwrap_or_else(|| panic!("carrying action was lost: {carried}"));
+        let object_phrase = action_and_object
+            .strip_prefix('了')
+            .unwrap_or(action_and_object);
+        assert!(
+            object_phrase.contains("指定容器"),
+            "carried object was lost: {carried}"
+        );
+        assert!(
+            !carried.contains("裡") && !carried.contains("上") && !carried.contains("有"),
+            "non-location carrying gained an existential location: {carried}"
+        );
     }
 
     #[test]
@@ -240,6 +256,10 @@ mod tests {
             "{unspecified_location}"
         );
         assert!(
+            unspecified_location.contains("在指定圖書館"),
+            "location was not preserved: {unspecified_location}"
+        );
+        assert!(
             !unspecified_location.contains("指定圖書館裡")
                 && !unspecified_location.contains("指定圖書館上"),
             "unknown spatial relation was inferred: {unspecified_location}"
@@ -266,6 +286,20 @@ mod tests {
         assert!(
             question.contains('吗') || question.ends_with('？'),
             "{question}"
+        );
+    }
+
+    #[test]
+    fn unknown_existential_place_keeps_location_without_assuming_relation() {
+        let output = translate(
+            "何かがQXZZにある。",
+            TargetVariant::ZhHant,
+            &TranslationGlossary::new(),
+        );
+        assert!(output.contains("在QXZZ"), "{output}");
+        assert!(
+            !output.contains("裡") && !output.contains("上"),
+            "unknown spatial relation was inferred: {output}"
         );
     }
 }

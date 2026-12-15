@@ -9410,12 +9410,18 @@ fn translate_clause_atoms(
     }
 
     if target == TargetVariant::ZhHant {
-        if let Some(status) = direct_quote_plan::uncertain_status(atoms) {
-            return (status.to_owned(), false);
+        if let Some(copy) = ordinary_quote::copy_manner(atoms) {
+            return (copy, false);
+        }
+        if let Some(status) = direct_quote_plan::scoped_status(atoms, ctx.inside_quote) {
+            return (status, false);
         }
         if matches!(atoms, [a] if !a.is_locked && a.surface == "ただ")
             && matches!(ctx.following.first(), Some(Segment::Clause { atoms, .. })
-                if direct_quote_plan::uncertain_status(atoms).is_some())
+                if direct_quote_plan::scoped_status(
+                    atoms,
+                    ctx.inside_quote || ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx),
+                ).is_some())
         {
             return ("不過".to_owned(), false);
         }

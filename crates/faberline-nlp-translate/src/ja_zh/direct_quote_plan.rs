@@ -135,7 +135,7 @@ pub(super) fn emit_plan_segment(
 }
 
 /// The embedded question is the subject of a statement of uncertainty.
-pub(super) fn uncertain_status(atoms: &[Atom]) -> Option<&'static str> {
+fn uncertain_status(atoms: &[Atom]) -> Option<&'static str> {
     let [
         pointer,
         plan,
@@ -198,4 +198,56 @@ pub(super) fn uncertain_status(atoms: &[Atom]) -> Option<&'static str> {
         return None;
     }
     Some("這項安排是否已正式定案，目前還不清楚")
+}
+
+/// Keep an outer judgment attached to the whole statement of uncertainty.
+pub(super) fn scoped_status(atoms: &[Atom], inside_quote: bool) -> Option<String> {
+    let terminal = |judgment: &Atom| {
+        (judgment.deprel == "root" && judgment.head.is_none())
+            || (inside_quote
+                && judgment.deprel == "advcl"
+                && judgment
+                    .head
+                    .is_some_and(|head| !atoms.iter().any(|a| a.doc_tok_idx == Some(head))))
+    };
+    if let Some(status) = uncertain_status(atoms)
+        && atoms.last().is_some_and(terminal)
+    {
+        return Some(status.to_owned());
+    }
+    let (base, outer) = atoms.split_at_checked(18)?;
+    uncertain_status(base)?;
+    let inner = base.last()?;
+    if outer.iter().any(|a| a.is_locked) {
+        return None;
+    }
+    match outer {
+        [to, wa, judgment, neg]
+            if to.surface == "と"
+                && wa.surface == "は"
+                && linked(to, "case", inner)
+                && linked(wa, "case", inner)
+                && linked(inner, "advcl", judgment)
+                && terminal(judgment)
+                && neg.surface == "ない"
+                && linked(neg, "aux", judgment) =>
+        {
+            match judgment.lemma.as_deref() {
+                Some("言える") => Some("還不能說這項安排是否已正式定案仍不清楚".to_owned()),
+                Some("限る") => Some("這項安排是否已正式定案，未必仍不清楚".to_owned()),
+                _ => None,
+            }
+        }
+        [to, judgment]
+            if to.surface == "と"
+                && linked(to, "case", inner)
+                && linked(inner, "advcl", judgment)
+                && (judgment.lemma.as_deref() == Some("言える")
+                    || judgment.surface == "言える")
+                && terminal(judgment) =>
+        {
+            Some("可以說這項安排是否已正式定案仍不清楚".to_owned())
+        }
+        _ => None,
+    }
 }

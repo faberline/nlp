@@ -22042,6 +22042,15 @@ fn customer_demonstrative(det: &Atom, group: &Bunsetsu, source: &[Atom]) -> Opti
     let [noun, suffix, ..] = group.atoms.as_slice() else {
         return None;
     };
+    let plural = group.atoms.get(2).filter(|plural| {
+        !plural.is_locked
+            && matches!(plural.surface.as_str(), "たち" | "達")
+            && plural.doc_tok_idx.is_some()
+            && suffix.deprel == "compound"
+            && suffix.head == plural.doc_tok_idx
+            && suffix.span.end_char == plural.span.start_char
+    });
+    let head = plural.unwrap_or(suffix);
     if det.is_locked
         || noun.is_locked
         || suffix.is_locked
@@ -22052,8 +22061,8 @@ fn customer_demonstrative(det: &Atom, group: &Bunsetsu, source: &[Atom]) -> Opti
         || noun.deprel != "compound"
         || suffix.surface != "さん"
         || suffix.doc_tok_idx.is_none()
-        || det.head != suffix.doc_tok_idx
-        || noun.head != suffix.doc_tok_idx
+        || det.head != head.doc_tok_idx
+        || noun.head != head.doc_tok_idx
         || noun.span.end_char != suffix.span.start_char
         || !source.iter().any(|prefix| {
             !prefix.is_locked
@@ -22064,11 +22073,77 @@ fn customer_demonstrative(det: &Atom, group: &Bunsetsu, source: &[Atom]) -> Opti
     {
         return None;
     }
-    match det.surface.as_str() {
-        "この" => Some("這位"),
-        "その" | "あの" => Some("那位"),
+    match (det.surface.as_str(), plural.is_some()) {
+        ("この", false) => Some("這位"),
+        ("その" | "あの", false) => Some("那位"),
+        ("この", true) => Some("這些"),
+        ("その" | "あの", true) => Some("那些"),
         _ => None,
     }
+}
+
+// A person count can follow the subject's case or form its head. Only move
+// the count when its dependency links it to this customer or its predicate.
+fn customer_count_prefix(
+    prefix: &str,
+    group: &Bunsetsu,
+    count: &Bunsetsu,
+) -> Option<(String, bool, bool)> {
+    let [_, suffix, rest @ ..] = group.atoms.as_slice() else {
+        return None;
+    };
+    let [number, people, tail @ ..] = count.atoms.as_slice() else {
+        return None;
+    };
+    let pointer = prefix.strip_suffix('位')?;
+    if number.is_locked
+        || people.is_locked
+        || number.upos != Some(Upos::Num)
+        || number.deprel != "nummod"
+        || people.surface != "人"
+        || people.doc_tok_idx.is_none()
+        || number.head != people.doc_tok_idx
+        || number.span.end_char != people.span.start_char
+    {
+        return None;
+    }
+    let (case_after_count, focused) = match (rest, tail) {
+        ([case], [] | [_])
+            if !case.is_locked
+                && matches!(case.surface.as_str(), "が" | "は")
+                && case.head == suffix.doc_tok_idx
+                && case.span.end_char == number.span.start_char
+                && suffix.deprel == "nsubj"
+                && (people.deprel == "obl" || (people.deprel == "nsubj" && !tail.is_empty()))
+                && people.head.is_some()
+                && people.head == suffix.head
+                && (tail.is_empty()
+                    || matches!(tail, [focus] if !focus.is_locked
+                    && focus.surface == "も" && focus.head == people.doc_tok_idx
+                    && focus.span.start_char == people.span.end_char)) =>
+        {
+            (false, !tail.is_empty())
+        }
+        ([], [case])
+            if !case.is_locked
+                && matches!(case.surface.as_str(), "が" | "は")
+                && case.head == people.doc_tok_idx
+                && suffix.span.end_char == number.span.start_char
+                && suffix.deprel == "nmod"
+                && suffix.head == people.doc_tok_idx
+                && people.deprel == "nsubj" =>
+        {
+            (true, false)
+        }
+        _ => return None,
+    };
+    let value = elapsed_number(&number.surface)?;
+    let number = if value == 2 {
+        "兩".to_owned()
+    } else {
+        normalize_decimal_digits(&number.surface)
+    };
+    Some((format!("{pointer}{number}位"), case_after_count, focused))
 }
 
 fn merge_adnominal_bunsetsus(
@@ -22080,14 +22155,38 @@ fn merge_adnominal_bunsetsus(
 ) -> Vec<Bunsetsu> {
     let mut res: Vec<Bunsetsu> = Vec::with_capacity(bunsetsus.len());
 
-    for mut b in bunsetsus {
+    let mut groups = bunsetsus.into_iter().peekable();
+    while let Some(mut b) = groups.next() {
         if target == TargetVariant::ZhHant
             && let Some(previous) = res.last()
             && let [det] = previous.atoms.as_slice()
             && let Some(prefix) = customer_demonstrative(det, &b, source)
         {
+            let counted = groups
+                .peek()
+                .and_then(|count| customer_count_prefix(prefix, &b, count));
             res.pop();
-            prepend_locked_atom(&mut b, prefix.to_owned());
+            if let Some((counted_prefix, case_after_count, focused)) = counted {
+                let count = groups.next().expect("peeked count");
+                if case_after_count {
+                    b.role = count.role;
+                    b.case_particle = count.case_particle;
+                    b.sconj_tail = count.sconj_tail;
+                    b.sfp_tail = count.sfp_tail;
+                    b.atoms.extend(count.atoms.into_iter().skip(2));
+                } else if focused {
+                    let mut focus = count.atoms[2].clone();
+                    focus.surface = "也".to_owned();
+                    focus.is_locked = true;
+                    b.atoms.push(focus);
+                }
+                prepend_locked_atom(&mut b, counted_prefix);
+            } else {
+                if prefix.ends_with('些') {
+                    b.atoms.remove(2);
+                }
+                prepend_locked_atom(&mut b, prefix.to_owned());
+            }
         }
         if (is_noun_bunsetsu(&b) || ends_in_genitive_no(&b))
             && let Some(noun) = b.atoms.first()

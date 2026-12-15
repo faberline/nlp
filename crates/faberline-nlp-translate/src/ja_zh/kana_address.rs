@@ -2,6 +2,91 @@
 use super::{Atom, Document, Span, Upos, ordinary_quote};
 use crate::lock::SpanLockTable;
 
+fn plural_phone_subject(atoms: &[Atom], case_start: usize, locks: &SpanLockTable) -> bool {
+    let Some(i) = atoms.iter().position(|a| a.span.start_char == case_start) else {
+        return false;
+    };
+    let case = &atoms[i];
+    if case.is_locked || case.surface != "は" || case.deprel != "case" {
+        return false;
+    }
+    let Some(subject) = atoms[..i]
+        .iter()
+        .find(|a| a.doc_tok_idx == case.head && a.deprel == "nsubj")
+    else {
+        return false;
+    };
+    let Some(root) = atoms.iter().find(|a| {
+        a.doc_tok_idx.is_some()
+            && (a.doc_tok_idx == subject.head
+                || atoms.iter().any(|phone| {
+                    phone.doc_tok_idx == subject.head
+                        && phone.surface == "電話"
+                        && phone.deprel == "advcl"
+                        && phone.head == a.doc_tok_idx
+                }))
+            && a.deprel == "root"
+            && a.lemma.as_deref() == Some("する")
+            && !a.is_locked
+    }) else {
+        return false;
+    };
+    if !atoms.iter().any(|a| {
+        a.surface == "電話" && a.deprel == "advcl" && a.head == root.doc_tok_idx && !a.is_locked
+    }) {
+        return false;
+    }
+    let tail = &atoms[i + 1..];
+    let modifier = match tail {
+        [all, ..]
+            if all.surface == "全員"
+                && all.deprel == "advmod"
+                && (all.head == root.doc_tok_idx
+                    || atoms.iter().any(|phone| {
+                        phone.surface == "電話"
+                            && phone.deprel == "advcl"
+                            && phone.doc_tok_idx == all.head
+                            && phone.head == root.doc_tok_idx
+                    })) =>
+        {
+            all.span
+        }
+        [num, person, to, mo, ..]
+            if num.upos == Some(Upos::Num)
+                && num.deprel == "nummod"
+                && num.head == person.doc_tok_idx
+                && person.surface == "人"
+                && person.deprel == "nsubj"
+                && (person.head == root.doc_tok_idx
+                    || atoms.iter().any(|phone| {
+                        phone.surface == "電話"
+                            && phone.deprel == "advcl"
+                            && phone.doc_tok_idx == person.head
+                            && phone.head == root.doc_tok_idx
+                    }))
+                && to.surface == "と"
+                && mo.surface == "も"
+                && to.deprel == "case"
+                && mo.deprel == "case"
+                && to.head == person.doc_tok_idx
+                && mo.head == person.doc_tok_idx =>
+        {
+            Span {
+                start_char: num.span.start_char,
+                end_char: mo.span.end_char,
+            }
+        }
+        _ => return false,
+    };
+    !atoms[..=i].iter().any(|a| a.is_locked)
+        && !tail
+            .iter()
+            .any(|a| a.is_locked && a.span.start_char < modifier.end_char)
+        && !locks.locks.iter().any(|l| {
+            l.source_span.start_char < modifier.end_char && case_start < l.source_span.end_char
+        })
+}
+
 pub(super) fn protect_initial(
     atoms: &mut Vec<Atom>,
     chars: &[char],
@@ -50,6 +135,9 @@ pub(super) fn protect_initial(
                         && prior.span.start_char < l.source_span.end_char
                 })
         });
+    let plural = matches!(stem.as_str(), "みな" | "みんな")
+        && plural_phone_subject(atoms, sent.start_char + suffix_at + 2, locks);
+    let declared_name = declared_name && !plural;
     // The polite prefixes お and ご often introduce ordinary kinship terms.
     // Leave those forms to the lexical pipeline when their reading is unclear.
     if stem_chars.len() < 2
@@ -452,6 +540,79 @@ mod tests {
     }
 
     #[test]
+    fn unrelated_plural_markers_do_not_prove_subject() {
+        use crate::lock::SpanLockTable;
+        use faberline_nlp::doc::{Options, analyze_document_all_layers};
+        for source in [
+            "みんなさんは「全員」と言いました。",
+            "みんなさんは店員に電話して、全員が帰りました。",
+            "みんなさんは三人に電話しました。",
+            "みんなさんは「三人とも」と書きました。",
+        ] {
+            let chars: Vec<_> = source.chars().collect();
+            let doc = analyze_document_all_layers(
+                source,
+                &Options {
+                    cpu_syntax: true,
+                    enrich_morphology: true,
+                    ..Options::default()
+                },
+            );
+            let locks = SpanLockTable::new();
+            let tokens: Vec<_> = doc.tokens.iter().filter(|t| t.sentence == 0).collect();
+            let atoms = super::super::normalized_sentence_atoms(0, &chars, &doc, &tokens, &locks);
+            assert!(
+                !super::plural_phone_subject(&atoms, "みんなさん".chars().count(), &locks),
+                "{source}"
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_plural_evidence_overrides_earlier_name() {
+        for tail in [
+            "みんなさんは全員、店員に電話しました。",
+            "みんなさんは三人とも店員に電話しました。",
+            "みなさんは全員、店員に電話しませんでした。",
+        ] {
+            let source = format!("私の名前はみんなです。{tail}");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.contains("大家"),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                !out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == "私の名前はみんなです。".chars().count()),
+                "{source}: {:?}",
+                out.unknown
+            );
+            assert!(
+                out.target_text.contains("店員") && out.target_text.contains("電話"),
+                "{source}: {}",
+                out.target_text
+            );
+            if tail.contains("ません") {
+                assert!(
+                    out.target_text.contains("沒"),
+                    "{source}: {}",
+                    out.target_text
+                );
+            }
+        }
+    }
+
+    #[test]
     fn collective_addresses_keep_group_meaning() {
         for source in [
             "みんなさんは店員に電話しました。",
@@ -548,6 +709,15 @@ mod tests {
         glossary.domain_terms[0].surfaces = vec!["みんな".into()];
         let out = analyze_and_translate(
             "みんなさんは店員に電話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(out.target_text.contains("指定人物"), "{}", out.target_text);
+        let out = analyze_and_translate(
+            "みんなさんは全員、店員に電話しました。",
             &TranslateOptions::new(TargetVariant::ZhHant),
             &glossary,
             None,

@@ -30898,6 +30898,17 @@ fn render_bunsetsu_np(b: &Bunsetsu, target: TargetVariant) -> String {
             && !next.is_locked
             && is_honorific_suffix(&next.surface)
         {
+            // お客さん uses さん on a common role noun, not on a personal name.
+            // Keep the role and drop the neutral Japanese address suffix.
+            if target == TargetVariant::ZhHant
+                && a.upos == Some(Upos::Noun)
+                && a.surface == "客"
+                && next.surface == "さん"
+            {
+                out.push_str("客人");
+                i += 2;
+                continue;
+            }
             let name = if a.is_locked {
                 a.surface.clone()
             } else {

@@ -700,8 +700,20 @@ mod attribution_tests {
                 "佐藤告訴田中：「中村預計下週公開資料。不過，這項安排是否已正式定案，目前還不清楚。」",
             ),
         ] {
-            assert_eq!(translate(source, &glossary).target_text, expected, "{source}");
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
         }
+        assert_eq!(
+            translate(
+                "鈴木は山田に「山田が来月、結果を発表する予定だ」と伝えた。ただ、その予定が正式に決まったかどうかはまだ明らかではない。",
+                &glossary,
+            )
+            .target_text,
+            "鈴木告訴山田：「山田預計下個月發表結果。」不過，這項安排是否已正式定案，目前還不清楚。"
+        );
     }
 
     #[test]
@@ -714,6 +726,17 @@ mod attribution_tests {
             question.target_text
         );
         assert!(!question.target_text.contains("不清楚"));
+        let quoted_question = translate(
+            "佐藤は田中に「中村が来週、資料を公開する予定ですか？」と尋ねた。",
+            &glossary,
+        );
+        assert!(
+            quoted_question.target_text.contains('嗎')
+                || quoted_question.target_text.contains('？'),
+            "{}",
+            quoted_question.target_text
+        );
+        assert!(!quoted_question.target_text.contains("不清楚"));
 
         let mut locked = TranslationGlossary::new();
         for (source, target) in [("中村", "中村代表"), ("資料", "檔案")] {
@@ -729,10 +752,9 @@ mod attribution_tests {
             &locked,
         );
         assert_eq!(result.glossary_hits.len(), 2);
-        assert!(
-            result.target_text.contains("中村代表") && result.target_text.contains("檔案"),
-            "{}",
-            result.target_text
+        assert_eq!(
+            result.target_text,
+            "佐藤告訴田中：「中村代表預計下週公開檔案。」不過，這項安排是否已正式定案，目前還不清楚。"
         );
     }
 }

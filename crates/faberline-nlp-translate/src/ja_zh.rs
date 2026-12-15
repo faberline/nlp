@@ -22036,6 +22036,41 @@ fn is_broadcast_news_modifier(modifier: &[Atom], news: &Atom) -> bool {
         && genitive.span.end_char == news.span.start_char
 }
 
+// The parser attaches この to さん, with 客 as its compound and お as a
+// separate polite prefix. Keep that whole common role under the demonstrative.
+fn customer_demonstrative(det: &Atom, group: &Bunsetsu, source: &[Atom]) -> Option<&'static str> {
+    let [noun, suffix, ..] = group.atoms.as_slice() else {
+        return None;
+    };
+    if det.is_locked
+        || noun.is_locked
+        || suffix.is_locked
+        || det.upos != Some(Upos::Det)
+        || det.deprel != "det"
+        || noun.upos != Some(Upos::Noun)
+        || noun.surface != "客"
+        || noun.deprel != "compound"
+        || suffix.surface != "さん"
+        || suffix.doc_tok_idx.is_none()
+        || det.head != suffix.doc_tok_idx
+        || noun.head != suffix.doc_tok_idx
+        || noun.span.end_char != suffix.span.start_char
+        || !source.iter().any(|prefix| {
+            !prefix.is_locked
+                && prefix.surface == "お"
+                && prefix.span.start_char == det.span.end_char
+                && prefix.span.end_char == noun.span.start_char
+        })
+    {
+        return None;
+    }
+    match det.surface.as_str() {
+        "この" => Some("這位"),
+        "その" | "あの" => Some("那位"),
+        _ => None,
+    }
+}
+
 fn merge_adnominal_bunsetsus(
     bunsetsus: Vec<Bunsetsu>,
     source: &[Atom],
@@ -22046,6 +22081,14 @@ fn merge_adnominal_bunsetsus(
     let mut res: Vec<Bunsetsu> = Vec::with_capacity(bunsetsus.len());
 
     for mut b in bunsetsus {
+        if target == TargetVariant::ZhHant
+            && let Some(previous) = res.last()
+            && let [det] = previous.atoms.as_slice()
+            && let Some(prefix) = customer_demonstrative(det, &b, source)
+        {
+            res.pop();
+            prepend_locked_atom(&mut b, prefix.to_owned());
+        }
         if (is_noun_bunsetsu(&b) || ends_in_genitive_no(&b))
             && let Some(noun) = b.atoms.first()
             && let Some(modifier) = res.pop_if(|prev| {

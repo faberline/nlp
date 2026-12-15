@@ -50,9 +50,11 @@ pub(super) fn protect_initial(
     }
     let address: String = source[..suffix_at + 2].iter().collect();
     // A lexical word or an established collective is not an unknown name.
+    let collective =
+        !declared_name && !has_binding(&stem) && matches!(stem.as_str(), "みな" | "みんな");
     if !declared_name
+        && !collective
         && (has_binding(&stem)
-            || address == "みなさん"
             || super::honorific::known_whole(&address)
             || faberline_nlp::lexicon::lookup_ja(&stem)
                 .is_some_and(|entry| entry.decided_upos == Some(Upos::Noun)))
@@ -126,6 +128,15 @@ pub(super) fn protect_initial(
     if ordinary_quote::sentence_touches_quote(chars, doc, sentence)
         || ordinary_quote::prefix_touches_quote(chars, doc, 0, sent.start_char)
     {
+        return None;
+    }
+    if collective {
+        let mut group = atoms[head_index].clone();
+        group.span = span;
+        group.surface = "みんな".to_owned();
+        group.lemma = None;
+        group.upos = Some(Upos::Pron);
+        atoms.splice(..case_index, [group]);
         return None;
     }
     let mut address_atom = atoms[head_index].clone();
@@ -237,6 +248,7 @@ mod tests {
             "田中さんは店長に電話しました。",
             "このお客さんは店長に電話しました。",
             "「はなさんは店長に電話しました。」",
+            "「みんなさんは店員に電話しました。」",
             "はなを買いました。",
         ] {
             let chars: Vec<_> = source.chars().collect();
@@ -353,8 +365,51 @@ mod tests {
     }
 
     #[test]
+    fn collective_addresses_keep_group_meaning() {
+        for source in [
+            "みんなさんは店員に電話しました。",
+            "みなさんは店員に電話しました。",
+            "皆さんは店員に電話しました。",
+            "みんなさんは店員に電話しませんでした。",
+        ] {
+            let out = analyze_and_translate(
+                source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.contains("大家"),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                !out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence),
+                "{source}: {:?}",
+                out.unknown
+            );
+            assert!(
+                out.target_text.contains("店員") && out.target_text.contains("電話"),
+                "{source}: {}",
+                out.target_text
+            );
+            if source.contains("ませんでした") {
+                assert!(
+                    out.target_text.contains("沒"),
+                    "{source}: {}",
+                    out.target_text
+                );
+            }
+        }
+    }
+
+    #[test]
     fn explicit_kana_names_do_not_become_roles() {
-        for name in ["てんちょう", "しゃちょう"] {
+        for name in ["てんちょう", "しゃちょう", "みんな", "みな"] {
             let source = format!("名前は{name}です。{name}さんは店員に電話しました。");
             let out = analyze_and_translate(
                 &source,
@@ -395,6 +450,17 @@ mod tests {
         });
         let out = analyze_and_translate(
             "はなさんは先週、店長に電話しました。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(out.target_text.contains("指定人物"), "{}", out.target_text);
+        glossary.domain_terms[0].canonical = "みんな".into();
+        glossary.domain_terms[0].surfaces = vec!["みんな".into()];
+        let out = analyze_and_translate(
+            "みんなさんは店員に電話しました。",
             &TranslateOptions::new(TargetVariant::ZhHant),
             &glossary,
             None,

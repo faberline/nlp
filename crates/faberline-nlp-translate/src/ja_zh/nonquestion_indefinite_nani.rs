@@ -124,14 +124,14 @@ mod tests {
         let (subject, action_and_object) = clause
             .split_once("搬運")
             .unwrap_or_else(|| panic!("missing carrying action: {object}"));
-        assert!(
-            subject.contains("某樣東西"),
-            "{object}"
-        );
+        assert!(subject.contains("某樣東西"), "{object}");
         let object_phrase = action_and_object
             .strip_prefix('了')
             .unwrap_or(action_and_object);
-        assert!(!object_phrase.is_empty(), "missing carried object: {object}");
+        assert!(
+            !object_phrase.is_empty(),
+            "missing carried object: {object}"
+        );
         assert!(
             !object.contains("裡") && !object.contains("上") && !object.contains("有"),
             "carrying sentence gained an existential location: {object}"
@@ -227,6 +227,22 @@ mod tests {
         assert!(
             !locked.contains('嗎') && !locked.ends_with('？'),
             "{locked}"
+        );
+
+        let unspecified_location =
+            translate("何かが図書館にある。", TargetVariant::ZhHant, &glossary);
+        assert!(
+            unspecified_location.contains("指定圖書館"),
+            "{unspecified_location}"
+        );
+        assert!(
+            unspecified_location.contains('某'),
+            "{unspecified_location}"
+        );
+        assert!(
+            !unspecified_location.contains("指定圖書館裡")
+                && !unspecified_location.contains("指定圖書館上"),
+            "unknown spatial relation was inferred: {unspecified_location}"
         );
 
         let unknown = translate(

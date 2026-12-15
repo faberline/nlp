@@ -27,18 +27,24 @@ pub(super) fn protect_initial(
         .sentences
         .iter()
         .take(sentence)
-        .any(|prior| {
+        .next_back()
+        .is_some_and(|prior| {
             let Some(text) = chars.get(prior.span.start_char..prior.span.end_char) else {
                 return false;
             };
             let text: String = text.iter().collect();
-            // A name can be introduced with a possessive topic or with
-            // という名前. Even an uncertain introduction blocks a group guess.
-            let name_topic = text
-                .split_once("名前は")
-                .is_some_and(|(_, rest)| rest.starts_with(&stem));
-            let name_before_marker = text.contains(&format!("{stem}という名前"));
-            (name_topic || name_before_marker)
+            // Only an immediately preceding, complete affirmative name
+            // statement can supply a possible referent. Do not read quoted,
+            // negated, or longer names as evidence for this exact stem.
+            let matches_name = [
+                format!("名前は{stem}です。"),
+                format!("私の名前は{stem}です。"),
+                format!("彼女の名前は{stem}です。"),
+                format!("{stem}という名前です。"),
+                format!("彼は{stem}という名前です。"),
+            ]
+            .contains(&text);
+            matches_name
                 && !locks.locks.iter().any(|l| {
                     l.source_span.start_char < prior.span.end_char
                         && prior.span.start_char < l.source_span.end_char
@@ -404,6 +410,41 @@ mod tests {
                     .any(|u| u.kind == TranslateUnknownKind::LowConfidence
                         && u.source_span.start_char == start
                         && u.source_span.end_char == start + name.chars().count() + 2),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn unrelated_or_unproven_names_do_not_replace_collectives() {
+        for prior in [
+            "名前はみなみです。",
+            "名前はみなではありません。",
+            "「名前はみなです」。",
+            "彼女の名前はみなです。店員たちは帰りました。",
+            "彼はみなという名前です。店員たちは帰りました。",
+            "名前はみなです。別の人が来ました。",
+        ] {
+            let source = format!("{prior}みなさんは店員に電話しました。");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.contains("大家"),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                !out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == prior.chars().count()),
                 "{source}: {:?}",
                 out.unknown
             );

@@ -752,12 +752,6 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none();
     if names_enabled
         && predicate_terms.is_none()
-        && let Some(result) = kana_address::render_counted_group(&atoms, doc, sentence_idx, lock_table, chars)
-    {
-        return result;
-    }
-    if names_enabled
-        && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
             .or_else(|| store_formation::render(&atoms, doc, sentence_idx, lock_table, chars))
             .or_else(|| acknowledge::render(&atoms, doc, sentence_idx, lock_table, chars))
@@ -912,6 +906,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_notice::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            kana_address::render_counted_group(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

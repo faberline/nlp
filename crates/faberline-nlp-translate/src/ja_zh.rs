@@ -14308,6 +14308,21 @@ fn existential_location_link(b: &Bunsetsu, predicate_idx: usize) -> bool {
     })
 }
 
+fn existential_aru_location(b: &Bunsetsu, source: &[Atom]) -> bool {
+    !is_person_like_bunsetsu(b)
+        && source.iter().any(|atom| {
+            !atom.is_locked
+                && atom.upos == Some(Upos::Verb)
+                && matches!(
+                    atom.lemma.as_deref().unwrap_or(&atom.surface),
+                    "ある" | "あり" | "あっ" | "あった"
+                )
+                && atom
+                    .doc_tok_idx
+                    .is_some_and(|idx| existential_location_link(b, idx))
+        })
+}
+
 #[derive(Clone, Copy)]
 struct ExistentialLocation {
     suffix: &'static str,
@@ -15875,6 +15890,7 @@ fn translate_clause_bunsetsus(
     struct PlacedArg {
         text: String,
         case_particle: Option<String>,
+        is_aru_location: bool,
         existential_location: Option<ExistentialLocation>,
         is_instrument_de: bool,
         is_progressive_place: bool,
@@ -16785,6 +16801,7 @@ fn translate_clause_bunsetsus(
                     render_bunsetsu_obl(&b, target, is_inst)
                 };
                 if !s.is_empty() {
+                    let existential_location = existential_location(&b, ctx.source_chars);
                     let mut until = temporal_made_time(&b);
                     if target == TargetVariant::ZhHant
                         && b.case_particle.as_deref() == Some("まで")
@@ -16833,7 +16850,12 @@ fn translate_clause_bunsetsus(
                     obliques.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
-                        existential_location: existential_location(&b, ctx.source_chars),
+                        is_aru_location: existential_aru_location(&b, source)
+                            || existential_location.is_some()
+                            || b.atoms.iter().any(|atom| {
+                                atom.is_locked && atom.lemma.as_deref() == Some(LOCKED_PLACE_ATOM)
+                            }),
+                        existential_location,
                         is_instrument_de: is_inst,
                         is_progressive_place: target == TargetVariant::ZhHant
                             && !is_inst
@@ -16899,10 +16921,16 @@ fn translate_clause_bunsetsus(
             BunsetsuRole::IObj => {
                 let s = render_bunsetsu_iobj(&b, target);
                 if !s.is_empty() {
+                    let existential_location = existential_location(&b, ctx.source_chars);
                     iobjs.push(PlacedArg {
                         text: s,
                         case_particle: b.case_particle.clone(),
-                        existential_location: existential_location(&b, ctx.source_chars),
+                        is_aru_location: existential_aru_location(&b, source)
+                            || existential_location.is_some()
+                            || b.atoms.iter().any(|atom| {
+                                atom.is_locked && atom.lemma.as_deref() == Some(LOCKED_PLACE_ATOM)
+                            }),
+                        existential_location,
                         is_instrument_de: false,
                         is_progressive_place: false,
                         is_spatial_made: false,
@@ -17503,7 +17531,10 @@ fn translate_clause_bunsetsus(
                         .unwrap_or(&io.text);
                     let indefinite_subject =
                         subj_entries.iter().any(|entry| entry.text == "某樣東西");
-                    let location = if target == TargetVariant::ZhHant && indefinite_subject {
+                    let location = if target == TargetVariant::ZhHant
+                        && indefinite_subject
+                        && io.is_aru_location
+                    {
                         io.existential_location
                             .map(|location| {
                                 location
@@ -17511,7 +17542,9 @@ fn translate_clause_bunsetsus(
                                     .map(str::to_owned)
                                     .unwrap_or_else(|| format!("{raw_np}{}", location.suffix))
                             })
-                            .unwrap_or_else(|| io.text.clone())
+                            .unwrap_or_else(|| format!("在{raw_np}"))
+                    } else if target == TargetVariant::ZhHant && indefinite_subject {
+                        io.text.clone()
                     } else {
                         raw_np.to_owned()
                     };
@@ -17532,7 +17565,10 @@ fn translate_clause_bunsetsus(
                         .unwrap_or(&o.text);
                     let indefinite_subject =
                         subj_entries.iter().any(|entry| entry.text == "某樣東西");
-                    let location = if target == TargetVariant::ZhHant && indefinite_subject {
+                    let location = if target == TargetVariant::ZhHant
+                        && indefinite_subject
+                        && o.is_aru_location
+                    {
                         o.existential_location
                             .map(|location| {
                                 location
@@ -17540,7 +17576,9 @@ fn translate_clause_bunsetsus(
                                     .map(str::to_owned)
                                     .unwrap_or_else(|| format!("{raw_np}{}", location.suffix))
                             })
-                            .unwrap_or_else(|| o.text.clone())
+                            .unwrap_or_else(|| format!("在{raw_np}"))
+                    } else if target == TargetVariant::ZhHant && indefinite_subject {
+                        o.text.clone()
                     } else {
                         raw_np.to_owned()
                     };
@@ -17666,6 +17704,7 @@ fn translate_clause_bunsetsus(
                 obliques.push(PlacedArg {
                     text: format!("跟{np}"),
                     case_particle: Some("と".to_owned()),
+                    is_aru_location: false,
                     existential_location: None,
                     is_instrument_de: false,
                     is_progressive_place: false,

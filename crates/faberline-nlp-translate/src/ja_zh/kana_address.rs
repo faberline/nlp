@@ -235,6 +235,29 @@ pub(super) fn protect_initial(
         group.lemma = None;
         group.upos = Some(Upos::Pron);
         atoms.splice(..case_index, [group]);
+        // A linked 人とも counts the subject. Preserve the count and its
+        // distributive meaning as one target phrase.
+        if plural
+            && let [_, _, num, person, to, mo, ..] = atoms.as_slice()
+            && num.upos == Some(Upos::Num)
+            && num.deprel == "nummod"
+            && num.head == person.doc_tok_idx
+            && person.surface == "人"
+            && person.deprel == "nsubj"
+            && to.surface == "と"
+            && mo.surface == "も"
+            && to.head == person.doc_tok_idx
+            && mo.head == person.doc_tok_idx
+            && num.surface.chars().count() == 1
+            && "二三四五六七八九".contains(num.surface.as_str())
+        {
+            let mut count = num.clone();
+            count.span.end_char = mo.span.end_char;
+            count.surface = format!("{}人都", num.surface);
+            count.lemma = None;
+            count.is_locked = true;
+            atoms.splice(2..6, [count]);
+        }
         return None;
     }
     let mut address_atom = atoms[head_index].clone();
@@ -569,6 +592,42 @@ mod tests {
     }
 
     #[test]
+    fn explicit_plural_with_named_mina_keeps_group_meaning() {
+        for tail in [
+            "みなさんは全員、店員に電話しました。",
+            "みなさんは三人とも店員に電話しました。",
+            "みなさんは全員、店員に電話しませんでした。",
+        ] {
+            let source = format!("名前はみなです。{tail}");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.contains("大家"),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.target_text.contains("店員") && out.target_text.contains("電話"),
+                "{source}: {}",
+                out.target_text
+            );
+            if tail.contains("ません") {
+                assert!(
+                    out.target_text.contains("沒"),
+                    "{source}: {}",
+                    out.target_text
+                );
+            }
+        }
+    }
+
+    #[test]
     fn explicit_plural_evidence_overrides_earlier_name() {
         for tail in [
             "みんなさんは全員、店員に電話しました。",
@@ -725,5 +784,57 @@ mod tests {
         )
         .unwrap();
         assert!(out.target_text.contains("指定人物"), "{}", out.target_text);
+    }
+}
+
+#[cfg(test)]
+mod named_group_regression {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+    #[test]
+    fn explicit_group_in_second_sentence() {
+        for tail in [
+            "みなさんは全員、店員に電話しました。",
+            "みなさんは三人とも店員に電話しました。",
+            "みなさんは全員、店員に電話しませんでした。",
+        ] {
+            let source = format!("名前はみなです。{tail}");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let second = out.target_text.split('。').nth(1).unwrap_or("");
+            assert!(second.contains("大家"), "{source}: {}", out.target_text);
+        }
+    }
+}
+
+#[cfg(test)]
+mod group_count_regression {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+    #[test]
+    fn group_count_belongs_to_subject() {
+        for (number, zh_number) in [("二", "二"), ("三", "三"), ("四", "四")] {
+            let source = format!("名前はみなです。みなさんは{number}人とも店員に電話しました。");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let second = out.target_text.split('。').nth(1).unwrap_or("");
+            assert!(
+                second.contains(&format!("{zh_number}人都")),
+                "{source}: {}",
+                out.target_text
+            );
+        }
     }
 }

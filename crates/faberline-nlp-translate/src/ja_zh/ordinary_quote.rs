@@ -668,3 +668,71 @@ mod written_number_tests {
         assert_eq!(out.target_text, "參加者有三人。三個人都接了電話。");
     }
 }
+
+#[cfg(test)]
+mod attribution_tests {
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    fn translate(source: &str, glossary: &TranslationGlossary) -> crate::TranslatedDocument {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+    }
+
+    #[test]
+    fn quoted_plan_and_unconfirmed_status_keep_their_speakers() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "佐藤は田中に「中村が来週、資料を公開する予定だ」と伝えた。ただ、その予定が正式に決まったかどうかはまだ明らかではない。",
+                "佐藤告訴田中：「中村預計下週公開資料。」不過，這項安排是否已正式定案，目前還不清楚。",
+            ),
+            (
+                "田中は佐藤に「中村が来週、資料を公開する予定だ」と伝えた。ただ、その予定が正式に決まったかどうかはまだ明らかではない。",
+                "田中告訴佐藤：「中村預計下週公開資料。」不過，這項安排是否已正式定案，目前還不清楚。",
+            ),
+            (
+                "佐藤は田中に「中村が来週、資料を公開する予定だ。ただ、その予定が正式に決まったかどうかはまだ明らかではない」と伝えた。",
+                "佐藤告訴田中：「中村預計下週公開資料。不過，這項安排是否已正式定案，目前還不清楚。」",
+            ),
+        ] {
+            assert_eq!(translate(source, &glossary).target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn real_questions_and_glossary_keep_their_scope() {
+        let glossary = TranslationGlossary::new();
+        let question = translate("その予定は正式に決まりましたか？", &glossary);
+        assert!(
+            question.target_text.contains('嗎') || question.target_text.contains('？'),
+            "{}",
+            question.target_text
+        );
+        assert!(!question.target_text.contains("不清楚"));
+
+        let mut locked = TranslationGlossary::new();
+        for (source, target) in [("中村", "中村代表"), ("資料", "檔案")] {
+            locked.domain_terms.push(GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let result = translate(
+            "佐藤は田中に「中村が来週、資料を公開する予定だ」と伝えた。ただ、その予定が正式に決まったかどうかはまだ明らかではない。",
+            &locked,
+        );
+        assert_eq!(result.glossary_hits.len(), 2);
+        assert!(
+            result.target_text.contains("中村代表") && result.target_text.contains("檔案"),
+            "{}",
+            result.target_text
+        );
+    }
+}

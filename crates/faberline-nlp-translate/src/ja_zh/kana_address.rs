@@ -20,23 +20,42 @@ pub(super) fn protect_initial(
     let source = chars.get(sent.start_char..sent.end_char)?;
     let suffix_at = source.windows(2).position(|w| w == ['さ', 'ん'])?;
     let stem_chars = source.get(..suffix_at)?;
+    let stem: String = stem_chars.iter().collect();
+    // An explicit name statement takes precedence over a possible noun reading.
+    let declared_name = doc
+        .segmentation
+        .sentences
+        .iter()
+        .take(sentence)
+        .any(|prior| {
+            let Some(text) = chars.get(prior.span.start_char..prior.span.end_char) else {
+                return false;
+            };
+            let text: String = text.iter().collect();
+            text.strip_prefix("名前は")
+                .and_then(|s| s.strip_suffix("です。"))
+                == Some(stem.as_str())
+                && !locks.locks.iter().any(|l| {
+                    l.source_span.start_char < prior.span.end_char
+                        && prior.span.start_char < l.source_span.end_char
+                })
+        });
     // The polite prefixes お and ご often introduce ordinary kinship terms.
     // Leave those forms to the lexical pipeline when their reading is unclear.
     if stem_chars.len() < 2
-        || (matches!(stem_chars.first(), Some('お' | 'ご'))
-            && !stem_chars.iter().copied().eq("おねえ".chars()))
+        || (matches!(stem_chars.first(), Some('お' | 'ご')) && !declared_name && stem != "おねえ")
         || !stem_chars.iter().all(|c| ('ぁ'..='ゖ').contains(c))
     {
         return None;
     }
-    let stem: String = stem_chars.iter().collect();
     let address: String = source[..suffix_at + 2].iter().collect();
     // A lexical word or an established collective is not an unknown name.
-    if has_binding(&stem)
-        || address == "みなさん"
-        || super::honorific::known_whole(&address)
-        || faberline_nlp::lexicon::lookup_ja(&stem)
-            .is_some_and(|entry| entry.decided_upos == Some(Upos::Noun))
+    if !declared_name
+        && (has_binding(&stem)
+            || address == "みなさん"
+            || super::honorific::known_whole(&address)
+            || faberline_nlp::lexicon::lookup_ja(&stem)
+                .is_some_and(|entry| entry.decided_upos == Some(Upos::Noun)))
     {
         return None;
     }
@@ -107,30 +126,6 @@ pub(super) fn protect_initial(
     if ordinary_quote::sentence_touches_quote(chars, doc, sentence)
         || ordinary_quote::prefix_touches_quote(chars, doc, 0, sent.start_char)
     {
-        return None;
-    }
-    // These readings can denote ordinary roles or kinship terms. Require
-    // an existing noun gloss for the written form before using it.
-    let written = match stem.as_str() {
-        "てんちょう" => Some("店長"),
-        "しゃちょう" => Some("社長"),
-        "きゃく" => Some("客"),
-        "やおや" => Some("八百屋"),
-        "おねえ" => Some("姉"),
-        _ => None,
-    };
-    if let Some(written) = written
-        && faberline_nlp::lexicon::lookup_ja(written)
-            .is_some_and(|entry| entry.upos_candidates.contains(&Upos::Noun))
-        && (faberline_nlp::lexicon::ja::lookup_ja_gloss(written, Some(Upos::Noun)).is_some()
-            || written == "客")
-    {
-        let mut noun = atoms[head_index].clone();
-        noun.span = span;
-        noun.surface = written.to_owned();
-        noun.lemma = Some(written.to_owned());
-        noun.upos = Some(Upos::Noun);
-        atoms.splice(..case_index, [noun]);
         return None;
     }
     let mut address_atom = atoms[head_index].clone();
@@ -233,11 +228,6 @@ mod tests {
         for source in [
             "うさぎさんは店長に電話しました。",
             "りんごさんは店長に電話しました。",
-            "てんちょうさんは店員に電話しました。",
-            "しゃちょうさんは店員に電話しました。",
-            "きゃくさんは店員に電話しました。",
-            "やおやさんは店員に電話しました。",
-            "おねえさんは店員に電話しました。",
             "みなさんは店長に電話しました。",
             "ここにいるみなさんは全員、店長に電話しました。",
             "あそこにいるみなさんは全員、先生に電話しました。",
@@ -274,11 +264,6 @@ mod tests {
         for (source, expected) in [
             ("うさぎさんは店員に電話しました。", "兔"),
             ("りんごさんは店員に電話しました。", "蘋果"),
-            ("てんちょうさんは店員に電話しました。", "店長"),
-            ("しゃちょうさんは店員に電話しました。", "社長"),
-            ("きゃくさんは店員に電話しました。", "客"),
-            ("やおやさんは店員に電話しました。", "蔬果店"),
-            ("おねえさんは店員に電話しました。", "姊姊"),
         ] {
             let out = analyze_and_translate(
                 source,
@@ -326,6 +311,71 @@ mod tests {
                     .any(|u| u.kind == TranslateUnknownKind::LowConfidence
                         && u.source_span.start_char == 0
                         && u.source_span.end_char == name.chars().count()),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn unproven_role_readings_remain_ambiguous() {
+        for name in [
+            "てんちょうさん",
+            "しゃちょうさん",
+            "きゃくさん",
+            "やおやさん",
+            "おねえさん",
+        ] {
+            let source = format!("{name}は店員に電話しました。");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert!(
+                out.target_text.starts_with(name),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == 0
+                        && u.source_span.end_char == name.chars().count()),
+                "{source}: {:?}",
+                out.unknown
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_kana_names_do_not_become_roles() {
+        for name in ["てんちょう", "しゃちょう"] {
+            let source = format!("名前は{name}です。{name}さんは店員に電話しました。");
+            let out = analyze_and_translate(
+                &source,
+                &TranslateOptions::new(TargetVariant::ZhHant),
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            let second = "名前は".chars().count() + name.chars().count() + "です。".chars().count();
+            assert!(
+                out.target_text.contains(name),
+                "{source}: {}",
+                out.target_text
+            );
+            assert!(
+                out.unknown
+                    .iter()
+                    .any(|u| u.kind == TranslateUnknownKind::LowConfidence
+                        && u.source_span.start_char == second
+                        && u.source_span.end_char == second + name.chars().count() + 2),
                 "{source}: {:?}",
                 out.unknown
             );

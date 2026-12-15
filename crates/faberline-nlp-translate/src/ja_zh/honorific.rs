@@ -1902,6 +1902,21 @@ mod name_tests {
     }
 
     #[test]
+    fn customer_one_with_mo_keeps_predicate_polarity() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("このお客さんが一人も電話しませんでした。", "這些客人一位也沒有打電話。"),
+            ("そのお客さんが一人も来なかった。", "那些客人一位也沒有來。"),
+            ("このお客さんが一人も電話しました。", "這些客人中有一位也打電話了。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
     fn ambiguous_initial_call_keeps_source_and_uncertainty() {
         let options = TranslateOptions::new(TargetVariant::ZhHant);
         for (source, expected) in [

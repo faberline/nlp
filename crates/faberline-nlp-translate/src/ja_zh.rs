@@ -37,6 +37,8 @@ mod finite_adjective;
 pub(crate) mod first_step;
 mod floor_reference;
 mod focused_goal_glossary;
+#[cfg(test)]
+mod group_address;
 pub(crate) mod group_phone;
 mod handover;
 mod homework_desire;

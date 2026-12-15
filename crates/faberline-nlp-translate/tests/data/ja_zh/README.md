@@ -9,6 +9,8 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
+- `punch_taste_dev_v1.tsv`: the development-only bank for issue #350. Its references and
+  status are described in `punch_taste_dev_v1.md`.
 
 ## `challenge.tsv` format
 
@@ -124,6 +126,18 @@ For a direct prohibition rule change, run this report on the named main and cand
 revisions with the same bank hash. Record both group scores. The prohibition score
 must rise and the control score may drop by at most 0.5 points. Run the challenge
 ratchet as part of the same check.
+
+### Punch and taste report
+
+The issue #350 bank is a separate, development-only report. It does not change the
+challenge set or historical baseline.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked ja_zh_hant_punch_taste_dev_report -- --exact --nocapture
+```
+
+The report prints only the bank hash and aggregate scores by development group.
+Run it on the named main and candidate revisions with the same bank hash.
 
 ## How to update the baseline
 

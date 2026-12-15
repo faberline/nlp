@@ -646,6 +646,78 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
     }
 }
 
+const PUNCH_TASTE_DEV_GROUPS: [&str; 5] = [
+    "taste_metaphor",
+    "physical_punch",
+    "literal_quote",
+    "acid_adnominal",
+    "nonfood_adnominal_control",
+];
+
+fn parse_punch_taste_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Reject every non-dev split before parsing sentence or reference fields.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != HashSet::from(PUNCH_TASTE_DEV_GROUPS) {
+        return Err("expected all five punch and taste development groups".to_owned());
+    }
+    if rows.len() != 10
+        || PUNCH_TASTE_DEV_GROUPS
+            .iter()
+            .any(|group| rows.iter().filter(|row| row.phenomenon == *group).count() != 2)
+    {
+        return Err("expected two development rows per group".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn punch_taste_dev_bank_requires_only_dev_rows_and_all_groups() {
+    let valid = include_str!("data/ja_zh/punch_taste_dev_v1.tsv");
+    let rows = parse_punch_taste_dev(valid).unwrap();
+    assert_eq!(rows.len(), 10);
+
+    assert!(parse_punch_taste_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let unknown = valid.replacen("\ttaste_metaphor\t", "\tother\t", 1);
+    assert!(parse_punch_taste_dev(&unknown).is_err());
+    let one_row_group = valid.replace(
+        "pt02\tdev\texpository\ttaste_metaphor",
+        "pt02\tdev\texpository\tphysical_punch",
+    );
+    assert!(parse_punch_taste_dev(&one_row_group).is_err());
+}
+
+#[test]
+fn ja_zh_hant_punch_taste_dev_report() {
+    let path = data_dir().join("punch_taste_dev_v1.tsv");
+    let bank = std::fs::read_to_string(path).expect("read punch_taste_dev_v1.tsv");
+    let rows =
+        parse_punch_taste_dev(&bank).unwrap_or_else(|e| panic!("punch_taste_dev_v1.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tpunch_taste_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 #[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();

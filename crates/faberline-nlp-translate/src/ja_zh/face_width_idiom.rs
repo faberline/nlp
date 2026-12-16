@@ -124,7 +124,29 @@ pub(super) fn normalize(
         }
         let mut end = index + 3;
         let mut meaning = "人脈很廣";
-        if let Some(aux) = atoms.get(end)
+        let mut scoped_limit = false;
+        // Keep the uncertainty on the predicate. The outer 限らない
+        // governs the complete proposition, including its subject.
+        if let [to, topic, limit, negative, ..] = &atoms[end..]
+            && adj.deprel == "advcl"
+            && to.surface == "と"
+            && linked(to, "case", adj)
+            && topic.surface == "は"
+            && linked(topic, "case", adj)
+            && limit.surface == "限ら"
+            && limit.deprel == "root"
+            && adj.head == limit.doc_tok_idx
+            && negative.surface == "ない"
+            && linked(negative, "aux", limit)
+            && adj.surface == "広い"
+            && [to, topic, limit, negative].iter().all(|a| !a.is_locked)
+        {
+            meaning = "人脈未必很廣";
+            end += 4;
+            scoped_limit = true;
+        }
+        if !scoped_limit
+            && let Some(aux) = atoms.get(end)
             && !aux.is_locked
             && linked(aux, "aux", adj)
         {
@@ -157,6 +179,13 @@ pub(super) fn normalize(
             && atoms
                 .get(end)
                 .is_some_and(|a| !matches!(a.surface.as_str(), "、" | "ので"))
+        {
+            continue;
+        }
+        if !scoped_limit
+            && atoms
+                .get(end)
+                .is_some_and(|a| a.surface == "と" && linked(a, "case", adj))
         {
             continue;
         }
@@ -201,19 +230,25 @@ pub(super) fn normalize(
         replacement.surface = meaning.to_owned();
         replacement.lemma = None;
         replacement.is_locked = true;
+        if scoped_limit {
+            replacement.deprel = "root".to_owned();
+            replacement.head = None;
+        }
+        let shopping_street = domain.surface == "街"
+            && case_end >= 3
+            && atoms[case_end - 3].surface == "商店"
+            && !atoms[case_end - 3].is_locked
+            && linked(&atoms[case_end - 3], "compound", domain)
+            && atoms[case_end - 3].span.end_char == domain.span.start_char
+            && !locks.locks.iter().any(|l| {
+                l.source_span.start_char < domain.span.end_char
+                    && atoms[case_end - 3].span.start_char < l.source_span.end_char
+            });
         let mut result = atoms.to_vec();
         // In this social-domain frame に marks the domain, as で does.
         // Keep the source span and dependency while using the locative reading.
         if domain.surface == "近所" {
             result[case_end - 2].surface = "鄰里".to_owned();
-            result[case_end - 2].lemma = None;
-            result[case_end - 2].is_locked = true;
-        } else if domain.surface == "街"
-            && case_end >= 3
-            && atoms[case_end - 3].surface == "商店"
-            && linked(&atoms[case_end - 3], "compound", domain)
-        {
-            result[case_end - 2].surface = "街".to_owned();
             result[case_end - 2].lemma = None;
             result[case_end - 2].is_locked = true;
         }
@@ -222,6 +257,14 @@ pub(super) fn normalize(
             result[case_end - 1].lemma = None;
         }
         result.splice(index..end, [replacement]);
+        if shopping_street {
+            let mut compound = result[case_end - 2].clone();
+            compound.span.start_char = result[case_end - 3].span.start_char;
+            compound.surface = "商店街".to_owned();
+            compound.lemma = None;
+            compound.is_locked = true;
+            result.splice(case_end - 3..case_end - 1, [compound]);
+        }
         return Some(result);
     }
     None
@@ -259,6 +302,54 @@ mod tests {
                 "{source}: {output}"
             );
             assert!(output.contains(marker), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn shopping_street_keeps_compound_order() {
+        let output = translate("彼は商店街に顔が広い。", &TranslationGlossary::new());
+        assert!(
+            output.contains("商店街") && !output.contains("街商店"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn compound_domain_keeps_its_modifier_and_subject() {
+        let output = translate(
+            "彼女は地元の商店街に顔が広い。",
+            &TranslationGlossary::new(),
+        );
+        assert!(output.contains("她在當地的商店街人脈很廣"), "{output}");
+    }
+
+    #[test]
+    fn uncertainty_scopes_over_connections() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "彼はこの町で顔が広いとは限らない。",
+            "彼女は職場で顔が広いとは限らない。",
+            "彼がこの町で顔が広いとは限らない。",
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains("人脈未必很廣"), "{source}: {output}");
+            assert!(
+                !output.contains("未必是他") && !output.contains("未必是她"),
+                "{source}: {output}"
+            );
+        }
+    }
+
+    #[test]
+    fn unhandled_outer_and_polite_negation_never_become_positive() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "彼はこの町で顔が広くありません。",
+            "彼はこの町で顔が広いわけではない。",
+            "彼はこの町で顔が広くないとは限らない。",
+        ] {
+            let output = translate(source, &glossary);
+            assert!(!output.contains("人脈很廣"), "{source}: {output}");
         }
     }
 

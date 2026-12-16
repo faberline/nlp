@@ -1,0 +1,110 @@
+{
+  "id": "floor_insulation_placement_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1039",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "cases": [
+    {
+      "id": "DOE-COND-BASEMENT",
+      "groups": [
+        "condition and cause"
+      ],
+      "source_text": "If you have an unconditioned basement or crawlspace, your contractor should fully install insulation between the floor joists and against the floor above.",
+      "source_url": "https://www.energy.gov/sites/default/files/2013/11/f5/hescore_engaged_homeowner.pdf#page=1",
+      "location": "Page 1, Insulate your attic, basement and crawlspace",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.energy.gov/web-policies",
+      "runtime_reference_zh_Hant": "如果地下室或地板下的低矮空間沒有暖氣或冷氣，你的承包商應在地板托梁之間完整裝設隔熱材料，並讓材料貼緊上方地板的底面。",
+      "allowed_wording_zh_Hant": [
+        "如果地下室或地板下的低矮空間沒有供暖或降溫，你的承包商應把隔熱材料完整地裝在地板托梁之間，讓材料貼合上方地板的底面。"
+      ],
+      "meaning_checks": [
+        "Preserve the condition covering either a basement or a low crawl space beneath the floor without heating or cooling.",
+        "Keep the reader’s contractor as the actor. The advice should retain the strength of should.",
+        "Carry out the full installation between the floor joists. The recommended installation also places insulation in contact with the underside of the floor above. No compression, cavity depth, new material or extra warning is specified."
+      ],
+      "benchmark_reference_zh_Hant": "如果地下室或地板下的低矮空間沒有暖氣或冷氣，你的承包商應在地板托梁之間填滿隔熱材料，並使材料貼緊上方地板的底面。",
+      "benchmark_reference_use": "Historical comparison only. The adopted runtime reference keeps complete installation without specifying compression or filled cavity depth.",
+      "role": "positive",
+      "source_sha256": "4053934b817093666772c0a966d80f42c27abac013e747bdb7932ece54569b18"
+    },
+    {
+      "id": "EPA-FLOOR-PLACEMENT-02",
+      "role": "positive",
+      "source_text": "If using batts, just cut the insulation to fit and place against the rim joist without compression, gaps, or voids.",
+      "source_url": "https://www.energystar.gov/saveathome/seal_insulate/do-it-yourself-guide/sealing-air-leaks-basement",
+      "location": "What About Insulating the Rim Joist? Second sentence",
+      "first_party_credit": "U.S. Environmental Protection Agency",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "meaning_checks": [
+        "The condition is using batt insulation. The instruction cuts it to fit and then places it against the rim joist.",
+        "Retain all three exclusions: compression, gaps and voids. Do not insert a contractor, upper floor or a stronger degree of obligation."
+      ],
+      "runtime_reference_zh_Hant": "如果使用片狀隔熱材料，只要裁成合適的尺寸，再貼著邊托梁放好。材料不要壓縮，也不要留下縫隙或空洞。",
+      "federal_authorship_url": "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P10000CL.TXT",
+      "source_sha256": "cf02996992e6a8e26ea7d3244b8bd829e5441f38008e1dbe4ef78833e0d8aaae"
+    },
+    {
+      "id": "CFR-FLOOR-PLACEMENT-03",
+      "role": "positive",
+      "source_text": "Rim joists must be insulated such that the insulation maintain permanent contact with the exterior rim board.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CFR-2026-title10-vol4/xhtml/CFR-2026-title10-vol4-part460.html",
+      "location": "10 CFR § 460.103, Table 1, Rim joists row",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "meaning_checks": [
+        "Keep must as a requirement and keep rim joists as the item that receives insulation.",
+        "The resulting insulation must stay in permanent contact with the exterior rim board. Keep that board distinct from the subfloor."
+      ],
+      "runtime_reference_zh_Hant": "邊托梁必須裝設隔熱材料，且隔熱材料必須永久貼合外側的邊板。",
+      "source_sha256": "5b16bc83a1fd24bf5f9961578770cd06fa5d736059824bad0e8789d6b4dd0aec"
+    },
+    {
+      "id": "DOE-FLOOR-CONTROL-01",
+      "role": "control",
+      "source_text": "Where there is a conditioned basement or crawlspace, the foundation wall should be insulated.",
+      "source_url": "https://www.energy.gov/sites/default/files/2013/11/f5/hescore_engaged_homeowner.pdf#page=2",
+      "location": "Page 2, Foundation Insulation, first sentence",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.energy.gov/web-policies",
+      "meaning_checks": [
+        "The space is conditioned and the insulation is for the foundation wall. Do not turn it into an unconditioned space or a floor placement."
+      ],
+      "source_sha256": "09b0d8b253508defe0f315fa0da659625782a53aaaf24460ab711533f776e7b0"
+    },
+    {
+      "id": "DOE-FLOOR-CONTROL-02",
+      "role": "control",
+      "source_text": "Insulation will work better if it is not compressed any more than necessary.",
+      "source_url": "https://www.energy.gov/sites/default/files/2013/11/f5/hescore_engaged_homeowner.pdf#page=1",
+      "location": "Page 1, insulation section, first bullet, third sentence",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.energy.gov/web-policies",
+      "meaning_checks": [
+        "Avoid more compression than necessary. This is not an absolute ban on compression, and no installation location is specified."
+      ],
+      "source_sha256": "957629a2daabe04817db0f12f5c92cb10f12abb844f6cb287dbe08cce037c68a"
+    },
+    {
+      "id": "DOE-FLOOR-CONTROL-03",
+      "role": "control",
+      "source_text": "When adding wall insulation, have the work verified with an infrared scan of all treated walls.",
+      "source_url": "https://www.energy.gov/sites/default/files/2013/11/f5/hescore_engaged_homeowner.pdf#page=2",
+      "location": "Page 2, Insulate your roof and walls, second bullet",
+      "first_party_credit": "U.S. Department of Energy",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.energy.gov/web-policies",
+      "meaning_checks": [
+        "The instruction calls for checking all treated walls with an infrared scan. Do not add a floor-installation instruction."
+      ],
+      "source_sha256": "31e0443eb02edcd5f7c56a56ec4c0c57b313fb57f2185cec37482a434a8fe8a8"
+    }
+  ],
+  "reviewed_draft_sha256": "79639b86a953978fc01b872db8d50923b75db886e04eae20d4f0fdaf31697fe7"
+}

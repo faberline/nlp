@@ -2,7 +2,8 @@
   "schema": "faberline.nlp.ja_zh.consult_relative_dev.v1",
   "version": "1.0.0",
   "status": "development-visible",
-  "review_status": "pending_independent_review",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/1127#issuecomment-7760182773",
   "issue": "https://github.com/faberline/nlp/issues/1126",
   "provenance": {
     "origin": "first_party_original",

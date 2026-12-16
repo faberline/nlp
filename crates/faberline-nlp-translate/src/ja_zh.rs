@@ -39,6 +39,7 @@ mod finite_adjective;
 pub(crate) mod first_step;
 mod floor_reference;
 mod focused_goal_glossary;
+mod group_address;
 pub(crate) mod group_phone;
 mod handover;
 mod homework_desire;
@@ -753,6 +754,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     let names_enabled = target == TargetVariant::ZhHant
         && direct_quote.is_none()
         && written_form_continuation.is_none();
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = group_address::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
     if names_enabled
         && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)

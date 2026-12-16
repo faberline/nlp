@@ -34,6 +34,60 @@ fn social_domain(atom: &Atom) -> bool {
         )
 }
 
+// Accept only a simple person subject, its direct modifiers, a time adverb,
+// and modifiers of the social domain. Other dependency shapes can carry
+// focus or exclusion that the ordinary clause reorder cannot preserve.
+fn simple_prefix(atoms: &[Atom], domain_index: usize, predicate: &Atom, chars: &[char]) -> bool {
+    let domain = &atoms[domain_index];
+    let mut start = domain_index;
+    while start > 0 {
+        let previous = &atoms[start - 1];
+        if !previous.is_locked
+            && ["det", "amod", "compound"]
+                .iter()
+                .any(|relation| linked(previous, relation, domain))
+        {
+            start -= 1;
+        } else if start >= 2
+            && previous.surface == "の"
+            && !previous.is_locked
+            && atoms[start - 2].surface == "地元"
+            && !atoms[start - 2].is_locked
+            && linked(previous, "case", &atoms[start - 2])
+            && linked(&atoms[start - 2], "nmod", domain)
+        {
+            start -= 2;
+        } else {
+            break;
+        }
+    }
+    let prefix = &atoms[..start];
+    let subject = prefix.iter().enumerate().find(|(i, atom)| {
+        linked(atom, "nsubj", predicate)
+            && (super::is_person_like_atom(atom)
+                || super::direct_prohibition::is_person(atom, chars)
+                || matches!(atom.surface.as_str(), "店長" | "記者"))
+            && !matches!(atom.surface.as_str(), "誰" | "だれ" | "どなた")
+            && prefix.get(i + 1).is_some_and(|case| {
+                matches!(case.surface.as_str(), "は" | "が") && linked(case, "case", atom)
+            })
+    });
+    prefix.iter().enumerate().all(|(i, atom)| {
+        !atom.is_locked
+            && (subject.is_some_and(|(subject_index, subject)| {
+                i == subject_index
+                    || i == subject_index + 1
+                    || (i < subject_index
+                        && ["det", "amod"]
+                            .iter()
+                            .any(|relation| linked(atom, relation, subject)))
+            }) || (matches!(
+                atom.surface.as_str(),
+                "以前" | "まだ" | "昔" | "今" | "かつて"
+            ) && linked(atom, "advmod", predicate)))
+    })
+}
+
 // Keep the original predicate and its dependency index on the replacement.
 // The source span covers only the idiom and the verified auxiliaries.
 pub(super) fn normalize(
@@ -58,28 +112,6 @@ pub(super) fn normalize(
     if ["写真", "画像", "横に", "顔幅", "写っ", "写る", "見え"]
         .iter()
         .any(|cue| source.contains(cue))
-    {
-        return None;
-    }
-    // Focus and exclusion can attach to the person, the domain or the
-    // predicate. The general clause reordering cannot preserve those scopes
-    // after the idiom is collapsed. Keep the original path for these forms.
-    if [
-        "だけ",
-        "以外",
-        "のみ",
-        "しか",
-        "こそ",
-        "さえ",
-        "全員",
-        "皆",
-        "みんな",
-        "それぞれ",
-        "ずつ",
-    ]
-    .iter()
-    .any(|cue| source.contains(cue))
-        || source.replace("たばかり", "").contains("ばかり")
     {
         return None;
     }
@@ -113,7 +145,7 @@ pub(super) fn normalize(
         }
         // The domain must be attached to this predicate and marked by で or に.
         let mut case_end = index;
-        while case_end > 0 && matches!(atoms[case_end - 1].surface.as_str(), "は" | "も") {
+        while case_end > 0 && atoms[case_end - 1].surface == "は" {
             case_end -= 1;
         }
         if case_end < 2 {
@@ -121,6 +153,9 @@ pub(super) fn normalize(
         }
         let domain = &atoms[case_end - 2];
         let marker = &atoms[case_end - 1];
+        if !simple_prefix(atoms, case_end - 2, adj, ctx.source_chars) {
+            continue;
+        }
         if !social_domain(domain)
             || domain.head != adj.doc_tok_idx
             || !matches!(domain.deprel.as_str(), "obl" | "nsubj")
@@ -334,6 +369,27 @@ mod tests {
             output.contains("商店街") && !output.contains("街商店"),
             "{output}"
         );
+    }
+
+    #[test]
+    fn complex_subject_and_additive_scopes_keep_the_existing_path() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("二人ともこの町で顔が広い。", "臉在這個城鎮跟二人寬廣。"),
+            (
+                "彼らのうち一人はこの町で顔が広い。",
+                "一人臉在這個城鎮他們的家裡寬廣。",
+            ),
+            ("誰もがこの町で顔が広い。", "誰臉在這個城鎮寬廣。"),
+            (
+                "すべての人がこの町で顔が広い。",
+                "すべて的人臉在這個城鎮寬廣。",
+            ),
+            ("全ての人がこの町で顔が広い。", "全て的人臉在這個城鎮寬廣。"),
+            ("彼もこの町で顔が広い。", "他臉在這個城鎮也寬廣。"),
+        ] {
+            assert_eq!(translate(source, &glossary), expected, "{source}");
+        }
     }
 
     #[test]

@@ -99,7 +99,6 @@ fn render_membership(
         }
         if !matches!(lock.origin, LockOrigin::Glossary { .. })
             || lock.source_span.start_char < cursor
-            || lock.source_span.end_char > span.end_char
         {
             return None;
         }
@@ -110,7 +109,7 @@ fn render_membership(
             chars,
         )?);
         out.push_str(&lock.placeholder);
-        cursor = lock.source_span.end_char;
+        cursor = lock.source_span.end_char.min(span.end_char);
     }
     out.push_str(&membership_piece(cursor, span.end_char, no, chars)?);
     Some(out)
@@ -228,6 +227,7 @@ pub(super) fn render(
         return None;
     }
     let mut tail = tail;
+    let question_token = tail.last().map(|(_, t)| t.span);
     let question = tail.last().is_some_and(|(i, t)| {
         surface(t).as_deref() == Some("か")
             && (edge(*i, "discourse", root.0) || edge(*i, "discourse", part.0))
@@ -235,6 +235,10 @@ pub(super) fn render(
     if question {
         tail = &tail[..tail.len() - 1];
     }
+    let copula_span = Span {
+        start_char: tail.first()?.1.span.start_char,
+        end_char: tail.last()?.1.span.end_char,
+    };
     let forms: Vec<_> = tail
         .iter()
         .map(|(_, t)| surface(t))
@@ -290,27 +294,72 @@ pub(super) fn render(
     if noun_span.end_char != no.1.span.start_char || no.1.span.end_char != part.1.span.start_char {
         return None;
     }
+    let predicate = Span {
+        start_char: membership.start_char,
+        end_char: end.1.span.end_char,
+    };
+    let mut copula_text = copula.to_owned();
+    let mut question_text = if question {
+        "嗎".to_owned()
+    } else {
+        String::new()
+    };
+    let mut punctuation = "。".to_owned();
     for lock in &locks.locks {
         if lock.source_span.start_char >= span.end_char
             || lock.source_span.end_char <= span.start_char
         {
             continue;
         }
-        if ![inner, membership].iter().any(|s| {
+        if ![inner, predicate].iter().any(|s| {
             lock.source_span.start_char >= s.start_char && lock.source_span.end_char <= s.end_char
         }) {
             return None;
         }
+        if lock.source_span.start_char < copula_span.end_char
+            && lock.source_span.end_char > copula_span.start_char
+        {
+            if lock.source_span.start_char > copula_span.start_char
+                || lock.source_span.end_char < copula_span.end_char
+            {
+                return None;
+            }
+            // A lock that starts in the membership is emitted there once.
+            copula_text = if lock.source_span.start_char < membership.end_char {
+                String::new()
+            } else {
+                lock.placeholder.clone()
+            };
+        }
+        if question
+            && question_token.is_some_and(|q| {
+                lock.source_span.start_char <= q.start_char
+                    && lock.source_span.end_char >= q.end_char
+            })
+        {
+            question_text.clear();
+        }
+        if lock.source_span.start_char <= end.1.span.start_char
+            && lock.source_span.end_char >= end.1.span.end_char
+        {
+            punctuation = if lock.source_span.start_char < copula_span.end_char {
+                String::new()
+            } else {
+                lock.placeholder.clone()
+            };
+        }
     }
     let literal = render_span(inner, TextKind::Literal, chars, locks)?;
     let membership = render_membership(membership, no.1.span, chars, locks)?;
-    let ending = if question { "嗎？" } else { "。" };
+    if question && !punctuation.is_empty() {
+        punctuation = "？".to_owned();
+    }
     render_clause_parts(
         doc,
         sentence,
         [(
             span,
-            format!("{open}{literal}{close}{copula}{membership}{ending}"),
+            format!("{open}{literal}{close}{copula_text}{membership}{question_text}{punctuation}"),
         )],
     )
 }

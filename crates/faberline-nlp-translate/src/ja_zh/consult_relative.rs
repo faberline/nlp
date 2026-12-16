@@ -200,6 +200,34 @@ fn matrix_time(
     }
 }
 
+// A subject after the object belongs to the matrix verb only when its
+// dependency points to that verb. Keep relative subjects in the prefix.
+fn matrix_modifiers(
+    modifiers: &[Atom],
+    root: &Atom,
+    action: &Atom,
+    tense: MatrixTense,
+) -> Option<(String, &'static str)> {
+    if let Some(index) = modifiers
+        .iter()
+        .position(|a| matches!(a.surface.as_str(), "が" | "は"))
+    {
+        let (person, rest) = modifiers.split_at(index);
+        let [case, time @ ..] = rest else { return None };
+        let head = person.last()?;
+        if !linked(case, "case", head)
+            || !(linked(head, "nsubj", root) || linked(head, "nsubj", action))
+        {
+            return None;
+        }
+        return Some((
+            person_name(person)?,
+            matrix_time(time, root, action, tense)?,
+        ));
+    }
+    Some((String::new(), matrix_time(modifiers, root, action, tense)?))
+}
+
 fn render_found(
     atoms: &[Atom],
     prefix: &[Atom],
@@ -231,7 +259,7 @@ fn render_found(
         return None;
     }
     let tense = matrix_tense(aux, found)?;
-    let time = matrix_time(adverbs, found, found, tense)?;
+    let (matrix_person, time) = matrix_modifiers(adverbs, found, found, tense)?;
     let verb = match tense {
         MatrixTense::Present => "找到",
         MatrixTense::Past => "找到了",
@@ -239,6 +267,14 @@ fn render_found(
         MatrixTense::PastNegative => "沒有找到",
     };
     let (owner, topic) = actor_and_topic(prefix, found, can)?;
+    if !owner.is_empty() && !matrix_person.is_empty() {
+        return None;
+    }
+    let owner = if owner.is_empty() {
+        matrix_person
+    } else {
+        owner
+    };
     let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
     let noun = partner_word(partner);
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
@@ -298,7 +334,7 @@ fn render_search(
         return None;
     }
     let tense = matrix_tense(aux, root)?;
-    let time = matrix_time(adverbs, root, search, tense)?;
+    let (matrix_person, time) = matrix_modifiers(adverbs, root, search, tense)?;
     let verb = match (progressive, tense) {
         (true, MatrixTense::Present) => "正在找",
         (true, MatrixTense::Past) if !time.is_empty() => "正在找",
@@ -312,6 +348,14 @@ fn render_search(
         (false, MatrixTense::PastNegative) => "沒有找",
     };
     let (owner, topic) = actor_and_topic(prefix, root, can)?;
+    if !owner.is_empty() && !matrix_person.is_empty() {
+        return None;
+    }
+    let owner = if owner.is_empty() {
+        matrix_person
+    } else {
+        owner
+    };
     let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
     let noun = partner_word(partner);
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
@@ -689,6 +733,20 @@ pub(super) fn render(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
+    #[cfg(test)]
+    eprintln!(
+        "R8 {:?}",
+        atoms
+            .iter()
+            .map(|a| (
+                &a.surface,
+                a.deprel.as_str(),
+                a.head,
+                a.doc_tok_idx,
+                a.lemma.as_deref()
+            ))
+            .collect::<Vec<_>>()
+    );
     if !doc.options.cpu_syntax || !doc.options.enrich_morphology {
         return None;
     }
@@ -1368,6 +1426,47 @@ mod tests {
             (
                 "「明日は休み」は例文の一部だったか。",
                 "「明日は休み」曾是例句的一部分嗎",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn glossary_can_cover_copula_and_punctuation() {
+        for (source, target, expected) in [
+            ("入力例の一部です", "指定範圍", "「相談できる人」指定範圍。"),
+            ("入力例の一部です。", "指定整句", "「相談できる人」指定整句"),
+            (
+                "一部です",
+                "指定述語",
+                "「相談できる人」輸入範例的指定述語。",
+            ),
+        ] {
+            let mut glossary = TranslationGlossary::new();
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+            let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn fronted_relative_object_keeps_the_matrix_subject() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "父が昨日相談できなかった相手を彼女が今日探している。",
+                "她今天正在找父親昨天無法商量的對象",
+            ),
+            (
+                "母が昨年相談できなかった人を彼が今日見つけなかった。",
+                "他今天沒有找到母親去年無法商量的人",
             ),
         ] {
             let output = translate(source, &glossary);

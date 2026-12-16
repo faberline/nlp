@@ -1,0 +1,268 @@
+{
+  "id": "en-zh-hant-finite-clauses-v1",
+  "status": "independently_adopted",
+  "development_issue": "https://github.com/faberline/nlp/issues/1056",
+  "purpose": "Public development examples of reusable actor, predicate, argument, tense, modality and negation structures. The transfer set is separate.",
+  "cases": [
+    {
+      "id": "FC-01",
+      "role": "positive",
+      "source_text": "You must submit a FOIA request in writing by email, mail, or fax.",
+      "source_url": "https://www.archives.gov/research/foia/file-foia-request",
+      "location": "Request instructions, sentence beginning You must submit.",
+      "source_date": "2024-04-16",
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "nara-foia.html",
+      "source_snapshot_sha256": "4786ef36025525ba20993ac64aa49fdda173decae391e07ee08ec8109c52f2d1",
+      "meaning_checks": [
+        "The reader must submit a written FOIA request. Email, post and fax are alternatives."
+      ],
+      "runtime_reference_zh_Hant": "你必須以電子郵件、郵寄或傳真方式，送交書面的 FOIA 申請。",
+      "allowed_wording_zh_Hant": [
+        "你必須以書面方式提出 FOIA 申請，可用電子郵件、郵寄或傳真送交。"
+      ]
+    },
+    {
+      "id": "FC-02",
+      "role": "positive",
+      "source_text": "FOIA requests must include a reasonable description of the records requested.",
+      "source_url": "https://www.archives.gov/research/foia/file-foia-request",
+      "location": "Request content, list entry beginning FOIA requests must include.",
+      "source_date": "2024-04-16",
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "nara-foia.html",
+      "source_snapshot_sha256": "4786ef36025525ba20993ac64aa49fdda173decae391e07ee08ec8109c52f2d1",
+      "meaning_checks": [
+        "The description is required and must be reasonable. It describes the records being sought."
+      ],
+      "runtime_reference_zh_Hant": "FOIA 申請必須包含對所申請紀錄的合理描述。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "FC-03",
+      "role": "positive",
+      "source_text": "Please do not submit your request in multiple formats.",
+      "source_url": "https://www.archives.gov/seattle/plan-your-visit",
+      "location": "Research visit requests, sentence beginning Please do not submit.",
+      "source_date": "2025-03-19",
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "controller-nara-seattle.html",
+      "source_snapshot_sha256": "08e71a416776f67713a0a939d214df329d4b275e0cd0a00a18a2a69ef3dc5b37",
+      "meaning_checks": [
+        "Polite request against submitting the reader's request in several formats; preserve negation."
+      ],
+      "runtime_reference_zh_Hant": "請勿以多種格式送交申請。",
+      "allowed_wording_zh_Hant": [
+        "請勿以多種格式提交你的申請。"
+      ]
+    },
+    {
+      "id": "FC-04",
+      "role": "positive",
+      "source_text": "Do not leave ropes in canyons.",
+      "source_url": "https://www.nps.gov/zion/getinvolved/supportyourpark/leavenotrace.htm",
+      "location": "Leave No Trace Principles, canyoneering rope guidance.",
+      "source_date": "2026-08-12",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "nps-zion-lnt.html",
+      "source_snapshot_sha256": "4ff96319eca7de65279d817ea682fcadbe7d0975c5846d42277fc8a7b678b5d0",
+      "meaning_checks": [
+        "An imperative prohibition. Do not leave ropes behind in canyons."
+      ],
+      "runtime_reference_zh_Hant": "請勿把繩索留在峽谷裡。",
+      "allowed_wording_zh_Hant": [
+        "不要把繩索留在峽谷裡。"
+      ]
+    },
+    {
+      "id": "FC-05",
+      "role": "positive",
+      "source_text": "Leave a trip plan.",
+      "source_url": "https://www.nps.gov/grsm/planyourvisit/hikingsafety.htm",
+      "location": "Hiking Safety, first sentence of the Leave a trip plan item.",
+      "source_date": "2025-12-17",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "nps-grsm-hiking.html",
+      "source_snapshot_sha256": "2b721922f9a3bb31606f5b756c743f8b1eb859cb2cd2b34ad2729032a0539a1d",
+      "meaning_checks": [
+        "Leave behind an itinerary. Do not read leave as departing or canceling."
+      ],
+      "runtime_reference_zh_Hant": "留下行程計畫。",
+      "allowed_wording_zh_Hant": [
+        "請留下行程計畫。"
+      ]
+    },
+    {
+      "id": "FC-06",
+      "role": "positive",
+      "source_text": "Keep important documents in a waterproof container.",
+      "source_url": "https://www.weather.gov/lmk/FloodSafetyWeek",
+      "location": "In Case of an Emergency, first sentence about documents.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "controller-nws-flood.html",
+      "source_snapshot_sha256": "be08a232e722dc469970f810f15f9c179f48d9e5041c6b5c33fdf8765eae0eb4",
+      "meaning_checks": [
+        "Store important documents in a container that is waterproof."
+      ],
+      "runtime_reference_zh_Hant": "把重要文件放在防水容器裡保存。",
+      "allowed_wording_zh_Hant": [
+        "將重要文件存放在防水容器裡。"
+      ]
+    },
+    {
+      "id": "FC-07",
+      "role": "positive",
+      "source_text": "The Census Bureau collects information to produce statistics.",
+      "source_url": "https://www.census.gov/about/authority.html",
+      "location": "Bullet beginning The Census Bureau collects information.",
+      "source_date": null,
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "source_snapshot": "controller-census-authority.html",
+      "source_snapshot_sha256": "b483f36d29d61953598c983a8d1bc00ac4e334f0772e4a8f54f74a244c0ba22d",
+      "meaning_checks": [
+        "The Census Bureau collects information. Its stated purpose is to produce statistics."
+      ],
+      "runtime_reference_zh_Hant": "美國人口普查局蒐集資訊，以編製統計資料。",
+      "allowed_wording_zh_Hant": [
+        "美國人口普查局蒐集資訊來編製統計資料。"
+      ]
+    },
+    {
+      "id": "FC-08",
+      "role": "positive",
+      "source_text": "Stay away from windows and doors, and stay off porches.",
+      "source_url": "https://www.weather.gov/safety/lightning-tips",
+      "location": "Indoor safety, bullet about windows, doors and porches.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "nws-lightning-tips.html",
+      "source_snapshot_sha256": "3836535fc25711ea9319a33b3059f19b185d0b2550fa47cdc16f104f0afedd8a",
+      "meaning_checks": [
+        "Stay away from both windows and doors. Also keep off porches. Do not omit the second advice."
+      ],
+      "runtime_reference_zh_Hant": "遠離窗戶和門，也不要待在門廊上。",
+      "allowed_wording_zh_Hant": [
+        "請遠離窗戶和門，也不要待在門廊上。"
+      ]
+    },
+    {
+      "id": "FC-09",
+      "role": "positive",
+      "source_text": "We can provide information about hours of operation and holidays.",
+      "source_url": "https://www.archives.gov/dc-metro/college-park/civilian-textual.html",
+      "location": "Services, bullet beginning We can provide information.",
+      "source_date": "2016-08-15",
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "controller-nara-college-park.html",
+      "source_snapshot_sha256": "4ce40daa2b11fd73a9aea19dbd67c9a6f692f60d197163bab94cce2f1004c41a",
+      "meaning_checks": [
+        "The speaker is the institution. It can provide information about both opening hours and holidays."
+      ],
+      "runtime_reference_zh_Hant": "我們可以提供開放時間和假日的資訊。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "FC-10",
+      "role": "positive",
+      "source_text": "We will provide blank paper and pencils.",
+      "source_url": "https://www.archives.gov/faqs",
+      "location": "Research-room supplies, sentence beginning We will provide.",
+      "source_date": "2026-02-17",
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "controller-nara-faq.html",
+      "source_snapshot_sha256": "8800bf284c0bf5aace5fd7e15bb93c41e85fec73df99cca4047eb6dafd62c3ca",
+      "meaning_checks": [
+        "The institution will supply both blank paper and pencils. Blank modifies the paper only."
+      ],
+      "runtime_reference_zh_Hant": "我們會提供空白紙張和鉛筆。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "FC-C01",
+      "role": "fallback_control",
+      "source_text": "Keep your eyes on the trail and not your camera while walking.",
+      "source_url": "https://www.nps.gov/articles/safepicture.htm",
+      "location": "Safety tips, item beginning Keep your eyes on the trail.",
+      "source_date": "2025-04-02",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "nps-picture-safety.html",
+      "source_snapshot_sha256": "241a186e0500098437fdf2b5ed22435ed4f47c062aff4115dd591421646ae6aa",
+      "meaning_checks": [
+        "Idiomatic advice to watch the trail instead of the camera while walking. Keep the current path."
+      ]
+    },
+    {
+      "id": "FC-C02",
+      "role": "fallback_control",
+      "source_text": "Do not leave valuables visible in your vehicle.",
+      "source_url": "https://www.nps.gov/grsm/planyourvisit/hikingsafety.htm",
+      "location": "Hiking Safety, paragraph beginning Do not leave valuables visible.",
+      "source_date": "2025-12-17",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "nps-grsm-hiking.html",
+      "source_snapshot_sha256": "2b721922f9a3bb31606f5b756c743f8b1eb859cb2cd2b34ad2729032a0539a1d",
+      "meaning_checks": [
+        "The prohibition is on leaving valuables visible. A translation must preserve the state. Keep the current path."
+      ]
+    },
+    {
+      "id": "FC-C03",
+      "role": "fallback_control",
+      "source_text": "You can download tables on data.census.gov in three formats: Excel, CSV, and ZIP.",
+      "source_url": "https://www.census.gov/data/what-is-data-census-gov/guidance-for-data-users/frequently-asked-questions/can-i-download-tables.html",
+      "location": "FAQ answer, opening sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "source_snapshot": "controller-census-download.html",
+      "source_snapshot_sha256": "9f74d846bdcb47df0c34c7ec48dd5437314d102bc65a74cfbd0fcacfe380ccf9",
+      "meaning_checks": [
+        "Retain the site and all three formats. Keep the existing path for this complex construction."
+      ]
+    },
+    {
+      "id": "FC-C04",
+      "role": "fallback_control",
+      "source_text": "Stay in safe shelter at least 30 minutes after you hear the last sound of thunder.",
+      "source_url": "https://www.weather.gov/safety/lightning-tips",
+      "location": "Outdoor safety, bullet on how long to remain in shelter.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "nws-lightning-tips.html",
+      "source_snapshot_sha256": "3836535fc25711ea9319a33b3059f19b185d0b2550fa47cdc16f104f0afedd8a",
+      "meaning_checks": [
+        "The stay lasts at least 30 minutes after the last sound of thunder. Keep the current path."
+      ]
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/1056#issuecomment-7471223183",
+  "adopted_draft_sha256": "4efd7b066a9a6673e4d3fef612c777db9193a9066096aae1b75171566dab129c"
+}

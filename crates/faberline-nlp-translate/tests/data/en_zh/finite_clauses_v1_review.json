@@ -1,0 +1,10 @@
+{
+  "fixture_sha256": "b9d5eb68a05075b9e5cde1d695fee223849a896940807446f201e2c173b21bed",
+  "review": "https://github.com/faberline/nlp/issues/1056#issuecomment-7471314712",
+  "additional_wording": {
+    "FC-01": ["你必須透過電子郵件、郵寄或傳真，以書面方式送交一份 FOIA 申請。"],
+    "FC-03": ["請勿以多種格式送交你的申請。"],
+    "FC-05": ["留下一份行程計畫。"],
+    "FC-06": ["把重要文件放在一個防水容器裡保存。"]
+  }
+}

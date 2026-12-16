@@ -61,6 +61,28 @@ pub(super) fn normalize(
     {
         return None;
     }
+    // Focus and exclusion can attach to the person, the domain or the
+    // predicate. The general clause reordering cannot preserve those scopes
+    // after the idiom is collapsed. Keep the original path for these forms.
+    if [
+        "だけ",
+        "以外",
+        "のみ",
+        "しか",
+        "こそ",
+        "さえ",
+        "全員",
+        "皆",
+        "みんな",
+        "それぞれ",
+        "ずつ",
+    ]
+    .iter()
+    .any(|cue| source.contains(cue))
+        || source.replace("たばかり", "").contains("ばかり")
+    {
+        return None;
+    }
     let locks = ctx.source_locks?;
     for (index, face) in atoms.iter().enumerate() {
         if index < 2 || face.is_locked || face.surface != "顔" {
@@ -312,6 +334,31 @@ mod tests {
             output.contains("商店街") && !output.contains("街商店"),
             "{output}"
         );
+    }
+
+    #[test]
+    fn unhandled_quantifier_scopes_keep_the_existing_path() {
+        // These are the existing main outputs. They retain known limitations.
+        // The idiom rule must not move a quantifier to another constituent.
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "彼だけがこの町で顔が広いとは限らない。",
+                "未必他只臉在這個城鎮寬廣。",
+            ),
+            ("彼だけはこの町で顔が広い。", "他只臉在這個城鎮寬廣。"),
+            ("彼女以外はこの町で顔が広い。", "以外面臉在這個城鎮她寬廣。"),
+            ("彼ら全員がこの町で顔が広い。", "全員臉在這個城鎮他們寬廣。"),
+            ("彼はこの町だけで顔が広い。", "他臉在這個城鎮只寬廣。"),
+            ("彼はこの町で顔が広いだけだ。", "他臉在這個城鎮寬廣。"),
+            (
+                "彼はこの町でしか顔が広くない。",
+                "他臉在這個城鎮只有不寬廣。",
+            ),
+            ("彼女のみが職場で顔が広い。", "她のみ臉在職場寬廣。"),
+        ] {
+            assert_eq!(translate(source, &glossary), expected, "{source}");
+        }
     }
 
     #[test]

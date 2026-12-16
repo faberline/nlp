@@ -23,6 +23,7 @@ mod common_noun_sense;
 mod completion_time_approval;
 mod confirmation_necessity;
 mod confirmation_notice;
+mod consult_relative;
 mod copular_time;
 mod counted_object;
 mod course_duration;
@@ -750,6 +751,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     let names_enabled = target == TargetVariant::ZhHant
         && direct_quote.is_none()
         && written_form_continuation.is_none();
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = consult_relative::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
     if names_enabled
         && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)

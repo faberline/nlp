@@ -271,6 +271,188 @@ fn clean_engine_revision() -> Result<String, String> {
     Ok(rev)
 }
 
+fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
+    if text.lines().next() != Some(HEADER) {
+        return Err("indefinite_dev_v1.tsv header mismatch".to_owned());
+    }
+    let lines: Vec<_> = text
+        .lines()
+        .skip(1)
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    if lines.iter().any(|line| line.split('\t').count() != 7) {
+        return Err("indefinite_dev_v1.tsv rows must have seven columns".to_owned());
+    }
+    if lines
+        .iter()
+        .any(|line| line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("indefinite development bank must contain only dev rows".to_owned());
+    }
+
+    let rows = parse_challenge(text)?;
+    if rows.len() != 17 {
+        return Err("indefinite development bank must contain 17 rows".to_owned());
+    }
+    let mut sources = HashSet::new();
+    if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
+        return Err("indefinite development bank has duplicate source sentences".to_owned());
+    }
+    let targets = rows
+        .iter()
+        .filter(|row| row.phenomenon == "indefinite")
+        .count();
+    let controls = rows
+        .iter()
+        .filter(|row| row.phenomenon == "indefinite_control")
+        .count();
+    if targets != 9 || controls != 8 || targets + controls != rows.len() {
+        return Err("indefinite development bank must contain 9 targets and 8 controls".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn indefinite_dev_bank_parser_enforces_header_split_shape_and_unique_sentences() {
+    let mut valid = vec![HEADER.to_owned()];
+    let target_sources = [
+        "何かを買った。",
+        "何かを読んでいる。",
+        "何かを選んでいない。",
+        "何かを見つけなかった。",
+        "何か新しい店ができた。",
+        "何か大切な資料は残っていない。",
+        "何かの理由で配送が遅れた。",
+        "何かの都合で店は開かなかった。",
+    ];
+    let control_sources = [
+        "何を買いましたか。",
+        "何を読みましたか。",
+        "何を選びましたか。",
+        "何を見つけましたか。",
+        "誰かが来ましたか。",
+        "どこで資料を読みますか。",
+        "まだ注文していない。",
+        "昨日は誰も来なかった。",
+    ];
+    for i in 0..8 {
+        valid.push(format!(
+            "it{i}\tdev\tdaily\tindefinite\t{}\t某樣東西。\t",
+            target_sources[i]
+        ));
+        valid.push(format!(
+            "ic{i}\tdev\tdaily\tindefinite_control\t{}\t什麼？\t",
+            control_sources[i]
+        ));
+    }
+    valid.push(
+        "it8\tdev\tdaily\tindefinite\t何か必要な物をまだ買っていない。\t還有某樣需要的東西沒買。\t"
+            .to_owned(),
+    );
+    let valid = valid.join("\n");
+    assert_eq!(parse_indefinite_dev(&valid).unwrap().len(), 17);
+    assert!(parse_indefinite_dev(&valid.replacen(HEADER, "wrong header", 1)).is_err());
+    assert!(parse_indefinite_dev(&valid.replace("\t\n", "\n")).is_err());
+    assert!(parse_indefinite_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let duplicate_id = format!("{valid}\n{}", valid.lines().nth(1).unwrap());
+    assert!(parse_indefinite_dev(&duplicate_id).is_err());
+    let duplicate_source = valid.replacen("何を読みましたか。", "何を買いましたか。", 1);
+    assert!(parse_indefinite_dev(&duplicate_source).is_err());
+    let fifteen = valid.lines().take(16).collect::<Vec<_>>().join("\n");
+    assert!(parse_indefinite_dev(&fifteen).is_err());
+    let eight_targets_nine_controls = valid.replacen("\tindefinite\t", "\tindefinite_control\t", 1);
+    assert_eq!(
+        eight_targets_nine_controls
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').nth(3) == Some("indefinite"))
+            .count(),
+        8
+    );
+    assert_eq!(
+        eight_targets_nine_controls
+            .lines()
+            .skip(1)
+            .filter(|line| line.split('\t').nth(3) == Some("indefinite_control"))
+            .count(),
+        9
+    );
+    assert!(parse_indefinite_dev(&eight_targets_nine_controls).is_err());
+    let unbalanced_groups = valid.replace("\tindefinite_control\t", "\tindefinite\t");
+    assert!(parse_indefinite_dev(&unbalanced_groups).is_err());
+}
+
+#[test]
+fn indefinite_scorer_accepts_an_alternate_reference() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let output = analyze_and_translate(
+        "水を飲む。",
+        &options,
+        &TranslationGlossary::new(),
+        None,
+        Backend::Onnx,
+    )
+    .unwrap()
+    .target_text;
+    let row = Row {
+        id: "score-alt".to_owned(),
+        set: Split::Dev,
+        phenomenon: "indefinite".to_owned(),
+        ja: "水を飲む。".to_owned(),
+        refs: vec![format!("{}錯", output.trim()), output.trim().to_owned()],
+    };
+    let result = score_row(&row, &TranslationGlossary::new());
+    assert_eq!(result.chrf, 100.0);
+    assert!(result.exact);
+}
+
+#[test]
+fn indefinite_scorer_uses_primary_when_no_alternate_is_present() {
+    let options = TranslateOptions::new(TargetVariant::ZhHant);
+    let output = analyze_and_translate(
+        "水を飲む。",
+        &options,
+        &TranslationGlossary::new(),
+        None,
+        Backend::Onnx,
+    )
+    .unwrap()
+    .target_text;
+    let row = Row {
+        id: "score-primary".to_owned(),
+        set: Split::Dev,
+        phenomenon: "indefinite".to_owned(),
+        ja: "水を飲む。".to_owned(),
+        refs: vec![format!("{}錯", output.trim())],
+    };
+    let result = score_row(&row, &TranslationGlossary::new());
+    assert!(result.chrf < 100.0);
+    assert!(!result.exact);
+}
+
+#[test]
+fn ja_zh_hant_indefinite_dev_report() {
+    let path = data_dir().join("indefinite_dev_v1.tsv");
+    let bank = std::fs::read_to_string(&path).expect("read indefinite_dev_v1.tsv");
+    let rows = parse_indefinite_dev(&bank).unwrap_or_else(|e| panic!("indefinite_dev_v1.tsv: {e}"));
+
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    println!("report\tindefinite_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 /// Phenomenon left out of the report-only dev number: with an empty glossary the engine
 /// cannot transliterate names, so this group mostly measures the glossary, not the rules.
 const REPORT_EXCLUDED_PHENOMENON: &str = "katakana_names";
@@ -630,6 +812,212 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
 
     println!(
         "report\tdirect_prohibition_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
+fn ja_zh_hant_face_width_idiom_dev_report() {
+    let path = data_dir().join("face_width_idiom_dev_v1.json");
+    let bank = std::fs::read_to_string(&path).expect("read face_width_idiom_dev_v1.json");
+    let value: serde_json::Value =
+        serde_json::from_str(&bank).expect("parse face_width_idiom_dev_v1.json");
+    assert_eq!(
+        value.get("schema").and_then(serde_json::Value::as_str),
+        Some("faberline.nlp.ja_zh.face_width_idiom_dev.v1")
+    );
+    assert_eq!(
+        value.get("status").and_then(serde_json::Value::as_str),
+        Some("development-visible")
+    );
+    let provenance = value.get("provenance").expect("provenance");
+    assert_eq!(
+        provenance
+            .get("license")
+            .and_then(serde_json::Value::as_str),
+        Some("MIT")
+    );
+    assert_eq!(
+        provenance
+            .get("visibility")
+            .and_then(serde_json::Value::as_str),
+        Some("development-visible; not held out")
+    );
+    let items = value
+        .get("items")
+        .and_then(serde_json::Value::as_array)
+        .expect("items array");
+    assert_eq!(items.len(), 16, "unexpected development bank size");
+    let mut ids = HashSet::new();
+    let mut counts = BTreeMap::<String, usize>::new();
+    let mut rows = Vec::with_capacity(items.len());
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .expect("id");
+        assert!(ids.insert(id), "duplicate development id");
+        assert_eq!(
+            item.get("set").and_then(serde_json::Value::as_str),
+            Some("dev"),
+            "development bank contains a non-dev item"
+        );
+        assert_eq!(
+            item.get("visibility").and_then(serde_json::Value::as_str),
+            Some("development-visible"),
+            "development bank item is not visible"
+        );
+        assert_eq!(
+            item.get("heldout").and_then(serde_json::Value::as_bool),
+            Some(false),
+            "development bank item is held out"
+        );
+        let phenomenon = item
+            .get("phenomenon")
+            .and_then(serde_json::Value::as_str)
+            .expect("phenomenon");
+        *counts.entry(phenomenon.to_owned()).or_default() += 1;
+        let ja = item
+            .get("jp")
+            .and_then(serde_json::Value::as_str)
+            .expect("jp");
+        let zh = item
+            .get("zh_hant")
+            .and_then(serde_json::Value::as_str)
+            .expect("zh_hant");
+        let mut refs = vec![zh.to_owned()];
+        if let Some(alt) = item
+            .get("zh_hant_alt")
+            .and_then(serde_json::Value::as_str)
+            .filter(|s| !is_blank(s))
+        {
+            refs.push(alt.to_owned());
+        }
+        rows.push(Row {
+            id: id.to_owned(),
+            set: Split::Dev,
+            phenomenon: phenomenon.to_owned(),
+            ja: ja.to_owned(),
+            refs,
+        });
+    }
+    assert_eq!(
+        counts,
+        BTreeMap::from([
+            ("face_wide_idiom".to_owned(), 8),
+            ("literal_face_width".to_owned(), 4),
+            ("face_without_idiom_control".to_owned(), 4),
+        ]),
+        "unexpected development phenomena"
+    );
+
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    println!(
+        "report\tface_width_idiom_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
+fn ja_zh_hant_consult_relative_dev_report() {
+    use faberline_nlp_translate::GlossaryEntry;
+
+    fn field<'a>(value: &'a serde_json::Value, key: &str) -> &'a str {
+        value
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .expect(key)
+    }
+
+    let bank = std::fs::read_to_string(data_dir().join("consult_relative_dev_v1.json"))
+        .expect("read consult_relative_dev_v1.json");
+    let value: serde_json::Value = serde_json::from_str(&bank).expect("parse consult bank");
+    assert_eq!(
+        field(&value, "schema"),
+        "faberline.nlp.ja_zh.consult_relative_dev.v1"
+    );
+    assert_eq!(field(&value, "status"), "development-visible");
+    assert_eq!(field(&value["provenance"], "license"), "MIT");
+    let items = value["items"].as_array().expect("items");
+    assert_eq!(items.len(), 22);
+    let mut ids = HashSet::new();
+    let mut counts = BTreeMap::<String, usize>::new();
+    let mut rows = Vec::with_capacity(items.len());
+    let mut scored = Vec::with_capacity(items.len());
+    for item in items {
+        assert_eq!(field(item, "set"), "dev");
+        assert_eq!(field(item, "visibility"), "development-visible");
+        assert_eq!(item["heldout"].as_bool(), Some(false));
+        let id = field(item, "id");
+        assert!(ids.insert(id), "duplicate development id");
+        let group = field(item, "group");
+        *counts.entry(group.to_owned()).or_default() += 1;
+        let mut refs = vec![field(item, "zh_hant").to_owned()];
+        if let Some(alt) = item.get("zh_hant_alt").and_then(serde_json::Value::as_str) {
+            assert!(!is_blank(alt));
+            refs.push(alt.to_owned());
+        }
+        let row = Row {
+            id: id.to_owned(),
+            set: Split::Dev,
+            phenomenon: group.to_owned(),
+            ja: field(item, "jp").to_owned(),
+            refs,
+        };
+        assert!(!is_blank(&row.ja) && !is_blank(&row.refs[0]));
+        let mut glossary = TranslationGlossary::new();
+        if let Some(profile) = item.get("profile").and_then(serde_json::Value::as_str) {
+            assert!(matches!(profile, "consult_term" | "partner_term"));
+            let term = &value["glossary_profiles"][profile];
+            let source = field(term, "source");
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: [(TargetVariant::ZhHant, field(term, "target").to_owned())].into(),
+                ..GlossaryEntry::default()
+            });
+        }
+        scored.push(score_row(&row, &glossary));
+        rows.push(row);
+    }
+    assert_eq!(
+        counts,
+        BTreeMap::from([
+            ("consult_person".to_owned(), 6),
+            ("consult_polarity_time".to_owned(), 4),
+            ("consult_roles".to_owned(), 3),
+            ("contrast_control".to_owned(), 5),
+            ("literal_quote".to_owned(), 2),
+            ("glossary_control".to_owned(), 2),
+        ])
+    );
+    println!(
+        "report\tconsult_relative_bank_sha256\t{}",
         sha256_hex(&bank)
     );
     for (key, agg) in aggregate(&rows, &scored) {

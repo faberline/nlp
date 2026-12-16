@@ -1586,7 +1586,11 @@ fn person_reading(before: &[Atom], suffix: &Atom, doc: &Document) -> Option<Pers
 
 #[cfg(test)]
 mod name_tests {
-    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use std::collections::BTreeMap;
+
+    use crate::{
+        GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+    };
     use faberline_nlp::doc::model::Backend;
 
     #[test]
@@ -1708,6 +1712,221 @@ mod name_tests {
                     "{text}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn customer_role_with_san_keeps_the_role_without_inventing_gender() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let result = analyze_and_translate(
+            "このお客さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.target_text, "這位客人給店長打電話了。");
+        assert!(
+            result.target_text.contains("客人"),
+            "{}",
+            result.target_text
+        );
+        assert!(!result.target_text.contains("小姐") && !result.target_text.contains("女士"));
+        assert!(
+            result.target_text.contains("客人給店長打電話"),
+            "{}",
+            result.target_text
+        );
+
+        let quoted = analyze_and_translate(
+            "彼は「このお客さんは店長に電話しました。」と話した。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            quoted.target_text.contains("這位客人"),
+            "{}",
+            quoted.target_text
+        );
+        assert!(
+            quoted.target_text.contains("客人"),
+            "{}",
+            quoted.target_text
+        );
+        assert!(!quoted.target_text.contains("小姐") && !quoted.target_text.contains("女士"));
+        assert!(
+            quoted.target_text.contains("客人給店長打電話"),
+            "{}",
+            quoted.target_text
+        );
+
+        let named_person = analyze_and_translate(
+            "田中さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            named_person.target_text.contains("田中") && !named_person.target_text.contains("客人"),
+            "{}",
+            named_person.target_text
+        );
+    }
+
+    #[test]
+    fn customer_demonstratives_respect_other_roles_and_glossary() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, phrase) in [
+            ("そのお客さんは店長に電話しました。", "那位客人"),
+            ("あのお客さんは店長に電話しました。", "那位客人"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, format!("{phrase}給店長打電話了。"));
+        }
+        let other = analyze_and_translate(
+            "この店員さんは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            other.target_text.contains("店員") && !other.target_text.contains("客人"),
+            "{}",
+            other.target_text
+        );
+
+        let mut locked = TranslationGlossary::new();
+        locked.actors.push(GlossaryEntry {
+            canonical: "お客さん".to_owned(),
+            surfaces: vec!["お客さん".to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定來賓".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let result = analyze_and_translate(
+            "このお客さんは店長に電話しました。",
+            &options,
+            &locked,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(result.glossary_hits.len(), 1);
+        assert!(
+            result.target_text.contains("指定來賓") && !result.target_text.contains("客人"),
+            "{}",
+            result.target_text
+        );
+    }
+
+    #[test]
+    fn customer_demonstratives_keep_plural_and_count_scope() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "このお客さんが二人電話しました。",
+            "このお客さん二人が電話しました。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, "這兩位客人打電話了。", "{source}");
+        }
+        let three = analyze_and_translate(
+            "そのお客さんが三人来ました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(three.target_text, "那三位客人來了。");
+        let focused_count = analyze_and_translate(
+            "このお客さんが二人も電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(focused_count.target_text, "這兩位客人也打電話了。");
+        let plural = analyze_and_translate(
+            "このお客さんたちは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            plural.target_text.contains("這些客人")
+                && plural.target_text.contains("客人給店長打電話"),
+            "{}",
+            plural.target_text
+        );
+        let bare = analyze_and_translate(
+            "お客さんたちは店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            bare.target_text.contains("客人們給店長打電話"),
+            "{}",
+            bare.target_text
+        );
+        let other_count = analyze_and_translate(
+            "このお客さんは二人の店長に電話しました。",
+            &options,
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            other_count.target_text.contains("這位客人") && other_count.target_text.contains('二'),
+            "{}",
+            other_count.target_text
+        );
+    }
+
+    #[test]
+    fn customer_one_with_mo_keeps_predicate_polarity() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "このお客さんが一人も電話しませんでした。",
+                "這些客人一位也沒有打電話。",
+            ),
+            ("そのお客さんが一人も来なかった。", "那些客人一位也沒有來。"),
+            (
+                "このお客さんが一人も電話しません。",
+                "這些客人一位也不打電話。",
+            ),
+            (
+                "このお客さんが一人も来ませんでした。",
+                "這些客人一位也沒有來。",
+            ),
+            (
+                "このお客さんが一人も電話しました。",
+                "這些客人中有一位也打電話了。",
+            ),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
         }
     }
 

@@ -1532,7 +1532,20 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             &doc_clauses,
         )
-        .or_else(|| quoted_mention::render(doc, sentence_idx, chars, lock_table))
+        .or_else(|| {
+            quoted_mention::render(doc, sentence_idx, chars, lock_table).or_else(|| {
+                // A glossary can merge the quoted mention's outer grammar into
+                // one token. Verify its source links using the unhinted view.
+                if !matches!(chars.get(sent_span.start_char), Some('「' | '『')) {
+                    return None;
+                }
+                let source = unhinted_source()?;
+                if source.segmentation.sentences.get(sentence_idx)?.span != sent_span {
+                    return None;
+                }
+                quoted_mention::render(source, sentence_idx, chars, lock_table)
+            })
+        })
         .or_else(|| {
             ordinary_quote::reading_for_meaning(
                 &segments,

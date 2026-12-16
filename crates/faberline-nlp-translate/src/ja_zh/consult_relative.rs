@@ -111,8 +111,8 @@ fn relative_topic(prefix: &[Atom], consult: &Atom, can: &Atom, ability: &str) ->
             return None;
         }
         let person = person_name(person)?;
-        let topic = render_topic(topic, consult, can)?;
-        return Some(format!("{person}{ability}{topic}"));
+        let relative = relative_topic(topic, consult, can, ability)?;
+        return Some(format!("{person}{relative}"));
     }
     render_topic(prefix, consult, can).map(|topic| format!("{ability}{topic}"))
 }
@@ -183,6 +183,12 @@ fn matrix_time(
                 "昨日" => Some("昨天"),
                 "今日" => Some("今天"),
                 "明日" => Some("明天"),
+                "昨年" => Some("去年"),
+                "今年" => Some("今年"),
+                "今" if matches!(tense, MatrixTense::Past | MatrixTense::PastNegative) => {
+                    Some("當時")
+                }
+                "今" => Some("現在"),
                 "後で" if matches!(tense, MatrixTense::Past | MatrixTense::PastNegative) => {
                     Some("後來")
                 }
@@ -1343,6 +1349,96 @@ mod tests {
         let output = translate("「相談できる人」は入力例の一部です。", &glossary);
         assert!(
             output.contains("「指定詞できる指定人物」是指定範例的一部分"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn plain_membership_keeps_the_literal_and_polarity() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "「相談できる人」は入力例の一部だった。",
+                "「相談できる人」曾是輸入範例的一部分",
+            ),
+            (
+                "「相談できる人」は入力例の一部ではなかった。",
+                "「相談できる人」當時不是輸入範例的一部分",
+            ),
+            (
+                "「明日は休み」は例文の一部だったか。",
+                "「明日は休み」曾是例句的一部分嗎",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn glossary_can_span_the_membership_phrase() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "入力例の一部".into(),
+            surfaces: vec!["入力例の一部".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定1".into())]),
+            ..GlossaryEntry::default()
+        });
+        let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+        assert!(output.contains("「相談できる人」是指定1"), "{output}");
+    }
+
+    #[test]
+    fn cross_phrase_lock_and_inner_lock_keep_negative_membership() {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [("相談", "指定詞"), ("入力例の一部", "指定1")] {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let output = translate("「相談できる人」は入力例の一部ではなかった。", &glossary);
+        assert!(
+            output.contains("「指定詞できる人」當時不是指定1"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn nested_mentions_keep_delimiters_and_glossary_locks() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "相談".into(),
+            surfaces: vec!["相談".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定詞".into())]),
+            ..GlossaryEntry::default()
+        });
+        let output = translate("「『相談できる人』」は入力例の一部です。", &glossary);
+        assert!(
+            output.contains("「『指定詞できる人』」是輸入範例的一部分"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn separate_people_and_times_stay_with_their_predicates() {
+        let output = translate(
+            "彼女は父が昨日相談できなかった相手を今日探している。",
+            &TranslationGlossary::new(),
+        );
+        assert!(
+            output.contains("她今天正在找爸爸昨天無法商量的對象")
+                || output.contains("她今天正在找父親昨天無法商量的對象"),
+            "{output}"
+        );
+        let output = translate(
+            "彼は母が昨年相談できなかった人を今日探している。",
+            &TranslationGlossary::new(),
+        );
+        assert!(
+            output.contains("他今天正在找母親去年無法商量的人"),
             "{output}"
         );
     }

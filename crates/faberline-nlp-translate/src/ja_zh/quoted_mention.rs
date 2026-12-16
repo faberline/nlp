@@ -67,6 +67,55 @@ fn render_span(
     Some(out)
 }
 
+fn membership_piece(start: usize, end: usize, no: Span, chars: &[char]) -> Option<String> {
+    let mut out = String::new();
+    if start < no.start_char {
+        let piece: String = chars.get(start..end.min(no.start_char))?.iter().collect();
+        out.push_str(&translate_piece(&piece, TextKind::Noun)?);
+    }
+    if start < no.end_char && end > no.start_char {
+        out.push('的');
+    }
+    if end > no.end_char {
+        let piece: String = chars.get(start.max(no.end_char)..end)?.iter().collect();
+        out.push_str(&translate_piece(&piece, TextKind::Part)?);
+    }
+    Some(out)
+}
+
+fn render_membership(
+    span: Span,
+    no: Span,
+    chars: &[char],
+    locks: &SpanLockTable,
+) -> Option<String> {
+    let mut out = String::new();
+    let mut cursor = span.start_char;
+    for lock in &locks.locks {
+        if lock.source_span.end_char <= span.start_char
+            || lock.source_span.start_char >= span.end_char
+        {
+            continue;
+        }
+        if !matches!(lock.origin, LockOrigin::Glossary { .. })
+            || lock.source_span.start_char < cursor
+            || lock.source_span.end_char > span.end_char
+        {
+            return None;
+        }
+        out.push_str(&membership_piece(
+            cursor,
+            lock.source_span.start_char,
+            no,
+            chars,
+        )?);
+        out.push_str(&lock.placeholder);
+        cursor = lock.source_span.end_char;
+    }
+    out.push_str(&membership_piece(cursor, span.end_char, no, chars)?);
+    Some(out)
+}
+
 // A quoted expression used as a member of a set is a literal mention.
 pub(super) fn render(
     doc: &Document,
@@ -81,12 +130,26 @@ pub(super) fn render(
         '『' => ('『', '』'),
         _ => return None,
     };
-    let close_index = source.iter().position(|c| *c == close)?;
-    if close_index <= 1
-        || source[1..close_index]
-            .iter()
-            .any(|c| matches!(c, '「' | '」' | '『' | '』'))
-    {
+    let mut closers = vec![close];
+    let mut close_index = None;
+    for (index, ch) in source.iter().copied().enumerate().skip(1) {
+        match ch {
+            '「' => closers.push('」'),
+            '『' => closers.push('』'),
+            '」' | '』' => {
+                if closers.pop()? != ch {
+                    return None;
+                }
+                if closers.is_empty() {
+                    close_index = Some(index);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let close_index = close_index?;
+    if close_index <= 1 {
         return None;
     }
     let inner = Span {
@@ -129,11 +192,15 @@ pub(super) fn render(
             .iter()
             .any(|s| s.token == index && s.deprel == relation && s.head == Some(parent))
     };
-    let root = tokens.iter().find(|(i, _)| {
-        doc.syntax
-            .iter()
-            .any(|s| s.token == *i && s.deprel == "root" && s.head.is_none())
+    let root = doc.tokens.iter().enumerate().find(|(i, t)| {
+        t.sentence == sentence
+            && doc
+                .syntax
+                .iter()
+                .any(|s| s.token == *i && s.deprel == "root" && s.head.is_none())
     })?;
+    let root_in_quote =
+        root.1.span.start_char >= inner.start_char && root.1.span.end_char <= inner.end_char;
     if wa.1.span.start_char != after_quote
         || surface(wa.1)? != "は"
         || !doc
@@ -142,7 +209,9 @@ pub(super) fn render(
             .any(|s| s.token == wa.0 && s.head == Some(root.0))
         || surface(no.1)? != "の"
         || !edge(no.0, "case", head.0)
-        || !(edge(head.0, "nmod", part.0) || (root.0 == head.0 && edge(part.0, "advmod", head.0)))
+        || !(edge(head.0, "nmod", part.0)
+            || (root.0 == head.0 && edge(part.0, "advmod", head.0))
+            || (root_in_quote && edge(head.0, "nmod", root.0) && edge(part.0, "advmod", root.0)))
         || !nouns
             .iter()
             .all(|(_, t)| matches!(t.upos, Some(Upos::Noun | Upos::Propn)))
@@ -159,9 +228,10 @@ pub(super) fn render(
         return None;
     }
     let mut tail = tail;
-    let question = tail
-        .last()
-        .is_some_and(|(i, t)| surface(t).as_deref() == Some("か") && edge(*i, "discourse", root.0));
+    let question = tail.last().is_some_and(|(i, t)| {
+        surface(t).as_deref() == Some("か")
+            && (edge(*i, "discourse", root.0) || edge(*i, "discourse", part.0))
+    });
     if question {
         tail = &tail[..tail.len() - 1];
     }
@@ -172,7 +242,10 @@ pub(super) fn render(
     let forms: Vec<_> = forms.iter().map(String::as_str).collect();
     let copula = match forms.as_slice() {
         ["です" | "だ"] if root.0 == part.0 && edge(tail[0].0, "cop", part.0) => "是",
-        ["だった"] if root.0 == head.0 && edge(tail[0].0, "aux", part.0) => "曾是",
+        ["だった"] if (root.0 == head.0 || root_in_quote) && edge(tail[0].0, "aux", part.0) => {
+            "曾是"
+        }
+        ["ではなかった"] if root_in_quote && edge(tail[0].0, "aux", part.0) => "當時不是",
         ["で", "は", "ない"]
             if root.0 == tail[2].0
                 && edge(tail[0].0, "case", part.0)
@@ -210,29 +283,34 @@ pub(super) fn render(
         start_char: nouns[0].1.span.start_char,
         end_char: head.1.span.end_char,
     };
-    let part_span = part.1.span;
+    let membership = Span {
+        start_char: noun_span.start_char,
+        end_char: part.1.span.end_char,
+    };
+    if noun_span.end_char != no.1.span.start_char || no.1.span.end_char != part.1.span.start_char {
+        return None;
+    }
     for lock in &locks.locks {
         if lock.source_span.start_char >= span.end_char
             || lock.source_span.end_char <= span.start_char
         {
             continue;
         }
-        if ![inner, noun_span, part_span].iter().any(|s| {
+        if ![inner, membership].iter().any(|s| {
             lock.source_span.start_char >= s.start_char && lock.source_span.end_char <= s.end_char
         }) {
             return None;
         }
     }
     let literal = render_span(inner, TextKind::Literal, chars, locks)?;
-    let noun = render_span(noun_span, TextKind::Noun, chars, locks)?;
-    let part = render_span(part_span, TextKind::Part, chars, locks)?;
+    let membership = render_membership(membership, no.1.span, chars, locks)?;
     let ending = if question { "嗎？" } else { "。" };
     render_clause_parts(
         doc,
         sentence,
         [(
             span,
-            format!("{open}{literal}{close}{copula}{noun}的{part}{ending}"),
+            format!("{open}{literal}{close}{copula}{membership}{ending}"),
         )],
     )
 }

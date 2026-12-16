@@ -66,6 +66,7 @@ mod payment_potential;
 mod permitted_channel_scope;
 mod phone_focus;
 mod phone_recipient;
+mod quoted_mention;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
 mod personal_loan;
@@ -1531,7 +1532,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             &doc_clauses,
         )
-        .or_else(|| ordinary_quote::textual_mention(doc, sentence_idx, chars, lock_table))
+        .or_else(|| quoted_mention::render(doc, sentence_idx, chars, lock_table))
         .or_else(|| {
             ordinary_quote::reading_for_meaning(
                 &segments,

@@ -73,11 +73,44 @@ fn render_topic(prefix: &[Atom], consult: &Atom, can: &Atom) -> Option<String> {
     noun_group(content).map(|(_, meaning)| meaning)
 }
 
+fn person_name(person: &[Atom]) -> Option<String> {
+    match person {
+        [single] if super::is_person_like_atom(single) => word(single),
+        [name, honorific]
+            if name.upos == Some(Upos::Propn)
+                && honorific.surface == "さん"
+                && linked(name, "compound", honorific) =>
+        {
+            word(name)
+        }
+        _ => None,
+    }
+}
+
+fn relative_topic(prefix: &[Atom], consult: &Atom, can: &Atom, ability: &str) -> Option<String> {
+    if let Some(index) = prefix.iter().position(|a| a.surface == "が") {
+        let (person, rest) = prefix.split_at(index);
+        let [ga, topic @ ..] = rest else { return None };
+        let head = person.last()?;
+        if !linked(ga, "case", head) || !linked(head, "nsubj", can) {
+            return None;
+        }
+        let person = person_name(person)?;
+        let topic = render_topic(topic, consult, can)?;
+        return Some(format!("{person}{ability}{topic}"));
+    }
+    render_topic(prefix, consult, can).map(|topic| format!("{ability}{topic}"))
+}
+
 fn actor_and_topic<'a>(
     prefix: &'a [Atom],
     matrix: &Atom,
     can: &Atom,
 ) -> Option<(String, &'a [Atom])> {
+    if !prefix.iter().any(|a| a.surface == "は") {
+        // The matrix subject is implicit. The caller still verifies the topic.
+        return Some((String::new(), prefix));
+    }
     let case_index = prefix.iter().position(|a| a.surface == "は")?;
     let (person, after) = prefix.split_at(case_index);
     let [wa, topic @ ..] = after else { return None };
@@ -85,17 +118,7 @@ fn actor_and_topic<'a>(
     if !linked(wa, "case", head) || !(linked(head, "nsubj", matrix) || linked(head, "nsubj", can)) {
         return None;
     }
-    let name = match person {
-        [single] if super::is_person_like_atom(single) => word(single)?,
-        [name, honorific]
-            if name.upos == Some(Upos::Propn)
-                && honorific.surface == "さん"
-                && linked(name, "compound", honorific) =>
-        {
-            word(name)?
-        }
-        _ => return None,
-    };
+    let name = person_name(person)?;
     Some((name, topic))
 }
 
@@ -108,18 +131,14 @@ fn render_found(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
-    let [consult, can, partner, wo, found, past, end] = rest else {
+    let (consult, can, partner, ability, consumed) = relative_partner(rest)?;
+    let [wo, found, past, end] = &rest[consumed..] else {
         return None;
     };
-    if !linked(consult, "compound", can)
-        || can.surface != "できる"
-        || !linked(can, "acl", partner)
-        || !matches!(partner.surface.as_str(), "相手" | "人")
-        || partner.upos != Some(Upos::Noun)
-        || !linked(partner, "obj", found)
+    if !linked(partner, "obj", found)
         || wo.surface != "を"
         || !linked(wo, "case", partner)
-        || found.surface != "見つけ"
+        || found.lemma.as_deref() != Some("見つける")
         || found.deprel != "root"
         || found.head.is_some()
         || past.surface != "た"
@@ -130,17 +149,8 @@ fn render_found(
         return None;
     }
     let (owner, topic) = actor_and_topic(prefix, found, can)?;
-    let topic = render_topic(topic, consult, can)?;
-    let relative = if topic.is_empty() {
-        "可以商量的".to_owned()
-    } else {
-        format!("可以商量{topic}的")
-    };
-    let noun = if partner.surface == "相手" {
-        "對象"
-    } else {
-        "人"
-    };
+    let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
+    let noun = partner_word(partner);
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
     render_clause_parts(
         doc,
@@ -158,22 +168,18 @@ fn render_search(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
-    let [consult, can, partner, wo, search, te, root, tail @ ..] = rest else {
+    let (consult, can, partner, ability, consumed) = relative_partner(rest)?;
+    let [wo, search, te, root, tail @ ..] = &rest[consumed..] else {
         return None;
     };
-    if !linked(consult, "compound", can)
-        || can.surface != "できる"
-        || !linked(can, "acl", partner)
-        || !matches!(partner.surface.as_str(), "相手" | "人")
-        || partner.upos != Some(Upos::Noun)
-        || !linked(partner, "obj", search)
+    if !linked(partner, "obj", search)
         || wo.surface != "を"
         || !linked(wo, "case", partner)
-        || search.surface != "探し"
+        || search.lemma.as_deref() != Some("探す")
         || !linked(search, "advcl", root)
         || te.surface != "て"
         || !linked(te, "mark", search)
-        || !matches!(root.surface.as_str(), "いる" | "い")
+        || root.lemma.as_deref() != Some("いる") && root.surface != "いる"
         || root.deprel != "root"
         || root.head.is_some()
     {
@@ -187,17 +193,8 @@ fn render_search(
         return None;
     }
     let (owner, topic) = actor_and_topic(prefix, root, can)?;
-    let topic = render_topic(topic, consult, can)?;
-    let relative = if topic.is_empty() {
-        "可以商量的".to_owned()
-    } else {
-        format!("可以商量{topic}的")
-    };
-    let noun = if partner.surface == "相手" {
-        "對象"
-    } else {
-        "人"
-    };
+    let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
+    let noun = partner_word(partner);
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
     render_clause_parts(
         doc,
@@ -1143,6 +1140,96 @@ mod tests {
         let output = translate("「相談できる人」は入力例の一部です。", &glossary);
         assert!(
             output.contains("「相談できる人」") && output.contains("指定範例"),
+            "{output}"
+        );
+    }
+
+    #[test]
+    fn search_and_finding_do_not_invent_an_unstated_subject() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("相談できる相手を探している。", "正在找可以商量的對象"),
+            ("相談できる人を探しています。", "正在找可以商量的人"),
+            ("相談できる相手を見つけた。", "找到了可以商量的對象"),
+            ("相談できる人を見つけた。", "找到了可以商量的人"),
+            (
+                "仕事について相談できる相手を探している。",
+                "正在找可以商量工作的對象",
+            ),
+            ("相談できない人を探している。", "正在找無法商量的人"),
+            ("私は相談できる人を探している。", "我正在找可以商量的人"),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+            if !source.starts_with("私は") {
+                assert!(
+                    !output.contains("我正在") && !output.contains("我找到了"),
+                    "{output}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn quoted_mentions_apply_internal_and_external_glossary_locks() {
+        for (source, target, expected) in [
+            ("相談", "指定詞", "「指定詞できる人」是輸入範例的一部分"),
+            ("できる人", "指定人物", "「相談指定人物」是輸入範例的一部分"),
+            ("相談できる人", "指定全句", "「指定全句」是輸入範例的一部分"),
+            ("入力例", "指定範例", "「相談できる人」是指定範例的一部分"),
+        ] {
+            let mut glossary = TranslationGlossary::new();
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+            let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn quoted_speech_does_not_become_a_membership_mention() {
+        let output = translate("「明日は休み」と伝えた。", &TranslationGlossary::new());
+        assert!(!output.contains("的一部分"), "{output}");
+        assert!(!output.contains("是例句"), "{output}");
+    }
+
+    #[test]
+    fn relative_subject_does_not_become_the_searcher() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("彼が相談できる相手を探している。", "正在找他可以商量的對象"),
+            (
+                "私は彼女が相談できる人を見つけた。",
+                "我找到了她可以商量的人",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn multiple_quote_locks_preserve_the_unlocked_text() {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [
+            ("相談", "指定詞"),
+            ("人", "指定人物"),
+            ("入力例", "指定範例"),
+        ] {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+        assert!(
+            output.contains("「指定詞できる指定人物」是指定範例的一部分"),
             "{output}"
         );
     }

@@ -1,7 +1,7 @@
 # Japanese indefinite 何か development bank
 
-This first-party bank contains 16 ordinary sentences for development. It compares
-indefinite uses of `何か` with real questions and nearby controls. It has eight
+This first-party bank contains 17 ordinary sentences for development. It compares
+indefinite uses of `何か` with real questions and nearby controls. It has nine
 target sentences and eight controls. Every row uses the shared seven-column
 header. All rows are `dev` rows.
 
@@ -20,6 +20,10 @@ In iv06, the quiet room provides context for the present denial of
 audibility. 何か modifies 大きな音, and わけではない denies the
 proposition that such a sound is audible. The sentence does not claim
 that no sound at all can be heard.
+
+In iv17, the travel preparations provide context for an item still to be
+purchased. 何か modifies 必要な物, and 買っていない directly negates the
+purchase. The sentence does not claim that no supplies were bought.
 
 The Japanese sentences and Taiwan Traditional Chinese references were written
 for this bank. The alternate reference may be empty. This bank uses the

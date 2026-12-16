@@ -291,8 +291,8 @@ fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
     }
 
     let rows = parse_challenge(text)?;
-    if rows.len() != 16 {
-        return Err("indefinite development bank must contain 16 rows".to_owned());
+    if rows.len() != 17 {
+        return Err("indefinite development bank must contain 17 rows".to_owned());
     }
     let mut sources = HashSet::new();
     if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
@@ -306,8 +306,8 @@ fn parse_indefinite_dev(text: &str) -> Result<Vec<Row>, String> {
         .iter()
         .filter(|row| row.phenomenon == "indefinite_control")
         .count();
-    if targets != 8 || controls != 8 || targets + controls != rows.len() {
-        return Err("indefinite development bank must contain 8 targets and 8 controls".to_owned());
+    if targets != 9 || controls != 8 || targets + controls != rows.len() {
+        return Err("indefinite development bank must contain 9 targets and 8 controls".to_owned());
     }
     Ok(rows)
 }
@@ -345,8 +345,12 @@ fn indefinite_dev_bank_parser_enforces_header_split_shape_and_unique_sentences()
             control_sources[i]
         ));
     }
+    valid.push(
+        "it8\tdev\tdaily\tindefinite\t何か必要な物をまだ買っていない。\t還有某樣需要的東西沒買。\t"
+            .to_owned(),
+    );
     let valid = valid.join("\n");
-    assert_eq!(parse_indefinite_dev(&valid).unwrap().len(), 16);
+    assert_eq!(parse_indefinite_dev(&valid).unwrap().len(), 17);
     assert!(parse_indefinite_dev(&valid.replacen(HEADER, "wrong header", 1)).is_err());
     assert!(parse_indefinite_dev(&valid.replace("\t\n", "\n")).is_err());
     assert!(parse_indefinite_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
@@ -356,24 +360,24 @@ fn indefinite_dev_bank_parser_enforces_header_split_shape_and_unique_sentences()
     assert!(parse_indefinite_dev(&duplicate_source).is_err());
     let fifteen = valid.lines().take(16).collect::<Vec<_>>().join("\n");
     assert!(parse_indefinite_dev(&fifteen).is_err());
-    let seven_targets_nine_controls = valid.replacen("\tindefinite\t", "\tindefinite_control\t", 1);
+    let eight_targets_nine_controls = valid.replacen("\tindefinite\t", "\tindefinite_control\t", 1);
     assert_eq!(
-        seven_targets_nine_controls
+        eight_targets_nine_controls
             .lines()
             .skip(1)
             .filter(|line| line.split('\t').nth(3) == Some("indefinite"))
             .count(),
-        7
+        8
     );
     assert_eq!(
-        seven_targets_nine_controls
+        eight_targets_nine_controls
             .lines()
             .skip(1)
             .filter(|line| line.split('\t').nth(3) == Some("indefinite_control"))
             .count(),
         9
     );
-    assert!(parse_indefinite_dev(&seven_targets_nine_controls).is_err());
+    assert!(parse_indefinite_dev(&eight_targets_nine_controls).is_err());
     let unbalanced_groups = valid.replace("\tindefinite_control\t", "\tindefinite\t");
     assert!(parse_indefinite_dev(&unbalanced_groups).is_err());
 }

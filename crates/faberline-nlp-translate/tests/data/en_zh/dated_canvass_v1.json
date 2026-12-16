@@ -1,0 +1,84 @@
+{
+  "id": "en-zh-hant-dated-canvass-v1",
+  "status": "independently_adopted",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "summary": "Explicit census workers begin canvassing a geographic area on a specified calendar day. Develop on authentic source sentences outside the frozen comparison cohort.",
+  "cases": [
+    {
+      "id": "CANVASS-01",
+      "role": "positive",
+      "case_role": "fronted_full_date_assigned_areas",
+      "source_text": "On April 1, 1960, the enumerators began canvassing their assigned areas.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CPRT-96SPRT70002O/pdf/CPRT-96SPRT70002O.pdf#page=20",
+      "location": "The Decennial Census: An Analysis and Review, 96th Congress committee print, PDF page 20, paragraph on the 1960 census following the description of preliminary census forms.",
+      "first_party_credit": "U.S. Senate, The Decennial Census: An Analysis and Review.",
+      "license": "Public domain in the United States under 17 U.S.C. §§ 101 and 105, official U.S. Government committee text.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "runtime_reference_zh_Hant": "1960年4月1日，普查員開始到各自負責的區域訪查。",
+      "allowed_wording_zh_Hant": [
+        "1960年4月1日，普查員開始在各自負責的區域訪查。"
+      ],
+      "meaning_checks": [
+        "The enumerators are the explicit actors.",
+        "April 1, 1960 is when the canvassing started.",
+        "Their assigned areas are the locations of the visits.",
+        "The source does not state how they visited or when they finished."
+      ]
+    },
+    {
+      "id": "CANVASS-02",
+      "role": "positive",
+      "case_role": "fronted_month_day_with_manner_and_purpose",
+      "source_text": "On March 31, enumerators began systematically canvassing their assigned enumeration districts to pick up questionnaires.",
+      "source_url": "https://www2.census.gov/prod2/decennial/documents/1980/1980censusofpopu801unse_bw.pdf#page=55",
+      "location": "1980 Census of Population. Users’ Guide. Part A, Text, PDF page 55, paragraph immediately above the description of the sample questionnaire interviews.",
+      "first_party_credit": "U.S. Department of Commerce, Bureau of the Census, 1980 Census of Population Users’ Guide.",
+      "license": "Public domain in the United States under 17 U.S.C. §§ 101 and 105, official Census Bureau user guide.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "runtime_reference_zh_Hant": "3月31日，普查員開始有系統地在各自負責的普查區訪查，以收回問卷。",
+      "allowed_wording_zh_Hant": [
+        "3月31日，普查員開始有系統地到各自負責的普查區訪查，目的是收回問卷。"
+      ],
+      "meaning_checks": [
+        "The enumerators are the explicit actors.",
+        "March 31 is when the canvassing started. The sentence gives no year.",
+        "The visits were systematic and in each enumerator’s assigned census district.",
+        "The purpose was to pick up questionnaires. Do not claim questionnaires were already collected."
+      ]
+    },
+    {
+      "id": "CANVASS-CONTROL-01",
+      "role": "fallback_control",
+      "case_role": "month_without_day_and_causal_clause",
+      "source_text": "Because of Alaska's size and number of remote villages, 1940 census takers began canvassing the territory in October 1939.",
+      "source_url": "https://www.census.gov/about/history/stories/monthly/2024/january-2024.html",
+      "location": "January 2024: Alaska and Its People, paragraph on the 1940 census in Alaska.",
+      "first_party_credit": "U.S. Census Bureau, History.",
+      "license": "Public domain in the United States under 17 U.S.C. §§ 101 and 105, official first-party Census Bureau text.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "meaning_checks": [
+        "Fallback control. Compare the complete output with baseline.",
+        "October 1939 has no specified day. 1940 identifies the census.",
+        "Alaska’s size and the number of remote villages are the reason for the timing."
+      ]
+    },
+    {
+      "id": "CANVASS-CONTROL-02",
+      "role": "fallback_control",
+      "case_role": "date_scoped_to_first_of_two_actions",
+      "source_text": "Census takers began following up with households on July 16 in a limited number of areas and added additional areas each week thereafter.",
+      "source_url": "https://www.census.gov/newsroom/press-releases/2020/door-to-door-visits-begin-nationwide.html",
+      "location": "Door-to-Door Visits Begin Nationwide for 2020 Census, CB20-CN.93, August 11, 2020, second paragraph below the subheading.",
+      "first_party_credit": "U.S. Census Bureau, CB20-CN.93.",
+      "license": "Public domain in the United States under 17 U.S.C. §§ 101 and 105, official press release narrative outside the quotations.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "meaning_checks": [
+        "Fallback control. Compare the complete output with baseline.",
+        "July 16 applies to the start of follow-up in a limited number of areas.",
+        "Additional areas were added each week after the start."
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "95c96567b56c9a2f97cc7c3c0e82bfa59e0fb54e536083af85e5e0aecd8058fa",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1017#issuecomment-7465278778"
+}

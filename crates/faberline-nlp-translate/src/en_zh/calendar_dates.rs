@@ -19,16 +19,26 @@ pub(crate) fn translate_calendar_date(
         None => (source, ""),
     };
 
-    // These frames end with exactly one complete date. Check the absolute
-    // span and written form so a partial match cannot drop any source text.
+    // Check the absolute span and written form. A partial date match could
+    // leave some of the date outside the text consumed by a clause.
     let end = span.start_char.checked_add(body.len())?;
+    let fronted = body
+        .get(..3)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("on "));
     let date = entities.iter().find(|entity| {
+        let fits_position = if fronted {
+            entity.span.start_char.checked_sub(span.start_char) == Some(3)
+                && entity.span.end_char <= end
+        } else {
+            entity.span.end_char == end
+        };
         entity.kind == EntityKind::Date
             && entity.span.start_char >= span.start_char
-            && entity.span.end_char == end
+            && fits_position
     })?;
     let start = date.span.start_char.checked_sub(span.start_char)?;
-    let (frame, written_date) = body.split_at_checked(start)?;
+    let stop = date.span.end_char.checked_sub(span.start_char)?;
+    let written_date = body.get(start..stop)?;
     let normalized = date.value.as_deref()?;
     if !(normalized.starts_with("--") || normalized.len() == 10) {
         return None;
@@ -38,7 +48,12 @@ pub(crate) fn translate_calendar_date(
         return None;
     }
     let date = format_entity_for_target(date, TargetVariant::ZhHant)?;
-    let frame = frame.to_ascii_lowercase();
+    if fronted {
+        let clause = body.get(stop..)?.strip_prefix(", ")?.to_ascii_lowercase();
+        let activity = canvass_activity(&clause)?;
+        return Some(format!("{date}，普查員{activity}{punctuation}"));
+    }
+    let frame = body.get(..start)?.to_ascii_lowercase();
     let result = if frame == "census day was " {
         format!("{date}是人口普查基準日")
     } else if let Some((event, boundary)) = dated_event(&frame) {
@@ -52,6 +67,8 @@ pub(crate) fn translate_calendar_date(
             return None;
         }
         format!("{event}於{date}{boundary}")
+    } else if let Some(activity) = frame.strip_suffix(" on ").and_then(canvass_activity) {
+        format!("普查員於{date}{activity}")
     } else {
         let name = frame.strip_prefix("we celebrate ")?.strip_suffix(" on ")?;
         let event = match name {
@@ -96,6 +113,31 @@ fn dated_event(frame: &str) -> Option<(String, &'static str)> {
         format!("{year}年人口普查{activity}")
     };
     Some((event, boundary))
+}
+
+fn canvass_activity(clause: &str) -> Option<String> {
+    let (actor, activity) = clause.split_once(" began ")?;
+    let named_census = match actor {
+        "census enumerators" | "the census enumerators" => true,
+        "enumerators" | "the enumerators" => false,
+        _ => return None,
+    };
+    let (activity, manner) = match activity.strip_prefix("systematically ") {
+        Some(activity) => (activity, "有系統地"),
+        None => (activity, ""),
+    };
+    let area = activity.strip_prefix("canvassing ")?;
+    let (area, purpose) = match area.strip_suffix(" to pick up questionnaires") {
+        Some(area) => (area, "，以收回問卷"),
+        None => (area, ""),
+    };
+    let location = match area {
+        "the nation" if named_census => "在全國各地",
+        "their assigned areas" => "到各自負責的區域",
+        "their assigned enumeration districts" => "在各自負責的普查區",
+        _ => return None,
+    };
+    Some(format!("開始{manner}{location}訪查{purpose}"))
 }
 
 fn ascii_digits(text: &str) -> bool {

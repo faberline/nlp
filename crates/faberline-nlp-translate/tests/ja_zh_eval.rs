@@ -762,6 +762,97 @@ fn ja_zh_hant_face_width_idiom_dev_report() {
 }
 
 #[test]
+fn ja_zh_hant_consult_relative_dev_report() {
+    use faberline_nlp_translate::GlossaryEntry;
+
+    fn field<'a>(value: &'a serde_json::Value, key: &str) -> &'a str {
+        value
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .expect(key)
+    }
+
+    let bank = std::fs::read_to_string(data_dir().join("consult_relative_dev_v1.json"))
+        .expect("read consult_relative_dev_v1.json");
+    let value: serde_json::Value = serde_json::from_str(&bank).expect("parse consult bank");
+    assert_eq!(
+        field(&value, "schema"),
+        "faberline.nlp.ja_zh.consult_relative_dev.v1"
+    );
+    assert_eq!(field(&value, "status"), "development-visible");
+    assert_eq!(field(&value["provenance"], "license"), "MIT");
+    let items = value["items"].as_array().expect("items");
+    assert_eq!(items.len(), 22);
+    let mut ids = HashSet::new();
+    let mut counts = BTreeMap::<String, usize>::new();
+    let mut rows = Vec::with_capacity(items.len());
+    let mut scored = Vec::with_capacity(items.len());
+    for item in items {
+        assert_eq!(field(item, "set"), "dev");
+        assert_eq!(field(item, "visibility"), "development-visible");
+        assert_eq!(item["heldout"].as_bool(), Some(false));
+        let id = field(item, "id");
+        assert!(ids.insert(id), "duplicate development id");
+        let group = field(item, "group");
+        *counts.entry(group.to_owned()).or_default() += 1;
+        let mut refs = vec![field(item, "zh_hant").to_owned()];
+        if let Some(alt) = item.get("zh_hant_alt").and_then(serde_json::Value::as_str) {
+            assert!(!is_blank(alt));
+            refs.push(alt.to_owned());
+        }
+        let row = Row {
+            id: id.to_owned(),
+            set: Split::Dev,
+            phenomenon: group.to_owned(),
+            ja: field(item, "jp").to_owned(),
+            refs,
+        };
+        assert!(!is_blank(&row.ja) && !is_blank(&row.refs[0]));
+        let mut glossary = TranslationGlossary::new();
+        if let Some(profile) = item.get("profile").and_then(serde_json::Value::as_str) {
+            assert!(matches!(profile, "consult_term" | "partner_term"));
+            let term = &value["glossary_profiles"][profile];
+            let source = field(term, "source");
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.to_owned(),
+                surfaces: vec![source.to_owned()],
+                targets: [(TargetVariant::ZhHant, field(term, "target").to_owned())].into(),
+                ..GlossaryEntry::default()
+            });
+        }
+        scored.push(score_row(&row, &glossary));
+        rows.push(row);
+    }
+    assert_eq!(
+        counts,
+        BTreeMap::from([
+            ("consult_person".to_owned(), 6),
+            ("consult_polarity_time".to_owned(), 4),
+            ("consult_roles".to_owned(), 3),
+            ("contrast_control".to_owned(), 5),
+            ("literal_quote".to_owned(), 2),
+            ("glossary_control".to_owned(), 2),
+        ])
+    );
+    println!(
+        "report\tconsult_relative_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();
     let challenge = std::fs::read_to_string(dir.join("challenge.tsv")).expect("read challenge.tsv");

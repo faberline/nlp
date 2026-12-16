@@ -1,0 +1,335 @@
+{
+  "schema": "faberline.nlp.ja_zh.consult_relative_dev.v1",
+  "version": "1.0.0",
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/1127#issuecomment-7760182773",
+  "issue": "https://github.com/faberline/nlp/issues/1126",
+  "provenance": {
+    "origin": "first_party_original",
+    "author": "Codex",
+    "license": "MIT",
+    "sentence_provenance": "All Japanese sentences were composed for this development bank. No external examples were copied.",
+    "reference_provenance": "Taiwan Traditional Chinese references were written from the intended meanings for independent review.",
+    "visibility": "development-visible; not held out"
+  },
+  "purpose": "Distinguish a person available for consultation in 相談できる人 or 相談できる相手 from the person doing the consulting, general ability, and literal quoted text. Preserve time, polarity and stated participants.",
+  "items": [
+    {
+      "id": "CNS-01",
+      "group": "consult_person",
+      "jp": "相談できる相手がいる。",
+      "zh_hant": "有可以商量的對象。",
+      "zh_hant_alt": "有個人可以商量。",
+      "checks": [
+        "相手是可以商量的對象。",
+        "原文沒有指明誰要商量。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-02",
+      "group": "consult_person",
+      "jp": "相談できる人がいます。",
+      "zh_hant": "有人可以商量。",
+      "zh_hant_alt": "有可以商量的人。",
+      "checks": [
+        "保留存在和可以商量的意思。",
+        "不補出未明示的參與者。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-03",
+      "group": "consult_person",
+      "jp": "彼女には仕事の悩みについて相談できる人がいる。",
+      "zh_hant": "她有可以商量工作煩惱的對象。",
+      "zh_hant_alt": "她有工作上的煩惱時，可以找人商量。",
+      "checks": [
+        "她是可以找人商量的人。",
+        "工作煩惱是商量的內容。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-04",
+      "group": "consult_person",
+      "jp": "私は進路について相談できる相手を探しています。",
+      "zh_hant": "我正在找可以商量未來方向的對象。",
+      "zh_hant_alt": "我正在找人商量未來的方向。",
+      "checks": [
+        "保留正在尋找的動作。",
+        "尋找的是可商量的對象。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-05",
+      "group": "consult_person",
+      "jp": "困ったときに相談できる相手が近くにいる。",
+      "zh_hant": "附近有可以在遇到困難時商量的對象。",
+      "zh_hant_alt": "遇到困難時，附近有人可以商量。",
+      "checks": [
+        "附近修飾對象所在的位置。",
+        "遇到困難時可以商量。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-06",
+      "group": "consult_person",
+      "jp": "田中さんは仕事の悩みを相談できる相手を見つけた。",
+      "zh_hant": "田中找到了一位可以商量工作煩惱的對象。",
+      "zh_hant_alt": "田中找到了可以商量工作煩惱的人。",
+      "checks": [
+        "田中是找到對象的人。",
+        "不推測田中的性別。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-07",
+      "group": "consult_polarity_time",
+      "jp": "相談できる相手がいない。",
+      "zh_hant": "沒有可以商量的對象。",
+      "zh_hant_alt": "沒有人可以商量。",
+      "checks": [
+        "否定的是有沒有可商量的對象。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-08",
+      "group": "consult_polarity_time",
+      "jp": "以前は相談できる人がいなかった。",
+      "zh_hant": "以前沒有可以商量的人。",
+      "zh_hant_alt": "從前沒有人可以商量。",
+      "checks": [
+        "保留以前和過去的否定。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-09",
+      "group": "consult_polarity_time",
+      "jp": "昨年は相談できる相手がいました。",
+      "zh_hant": "去年有可以商量的對象。",
+      "zh_hant_alt": "去年有人可以商量。",
+      "checks": [
+        "保留去年及過去存在的意思。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-10",
+      "group": "consult_polarity_time",
+      "jp": "彼女には病気のことを相談できる人がまだいない。",
+      "zh_hant": "她還沒有可以商量病情的人。",
+      "zh_hant_alt": "她目前還沒有能商量病情的對象。",
+      "checks": [
+        "保留她、病情及還沒有對象。",
+        "不要把否定放在病情上。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-11",
+      "group": "consult_roles",
+      "jp": "彼が相談できる相手は隣の部署にいる。",
+      "zh_hant": "他可以商量的對象在隔壁部門。",
+      "zh_hant_alt": "他可以找來商量的人在隔壁部門。",
+      "checks": [
+        "他是能商量的人。",
+        "對象在隔壁部門。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-12",
+      "group": "consult_roles",
+      "jp": "父は仕事のことを相談できる相手を探している。",
+      "zh_hant": "爸爸正在找可以商量工作事情的對象。",
+      "zh_hant_alt": "爸爸正在找人商量工作的事。",
+      "checks": [
+        "爸爸是尋找者。",
+        "工作是商量的內容。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-13",
+      "group": "consult_roles",
+      "jp": "連絡が取れず、相談できなかった相手に後で電話した。",
+      "zh_hant": "後來打電話給當時聯絡不上、無法商量的對象。",
+      "zh_hant_alt": "後來打了電話給當時聯絡不上、沒能商量的那位對象。",
+      "checks": [
+        "保留先聯絡不上、沒能商量，後來打電話的順序。",
+        "相手是電話的對象。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-14",
+      "group": "contrast_control",
+      "jp": "窓口で相談する人が多い。",
+      "zh_hant": "很多人在櫃檯商量事情。",
+      "zh_hant_alt": "到櫃檯諮詢的人很多。",
+      "checks": [
+        "人是主動商量的人。",
+        "原文沒有表示可以商量的能力。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-15",
+      "group": "contrast_control",
+      "jp": "担当者に相談する人が待っている。",
+      "zh_hant": "要找負責人商量的人正在等候。",
+      "zh_hant_alt": "正在等候的人要找負責人諮詢。",
+      "checks": [
+        "負責人是商量的對象。",
+        "等候者是要商量的人。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-16",
+      "group": "contrast_control",
+      "jp": "仕事ができる人が来た。",
+      "zh_hant": "來了一位能幹的人。",
+      "zh_hant_alt": "有位工作能力很好的人來了。",
+      "checks": [
+        "仕事ができる指工作能力。",
+        "不要增添商量的動作。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-17",
+      "group": "contrast_control",
+      "jp": "仕事ができない人にも説明した。",
+      "zh_hant": "也向工作能力不足的人說明了。",
+      "zh_hant_alt": "我也向不擅長工作的人說明了。",
+      "checks": [
+        "保留能力的否定及說明的對象。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-18",
+      "group": "contrast_control",
+      "jp": "先生に相談できる時間を確認した。",
+      "zh_hant": "確認了可以找老師商量的時間。",
+      "zh_hant_alt": "我確認了何時能和老師商量。",
+      "checks": [
+        "修飾的中心是時間。",
+        "老師是商量的對象。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-19",
+      "group": "literal_quote",
+      "jp": "「相談できる相手」と紙にそのまま書いてください。",
+      "zh_hant": "請把「相談できる相手」原樣寫在紙上。",
+      "zh_hant_alt": "請在紙上照寫「相談できる相手」。",
+      "checks": [
+        "引號內是要求照寫的原文。",
+        "保留紙和請求。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-20",
+      "group": "literal_quote",
+      "jp": "「相談できる人」は入力例の一部です。",
+      "zh_hant": "「相談できる人」是輸入範例的一部分。",
+      "zh_hant_alt": "輸入範例的一部分是「相談できる人」。",
+      "checks": [
+        "引號內是被談論的字串。",
+        "保留原字和引號。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-21",
+      "group": "glossary_control",
+      "profile": "consult_term",
+      "jp": "相談できる相手がいる。",
+      "zh_hant": "有可以諮詢的對象。",
+      "zh_hant_alt": "有可以諮詢的人。",
+      "checks": [
+        "呼叫端指定相談為諮詢。",
+        "保留可諮詢的對象和存在。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    },
+    {
+      "id": "CNS-22",
+      "group": "glossary_control",
+      "profile": "partner_term",
+      "jp": "彼女には相談できる相手がいない。",
+      "zh_hant": "她沒有可以商量的聯絡對象。",
+      "zh_hant_alt": "她沒有可以商量的聯絡對象可找。",
+      "checks": [
+        "呼叫端指定相手為聯絡對象。",
+        "保留她和否定存在。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "set": "dev"
+    }
+  ],
+  "glossary_profiles": {
+    "consult_term": {
+      "source": "相談",
+      "target": "諮詢"
+    },
+    "partner_term": {
+      "source": "相手",
+      "target": "聯絡對象"
+    }
+  }
+}

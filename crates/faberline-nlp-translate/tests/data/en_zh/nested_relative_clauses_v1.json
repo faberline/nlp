@@ -1,0 +1,102 @@
+{
+  "id": "nested_relative_clauses_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1047",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Use visible text for the 18F link label. Join source line breaks with a space when needed.",
+  "source_revision": "debc24b34f23686194d9fe42e391859d569bd39a",
+  "cases": [
+    {
+      "id": "18F-LINK-RELATIVES",
+      "source_text": "We have amazing designers and strategists who are skilled in fulfilling the needs of the people who will use your product or service.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/engineering/about/about.md#putting-user-experience-first",
+      "location": "Putting user experience first, opening paragraph, first sentence",
+      "first_party_credit": "18F guides. The example is guide prose.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "positive",
+      "meaning_checks": [
+        "We have both excellent designers and excellent strategists.",
+        "The first who-clause describes both professions and states their skill in meeting needs.",
+        "The second who-clause describes the people whose needs are met. Those people will use your product or service.",
+        "Keep the future use, the reader’s possession, and the alternative product or service."
+      ],
+      "source_sha256": "e5ccb2be20d88ffa45717da5afce4ee4c9b772f3710e1611c3d3324cd9f58372",
+      "runtime_reference_zh_Hant": "我們有優秀的設計師和策略師，擅長滿足你的產品或服務的未來使用者的需求。",
+      "allowed_wording_zh_Hant": [
+        "我們有很棒的設計師和策略師，他們擅長滿足將使用你產品或服務的人的需求。"
+      ]
+    },
+    {
+      "id": "18F-REL-TEAMS-02",
+      "source_text": "To us, that means teams which are made up of people with skills in product, design, content, strategy, engineering, and management who work as peers with each other.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/eng-hiring/phone-screens.md#cross-functional-teams",
+      "location": "Cross-functional teams, first paragraph, second sentence",
+      "first_party_credit": "18F guides. The example is guide prose.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "positive",
+      "meaning_checks": [
+        "The which-clause describes what makes up the teams.",
+        "The who-clause describes the team members. They work with each other as peers.",
+        "Retain the six skill areas. The members collectively bring those skills.",
+        "Keep that as a reference to prior text and preserve the speaker’s point of view."
+      ],
+      "source_sha256": "5daeb2482a42a214c50bf6dee3002bcd5d5096301d74cd21ede4656ec6c46b3b",
+      "source_context_before": "We work on cross-functional teams.",
+      "runtime_reference_zh_Hant": "對我們來說，這表示團隊由一群平等合作的成員組成，他們的專長涵蓋產品、設計、內容、策略、工程和管理。",
+      "allowed_wording_zh_Hant": [
+        "對我們來說，這表示團隊由涵蓋產品、設計、內容、策略、工程和管理等領域專長的成員組成，成員之間平等合作。"
+      ]
+    },
+    {
+      "id": "18F-REL-CONTROL-01",
+      "source_text": "As engineers at 18F, we are federal employees who help other government agencies build, buy, and share technology products.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/engineering/about/about.md",
+      "location": "Opening paragraph, second sentence",
+      "first_party_credit": "18F guides. The example is guide prose.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "control",
+      "meaning_checks": [
+        "The single who-clause describes the federal employees. Other government agencies receive their help."
+      ],
+      "source_sha256": "31b1671bdb1557d315c1bbfb4d751c82d418df75f4d6293b6fca283eb14ea3f1",
+      "expected_behavior": "Retain the full output of actual main."
+    },
+    {
+      "id": "18F-REL-CONTROL-02",
+      "source_text": "At 18F, we believe that good government content is the same as good content anywhere else: it is easy to understand, and it helps users do what they want to do.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/content-guide/about-this-guide/index.md",
+      "location": "About this guide, opening paragraph",
+      "first_party_credit": "18F guides. The example is guide prose.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "control",
+      "meaning_checks": [
+        "The that-clause is the belief of the group at 18F. The colon introduces qualities of good content."
+      ],
+      "source_sha256": "9d8e1e1d7babab8932f15bac751e0b20ac40f3eb0623708dff9f9fe1fafeed2d",
+      "expected_behavior": "Retain the full output of actual main."
+    },
+    {
+      "id": "18F-REL-CONTROL-03",
+      "source_text": "This guide includes information that may be new to the designers we hire (who may be new to government), and useful starting points for conversations with the people we work with (who may be new to UX design).",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/ux-guide/index.md#what-this-guide-is",
+      "location": "What this guide is, paragraph after the three-item list, first sentence",
+      "first_party_credit": "18F guides. The example is guide prose.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "control",
+      "meaning_checks": [
+        "The first parenthetical who-clause describes the hired designers and concerns their government experience.",
+        "The second parenthetical who-clause describes the people we work with and concerns their UX design experience.",
+        "Both clauses are qualified by may. Preserve the separate participants and their kinds of experience."
+      ],
+      "source_sha256": "fcafa5a466d18866a33bbae3600ef98f1ec73c9312e3715ece70fc6bccd2d2bc",
+      "expected_behavior": "Retain the full output of actual main."
+    }
+  ],
+  "reviewed_draft_sha256": "8ff4ec3486abdc39f97c38d6785f96dd5b9db874440f9a2092f7eda8f17800e7"
+}

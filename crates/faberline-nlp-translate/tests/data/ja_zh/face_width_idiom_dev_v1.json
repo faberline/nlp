@@ -1,0 +1,249 @@
+{
+  "title": "Japanese 顔が広い idiom and literal face width controls",
+  "schema": "faberline.nlp.ja_zh.face_width_idiom_dev.v1",
+  "version": "1.0.0",
+  "status": "development-visible",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/1124#issuecomment-7756690452",
+  "adoption_issue": "https://github.com/faberline/nlp/issues/1123",
+  "provenance": {
+    "author": "Codex",
+    "origin": "first_party_original",
+    "license": "MIT",
+    "sentence_provenance": "All Japanese sentences were independently composed for this development bank. No external sentence text was copied.",
+    "reference_provenance": "Taiwan Traditional Chinese references were independently written from the intended meanings. They are proposals for independent review.",
+    "external_gloss_source": "None used.",
+    "visibility": "development-visible; not held out"
+  },
+  "purpose": "Check whether context distinguishes the idiom 顔が広い meaning a person has many social or professional connections from literal physical face width in photographs, and whether nearby sentences without the idiom avoid a false idiomatic reading.",
+  "items": [
+    {
+      "id": "FWI-01",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "彼はこの町で顔が広い。",
+      "zh_hant": "他在這個鎮上人脈很廣。",
+      "zh_hant_alt": "他在這個鎮上認識很多人。",
+      "semantic_checks": [
+        "「顔が広い」表示這個人有廣泛的人際關係，不是臉部寬度。",
+        "保留句子的男性主語，不添加職業或關係。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair": "FWI-09",
+      "pair_reason": "與照片透視中的字面臉寬句對照。"
+    },
+    {
+      "id": "FWI-02",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "彼女は出版業界に顔が広く、相談できる人が多い。",
+      "zh_hant": "她在出版業界人脈很廣，有很多可以商量的人。",
+      "zh_hant_alt": "她在出版業界認識很多人，有不少人可以請教。",
+      "semantic_checks": [
+        "「顔が広い」是社交或工作上的人脈廣。",
+        "保留女性主語及「出版業界」這個範圍。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-03",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "父は近所に顔が広く、困ったときに相談できる相手がいる。",
+      "zh_hant": "父親在鄰里間人脈很廣，遇到困難時有人可以商量。",
+      "zh_hant_alt": "父親在附近認識很多人，遇到困難時有人可以請教。",
+      "semantic_checks": [
+        "「顔が広い」描述鄰里間的廣泛人際關係。",
+        "保留父親遇到困難時可以商量的意思。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-04",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "新しい店長は商店街に顔が広いらしい。",
+      "zh_hant": "聽說新店長在商店街人脈很廣。",
+      "zh_hant_alt": "聽說新店長在商店街認識很多人。",
+      "semantic_checks": [
+        "保留「らしい」傳聞語氣。",
+        "「顔が広い」表示熟識商店街裡的許多人。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-05",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "その記者は地元の政界にも顔が広かった。",
+      "zh_hant": "那位記者以前在當地政界的人脈也很廣。",
+      "zh_hant_alt": "那位記者過去在當地政界也認識很多人。",
+      "semantic_checks": [
+        "保留過去式。",
+        "慣用語表示記者和當地政治人物有廣泛人脈。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-06",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "妹は転校したばかりで、まだこの学校では顔が広くない。",
+      "zh_hant": "妹妹才剛轉學，在這所學校還不太認識人。",
+      "zh_hant_alt": "妹妹剛轉來，在這所學校的人脈還不廣。",
+      "semantic_checks": [
+        "保留否定及「才剛轉學」所給的時間背景。",
+        "不要把「顔」解作妹妹的臉部寬度。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-07",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "彼は以前この業界で顔が広かったが、転職してから知り合いが減った。",
+      "zh_hant": "他以前在這個業界人脈很廣，但轉職後認識的人變少了。",
+      "zh_hant_alt": "他過去在這個業界人脈很廣，轉職後熟人少了。",
+      "semantic_checks": [
+        "保留過去的人脈廣及轉職後認識的人變少這項對比。",
+        "不要把前後兩個時間狀態合併。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-08",
+      "set": "dev",
+      "phenomenon": "face_wide_idiom",
+      "jp": "彼女は職場で顔が広いので、別の部署の人も紹介してくれる。",
+      "zh_hant": "她在公司認識很多人，因此也能介紹其他部門的人。",
+      "zh_hant_alt": "她在職場人脈很廣，所以也會幫忙介紹其他部門的人。",
+      "semantic_checks": [
+        "保留原因關係及「其他部門的人」這個受詞。",
+        "「顔が広い」仍表示人脈廣。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-09",
+      "set": "dev",
+      "phenomenon": "literal_face_width",
+      "jp": "広角レンズで撮った集合写真では、端にいる人ほど顔が広く写る。",
+      "zh_hant": "用廣角鏡頭拍的團體照裡，越靠邊的人臉看起來越寬。",
+      "zh_hant_alt": "廣角團體照中，站在邊上的人臉會顯得比較寬。",
+      "semantic_checks": [
+        "這裡描述鏡頭透視使臉在照片裡看起來較寬。",
+        "不要套用人脈廣的慣用義。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false,
+      "pair": "FWI-01",
+      "pair_reason": "與慣用義句共用「顔が広い」字面線索，差異由照片透視語境決定。"
+    },
+    {
+      "id": "FWI-10",
+      "set": "dev",
+      "phenomenon": "literal_face_width",
+      "jp": "広角レンズのせいで、写真の端にいる姉は顔が広く見えた。",
+      "zh_hant": "因為廣角鏡頭，站在照片邊緣的姊姊看起來臉比較寬。",
+      "zh_hant_alt": "廣角鏡頭讓照片邊緣的姊姊看起來臉較寬。",
+      "semantic_checks": [
+        "保留過去式「見えた」。",
+        "「広く」是照片中臉部寬度的視覺效果。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-11",
+      "set": "dev",
+      "phenomenon": "literal_face_width",
+      "jp": "写真を補正したら、端に写った兄の顔が広く見えなくなった。",
+      "zh_hant": "修正照片後，邊緣的哥哥看起來臉就沒那麼寬了。",
+      "zh_hant_alt": "照片修正後，哥哥那張在邊緣的臉不再顯得寬。",
+      "semantic_checks": [
+        "保留照片修正前後的否定變化。",
+        "這裡是字面臉寬，不是人脈。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-12",
+      "set": "dev",
+      "phenomenon": "literal_face_width",
+      "jp": "この写真では、顔が横に広く見える。",
+      "zh_hant": "這張照片裡，臉看起來比較寬。",
+      "zh_hant_alt": "照片中的臉部橫向顯得較寬。",
+      "semantic_checks": [
+        "「横に」明示臉部的物理寬度。",
+        "保留照片呈現的狀態，不推論人物的人脈。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-13",
+      "set": "dev",
+      "phenomenon": "face_without_idiom_control",
+      "jp": "受付の人は、前に会った客の顔を覚えていた。",
+      "zh_hant": "櫃檯人員還記得之前見過的客人的長相。",
+      "zh_hant_alt": "櫃檯人員記得先前見過那位客人的臉。",
+      "semantic_checks": [
+        "句中有「顔」，但沒有「顔が広い」慣用語。",
+        "保留記得客人長相的意思。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-14",
+      "set": "dev",
+      "phenomenon": "face_without_idiom_control",
+      "jp": "診察の前に、医師は患者の顔の幅を測った。",
+      "zh_hant": "看診前，醫師量了病人的臉寬。",
+      "zh_hant_alt": "診察前，醫師測量病人臉部的寬度。",
+      "semantic_checks": [
+        "這是臉部寬度的字面控制，不涉及人際關係。",
+        "保留測量動作及時間。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-15",
+      "set": "dev",
+      "phenomenon": "face_without_idiom_control",
+      "jp": "彼女は顔が丸く見える写真を選んだ。",
+      "zh_hant": "她選了一張看起來臉圓圓的照片。",
+      "zh_hant_alt": "她挑了一張臉看起來比較圓的照片。",
+      "semantic_checks": [
+        "「顔」連接一般形狀形容詞，不能觸發人脈義。",
+        "保留她選擇照片的動作。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    },
+    {
+      "id": "FWI-16",
+      "set": "dev",
+      "phenomenon": "face_without_idiom_control",
+      "jp": "姉は集合写真で自分の顔が大きく写っていることに気づいた。",
+      "zh_hant": "姊姊發現自己的臉在團體照裡拍得很大。",
+      "zh_hant_alt": "姊姊注意到自己的臉在合照中看起來很大。",
+      "semantic_checks": [
+        "一般臉部尺寸控制，沒有「顔が広い」慣用語。",
+        "保留姊姊發現照片效果的意思。"
+      ],
+      "visibility": "development-visible",
+      "heldout": false
+    }
+  ]
+}

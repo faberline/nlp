@@ -733,20 +733,6 @@ pub(super) fn render(
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
-    #[cfg(test)]
-    eprintln!(
-        "R8 {:?}",
-        atoms
-            .iter()
-            .map(|a| (
-                &a.surface,
-                a.deprel.as_str(),
-                a.head,
-                a.doc_tok_idx,
-                a.lemma.as_deref()
-            ))
-            .collect::<Vec<_>>()
-    );
     if !doc.options.cpu_syntax || !doc.options.enrich_morphology {
         return None;
     }

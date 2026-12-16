@@ -30,6 +30,7 @@ mod course_duration;
 mod daytime;
 mod deferred_sendoff;
 mod direct_prohibition;
+mod direct_quote_plan;
 mod direct_smoking;
 mod embedded_polarity;
 mod face_width_idiom;
@@ -1829,7 +1830,13 @@ pub(crate) fn translate_ja_sentence<'source>(
                 } else {
                     None
                 };
+                let mut quoted_plan = (target == TargetVariant::ZhHant)
+                    .then(|| direct_quote_plan::quoted_plan(inner_atoms, doc, lock_table))
+                    .flatten();
                 for (idx, iseg) in inner_segs.iter().enumerate() {
+                    if direct_quote_plan::emit_plan_segment(&mut quoted_plan, iseg, &mut out) {
+                        continue;
+                    }
                     if let Segment::Clause {
                         atoms: catoms,
                         trailing_punct,
@@ -1946,7 +1953,13 @@ pub(crate) fn translate_ja_sentence<'source>(
                 }
                 out.push(localize_open_quote(*open_q, target));
                 let inner_segs = split_atoms_into_segments(inner_atoms, doc, *span);
+                let mut quoted_plan = (target == TargetVariant::ZhHant)
+                    .then(|| direct_quote_plan::quoted_plan(inner_atoms, doc, lock_table))
+                    .flatten();
                 for (idx, iseg) in inner_segs.iter().enumerate() {
+                    if direct_quote_plan::emit_plan_segment(&mut quoted_plan, iseg, &mut out) {
+                        continue;
+                    }
                     if let Segment::Clause {
                         atoms: catoms,
                         trailing_punct,
@@ -9417,6 +9430,24 @@ fn translate_clause_atoms(
 ) -> (String, bool) {
     if atoms.is_empty() {
         return (String::new(), false);
+    }
+
+    if target == TargetVariant::ZhHant {
+        if let Some(copy) = ordinary_quote::copy_manner(atoms) {
+            return (copy, false);
+        }
+        if let Some(status) = direct_quote_plan::scoped_status(atoms, ctx.inside_quote) {
+            return (status, false);
+        }
+        if matches!(atoms, [a] if !a.is_locked && a.surface == "ただ")
+            && matches!(ctx.following.first(), Some(Segment::Clause { atoms, .. })
+                if direct_quote_plan::scoped_status(
+                    atoms,
+                    ctx.inside_quote || ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx),
+                ).is_some())
+        {
+            return ("不過".to_owned(), false);
+        }
     }
 
     if target == TargetVariant::ZhHant

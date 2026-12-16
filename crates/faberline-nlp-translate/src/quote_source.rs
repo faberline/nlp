@@ -1920,6 +1920,7 @@ fn attaches_to_copy_predicate(
 fn after_copying_manner(chars: &[char]) -> Option<&[char]> {
     let chars = skip_space(chars);
     strip_prefix(chars, "そのまま")
+        .or_else(|| strip_prefix(chars, "原文のまま"))
         .or_else(|| after_character_count(chars).and_then(|tail| strip_prefix(tail, "ずつ")))
 }
 

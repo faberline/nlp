@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod abstract_ue;
 mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
@@ -9728,6 +9729,15 @@ fn translate_clause_atoms(
         departure.expose_source_case(&mut merged_atoms);
     }
     if target == TargetVariant::ZhHant {
+        if !ctx.inside_quote {
+            abstract_ue::bind(
+                &mut merged_atoms,
+                doc,
+                sentence_idx,
+                ctx.source_chars,
+                ctx.source_locks,
+            );
+        }
         bind_tidied_tabletops(&mut merged_atoms);
         localize_sufficiency(&mut merged_atoms);
         honorific::bind_voice_manners(&mut merged_atoms);

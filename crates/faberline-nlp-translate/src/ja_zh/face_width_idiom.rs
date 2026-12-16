@@ -181,6 +181,11 @@ pub(super) fn normalize(
         }
         let mut end = index + 3;
         let mut meaning = "人脈很廣";
+        let explicit_past = atoms[..index].iter().any(|atom| {
+            !atom.is_locked
+                && linked(atom, "advmod", adj)
+                && matches!(atom.surface.as_str(), "かつて" | "以前" | "昔")
+        });
         let mut scoped_limit = false;
         // Keep the uncertainty on the predicate. The outer 限らない
         // governs the complete proposition, including its subject.
@@ -217,11 +222,19 @@ pub(super) fn normalize(
                         !past.is_locked && past.surface == "た" && linked(past, "aux", adj)
                     }) =>
                 {
-                    meaning = "人脈過去不廣";
+                    meaning = if explicit_past {
+                        "人脈不廣"
+                    } else {
+                        "人脈過去不廣"
+                    };
                     end += 2;
                 }
                 "た" => {
-                    meaning = "人脈曾經很廣";
+                    meaning = if explicit_past {
+                        "人脈很廣"
+                    } else {
+                        "人脈曾經很廣"
+                    };
                     end += 1;
                 }
                 "らしい" => {
@@ -261,7 +274,11 @@ pub(super) fn normalize(
             && linked(contrast, "case", adj)
             && !contrast.is_locked
         {
-            meaning = "人脈曾經很廣但是";
+            meaning = if explicit_past {
+                "人脈很廣但是"
+            } else {
+                "人脈曾經很廣但是"
+            };
             end += 1;
         }
         if atoms[index..end].iter().any(|a| a.is_locked)
@@ -454,6 +471,47 @@ mod tests {
             let output = translate(source, &glossary);
             assert!(!output.contains("人脈很廣"), "{source}: {output}");
         }
+    }
+
+    #[test]
+    fn explicit_past_time_is_not_repeated() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "彼女はかつてこの町で顔が広かった。",
+            "彼は以前この業界で顔が広かった。",
+            "彼女はかつて職場で顔が広くなかった。",
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains("人脈"), "{source}: {output}");
+            assert!(
+                output.contains("曾經") || output.contains("以前"),
+                "{source}: {output}"
+            );
+            assert!(
+                output.matches("曾經").count() <= 1
+                    && !(output.contains("以前") && output.contains("曾經"))
+                    && !(output.contains("曾經") && output.contains("過去")),
+                "{source}: {output}"
+            );
+        }
+        let positive = translate("彼女は職場で顔が広かった。", &glossary);
+        assert!(positive.contains("人脈曾經很廣"), "{positive}");
+        let negative = translate("彼女は職場で顔が広くなかった。", &glossary);
+        assert!(negative.contains("人脈過去不廣"), "{negative}");
+        let explicit_negative = translate("彼女はかつて職場で顔が広くなかった。", &glossary);
+        assert!(
+            explicit_negative.contains("人脈不廣"),
+            "{explicit_negative}"
+        );
+        assert!(
+            !explicit_negative.contains("過去不廣"),
+            "{explicit_negative}"
+        );
+        let still = translate("彼女はまだ職場で顔が広くない。", &glossary);
+        assert!(
+            still.contains("還") && still.contains("人脈不廣"),
+            "{still}"
+        );
     }
 
     #[test]

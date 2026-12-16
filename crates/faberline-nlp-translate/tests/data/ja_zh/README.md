@@ -9,7 +9,6 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
-- `face_width_idiom_dev_v1.json`: development-visible examples for the idiomatic and literal readings of Japanese `顔が広い`.
 
 ## `challenge.tsv` format
 

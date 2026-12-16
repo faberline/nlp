@@ -1,0 +1,132 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two standalone questions and one declarative control from two agencies. No contiguous Q+A sample claimed. Independent ownership, semantics and near-duplicate review required. No engine run.",
+  "cases": [
+    {
+      "id": "QUESTION-DEV-01",
+      "role": "target",
+      "source_text": "What may I bring with me?",
+      "source_url": "https://www.archives.gov/publications/general-info-leaflets/71-06-dc-area-records.html",
+      "location": "Agency page question or answer text.",
+      "credit": "National Archives and Records Administration, General Information Leaflet 71",
+      "license": "Proposed federal agency-authored public-domain prose; independent rights review required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "snapshot": "sources/nara.html",
+      "snapshot_sha256": "1fa1397a80d6745509266fd930c3c59d22aefe836341b8510eca7b5b84687808",
+      "subject": {
+        "start": 9,
+        "end": 10,
+        "text": "I"
+      },
+      "predicate": {
+        "start": 11,
+        "end": 16,
+        "text": "bring"
+      },
+      "auxiliary": {
+        "start": 5,
+        "end": 8,
+        "text": "may"
+      },
+      "interrogative_or_object": {
+        "start": 0,
+        "end": 4,
+        "text": "What"
+      },
+      "adjunct": {
+        "start": 17,
+        "end": 24,
+        "text": "with me"
+      },
+      "sentence_span": {
+        "start": 0,
+        "end": 25
+      },
+      "reference_zh_Hant": "我可以隨身帶什麼？",
+      "meaning_checks": [
+        "Open object question; the speaker asks about permission to bring an unspecified item; may and bring are discontinuous."
+      ]
+    },
+    {
+      "id": "QUESTION-DEV-02",
+      "role": "target",
+      "source_text": "What is a Severe Thunderstorm or Tornado Watch?",
+      "source_url": "https://www.weather.gov/ooe/contact",
+      "location": "Agency page question or answer text.",
+      "credit": "National Weather Service, Omaha/Valley forecast office",
+      "license": "Proposed federal agency-authored public-domain prose; independent rights review required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "snapshot": "sources/nws.html",
+      "snapshot_sha256": "70e9843d6a04e17f8e5a33a1006ecbdf908b09ac39a24be1d9e43dc35bbffd99",
+      "subject": {
+        "start": 8,
+        "end": 46,
+        "text": "a Severe Thunderstorm or Tornado Watch"
+      },
+      "predicate": {
+        "start": 5,
+        "end": 7,
+        "text": "is"
+      },
+      "auxiliary": null,
+      "interrogative_or_object": {
+        "start": 0,
+        "end": 4,
+        "text": "What"
+      },
+      "adjunct": null,
+      "sentence_span": {
+        "start": 0,
+        "end": 47
+      },
+      "reference_zh_Hant": "什麼是嚴重雷暴或龍捲風監視通報？",
+      "meaning_checks": [
+        "Open definition question; retain both alternatives and the question."
+      ]
+    },
+    {
+      "id": "QUESTION-DEV-03",
+      "role": "control",
+      "source_text": "You may bring a personal laptop computer.",
+      "source_url": "https://www.archives.gov/publications/general-info-leaflets/71-06-dc-area-records.html",
+      "location": "Agency page question or answer text.",
+      "credit": "National Archives and Records Administration, General Information Leaflet 71",
+      "license": "Proposed federal agency-authored public-domain prose; independent rights review required.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "snapshot": "sources/nara.html",
+      "snapshot_sha256": "1fa1397a80d6745509266fd930c3c59d22aefe836341b8510eca7b5b84687808",
+      "subject": {
+        "start": 0,
+        "end": 3,
+        "text": "You"
+      },
+      "predicate": {
+        "start": 4,
+        "end": 13,
+        "text": "may bring"
+      },
+      "auxiliary": null,
+      "interrogative_or_object": {
+        "start": 14,
+        "end": 40,
+        "text": "a personal laptop computer"
+      },
+      "adjunct": null,
+      "sentence_span": {
+        "start": 0,
+        "end": 41
+      },
+      "reference_zh_Hant": "你可以攜帶一台個人筆記型電腦。",
+      "meaning_checks": [
+        "A declarative permission statement, not a question."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "bd12130d41ee5c11f43e59f09a8de3d0cc94d59b8819dc5fcca7813a1be5ed36",
+    "decision": "Two standalone open questions and one declarative permission control.",
+    "scope": "The first question asks permission with may; the second asks a definition with two alternatives. Neither is an explicit future-tense question. This cohort cannot alone establish future-question coverage. The control is a declarative statement, not an adopted contiguous Q&A.",
+    "source_rights": "First-party NARA visitor guidance under NARA public-domain/CC0 agency-work policy https://www.archives.gov/global-pages/privacy.html; first-party NWS office FAQ under https://www.weather.gov/disclaimer. The verified excerpts exclude third-party material.",
+    "limits": "Exact text and scalar spans matched source snapshots. Exact-string search in accessible public JSON found no matches; no exhaustive near-duplicate search. Small nonrandom sample. No engine run."
+  }
+}

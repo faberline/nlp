@@ -1,0 +1,99 @@
+{
+  "schema": "public-development-fixture-v1",
+  "topic": "relative_clause_scope_coordinated_human_heads",
+  "status": "independently_adopted",
+  "limitations": "One NARA public-domain example with two human relative clauses attached to separate heads in coordinated record phrases. This supplements the NPS fixture; no engine measurement.",
+  "rights_scope": "Official NARA annual-report prose only; no archival item or third-party media.",
+  "cases": [
+    {
+      "id": "REL-SCOPE-NARA-COORD-HUMANS-01",
+      "role": "target",
+      "source_text": "Our history and our rights are found not only in Constitutional amendments and Presidential proclamations, but also, for example, in veterans records of those who fought for our rights, and immigration records of the people whose dreams have shaped our country.",
+      "source": {
+        "publisher": "National Archives and Records Administration, U.S. Government",
+        "title": "Annual Report 2002 / Annual Performance Report",
+        "url": "https://www.archives.gov/about/plans-reports/performance-accountability/2002",
+        "locator": "Opening “Records Tell the Stories of America” section, paragraph 2, first sentence; signed on the page by John W. Carlin, Archivist of the United States; report submitted to Congress February 27, 2003.",
+        "credit": "National Archives and Records Administration. The page identifies the report as submitted to Congress and is signed by Archivist John W. Carlin.",
+        "rights": "NARA states that works it produced are public domain and may be copied and distributed without permission, worldwide under CC0 1.0. This is agency annual-report prose, not archival material or third-party media.",
+        "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+        "normalization": "None; source_text matches the sentence in the official HTML after HTML entity decoding and whitespace collapse.",
+        "source_snapshot": "sources/nara-2002.html",
+        "source_snapshot_sha256": "0b9dfea3b31be6f83f20b488a3997ad8ac614919c45ff66f60e230988b856e8b",
+        "rights_snapshot": "sources/nara-privacy.html",
+        "rights_snapshot_sha256": "ca3d66579adf82e30b6980aa7c5e66bd0f13d7726c6ba86a24c85a2aa0d9693c"
+      },
+      "structure": {
+        "matrix_subject": {
+          "start": 0,
+          "end": 26,
+          "text": "Our history and our rights"
+        },
+        "matrix_predicate": {
+          "start": 27,
+          "end": 36,
+          "text": "are found"
+        },
+        "first_record_host": {
+          "start": 133,
+          "end": 149,
+          "text": "veterans records"
+        },
+        "first_human_head": {
+          "start": 153,
+          "end": 158,
+          "text": "those"
+        },
+        "first_human_relative_marker": {
+          "start": 159,
+          "end": 162,
+          "text": "who"
+        },
+        "first_human_relative": {
+          "start": 159,
+          "end": 184,
+          "text": "who fought for our rights"
+        },
+        "first_human_relative_predicate": {
+          "start": 163,
+          "end": 169,
+          "text": "fought"
+        },
+        "second_record_host": {
+          "start": 190,
+          "end": 209,
+          "text": "immigration records"
+        },
+        "second_human_head": {
+          "start": 213,
+          "end": 223,
+          "text": "the people"
+        },
+        "second_human_relative_marker": {
+          "start": 224,
+          "end": 229,
+          "text": "whose"
+        },
+        "second_human_relative": {
+          "start": 224,
+          "end": 260,
+          "text": "whose dreams have shaped our country"
+        },
+        "second_human_relative_predicate": {
+          "start": 237,
+          "end": 248,
+          "text": "have shaped"
+        }
+      },
+      "reference_zh_Hant": "我們的歷史與權利不只見於憲法修正案和總統公告，也見於那些曾為我們權利而戰者的退伍軍人檔案，以及夢想形塑了我們國家的人們的移民檔案。",
+      "meaning_checks": [
+        "The main clause says our history and rights are found in the listed sources.",
+        "“Who fought for our rights” modifies the human head “those” in the veterans-record phrase.",
+        "“Whose dreams have shaped our country” modifies “people” in the immigration-record phrase.",
+        "The two human relative clauses attach to separate human heads in parallel record phrases; neither modifies the matrix subject."
+      ],
+      "source_role": "supplement"
+    }
+  ],
+  "adopted_source_sha256": "14fd4a68fda6acf3e644b3ccaf3bf26ec26f08d878a5052fb4b6a93777e3a82f"
+}

@@ -1,0 +1,137 @@
+{
+  "status": "independently_adopted",
+  "adoption_receipt_sha256": "66985fa30e3eee41040814c04c6c42b4c4a6146587cb40988e4900963cfdf781",
+  "scope": "Two complete translations and one role-only diagnostic. The two previously out-of-scope sentences are tested in complement_roles_v1.json.",
+  "rights_evidence": [
+    "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
+    "https://www.doi.gov/sites/default/files/uploads/nps-gov-pia.pdf",
+    "https://www.nps.gov/aboutus/disclaimer.htm",
+    "https://www2.census.gov/about/policies/cb-style-guide.pdf",
+    "https://www2.census.gov/foia/ds_policies/ds027.pdf"
+  ],
+  "cases": [
+    {
+      "id": "PROG-01",
+      "role": "target",
+      "source_text": "A rover and a small helicopter are studying Mars.",
+      "source_url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-mars-grades-k-4/",
+      "location": "Agency-authored article body; exact sentence.",
+      "credit": "NASA",
+      "source_snapshot_sha256": "874a5875c85001d824b3c9bf168b1feba97e564d935afa052d9710d45a8af52e",
+      "subject": {
+        "start": 0,
+        "end": 30,
+        "text": "A rover and a small helicopter"
+      },
+      "finite_predicate": {
+        "start": 31,
+        "end": 43,
+        "text": "are studying"
+      },
+      "action": {
+        "start": 35,
+        "end": 43,
+        "text": "studying"
+      },
+      "affected": {
+        "start": 44,
+        "end": 48,
+        "text": "Mars"
+      },
+      "tail": null,
+      "voice": "active",
+      "tense": "present progressive",
+      "reference_zh_Hant": "一輛探測車和一架小型直升機正在研究火星。",
+      "meaning_checks": [
+        "Two coordinated subjects; the affected object is Mars."
+      ],
+      "license": "Public-domain U.S. government text",
+      "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+    },
+    {
+      "id": "PROG-04",
+      "role": "target",
+      "source_text": "The Census Bureau is collecting the data for NCES.",
+      "source_url": "https://www.census.gov/content/dam/Census/programs-surveys/school-pulse-panel/school-pulse-panel-24-25-faq-brochure.pdf",
+      "location": "page 2",
+      "credit": "U.S. Census Bureau",
+      "source_snapshot_sha256": "15fe20186651d5b192fec80a6be6873e82ce9c34f0bf223abcb1f481d691cbb8",
+      "subject": {
+        "start": 0,
+        "end": 17,
+        "text": "The Census Bureau"
+      },
+      "finite_predicate": {
+        "start": 18,
+        "end": 31,
+        "text": "is collecting"
+      },
+      "action": {
+        "start": 21,
+        "end": 31,
+        "text": "collecting"
+      },
+      "affected": {
+        "start": 32,
+        "end": 40,
+        "text": "the data"
+      },
+      "tail": {
+        "start": 41,
+        "end": 49,
+        "text": "for NCES"
+      },
+      "voice": "active",
+      "tense": "present progressive",
+      "reference_zh_Hant": "人口普查局正在為 NCES 蒐集資料。",
+      "meaning_checks": [
+        "Retain beneficiary NCES and ongoing action."
+      ],
+      "license": "Public-domain U.S. government text",
+      "rights_url": "https://www2.census.gov/foia/ds_policies/ds027.pdf"
+    },
+    {
+      "id": "PROG-05",
+      "role": "role_only",
+      "source_text": "Today, the National Park Service’s Incident Management Team is assessing damage to the temporary Bright Angel Creek water intake and associated infrastructure.",
+      "source_url": "https://www.nps.gov/grca/learn/news/crews-assessing-new-damage-following-second-flash-flood-event-at-grand-canyon-national-park.htm",
+      "location": "News release paragraph beginning Today",
+      "credit": "National Park Service",
+      "source_snapshot_sha256": "fefd59c32778946c475ec0bf90450ec185dc99d2a275387e12ec64b6fc6c5bc8",
+      "subject": {
+        "start": 7,
+        "end": 59,
+        "text": "the National Park Service’s Incident Management Team"
+      },
+      "finite_predicate": {
+        "start": 60,
+        "end": 72,
+        "text": "is assessing"
+      },
+      "action": {
+        "start": 63,
+        "end": 72,
+        "text": "assessing"
+      },
+      "affected": {
+        "start": 73,
+        "end": 158,
+        "text": "damage to the temporary Bright Angel Creek water intake and associated infrastructure"
+      },
+      "tail": {
+        "start": 0,
+        "end": 6,
+        "text": "Today,"
+      },
+      "voice": "active",
+      "tense": "present progressive",
+      "reference_zh_Hant": "今天，國家公園管理局事件管理小組正在評估 Bright Angel Creek 臨時取水設施及相關基礎設施的損壞。",
+      "meaning_checks": [
+        "Preserve today, the full incident management team and both affected facilities."
+      ],
+      "scope_note": "Role-only unless the whole date, named location and full meaning are translated; partial role match is not whole-translation success.",
+      "license": "Public-domain U.S. government text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm"
+    }
+  ]
+}

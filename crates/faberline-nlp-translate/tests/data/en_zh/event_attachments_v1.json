@@ -1,0 +1,132 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two targets and one control, from a Census government report and NWS operating plan. Census example is test letter text in a report table, not an operational promise. PDF extraction normalizes whitespace. Independent rights, original scope, and prior exact/near dedup required. No engine runs.",
+  "cases": [
+    {
+      "id": "EVENT-ATT-01",
+      "role": "target",
+      "source_text": "If you are unable to complete the survey online, we will send you a paper questionnaire in a few weeks.",
+      "source_url": "https://www.census.gov/content/dam/Census/library/working-papers/2023/acs/2022_Longsine_07.pdf",
+      "location": "PDF page 62.",
+      "credit": "U.S. Census Bureau, Decennial Statistical Studies Division; cover names Lindsay Longsine and Samantha Spiers",
+      "license": "First-party federal report, subject to independent author and rights confirmation.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "snapshot": "sources/census-2022.pdf",
+      "snapshot_sha256": "4c74e2cb397594b78d30d80ae139a1d930f7e06899aadd7eca39258afef24ed8",
+      "actor": {
+        "start": 49,
+        "end": 51,
+        "text": "we"
+      },
+      "predicate": {
+        "start": 52,
+        "end": 61,
+        "text": "will send"
+      },
+      "affected": {
+        "start": 66,
+        "end": 87,
+        "text": "a paper questionnaire"
+      },
+      "recipient": {
+        "start": 62,
+        "end": 65,
+        "text": "you"
+      },
+      "condition": {
+        "start": 0,
+        "end": 47,
+        "text": "If you are unable to complete the survey online"
+      },
+      "reference_zh_Hant": "如果你無法在線上完成調查，我們將在幾週後寄給你一份紙本問卷。",
+      "meaning_checks": [
+        "Conditional inability, sender, recipient, document and timeframe; source is a reported test letter, not a promise by translator."
+      ]
+    },
+    {
+      "id": "EVENT-ATT-02",
+      "role": "target",
+      "source_text": "The forecast staff will provide the information also via the internet or when not available by fax or phone (Appendix E) for the particular area affected when duties allow.",
+      "source_url": "https://www.weather.gov/media/btv/firewx/NWSBinghamtonAOP.pdf",
+      "location": "PDF page 21.",
+      "credit": "National Weather Service Binghamton, Fire Weather Services Annual Operating Plan 2020",
+      "license": "First-party federal report, subject to independent author and rights confirmation.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "snapshot": "sources/nws.pdf",
+      "snapshot_sha256": "8aa98369456662b4a5f0555f0fbe11f624e3a1a8394de451019958b66a56d564",
+      "actor": {
+        "start": 0,
+        "end": 18,
+        "text": "The forecast staff"
+      },
+      "predicate": {
+        "start": 19,
+        "end": 31,
+        "text": "will provide"
+      },
+      "affected": {
+        "start": 32,
+        "end": 47,
+        "text": "the information"
+      },
+      "recipient": null,
+      "condition": {
+        "start": 154,
+        "end": 171,
+        "text": "when duties allow"
+      },
+      "reference_zh_Hant": "當職務允許時，預報人員也會透過網路提供受影響地區的資訊；無法使用時，則以傳真或電話提供（附錄 E）。",
+      "meaning_checks": [
+        "Preserve conditions, both alternative channels, affected area and appendix; no recipient specified.",
+        "原句未明示無法使用的項目；依前文可推知網站，但單句不得將該指涉當作明示證據。"
+      ]
+    },
+    {
+      "id": "EVENT-ATT-03",
+      "role": "control",
+      "source_text": "If it is not available a request can be called or faxed to us.",
+      "source_url": "https://www.weather.gov/media/btv/firewx/NWSBinghamtonAOP.pdf",
+      "location": "PDF page 21.",
+      "credit": "National Weather Service Binghamton, Fire Weather Services Annual Operating Plan 2020",
+      "license": "First-party federal report, subject to independent author and rights confirmation.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "snapshot": "sources/nws.pdf",
+      "snapshot_sha256": "8aa98369456662b4a5f0555f0fbe11f624e3a1a8394de451019958b66a56d564",
+      "actor": null,
+      "predicate": {
+        "start": 33,
+        "end": 55,
+        "text": "can be called or faxed"
+      },
+      "affected": {
+        "start": 23,
+        "end": 32,
+        "text": "a request"
+      },
+      "recipient": {
+        "start": 59,
+        "end": 61,
+        "text": "us"
+      },
+      "condition": {
+        "start": 0,
+        "end": 22,
+        "text": "If it is not available"
+      },
+      "reference_zh_Hant": "如果它無法使用，可以打電話或傳真向我們提出請求。",
+      "meaning_checks": [
+        "Passive actor unspecified; condition refers to a prior item and cannot be silently resolved."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "9e864ec7d01101a903659db35ec8c0314800f1f788a7c4d01b4c4b1dc093b12e",
+    "decision": "Two targets and one control, full event roles and conditions; source text unchanged.",
+    "corrections": [
+      "EVENT-ATT-01 recipient moved to matrix pronoun [62,65), not the conditional pronoun; few weeks rendered 幾週後, not 幾週內.",
+      "EVENT-ATT-02 does not name the unavailable item in the sentence; preserve implicit reference rather than assert it explicitly."
+    ],
+    "rights": "Census report cover identifies Decennial Statistical Studies Division staff as preparers, and the letter text is institutional test material in their official comparison. NWS first-party annual operations plan; NWS public-domain policy https://www.weather.gov/disclaimer. Do not assume same rights for embedded third-party artifacts.",
+    "limitations": "Census text is quoted test material, not a present promise. NWS condition has context-dependent referent. Bounded exact-string search in accessible public datasets found no match; not exhaustive near-duplicate review. No engine run."
+  }
+}

@@ -1080,3 +1080,52 @@ fn stage3_long_tail_layer1_fixes_and_guards() {
         );
     }
 }
+
+#[test]
+fn federal_citation_abbreviations_keep_real_sentence_boundaries() {
+    let adoption: serde_json::Value =
+        serde_json::from_str(include_str!("data/legal_citation_boundaries_v1.json")).unwrap();
+    assert_eq!(adoption["status"], "independently_adopted");
+    for case in adoption["cases"].as_array().unwrap() {
+        let source = case["source_text"].as_str().unwrap();
+        let expected: Vec<_> = case["sentence_spans"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| Span {
+                start_char: entry["start"].as_u64().unwrap() as usize,
+                end_char: entry["end"].as_u64().unwrap() as usize,
+            })
+            .collect();
+        let actual: Vec<_> = analyze(source)
+            .segmentation
+            .sentences
+            .into_iter()
+            .map(|sentence| sentence.span)
+            .collect();
+        assert_eq!(actual, expected, "{}", case["id"]);
+    }
+}
+
+#[test]
+fn citation_words_without_a_complete_reference_do_not_join_sentences() {
+    for (source, expected) in [
+        (
+            "The statute appears at 48 Stat. This sentence is separate.",
+            2,
+        ),
+        ("Value 48 Stat. 123broken is not a page number.", 2),
+        ("The label is x1Pub. Res. 73-49 is separate.", 3),
+        (
+            "The place was called a pub. Res. 42 is a separate label.",
+            3,
+        ),
+        ("先看 Pub. Res. 73-49 的內容。下一句開始。", 2),
+    ] {
+        assert_eq!(
+            analyze(source).segmentation.sentences.len(),
+            expected,
+            "{source}"
+        );
+    }
+}

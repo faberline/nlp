@@ -1,0 +1,141 @@
+{
+  "id": "voice_tone_distinctions_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1051",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Join line wraps with a space. Keep the original punctuation.",
+  "cases": [
+    {
+      "id": "BTS-VOICE-DEFINITION-01",
+      "source_text": "The voice is the person your readers hear talking; it is an identifiable personality, style, or point of view.",
+      "source_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=25",
+      "location": "PDF page 25, printed page 19, section 3.4, sentence 1",
+      "first_party_credit": "U.S. Department of Transportation, Bureau of Transportation Statistics Style Manual, 2025 Edition. The manual credits BTS and its contributors.",
+      "license": "U.S. public domain; cite the source",
+      "rights_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=3",
+      "role": "positive",
+      "meaning_checks": [
+        "The voice is a writing persona that readers perceive.",
+        "It can express an identifiable personality, style, or point of view."
+      ],
+      "source_sha256": "ca0abbfc70e95285d0efa542c787db1b207cefb723e2f1eb5468209e14765a5b",
+      "runtime_reference_zh_Hant": "文風就像文章裡對讀者說話的那個人，帶有可辨識的個性、風格或觀點。"
+    },
+    {
+      "id": "BTS-TONE-DEFINITION-02",
+      "source_text": "The tone is the writer’s attitude toward the reader and the subject.",
+      "source_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=25",
+      "location": "PDF page 25, printed page 19, section 3.4, sentence 2",
+      "first_party_credit": "U.S. Department of Transportation, Bureau of Transportation Statistics Style Manual, 2025 Edition. The manual credits BTS and its contributors.",
+      "license": "U.S. public domain; cite the source",
+      "rights_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=3",
+      "role": "positive",
+      "meaning_checks": [
+        "Tone expresses the writer’s attitude toward both the reader and the subject."
+      ],
+      "source_sha256": "15bbad05e38503545bbd228c8c92ce8e2f15e92ac8f764f750bfbe535ee9bd5a",
+      "runtime_reference_zh_Hant": "語氣是作者對讀者和寫作主題所採取的態度。"
+    },
+    {
+      "id": "18F-AUTHORIAL-TONE-03",
+      "source_text": "It can be helpful to think of authorial tone as analogous to a person’s tone of voice.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/content-guide/our-style/voice-and-tone.md#the-difference-between-voice-and-tone",
+      "location": "The difference between voice and tone, tone paragraph, sentence 2",
+      "first_party_credit": "18F content guide, pinned revision and first-party editorial text.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "positive",
+      "meaning_checks": [
+        "The advice compares the tone in writing to the tone of a speaking person.",
+        "Keep the optional suggestion and the comparison between the two forms."
+      ],
+      "source_sha256": "041e0a868ad7fd25239aaeb6af4623ddeafea4d964d0a88b0740b9e91926324c",
+      "runtime_reference_zh_Hant": "不妨把寫作的語氣想成一個人說話時的口氣。"
+    },
+    {
+      "id": "NIDCD-VOICE-DEFINITION-04",
+      "source_text": "Voice is the sound we make as air from our lungs is pushed between vocal folds in our larynx, causing them to vibrate.",
+      "source_url": "https://www.nidcd.nih.gov/health/speech-and-language",
+      "location": "What are voice, speech, and language?, voice definition",
+      "first_party_credit": "NIH/NIDCD, Speech and Language Developmental Milestones. No separate third-party credit appears on this definition.",
+      "license": "U.S. public domain under NIH public-site policy",
+      "rights_url": "https://www.nih.gov/about-nih/frequently-asked-questions",
+      "role": "positive",
+      "meaning_checks": [
+        "This is the voice as sound.",
+        "Air from the lungs passes between the vocal folds in the larynx and causes those folds to vibrate."
+      ],
+      "source_sha256": "14ec198e9e41d083307b969bee0e81b923b0d0d689c7bdb37914db3509a54084",
+      "runtime_reference_zh_Hant": "嗓音是肺部推出的空氣通過喉部的聲帶之間，使聲帶振動時產生的聲音。"
+    },
+    {
+      "id": "18F-LINK-BUT",
+      "source_text": "As we mentioned earlier, your voice is a constant, but your tone is a variable.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/content-guide/our-style/voice-and-tone.md#choosing-a-tone",
+      "location": "Choosing a tone, opening paragraph, sentence 1",
+      "first_party_credit": "18F content guide, pinned revision and first-party editorial text.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "control",
+      "meaning_checks": [
+        "The person's voice stays consistent and their tone can vary.",
+        "The isolated request has no context beyond the sentence.",
+        "A caller can supply both terms to select the writing or vocal sense."
+      ],
+      "source_sha256": "4e9a3e1c279b4e066e42e8e4f84b30dd6e87be010fbcfc3af84fec752a4897fb",
+      "expected_behavior": "Retain the full output of actual main on the unconfigured request."
+    },
+    {
+      "id": "18F-VOICE-ANALOGY-CONTROL",
+      "source_text": "It can be helpful to think of voice as analogous to a person’s voice.",
+      "source_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/content/content-guide/our-style/voice-and-tone.md#the-difference-between-voice-and-tone",
+      "location": "The difference between voice and tone, voice paragraph, sentence 2",
+      "first_party_credit": "18F content guide, pinned revision and first-party editorial text.",
+      "license": "CC0-1.0; U.S. public domain",
+      "rights_url": "https://github.com/18F/guides/blob/debc24b34f23686194d9fe42e391859d569bd39a/LICENSE.md#public-domain",
+      "role": "control",
+      "meaning_checks": [
+        "The second voice belongs to a person. The isolated request leaves both uses open to literal and figurative readings. Preserve the analogy and the prior full output."
+      ],
+      "source_sha256": "c11ab1c4f0d7fce5eb8fc17c8804e56b2ed30a0ed07e640d07a68d263e84632d",
+      "expected_behavior": "Retain the full output of actual main on the unconfigured request."
+    },
+    {
+      "id": "BTS-GRAMMATICAL-VOICE-CONTROL",
+      "source_text": "Voice is either active or passive.",
+      "source_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=24",
+      "location": "PDF page 24, printed page 18, section 3.2.2, sentence 1",
+      "first_party_credit": "U.S. Department of Transportation, Bureau of Transportation Statistics Style Manual, 2025 Edition. The manual credits BTS and its contributors.",
+      "license": "U.S. public domain; cite the source",
+      "rights_url": "https://rosap.ntl.bts.gov/view/dot/85405/dot_85405_DS1.pdf#page=3",
+      "role": "control",
+      "meaning_checks": [
+        "Voice here is the grammatical category that includes active and passive."
+      ],
+      "source_sha256": "e42efb79ddee829ef9538cd2084b3c9319adddb97f3e78a8c84ce44f92689fd3",
+      "expected_behavior": "Retain the full output of actual main on the unconfigured request."
+    }
+  ],
+  "glossary_cases": [
+    {
+      "id": "18F-VOICE-WRITING-GLOSSARY",
+      "source_id": "18F-LINK-BUT",
+      "domain_terms": {
+        "voice": "文風",
+        "tone": "語氣"
+      },
+      "runtime_reference_zh_Hant": "如前所述，你的文風保持不變，但你的語氣會變化。"
+    },
+    {
+      "id": "18F-VOICE-AUDITORY-GLOSSARY",
+      "source_id": "18F-LINK-BUT",
+      "domain_terms": {
+        "voice": "嗓音",
+        "tone": "語調"
+      },
+      "runtime_reference_zh_Hant": "如前所述，你的嗓音保持不變，但你的語調會變化。"
+    }
+  ],
+  "reviewed_draft_sha256": "0b6fd7850e547de4a85ed57906948ff3d8d16dee91f1ea76b2928dc6d8a4f837"
+}

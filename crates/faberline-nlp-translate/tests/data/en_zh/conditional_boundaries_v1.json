@@ -1,0 +1,121 @@
+{
+  "fixture_id": "NWS-ABQ-NWR-COMMA-CONDITIONALS",
+  "purpose": "Public development source for checking that commas inside an English if-clause do not end the condition early.",
+  "source": {
+    "url": "https://www.weather.gov/abq/nwrreception",
+    "publisher": "National Weather Service, Albuquerque, New Mexico",
+    "section": "Reliable Local Reception, plus the immediately following antenna advice",
+    "retrieved": "2026-12-08",
+    "rights_url": "https://www.weather.gov/disclaimer",
+    "rights": "NWS states that information on its web pages is public domain unless specifically noted otherwise and may be used without charge for lawful purposes. The selected prose has no third-party attribution on the page."
+  },
+  "offset_unit": "Unicode scalar values; end offsets are exclusive.",
+  "cases": [
+    {
+      "id": "COND-BOUNDARY-01",
+      "kind": "target",
+      "source_text": "If you can receive the NOAA Weather Radio signal clearly, from inside your home, then you need not make any changes.",
+      "location": "Reliable Local Reception, first sentence",
+      "expected_boundary": {
+        "marker": {
+          "start": 0,
+          "end": 2,
+          "text": "If"
+        },
+        "antecedent": {
+          "start": 3,
+          "end": 79,
+          "text": "you can receive the NOAA Weather Radio signal clearly, from inside your home"
+        },
+        "boundary_comma": {
+          "start": 79,
+          "end": 80,
+          "text": ","
+        },
+        "connector": {
+          "start": 81,
+          "end": 85,
+          "text": "then"
+        },
+        "consequence": {
+          "start": 86,
+          "end": 116,
+          "text": "you need not make any changes."
+        }
+      },
+      "meaning_check": "The complete condition includes the comma-delimited location phrase 'from inside your home'. The result is that no changes are needed when the signal is clear from inside the home."
+    },
+    {
+      "id": "COND-BOUNDARY-02",
+      "kind": "target",
+      "source_text": "If however, the signal is weak, scratchy, or nonexistent and you live within 40 to 50 miles of a NOAA Weather Radio transmitter, then you can try a few things to improve signal reception.",
+      "location": "Reliable Local Reception, second sentence",
+      "expected_boundary": {
+        "marker": {
+          "start": 0,
+          "end": 2,
+          "text": "If"
+        },
+        "antecedent": {
+          "start": 3,
+          "end": 127,
+          "text": "however, the signal is weak, scratchy, or nonexistent and you live within 40 to 50 miles of a NOAA Weather Radio transmitter"
+        },
+        "boundary_comma": {
+          "start": 127,
+          "end": 128,
+          "text": ","
+        },
+        "connector": {
+          "start": 129,
+          "end": 133,
+          "text": "then"
+        },
+        "consequence": {
+          "start": 134,
+          "end": 187,
+          "text": "you can try a few things to improve signal reception."
+        }
+      },
+      "meaning_check": "The condition includes the discourse word 'however', the full list 'weak, scratchy, or nonexistent', and the added clause about living within 40 to 50 miles of a transmitter. Only after that full condition does the advice to try ways to improve reception begin."
+    },
+    {
+      "id": "COND-BOUNDARY-03",
+      "kind": "control",
+      "source_text": "If your weather radio has a built-in antenna, try moving the radio to a higher spot, like a shelf or bookcase.",
+      "location": "Same page, antenna advice directly below the reception section",
+      "expected_boundary": {
+        "marker": {
+          "start": 0,
+          "end": 2,
+          "text": "If"
+        },
+        "antecedent": {
+          "start": 3,
+          "end": 44,
+          "text": "your weather radio has a built-in antenna"
+        },
+        "boundary_comma": {
+          "start": 44,
+          "end": 45,
+          "text": ","
+        },
+        "consequence": {
+          "start": 46,
+          "end": 110,
+          "text": "try moving the radio to a higher spot, like a shelf or bookcase."
+        }
+      },
+      "meaning_check": "The condition ends after 'antenna'. The later comma introduces an example location within the instruction and must stay in the consequence."
+    }
+  ],
+  "status": "independently_adopted",
+  "adoption": {
+    "draft_sha256": "10d515d34ee3fa946b69dad2f438f72e88f155f122740d3b777b1fcbf94fb979",
+    "decision": "Two conditional boundary targets and one boundary control; source text and all scalar slices verified.",
+    "source": "Official NWS Albuquerque agency guidance https://www.weather.gov/abq/nwrreception ; official browser page directly inspected. No raw source snapshot is included in the draft, so the fixed fixture captures the reviewed excerpts but does not establish an archived byte-identical web page.",
+    "rights": "First-party NWS web guidance, public domain absent stated exception per https://www.weather.gov/disclaimer ; exclude third-party material.",
+    "scope": "Only sentence-level conditional boundary assessment. The two targets contain internal commas before then; the control has a comma within the consequence. No full translation or other syntax guarantee.",
+    "limits": "Three related sentences from one page; nonrandom convenience set. No engine run and no exhaustive near-duplicate screening."
+  }
+}

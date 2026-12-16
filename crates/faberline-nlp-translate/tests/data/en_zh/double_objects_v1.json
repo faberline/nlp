@@ -1,0 +1,90 @@
+{
+  "status": "independently_adopted",
+  "limitations": "One new verb-distinct positive and one adjacent contrast control; independent rights and prior-example dedup required. No engine measurement.",
+  "cases": [
+    {
+      "id": "DO-SUP-01",
+      "role": "target",
+      "source_text": "Your child’s doctor will give you Vaccine Information Statements for the vaccines that your child will be getting that day.",
+      "source_url": "https://www.cdc.gov/vaccines-children/before-during-after-shots/",
+      "location": "At the doctor’s office section.",
+      "credit": "U.S. Centers for Disease Control and Prevention, Childhood Vaccines informational page",
+      "license": "Proposed US federal agency-authored prose, independent authorship/rights review required.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "snapshot": "sources/cdc-vaccine.html",
+      "snapshot_sha256": "4d136afa36b89d1728b2b38697daf56eaab53a75e44938547b73e5403b04a7d8",
+      "actor": {
+        "start": 0,
+        "end": 19,
+        "text": "Your child’s doctor"
+      },
+      "predicate": {
+        "start": 20,
+        "end": 29,
+        "text": "will give"
+      },
+      "recipient": {
+        "start": 30,
+        "end": 33,
+        "text": "you"
+      },
+      "affected": {
+        "start": 34,
+        "end": 122,
+        "text": "Vaccine Information Statements for the vaccines that your child will be getting that day"
+      },
+      "condition": null,
+      "reference_zh_Hant": "孩子的醫師會提供你孩子當天將接種疫苗的疫苗資訊說明書。",
+      "meaning_checks": [
+        "The doctor gives the statements to the reader; the relative clause describes the vaccines."
+      ]
+    },
+    {
+      "id": "DO-SUP-02",
+      "role": "control",
+      "source_text": "If your doctor doesn’t give you one, you can request one.",
+      "source_url": "https://www.cdc.gov/vaccines-children/before-during-after-shots/",
+      "location": "At the doctor’s office section.",
+      "credit": "U.S. Centers for Disease Control and Prevention, Childhood Vaccines informational page",
+      "license": "Proposed US federal agency-authored prose, independent authorship/rights review required.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "snapshot": "sources/cdc-vaccine.html",
+      "snapshot_sha256": "4d136afa36b89d1728b2b38697daf56eaab53a75e44938547b73e5403b04a7d8",
+      "actor": {
+        "start": 37,
+        "end": 40,
+        "text": "you"
+      },
+      "predicate": {
+        "start": 41,
+        "end": 52,
+        "text": "can request"
+      },
+      "recipient": null,
+      "affected": {
+        "start": 53,
+        "end": 56,
+        "text": "one"
+      },
+      "condition": {
+        "start": 0,
+        "end": 35,
+        "text": "If your doctor doesn’t give you one"
+      },
+      "reference_zh_Hant": "如果你的醫生沒有給你一份，你可以要求一份。",
+      "meaning_checks": [
+        "Condition actor doctor differs from main actor you; both instances of one need prior context."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "4087317a681ecb55280e5ef07591a8d29f6468dcdf25fb0f4edf2c83551b68a6",
+    "decision": "One target and one structural control, distinct actors in two clauses; exact subject/object scopes.",
+    "corrections": [
+      "DO-SUP-02 affected range corrected to main-clause one, not the conditional one. Both referents remain dependent on prior context.",
+      "DO-SUP-01 revised Taiwan reference for naturalness while preserving relative clause and recipient."
+    ],
+    "rights": "CDC page identifies National Center for Immunization and Respiratory Diseases as content source; official agency prose has no identified third-party author. CDC agency-material policy states its general public-domain basis and usage conditions: https://www.cdc.gov/other/agencymaterials.html.",
+    "limitations": "One new target with relative clause and one control; correctness requires full relative-clause scope, not just the double-object prefix. Not representative of broad generalization. Exact literal scan of accessible public JSON sources found no duplicate; near duplicate search is not exhaustive. No engine run."
+  }
+}

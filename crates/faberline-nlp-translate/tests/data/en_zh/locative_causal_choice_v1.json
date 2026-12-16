@@ -1,0 +1,216 @@
+{
+  "schema_version": "public-dev-proposal-v1",
+  "status": "independently_adopted",
+  "purpose": "Add distinct public-source checks for causal-clause scope and nested conjunction/alternative scope relevant to LOC-USFA-SLEEPING-PLACE-01 and the #1070 scope work. These rows are not measured.",
+  "adopted_anchor_references": [
+    {
+      "id": "LOC-USFA-SLEEPING-PLACE-01",
+      "url": "https://www.usfa.fema.gov/about/position-statements/",
+      "why": "This already adopted case supplies the two because clauses and the limited USFA recommendation. Reuse its existing adopted row; do not duplicate its text here."
+    }
+  ],
+  "cases": [
+    {
+      "id": "LOC-NWS-GYX-ZONE-AVERAGE-LIMIT-01",
+      "source_text": "Because each zone covers a large area which often encompasses a variety of terrain, the forecast is somewhat an average for the area and may not always be representative of any particular location within the zone.",
+      "source_text_normalization": "Collapsed source line breaks and HTML nonbreaking spaces to single ASCII spaces. No words or punctuation changed.",
+      "url": "https://www.weather.gov/gyx/FAQs.html",
+      "location": "FAQ “How do I get detailed forecasts for my particular area?”; first paragraph under “Zone forecasts”.",
+      "credit": "National Weather Service, Gray, Maine forecast office.",
+      "source_license": "U.S. Government text in the public domain unless a page says otherwise.",
+      "rights_url": "https://www.weather.gov/DISCLAIMER.PHP",
+      "snapshot": "sources/nws-gray-faqs.html",
+      "snapshot_sha256": "0d6e8ad1bb7a4820a9dd7380e52c26053e513b4222c5749966e44490f7f4e767",
+      "role": "target",
+      "reference_zh_Hant": "由於每個預報區涵蓋範圍很大，且通常包含多種地形，該區的預報大致是區域平均，也可能不會在所有情況下都代表區內任何特定地點。",
+      "spans": {
+        "because": {
+          "start": 0,
+          "end": 7,
+          "text": "Because"
+        },
+        "reason": {
+          "start": 8,
+          "end": 82,
+          "text": "each zone covers a large area which often encompasses a variety of terrain"
+        },
+        "relative_head": {
+          "start": 25,
+          "end": 37,
+          "text": "a large area"
+        },
+        "relative_marker": {
+          "start": 38,
+          "end": 43,
+          "text": "which"
+        },
+        "relative_clause": {
+          "start": 38,
+          "end": 82,
+          "text": "which often encompasses a variety of terrain"
+        },
+        "matrix": {
+          "start": 84,
+          "end": 212,
+          "text": "the forecast is somewhat an average for the area and may not always be representative of any particular location within the zone"
+        },
+        "matrix_first_predicate": {
+          "start": 97,
+          "end": 132,
+          "text": "is somewhat an average for the area"
+        },
+        "matrix_coordination": {
+          "start": 133,
+          "end": 136,
+          "text": "and"
+        },
+        "matrix_limited_predicate": {
+          "start": 137,
+          "end": 212,
+          "text": "may not always be representative of any particular location within the zone"
+        },
+        "modal_negation": {
+          "start": 137,
+          "end": 151,
+          "text": "may not always"
+        }
+      },
+      "meaning_checks": [
+        "The reason starts at “Because” and describes the zone’s large area and varied terrain.",
+        "The relative clause “which often encompasses a variety of terrain” attaches to “a large area”; it does not describe the forecast.",
+        "The matrix makes two coordinated claims: a zone forecast is somewhat an average, and it may not always represent a particular location.",
+        "Keep the uncertainty and frequency scope in “may not always”; do not change it to “never” or “cannot”.",
+        "This sentence is a separate NWS FAQ source and is not the adopted NWS-CAUSE-FORECAST sentence."
+      ],
+      "original_subgroup": "target"
+    },
+    {
+      "id": "LOC-HUD-SMOKE-POWER-CHOICE-01",
+      "source_text": "Each smoke alarm must be powered from: (i) The electrical system of the home as the primary power source and a battery as a secondary power source; or (ii) A battery rated for a 10-year life, provided the smoke alarm is listed for use with a 10-year battery.",
+      "source_text_normalization": "Rendered the official CFR XHTML's paragraph and two roman-numbered subparagraphs inline with single spaces. No words, list labels, or punctuation changed.",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol5/xhtml/CFR-2025-title24-vol5-subtitleB-chapXX.html",
+      "location": "2025 CFR, Title 24, §3280.209(e)(1)(i)–(ii), “Connection to power source”; official GovInfo XHTML snapshot.",
+      "credit": "U.S. Department of Housing and Urban Development; Code of Federal Regulations.",
+      "source_license": "U.S. Government regulation text, public domain under 17 U.S.C. §105, subject to GovInfo's notice about third-party material. This selected rule text is the regulation itself.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "snapshot": "sources/cfr24-title24-vol5-chapXX.html",
+      "snapshot_sha256": "f0fef47bc65fc483648d8850323845475c1757e7675c9c512600023a557cb8ea",
+      "role": "target",
+      "reference_zh_Hant": "每具煙霧警報器必須以下列其中一種方式供電：（一）以住宅電力系統作為主要電源，並以電池作為次要電源；或（二）使用額定壽命為十年的電池，但該警報器必須列名為可搭配十年電池使用的產品。",
+      "spans": {
+        "rule": {
+          "start": 0,
+          "end": 38,
+          "text": "Each smoke alarm must be powered from:"
+        },
+        "option_a": {
+          "start": 39,
+          "end": 146,
+          "text": "(i) The electrical system of the home as the primary power source and a battery as a secondary power source"
+        },
+        "primary_source": {
+          "start": 80,
+          "end": 104,
+          "text": "the primary power source"
+        },
+        "nested_and": {
+          "start": 105,
+          "end": 108,
+          "text": "and"
+        },
+        "secondary_source": {
+          "start": 109,
+          "end": 146,
+          "text": "a battery as a secondary power source"
+        },
+        "outer_or": {
+          "start": 148,
+          "end": 150,
+          "text": "or"
+        },
+        "option_b": {
+          "start": 151,
+          "end": 257,
+          "text": "(ii) A battery rated for a 10-year life, provided the smoke alarm is listed for use with a 10-year battery"
+        },
+        "provided_condition": {
+          "start": 192,
+          "end": 257,
+          "text": "provided the smoke alarm is listed for use with a 10-year battery"
+        }
+      },
+      "meaning_checks": [
+        "The outer “or” joins two allowed power-source arrangements; it does not require both arrangements.",
+        "Inside option (i), the home electrical system is primary and the battery is secondary; preserve both roles and the internal “and”.",
+        "Option (ii) requires a battery rated for a 10-year life and preserves the “provided” listing condition.",
+        "Do not change “must” to a recommendation or claim that either power source alone satisfies option (i)."
+      ],
+      "original_subgroup": "target"
+    },
+    {
+      "id": "LOC-FAA-135-SIGNS-PLACARDS-BOTH-CONTROL-01",
+      "source_text": "No person may conduct a scheduled flight on which smoking is prohibited by part 252 of this title unless the “No Smoking” passenger information signs are lighted during the entire flight, or one or more “No Smoking” placards meeting the requirements of § 25.1541 of this chapter are posted during the entire flight. If both the lighted signs and the placards are used, the signs must remain lighted during the entire flight segment.",
+      "source_text_normalization": "Rendered the two consecutive official CFR sentences with one ASCII space between them. No words or punctuation changed.",
+      "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol3/xhtml/CFR-2025-title14-vol3-part135.html",
+      "location": "2025 CFR, Title 14, §135.127(a), “Passenger information requirements and smoking prohibitions”; first two sentences.",
+      "credit": "Federal Aviation Administration, U.S. Department of Transportation; Code of Federal Regulations.",
+      "source_license": "U.S. Government regulation text, public domain under 17 U.S.C. §105, subject to GovInfo's notice about third-party material. This selected rule text is the regulation itself.",
+      "rights_url": "https://www.govinfo.gov/about/policies",
+      "snapshot": "sources/cfr25-title14-vol3-part135.html",
+      "snapshot_sha256": "b754209db9745e586b542b175aa3c53e8b5ab05cfdb4ed0350a72a9887e3ff78",
+      "role": "control",
+      "reference_zh_Hant": "若本標題第252部分禁止該定期航班吸菸，除非全程點亮「禁止吸菸」旅客資訊標示，或全程張貼一張以上符合本章第25.1541條要求的「禁止吸菸」告示牌，否則不得執行該航班。若同時使用燈亮標示和告示牌，燈亮標示必須在整個航段保持點亮。",
+      "spans": {
+        "unless": {
+          "start": 98,
+          "end": 104,
+          "text": "unless"
+        },
+        "option_signs": {
+          "start": 105,
+          "end": 186,
+          "text": "the “No Smoking” passenger information signs are lighted during the entire flight"
+        },
+        "choice_or": {
+          "start": 188,
+          "end": 190,
+          "text": "or"
+        },
+        "option_placards": {
+          "start": 191,
+          "end": 314,
+          "text": "one or more “No Smoking” placards meeting the requirements of § 25.1541 of this chapter are posted during the entire flight"
+        },
+        "both_control": {
+          "start": 316,
+          "end": 432,
+          "text": "If both the lighted signs and the placards are used, the signs must remain lighted during the entire flight segment."
+        },
+        "both": {
+          "start": 319,
+          "end": 323,
+          "text": "both"
+        },
+        "control_requirement": {
+          "start": 369,
+          "end": 431,
+          "text": "the signs must remain lighted during the entire flight segment"
+        }
+      },
+      "meaning_checks": [
+        "Under “unless,” either listed method can satisfy the source requirement; the source does not say the alternatives are mutually exclusive.",
+        "The first sentence requires the selected method to apply during the entire flight.",
+        "The second sentence is a conditional near control: when both methods are used, the signs must remain lighted for the entire flight segment.",
+        "Do not infer that the placard condition is removed when both methods are used; both sentences remain in force."
+      ],
+      "original_subgroup": "near_control"
+    }
+  ],
+  "independent_review": {
+    "reviewed_sha256": "5555cb01dc1173296fc0fb0645c9b7ebdb37935e31ddb1b1b2dd6d789d104402",
+    "decision": "adopted",
+    "review": "All three official source snapshots and 25 scalar spans verified. FAA outer or corrected to [188,190); [135,137) was inside information. NWS reference preserves two coordinated claims without adding causality between them. HUD must, nested and, outer or and provided condition preserved. FAA control retains unless, both and entire flight versus flight segment.",
+    "rights": "NWS official forecast office prose and 2025 GovInfo official regulation text; applies to these extracts, not third-party materials.",
+    "limitations": "Two targets and one near control; no population coverage claim. No NLP run."
+  }
+}

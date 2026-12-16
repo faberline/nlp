@@ -1,0 +1,177 @@
+{
+  "status": "independently_adopted",
+  "scope": "One extended passive target, two closely worded supplemental targets, and one non-agent control.",
+  "adoption_receipts_sha256": [
+    "a99ab78d9d38e5fb62c54872bb5c295bc56aff0213182cb0d19558053e0ba9ad",
+    "c3210032077053d8733082b10ff70b6f7ce98a1beca631c3d7564a0d559b5483"
+  ],
+  "cases": [
+    {
+      "id": "EXPLICIT-01",
+      "source_text": "The Thomas Jefferson Memorial Commission was established by Congress on June 26, 1934 through Pub. Res. 73-49, 48 Stat. 1243 to build a memorial in honor of the third President of the United States and primary author of the Declaration of Independence, Thomas Jefferson.",
+      "source_url": "https://www.nps.gov/nama/learn/historyculture/upload/THJE-SOCS2-compliant-3-21-17.pdf",
+      "location": "PDF page 6",
+      "credit": "NPS National Mall and Memorial Parks; cover names curator Laura Anderson",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot_sha256": "c566c6c50e632b573a7d516dbfa8d3e5af08b055b23ccbd870a7ea741b681990",
+      "subject": {
+        "start": 0,
+        "end": 40,
+        "text": "The Thomas Jefferson Memorial Commission"
+      },
+      "predicate": {
+        "start": 41,
+        "end": 56,
+        "text": "was established"
+      },
+      "agent": {
+        "start": 60,
+        "end": 68,
+        "text": "Congress"
+      },
+      "time": {
+        "start": 69,
+        "end": 85,
+        "text": "on June 26, 1934"
+      },
+      "reference_zh_Hant": "湯瑪斯·傑佛遜紀念館委員會由國會於 1934 年 6 月 26 日依第 73-49 號公共決議、法規彙編第 48 卷第 1243 頁設立，以興建紀念美國第三任總統及《獨立宣言》主要起草人湯瑪斯·傑佛遜的紀念館。",
+      "meaning_checks": [
+        "Retain legal basis, date, agent and purpose."
+      ],
+      "role": "target",
+      "purpose": {
+        "text": "to build a memorial in honor of the third President of the United States and primary author of the Declaration of Independence, Thomas Jefferson",
+        "start": 125,
+        "end": 269
+      },
+      "authority": {
+        "text": "through Pub. Res. 73-49, 48 Stat. 1243",
+        "start": 86,
+        "end": 124
+      }
+    },
+    {
+      "id": "PASS-XFER-01",
+      "role": "target",
+      "source_text": "Clara Barton National Historic Site was established by Congress on October 26, 1974, through Public Law 93-486.",
+      "source_url": "https://www.nps.gov/gwmp/learn/management/upload/GWMP_Foundation-doc_FINAL-508-2.pdf",
+      "location": "George Washington Memorial Parkway Foundation Document, PDF page 24.",
+      "credit": "National Park Service, U.S. Department of the Interior; institution identified on cover",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot_sha256": "640cddcb1413662a4e279d4c3b94d40ab7cfd3c4567e9e07fe2cc4a12f5b04d2",
+      "subject": {
+        "start": 0,
+        "end": 35,
+        "text": "Clara Barton National Historic Site"
+      },
+      "predicate": {
+        "start": 36,
+        "end": 51,
+        "text": "was established"
+      },
+      "agent": {
+        "start": 55,
+        "end": 63,
+        "text": "Congress"
+      },
+      "time": {
+        "start": 64,
+        "end": 83,
+        "text": "on October 26, 1974"
+      },
+      "basis_or_nonagent": {
+        "start": 85,
+        "end": 110,
+        "text": "through Public Law 93-486"
+      },
+      "reference_zh_Hant": "克拉拉·巴頓國家歷史遺址由國會於 1974 年 10 月 26 日依公法 93-486 設立。",
+      "meaning_checks": [
+        "Preserve complete agent, date and law."
+      ],
+      "authority": {
+        "text": "through Public Law 93-486",
+        "start": 85,
+        "end": 110
+      }
+    },
+    {
+      "id": "PASS-XFER-02",
+      "role": "target",
+      "source_text": "Lyndon Baines Johnson Memorial Grove on the Potomac was established by Congress on December 28, 1973, through Public Law 93-211.",
+      "source_url": "https://www.nps.gov/gwmp/learn/management/upload/GWMP_Foundation-doc_FINAL-508-2.pdf",
+      "location": "George Washington Memorial Parkway Foundation Document, PDF page 28.",
+      "credit": "National Park Service, U.S. Department of the Interior; institution identified on cover",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot_sha256": "640cddcb1413662a4e279d4c3b94d40ab7cfd3c4567e9e07fe2cc4a12f5b04d2",
+      "subject": {
+        "start": 0,
+        "end": 51,
+        "text": "Lyndon Baines Johnson Memorial Grove on the Potomac"
+      },
+      "predicate": {
+        "start": 52,
+        "end": 67,
+        "text": "was established"
+      },
+      "agent": {
+        "start": 71,
+        "end": 79,
+        "text": "Congress"
+      },
+      "time": {
+        "start": 80,
+        "end": 100,
+        "text": "on December 28, 1973"
+      },
+      "basis_or_nonagent": {
+        "start": 102,
+        "end": 127,
+        "text": "through Public Law 93-211"
+      },
+      "reference_zh_Hant": "波多馬克河畔林登·貝恩斯·詹森紀念林由國會於 1973 年 12 月 28 日依公法 93-211 設立。",
+      "meaning_checks": [
+        "Preserve complete agent, date and law."
+      ],
+      "authority": {
+        "text": "through Public Law 93-211",
+        "start": 102,
+        "end": 127
+      }
+    },
+    {
+      "id": "PASS-XFER-04",
+      "role": "control",
+      "source_text": "The memorial itself was inspired by and based upon an iconic photo taken during the U.S. invasion of Iwo Jima during World War II.",
+      "source_url": "https://www.nps.gov/gwmp/learn/management/upload/GWMP_Foundation-doc_FINAL-508-2.pdf",
+      "location": "George Washington Memorial Parkway Foundation Document, PDF page 11.",
+      "credit": "National Park Service, U.S. Department of the Interior; institution identified on cover",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot_sha256": "640cddcb1413662a4e279d4c3b94d40ab7cfd3c4567e9e07fe2cc4a12f5b04d2",
+      "subject": {
+        "start": 0,
+        "end": 19,
+        "text": "The memorial itself"
+      },
+      "predicate": {
+        "start": 20,
+        "end": 32,
+        "text": "was inspired"
+      },
+      "agent": null,
+      "time": null,
+      "basis_or_nonagent": {
+        "start": 33,
+        "end": 66,
+        "text": "by and based upon an iconic photo"
+      },
+      "reference_zh_Hant": "該紀念碑本身的靈感和依據，是一張二次世界大戰期間美國進攻硫磺島時拍攝的代表性照片。",
+      "meaning_checks": [
+        "The photograph is an inspiration and source, not an acting person; preserve both coordinated predicates."
+      ]
+    }
+  ]
+}

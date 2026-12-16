@@ -1,0 +1,186 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two positives and two structural controls, three agencies. Census positive is an interviewer script with demonstrative reference to the form; not an independent subject. PDF and HTML whitespace normalized. Rights and duplicate review required; no engine run.",
+  "cases": [
+    {
+      "id": "SHARED-01",
+      "role": "target",
+      "source_text": "Anacostia Park is a part of the National Park Service, and is managed by National Capital Parks-East.",
+      "source_url": "https://www.nps.gov/anac/learn/management/index.htm",
+      "location": "Agency page body, exact sentence.",
+      "credit": "National Park Service, Anacostia Park management page",
+      "license": "Proposed federal government authored text; independently verify ownership.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot": "sources/nps.html",
+      "snapshot_sha256": "e1dcf4d7df4ffcab67ce7f0bd38bfcd51eeed9296ad3d494b97a209b96507d68",
+      "subject": {
+        "start": 0,
+        "end": 14,
+        "text": "Anacostia Park"
+      },
+      "first_predicate": {
+        "start": 15,
+        "end": 53,
+        "text": "is a part of the National Park Service"
+      },
+      "second_predicate": {
+        "start": 59,
+        "end": 69,
+        "text": "is managed"
+      },
+      "agent": {
+        "start": 73,
+        "end": 100,
+        "text": "National Capital Parks-East"
+      },
+      "reference_zh_Hant": "阿納科斯蒂亞公園是美國國家公園管理局的一部分，由首都地區東部公園管理處管理。",
+      "meaning_checks": [
+        "Same park is subject of both clauses; preserve managing organization."
+      ]
+    },
+    {
+      "id": "SHARED-02",
+      "role": "role_only",
+      "source_text": "This is a form called the American Community Survey (ACS), and is conducted by the Census Bureau.",
+      "source_url": "https://www.census.gov/content/dam/Census/library/working-papers/2013/adrm/ssm2013-17.pdf",
+      "location": "PDF page 136, interviewer script.",
+      "credit": "U.S. Census Bureau, Center for Survey Measurement; researcher Rodney L. Terry named on cover",
+      "license": "Proposed federal government authored text; independently verify ownership.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "snapshot": "sources/census.pdf",
+      "snapshot_sha256": "73f9f961ed270a32a5a2fed72817227ee3020db5565b9d820e3e3f747136548d",
+      "subject": {
+        "start": 0,
+        "end": 4,
+        "text": "This"
+      },
+      "first_predicate": {
+        "start": 5,
+        "end": 57,
+        "text": "is a form called the American Community Survey (ACS)"
+      },
+      "second_predicate": {
+        "start": 63,
+        "end": 75,
+        "text": "is conducted"
+      },
+      "agent": {
+        "start": 79,
+        "end": 96,
+        "text": "the Census Bureau"
+      },
+      "reference_zh_Hant": "這是一份稱為美國社區調查（ACS）的表格，由人口普查局執行。",
+      "meaning_checks": [
+        "This refers to a form displayed by interviewer; shared subject is explicit demonstrative. The form-versus-survey predicate creates a semantic mismatch; use for structural analysis only, never full-sentence translation pass."
+      ]
+    },
+    {
+      "id": "SHARED-03",
+      "role": "control",
+      "source_text": "The park is a model urban park that provides for better water quality, wildlife habitat, and flood mitigation, while providing public access to boat ramps, fishing, picnic areas, and recreation fields.",
+      "source_url": "https://www.nps.gov/anac/learn/management/index.htm",
+      "location": "Agency page body, exact sentence.",
+      "credit": "National Park Service, Anacostia Park management page",
+      "license": "Proposed federal government authored text; independently verify ownership.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot": "sources/nps.html",
+      "snapshot_sha256": "e1dcf4d7df4ffcab67ce7f0bd38bfcd51eeed9296ad3d494b97a209b96507d68",
+      "subject": {
+        "start": 0,
+        "end": 8,
+        "text": "The park"
+      },
+      "first_predicate": {
+        "start": 9,
+        "end": 30,
+        "text": "is a model urban park"
+      },
+      "second_predicate": null,
+      "agent": null,
+      "reference_zh_Hant": "這座公園是都市公園的典範，提供更好的水質、野生動物棲地與防洪功能，同時開放民眾使用船坡道、釣魚區、野餐區和遊憩場地。",
+      "meaning_checks": [
+        "Relative and participial clauses do not establish a finite passive."
+      ]
+    },
+    {
+      "id": "SHARED-04",
+      "role": "control",
+      "source_text": "TROPICAL CYCLONE WATCHES/WARNINGS are coordinated through local NWS offices, but are issued by the TROPICAL PREDICTION CENTER in Miami.",
+      "source_url": "https://www.weather.gov/key/products",
+      "location": "Agency page body, exact sentence.",
+      "credit": "National Weather Service Key West product guide",
+      "license": "Proposed federal government authored text; independently verify ownership.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "snapshot": "sources/nws.html",
+      "snapshot_sha256": "24936daab96bdbb17e70b80b9b4e9e3504ed791ab0aa8922394b59beba9ea46a",
+      "subject": {
+        "start": 0,
+        "end": 33,
+        "text": "TROPICAL CYCLONE WATCHES/WARNINGS"
+      },
+      "first_predicate": {
+        "start": 34,
+        "end": 49,
+        "text": "are coordinated"
+      },
+      "second_predicate": {
+        "start": 81,
+        "end": 91,
+        "text": "are issued"
+      },
+      "agent": {
+        "start": 95,
+        "end": 125,
+        "text": "the TROPICAL PREDICTION CENTER"
+      },
+      "reference_zh_Hant": "熱帶氣旋監視通報與警報透過氣象局地方辦公室協調，但由邁阿密的熱帶預報中心發布。",
+      "meaning_checks": [
+        "Through offices marks coordination channel; by center marks issuing agent; but preserves contrast."
+      ]
+    },
+    {
+      "id": "SHARED-05",
+      "source_text": "The CPS is primarily a labor force survey, not an income survey, and is conducted every month by the Census Bureau for the Bureau of Labor Statistics using Computer-Assisted Telephone Interviewing (CATI) and Computer-Assisted Personal Interviewing (CAPI).",
+      "source_url": "https://www.census.gov/topics/income-poverty/guidance/surveys-programs.html",
+      "location": "Census survey comparison, CPS section",
+      "credit": "U.S. Census Bureau, official survey guidance; individual author not identified",
+      "license": "Proposed first-party US government text; independent authorship and rights review required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "snapshot": "sources/census-compare.html",
+      "snapshot_sha256": "d7a4f05a17f742f0a4e602041ff1cc6c8734761483b2886db173d260d4a7379f",
+      "subject": {
+        "start": 0,
+        "end": 7,
+        "text": "The CPS"
+      },
+      "predicate": {
+        "start": 69,
+        "end": 81,
+        "text": "is conducted"
+      },
+      "agent": {
+        "start": 97,
+        "end": 114,
+        "text": "the Census Bureau"
+      },
+      "time": {
+        "start": 82,
+        "end": 93,
+        "text": "every month"
+      },
+      "reference_zh_Hant": "CPS 主要是勞動力調查，而非所得調查；人口普查局每月為勞工統計局執行此調查，並使用電腦輔助電話訪問（CATI）和電腦輔助面訪（CAPI）。",
+      "meaning_checks": [
+        "Preserve classification contrast scoped to copular clause; shared subject of following passive; explicit agent, beneficiary, frequency, both methods and abbreviations."
+      ],
+      "role": "target",
+      "prior_adoption_sha256": "a99ab78d9d38e5fb62c54872bb5c295bc56aff0213182cb0d19558053e0ba9ad"
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "ee7d088383cdcc6c19796cec2c13d94530090ba569538aa60f4bb4a171260900",
+    "decision": "2 full targets including previously adopted public example, 1 structural role-only, 2 structural controls.",
+    "rights": "First-party NPS administrative web prose; NWS public-domain web guidance; Census institutional employee working paper script.",
+    "source_verification": "PDF page 136 explicitly displays the form before this demonstrative. HTML first target has linked text and punctuation across markup; live original verified.",
+    "limits": "Form-vs-survey predicate in SHARED-02 is semantically unstable: no full translation gate. Both controls require whole-structure preservation; no implication either lacks all roles. No engine run or exhaustive near-duplicate screening."
+  }
+}

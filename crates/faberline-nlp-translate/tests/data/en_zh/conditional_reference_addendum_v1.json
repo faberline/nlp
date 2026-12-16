@@ -1,0 +1,29 @@
+{
+  "status": "independently_adopted_reference_addendum",
+  "source_fixture_sha256": "25a11f48b5d61c0d0fdbd4049ca69a67eda3aa0af288aad4ec15fb72150b5fd7",
+  "scope": "Two existing public broad cases; original source and fixture unchanged. Supplemental references do not weaken quality gates.",
+  "cases": [
+    {
+      "id": "18F-COND-NOTETAKERS",
+      "reference_zh_Hant": "如果某場活動有兩位人員可以做筆記，不妨由一人逐字記錄，另一人記錄互動情形。",
+      "criteria": [
+        "保留場次、兩位可做筆記的人、各自任務及建議語氣。",
+        "原句不限定場次必須是研究。"
+      ],
+      "rationale": "雖然周邊文件討論研究，原句只寫 a session。"
+    },
+    {
+      "id": "DOE-COND-BASEMENT",
+      "reference_zh_Hant": "如果你的地下室或地板下的低矮空間未供暖或降溫，你的承包商應在地板托梁之間完整裝設隔熱材料，並使材料貼緊上方地板的底面。",
+      "criteria": [
+        "保留地下室或低矮空間未供暖或降溫的狀態，不推定設備是否安裝。",
+        "fully 修飾安裝的完整性；保留托梁之間與貼緊上方地板兩個位置，不額外要求填滿整個空腔。",
+        "should 保留建議程度。"
+      ],
+      "rationale": "原文要求完整安裝，未明言填滿整個空腔；周邊指引也提醒避免不必要的壓縮。",
+      "source_url": "https://www.energy.gov/eere/buildings/articles/be-smart-and-engaged-homeowner"
+    }
+  ],
+  "limitations": "Independent public reference clarification; original source and thresholds unchanged. No engine run.",
+  "supersedes_sha256": "28d25a18e6b56185eef497abca8fcc7cae0104352d4e53dec5988a96d64259ec"
+}

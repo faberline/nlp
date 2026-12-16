@@ -1,7 +1,7 @@
 //! Layer 1 rules on Unicode scalar values. All returned spans are absolute offsets into `c`,
 //! trimmed of whitespace, and empty spans are dropped.
 
-use super::Lang;
+use super::{Lang, entity::en_comma_date_end};
 use crate::Span;
 
 const CJK_END: &[char] = &['。', '．', '！', '？', '…', '‥', '⋯', '｡'];
@@ -790,6 +790,9 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
         .next()
         .is_some_and(|ch| ch.is_ascii_uppercase());
     let single_upper = first_upper && word.len() == 1;
+    if k == j && numeric_legal_reference(c, paragraph.start_char, word_start, word, j, end) {
+        return (None, j);
+    }
     if single_upper
         || ABBREVIATIONS.contains(&lower.as_str())
         || (first_upper && CAP_ABBREVIATIONS.contains(&lower.as_str()))
@@ -816,7 +819,7 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
     }
     if k == j
         && matches!(lower.as_str(), "a.m" | "p.m")
-        && est_continues_clock(c, paragraph, word_start, j)
+        && zoned_clock_continues(c, paragraph, word_start, j)
     {
         return (None, j);
     }
@@ -829,9 +832,96 @@ fn dots(c: &[char], paragraph: Span, i: usize) -> (Option<(usize, usize)>, usize
     (Some((k, k)), k)
 }
 
+fn numeric_legal_reference(
+    c: &[char],
+    bound: usize,
+    word_start: usize,
+    word: &str,
+    dot_end: usize,
+    end: usize,
+) -> bool {
+    fn horizontal_space(ch: char) -> bool {
+        matches!(ch, ' ' | '\t')
+    }
+
+    fn after_space(chars: &[char]) -> Option<&[char]> {
+        let count = chars.iter().take_while(|&&ch| horizontal_space(ch)).count();
+        (count > 0).then(|| &chars[count..])
+    }
+
+    fn after_marker<'a>(chars: &'a [char], marker: &str) -> Option<&'a [char]> {
+        if !starts_with_str(chars, marker) {
+            return None;
+        }
+        after_space(&chars[marker.len()..])
+    }
+
+    fn word_boundary(ch: char) -> bool {
+        !ch.is_alphanumeric() && !matches!(ch, '.' | '_')
+    }
+
+    fn citation_number(chars: &[char]) -> bool {
+        let count = chars.iter().take_while(|ch| ch.is_ascii_digit()).count();
+        if count == 0 {
+            return false;
+        }
+        let mut rest = &chars[count..];
+        if let ['-' | '–', tail @ ..] = rest {
+            let end = tail.iter().take_while(|ch| ch.is_ascii_digit()).count();
+            if end == 0 {
+                return false;
+            }
+            rest = &tail[end..];
+        }
+        rest.first().is_none_or(|ch| {
+            ch.is_whitespace() || matches!(ch, ')' | ']' | ',' | ';' | ':' | '.' | '"')
+        })
+    }
+
+    let Some(following) = after_space(&c[dot_end..end]) else {
+        return false;
+    };
+    let preceding = &c[bound..word_start];
+    if preceding.last().is_some_and(|&ch| !word_boundary(ch)) {
+        return false;
+    }
+    let leading_space = preceding
+        .iter()
+        .rev()
+        .take_while(|&&ch| horizontal_space(ch))
+        .count();
+    let before = &preceding[..preceding.len() - leading_space];
+    let volume_digits = before
+        .iter()
+        .rev()
+        .take_while(|ch| ch.is_ascii_digit())
+        .count();
+    let separate_volume = volume_digits > 0
+        && before[..before.len() - volume_digits]
+            .last()
+            .is_none_or(|&ch| word_boundary(ch));
+    let digits = match word {
+        "Pub" => after_marker(following, "L.").or_else(|| after_marker(following, "Res.")),
+        "Res"
+            if leading_space > 0
+                && before.ends_with(&['P', 'u', 'b', '.'])
+                && before
+                    .len()
+                    .checked_sub(5)
+                    .is_none_or(|offset| word_boundary(before[offset])) =>
+        {
+            Some(following)
+        }
+        "Stat" if leading_space > 0 && separate_volume => Some(following),
+        _ => None,
+    };
+    let Some(digits) = digits else { return false };
+    citation_number(after_marker(digits, "No.").unwrap_or(digits))
+}
+
 // A written zone can belong to the clock before the a.m./p.m. dot.
 // Keep this exception on the same line and require a complete numeric time.
-fn est_continues_clock(
+fn zoned_clock_continues(
     c: &[char],
     paragraph: Span,
     marker_start: usize,
@@ -868,7 +958,13 @@ fn est_continues_clock(
     }
 
     let zone_start = run_end(c, marker_end, end, horizontal_space);
-    if zone_start == marker_end || !starts_with_str(&c[zone_start..end], "EST") {
+    if zone_start == marker_end {
+        return false;
+    }
+    if eastern_deadline_continues(c, bound, clock_start, zone_start, end) {
+        return true;
+    }
+    if !starts_with_str(&c[zone_start..end], "EST") {
         return false;
     }
     let after_zone = zone_start + 3;
@@ -882,6 +978,46 @@ fn est_continues_clock(
         None | Some('.' | '!' | '?') => true,
         _ => next_word_same_line(c, after_zone, end).as_deref() == Some("in"),
     }
+}
+
+fn eastern_deadline_continues(
+    c: &[char],
+    bound: usize,
+    clock_start: usize,
+    zone_start: usize,
+    end: usize,
+) -> bool {
+    const ZONE_AND_DATE: &str = "Eastern Time on ";
+    if !starts_with_str(&c[zone_start..end], ZONE_AND_DATE) {
+        return false;
+    }
+    let before = (bound..clock_start)
+        .rev()
+        .find(|&index| !matches!(c[index], ' ' | '\t'))
+        .map(|index| index + 1)
+        .unwrap_or(bound);
+    if before < bound + 2
+        || c[before - 2..before] != ['b', 'y']
+        || (before > bound + 2 && !matches!(c[before - 3], ' ' | '\t'))
+    {
+        return false;
+    }
+
+    let line_end = (zone_start..end)
+        .find(|&index| matches!(c[index], '\n' | '\r'))
+        .unwrap_or(end);
+    let date_start = zone_start + ZONE_AND_DATE.len();
+    if date_start >= line_end {
+        return false;
+    }
+    let Some(date_end) = en_comma_date_end(c, date_start, line_end) else {
+        return false;
+    };
+    if next_nonspace_same_line(c, date_end, line_end).is_none() {
+        return true;
+    }
+    matches!(c[date_end], '.' | '!' | '?')
+        && at_break(c, skip_closers(c, date_end + 1, line_end), line_end)
 }
 
 fn is_tight_cjk_dot(c: &[char], bound: usize, i: usize, k: usize, end: usize) -> bool {

@@ -1,0 +1,102 @@
+{
+  "status": "independently_adopted",
+  "adoption_receipt_sha256": "47d173762011bdb31c3681c41a03a3ea21cefae050595c2a8ef900104b58c151",
+  "scope": "Sentence boundaries only. Two adopted citation targets and two adjacent-sentence controls.",
+  "cases": [
+    {
+      "id": "CIT-DEV-01",
+      "role": "target",
+      "source_text": "The Supplemental Appropriations Act of 2008 (Pub. L. No. 110-252) created the Emergency Unemployment Compensation Act of 2008 (EUC08) providing additional weeks of benefits to eligible workers in all States.",
+      "sentence_spans": [
+        {
+          "start": 0,
+          "end": 207,
+          "text": "The Supplemental Appropriations Act of 2008 (Pub. L. No. 110-252) created the Emergency Unemployment Compensation Act of 2008 (EUC08) providing additional weeks of benefits to eligible workers in all States."
+        }
+      ],
+      "source_url": "https://obamawhitehouse.archives.gov/sites/default/files/omb/assets/OMB/circulars/a133_compliance/2013/dol.pdf",
+      "location": "OMB Circular A-133 Compliance Supplement, Department of Labor section, PDF page 8.",
+      "credit": "U.S. Office of Management and Budget, Department of Labor supplement",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot_sha256": "84541aac9309a1fa9a6c737069fa66bab405d3b02d695a6f596653864c011f94",
+      "meaning_checks": [
+        "Do not split within citation abbreviations."
+      ]
+    },
+    {
+      "id": "CIT-DEV-02",
+      "role": "control",
+      "source_text": "The TAA/ATAA program is authorized by the Trade Act of 1974, as amended by the TAA Reform Act of 2002 (Pub. L. No. 107-210 (19 USC 2271 et seq.)). Implementing regulations are 29 CFR part 90, Subpart B, and 20 CFR part 617.",
+      "sentence_spans": [
+        {
+          "start": 0,
+          "end": 146,
+          "text": "The TAA/ATAA program is authorized by the Trade Act of 1974, as amended by the TAA Reform Act of 2002 (Pub. L. No. 107-210 (19 USC 2271 et seq.))."
+        },
+        {
+          "start": 147,
+          "end": 223,
+          "text": "Implementing regulations are 29 CFR part 90, Subpart B, and 20 CFR part 617."
+        }
+      ],
+      "source_url": "https://obamawhitehouse.archives.gov/sites/default/files/omb/assets/OMB/circulars/a133_compliance/2013/dol.pdf",
+      "location": "OMB Circular A-133 Compliance Supplement, Department of Labor section, PDF page 14.",
+      "credit": "U.S. Office of Management and Budget, Department of Labor supplement",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot_sha256": "84541aac9309a1fa9a6c737069fa66bab405d3b02d695a6f596653864c011f94",
+      "meaning_checks": [
+        "Do not split within the citation; keep the following sentence separate."
+      ]
+    },
+    {
+      "id": "CIT-DEV-03",
+      "role": "control",
+      "source_text": "The WIA program is authorized by Title I of the Workforce Investment Act of 1998 (Pub. L. No. 105-220, 112 Stat. 936-1059; 29 USC 2811 et seq.). The regulations are at 20 CFR part 669.",
+      "sentence_spans": [
+        {
+          "start": 0,
+          "end": 144,
+          "text": "The WIA program is authorized by Title I of the Workforce Investment Act of 1998 (Pub. L. No. 105-220, 112 Stat. 936-1059; 29 USC 2811 et seq.)."
+        },
+        {
+          "start": 145,
+          "end": 184,
+          "text": "The regulations are at 20 CFR part 669."
+        }
+      ],
+      "source_url": "https://obamawhitehouse.archives.gov/sites/default/files/omb/assets/OMB/circulars/a133_compliance/2013/dol.pdf",
+      "location": "OMB Circular A-133 Compliance Supplement, Department of Labor section, PDF page 54.",
+      "credit": "U.S. Office of Management and Budget, Department of Labor supplement",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot_sha256": "84541aac9309a1fa9a6c737069fa66bab405d3b02d695a6f596653864c011f94",
+      "meaning_checks": [
+        "Do not split within the citation; keep the following sentence separate."
+      ]
+    },
+    {
+      "id": "CIT-DEV-04",
+      "role": "target",
+      "source_text": "The Thomas Jefferson Memorial Commission was established by Congress on June 26, 1934 through Pub. Res. 73-49, 48 Stat. 1243 to build a memorial in honor of the third President of the United States and primary author of the Declaration of Independence, Thomas Jefferson.",
+      "sentence_spans": [
+        {
+          "start": 0,
+          "end": 270,
+          "text": "The Thomas Jefferson Memorial Commission was established by Congress on June 26, 1934 through Pub. Res. 73-49, 48 Stat. 1243 to build a memorial in honor of the third President of the United States and primary author of the Declaration of Independence, Thomas Jefferson."
+        }
+      ],
+      "source_url": "https://www.nps.gov/nama/learn/historyculture/upload/THJE-SOCS2-compliant-3-21-17.pdf",
+      "location": "PDF page 6",
+      "credit": "NPS National Mall and Memorial Parks; cover names curator Laura Anderson",
+      "license": "Public-domain U.S. federal text",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot_sha256": "c566c6c50e632b573a7d516dbfa8d3e5af08b055b23ccbd870a7ea741b681990",
+      "meaning_checks": [
+        "The legal citation is internal to one complete sentence; retain date, agent, legal basis and purpose."
+      ],
+      "prior_adoption_sha256": "a99ab78d9d38e5fb62c54872bb5c295bc56aff0213182cb0d19558053e0ba9ad"
+    }
+  ]
+}

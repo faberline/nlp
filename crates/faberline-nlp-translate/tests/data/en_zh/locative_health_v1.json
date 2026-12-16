@@ -1,0 +1,170 @@
+{
+  "id": "locative-cdc-pending-v4",
+  "split": "development",
+  "status": "independently_adopted",
+  "retrieved_on": "2026-12-08",
+  "source_normalization": "New rows describe layout/entity extraction explicitly. Spans count Unicode scalar values and were verified. Adopted rows are copied unchanged from the independent adoption receipt.",
+  "cases": [
+    {
+      "id": "LOC-CDC-USUAL-CARE-01",
+      "role": "target",
+      "source_text": "In 2024, 90.3% of adults had a source of usual health care, meaning a usual place where they go if they are sick and need care (Figure 1, Table 1).",
+      "url": "https://www.cdc.gov/nchs/products/databriefs/db558.htm",
+      "location": "Data Brief 558, “Source of usual health care,” first bullet; April 14, 2026. The complete sentence includes (Figure 1, Table 1) before the period.",
+      "credit": "National Center for Health Statistics, National Health Interview Survey, 2024.",
+      "license": "CDC content is public domain; CDC asks for agency attribution and a non-endorsement disclaimer.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "reference_zh_Hant": "2024 年，90.3% 的成人有慣常醫療照護來源，也就是生病且需要照護時通常會去的場所（圖 1、表 1）。",
+      "meaning_checks": [
+        "The sentence reports a 2024 survey statistic about adults; preserve the 90.3% value and do not claim that every adult has a usual source of care.",
+        "The source of usual health care is explained as a usual place.",
+        "Adults go to that place when they are sick and need care; do not add that care is necessary in every case.",
+        "Retain the Figure 1 and Table 1 cross-reference."
+      ],
+      "source_spans": {
+        "matrix_time": {
+          "start": 0,
+          "end": 8,
+          "text": "In 2024,"
+        },
+        "matrix_subject": {
+          "start": 9,
+          "end": 24,
+          "text": "90.3% of adults"
+        },
+        "matrix_predicate": {
+          "start": 25,
+          "end": 28,
+          "text": "had"
+        },
+        "matrix_object": {
+          "start": 29,
+          "end": 58,
+          "text": "a source of usual health care"
+        },
+        "appositive": {
+          "start": 60,
+          "end": 146,
+          "text": "meaning a usual place where they go if they are sick and need care (Figure 1, Table 1)"
+        },
+        "location_head": {
+          "start": 68,
+          "end": 81,
+          "text": "a usual place"
+        },
+        "where_relative": {
+          "start": 82,
+          "end": 126,
+          "text": "where they go if they are sick and need care"
+        },
+        "relative_subject": {
+          "start": 88,
+          "end": 92,
+          "text": "they"
+        },
+        "relative_predicate": {
+          "start": 93,
+          "end": 95,
+          "text": "go"
+        },
+        "condition": {
+          "start": 96,
+          "end": 112,
+          "text": "if they are sick"
+        },
+        "need_clause": {
+          "start": 113,
+          "end": 126,
+          "text": "and need care"
+        },
+        "chart_reference": {
+          "start": 127,
+          "end": 146,
+          "text": "(Figure 1, Table 1)"
+        }
+      },
+      "source_text_sha256": "7315768c0b97a6f8e73588909f68e850e4f82962a26239dac7b980cc4b841fc4",
+      "snapshot_sha256": "7eee63093d72aa2e055560b51b7489c78382bb3de8aec7eb09459798cb5c8ddb",
+      "snapshot": "sources-v3-cdc-db558.html",
+      "snapshot_file_sha256": "7eee63093d72aa2e055560b51b7489c78382bb3de8aec7eb09459798cb5c8ddb",
+      "source_normalization": "Rendered text replaces only the inline anchor tags around Figure 1 and Table 1 with their visible text. All words and punctuation remain, including the final parenthetical citation.",
+      "original_subgroup": "positive_noun_relative_inside_matrix_object_apposition"
+    },
+    {
+      "id": "LOC-CDC-HUQ-DOCTORS-OFFICE-01",
+      "role": "target",
+      "source_text": "A doctor's office or health center is a place where you see the same doctor or same group of doctors every visit, where you usually need to make an appointment ahead of time, and where your medical records are on file.",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/HUQ_L.htm",
+      "location": "NHANES August 2021–August 2023 documentation, HUQ042 “Type place most often go for healthcare,” English Text field, READ IF NECESSARY clause. The selected sentence begins after that label and ends at “file.”",
+      "credit": "National Center for Health Statistics, National Health and Nutrition Examination Survey.",
+      "license": "CDC content is public domain; CDC asks for agency attribution and a non-endorsement disclaimer.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "reference_zh_Hant": "醫師診所或健康中心，是一個你每次看診都會見到同一位醫師或同一組醫師、通常要事先預約，而且會留存你的病歷的地方。",
+      "meaning_checks": [
+        "The doctor’s office or health center is identified as a place.",
+        "At that place, you see the same doctor or same group of doctors every visit.",
+        "You usually need to make an appointment ahead of time.",
+        "The place has your medical records on file; keep the possessive relationship to you.",
+        "This is a complete sentence in a READ IF NECESSARY field; the preceding interview prompt is outside the excerpt."
+      ],
+      "source_spans": {
+        "matrix_subject": {
+          "start": 0,
+          "end": 34,
+          "text": "A doctor's office or health center"
+        },
+        "copula": {
+          "start": 35,
+          "end": 37,
+          "text": "is"
+        },
+        "location_head": {
+          "start": 38,
+          "end": 45,
+          "text": "a place"
+        },
+        "where_same_provider": {
+          "start": 46,
+          "end": 112,
+          "text": "where you see the same doctor or same group of doctors every visit"
+        },
+        "where_appointment": {
+          "start": 114,
+          "end": 173,
+          "text": "where you usually need to make an appointment ahead of time"
+        },
+        "where_records": {
+          "start": 179,
+          "end": 217,
+          "text": "where your medical records are on file"
+        }
+      },
+      "source_text_sha256": "c19dcd70e8a656d66295e7e6d42dccfee31b624c247e50413717e74b6935e624",
+      "snapshot_sha256": "92ddff4b8671b9bb430d5ba83683a6b96a6e46574ce521669c371a49a58d3fdd",
+      "snapshot": "sources-v3-cdc-huq.html",
+      "snapshot_file_sha256": "92ddff4b8671b9bb430d5ba83683a6b96a6e46574ce521669c371a49a58d3fdd",
+      "source_normalization": "No changes inside the sentence. The source HTML field has a preceding questionnaire prompt and the literal READ IF NECESSARY: label; the excerpt starts after that label.",
+      "original_subgroup": "positive_copular_location_with_three_relative_predicates"
+    }
+  ],
+  "coverage_design": {
+    "copular_location_identity": [
+      "LOC-CDC-HUQ-DOCTORS-OFFICE-01"
+    ],
+    "noun_attached_where_inside_matrix_object": [
+      "LOC-CDC-USUAL-CARE-01"
+    ]
+  },
+  "review_notes": [
+    "This file contains only the two CDC rows from fixture-v3-frozen.json.",
+    "Only Taiwanese references and meaning checks changed. Source text, scalar spans, rights fields, and snapshot digests are copied unchanged.",
+    "No NLP was run."
+  ],
+  "independent_review": {
+    "reviewed_sha256": "0df4e54dc6e3179086f8637671e122cdfe0e267ab4f0bd8b990e46b821cb81ab",
+    "decision": "adopted",
+    "wording": "Usual-care reference uses 通常會去 rather than 固定場所 to avoid implying exclusivity; and, 90.3%, adult scope, year, figure and table preserved. HUQ retains you, your medical records and usually.",
+    "provenance": "CDC/NCHS official data brief and official questionnaire documentation. Attributed at agency level; no individual author inferred. Sources, rendered citation and all Unicode spans checked.",
+    "limitation": "Two public development targets, no population-coverage claim or NLP execution."
+  }
+}

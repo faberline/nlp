@@ -97,6 +97,10 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         serde_json::from_str(include_str!("data/en_zh/protected_roles_v1.json"))
             .expect("valid adopted protected participant roles");
     pilot.cases.extend(protected_roles.cases);
+    let voice_tone: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/voice_tone_distinctions_v1.json"))
+            .expect("valid adopted voice and tone examples");
+    pilot.cases.extend(voice_tone.cases);
     let mut translation_cases = 0;
     let mut fallback_cases = 0;
 
@@ -150,7 +154,81 @@ fn public_english_cases_translate_or_keep_their_fallback() {
         }
     }
 
-    assert_eq!((translation_cases, fallback_cases), (51, 29));
+    assert_eq!((translation_cases, fallback_cases), (55, 32));
+}
+
+#[test]
+fn written_form_scope_keeps_both_success_factors() {
+    let case: Case = serde_json::from_str(include_str!("data/en_zh/uswds_form_voice_v1.json"))
+        .expect("adopted public form-writing case");
+    let glossary = TranslationGlossary::new();
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    let automatic =
+        analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx).unwrap();
+    options.source_hint = Some(TargetVariant::EnUs);
+    let explicit =
+        analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(automatic, explicit);
+    assert_eq!(automatic.target_text, case.reference.unwrap());
+    assert_eq!(automatic.track, TranslationTrack::VariantRule);
+    assert!(automatic.unknown.is_empty());
+    let [sentence] = automatic.sentences.as_slice() else {
+        panic!("expected a complete form-writing sentence");
+    };
+    assert_eq!(sentence.source_span, whole_span(&case.text));
+    assert_eq!(sentence.target_span, whole_span(&automatic.target_text));
+
+    let source = case
+        .text
+        .replace("throughout the form", "throughout the recording");
+    let unsupported =
+        analyze_and_translate(&source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(unsupported.target_text, source);
+}
+
+#[test]
+fn english_voice_and_tone_use_both_caller_terms() {
+    #[derive(Deserialize)]
+    struct VoiceToneFixture {
+        cases: Vec<Case>,
+        glossary_cases: Vec<GlossaryCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct GlossaryCase {
+        source_id: String,
+        domain_terms: std::collections::BTreeMap<String, String>,
+        #[serde(rename = "runtime_reference_zh_Hant")]
+        reference: String,
+    }
+
+    let fixture: VoiceToneFixture =
+        serde_json::from_str(include_str!("data/en_zh/voice_tone_distinctions_v1.json"))
+            .expect("valid adopted voice and tone examples");
+    for request in fixture.glossary_cases {
+        let source = &fixture
+            .cases
+            .iter()
+            .find(|case| case.id == request.source_id)
+            .expect("request source is in the adopted fixture")
+            .text;
+        let mut glossary = TranslationGlossary::new();
+        for (surface, target) in request.domain_terms {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: surface.clone(),
+                surfaces: vec![surface],
+                targets: [(TargetVariant::ZhHant, target)].into(),
+                ..GlossaryEntry::default()
+            });
+        }
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+            .expect("translate the contrast with both caller terms");
+        assert_eq!(output.target_text, request.reference);
+        assert_eq!(output.track, TranslationTrack::VariantRule);
+        assert_eq!(output.glossary_hits.len(), 2);
+        assert!(output.unknown.is_empty());
+    }
 }
 
 #[test]
@@ -347,6 +425,44 @@ fn prerequisites_compose_and_respect_sentence_boundaries() {
         let output = translate(source);
         assert_eq!(output.target_text, source);
         assert_eq!(output.track, TranslationTrack::Passthrough);
+    }
+}
+
+#[test]
+fn public_credit_report_statements_keep_each_provider_and_the_period() {
+    let entitlement: Pilot =
+        serde_json::from_str(include_str!("data/en_zh/recurring_credit_report_v1.json"))
+            .expect("adopted public credit report data");
+    let glossary = TranslationGlossary::new();
+
+    assert_eq!(entitlement.cases.len(), 7);
+    for case in entitlement.cases {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        let output = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("auto-detect English");
+        options.source_hint = Some(TargetVariant::EnUs);
+        let explicit = analyze_and_translate(&case.text, &options, &glossary, None, Backend::Onnx)
+            .expect("use explicit English");
+        assert_eq!(output, explicit, "{}", case.id);
+
+        let [sentence] = output.sentences.as_slice() else {
+            panic!("expected a complete statement for {}", case.id);
+        };
+        assert_eq!(sentence.source_span, whole_span(&case.text), "{}", case.id);
+        assert_eq!(
+            sentence.target_span,
+            whole_span(&output.target_text),
+            "{}",
+            case.id
+        );
+        if let Some(reference) = case.reference {
+            assert_eq!(output.target_text, reference, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::VariantRule, "{}", case.id);
+            assert!(output.unknown.is_empty(), "{}", case.id);
+        } else {
+            assert_eq!(output.target_text, case.text, "{}", case.id);
+            assert_eq!(output.track, TranslationTrack::Passthrough, "{}", case.id);
+        }
     }
 }
 
@@ -990,4 +1106,77 @@ fn english_direct_speech_keeps_the_attribution_and_quote_setting() {
         output.target_text,
         "「I can’t say enough good things about this program,」 said Someone."
     );
+}
+#[test]
+fn local_written_style_requires_context_and_keeps_each_sentence_range() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("data/en_zh/written_style_context_v1.json")).unwrap();
+    assert_eq!(fixture["status"], "independently_adopted");
+    let case = &fixture["cases"][0];
+    let source = case["source_text"].as_str().unwrap();
+    let glossary = TranslationGlossary::new();
+    let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+    let automatic =
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    options.source_hint = Some(TargetVariant::EnUs);
+    let explicit = analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(automatic, explicit);
+    assert_eq!(automatic.track, TranslationTrack::VariantRule);
+    assert!(automatic.unknown.is_empty());
+    assert_eq!(automatic.sentences.len(), 4);
+    for (sentence, plan) in automatic
+        .sentences
+        .iter()
+        .zip(case["source_roles"].as_array().unwrap())
+    {
+        let slice = |text: &str, span: Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        assert!(slice(source, sentence.source_span).starts_with(plan["text"].as_str().unwrap()));
+        assert_eq!(
+            slice(&automatic.target_text, sentence.target_span),
+            sentence.target_text
+        );
+    }
+    assert!(automatic.sentences[2].target_text.contains("口語化的文風"));
+    assert!(automatic.sentences[3].target_text.contains("網頁寫作"));
+    assert!(
+        automatic.sentences[3]
+            .target_text
+            .contains("搜尋引擎最佳化")
+    );
+
+    let focus = case["source_roles"][2]["text"].as_str().unwrap();
+    let separated = source.replace(" This is", "\n\nThis is");
+    let quoted = format!("“{source}”");
+    let quoted_across_boundary = format!("A reviewer wrote, “\n\n{source}\n\nThank you.”");
+    let different_domain = source.replace("web writing", "an audio recording");
+    for text in [
+        focus,
+        separated.as_str(),
+        quoted.as_str(),
+        quoted_across_boundary.as_str(),
+        different_domain.as_str(),
+    ] {
+        let fallback =
+            analyze_and_translate(text, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(fallback.target_text.contains(focus), "{text}");
+        assert!(!fallback.target_text.contains("口語化的文風"), "{text}");
+    }
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "simple words".into(),
+        surfaces: vec!["simple words".into()],
+        targets: [(TargetVariant::ZhHant, "指定簡易用詞".into())].into(),
+        ..GlossaryEntry::default()
+    });
+    let protected =
+        analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+    assert_eq!(protected.sentences[2].target_text, focus);
+    assert_eq!(protected.glossary_hits.len(), 1);
+    assert!(protected.target_text.contains("指定簡易用詞"));
 }

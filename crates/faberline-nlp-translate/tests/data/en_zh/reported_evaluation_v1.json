@@ -1,0 +1,49 @@
+{
+  "status": "independently_adopted",
+  "scope": "Two public targets and one contrast control, independently reviewed before any engine measurement. Official browser-rendered excerpts only, not original PDF bytes. Small nonrandom sample; no general coverage claim.",
+  "cases": [
+    {
+      "id": "REPORT-EVAL-01",
+      "role": "target",
+      "source_text": "GAO found that $76.4 billion in outlays was not included in fiscal year 1977 Government-wide net outlays of $402.8 billion.",
+      "source_url": "https://www.gao.gov/assets/oiss-82-1.pdf#page=14",
+      "source_locator": "GAO OISS-82-1, PDF page 14",
+      "credit": "U.S. Government Accountability Office, official report",
+      "rights_url": "https://www.gao.gov/about/contact-us",
+      "reference_zh_Hant": "GAO 發現，1977 財政年度政府整體淨支出 4,028 億美元中，未包含 764 億美元的支出。",
+      "meaning_checks": [
+        "GAO is the finder; the agency responsible for exclusion is not named.",
+        "Preserve negation, fiscal year and both dollar amounts."
+      ]
+    },
+    {
+      "id": "REPORT-EVAL-02",
+      "role": "target",
+      "source_text": "CBO estimates that under Option 1, which would set the FMAP for the expansion population equal to that for other enrollees, the deficit would be reduced by $710 billion over the 2025–2034 period (see Table 1).",
+      "source_url": "https://www.cbo.gov/system/files/2025-05/Wyden-Pallone_Letter.pdf#page=6",
+      "source_locator": "CBO official letter, PDF page 6, Estimated Effects",
+      "credit": "Congressional Budget Office, official letter",
+      "rights_url": "https://www.cbo.gov/about/privacy",
+      "reference_zh_Hant": "CBO 估計，在選項 1 下，赤字於 2025 至 2034 年期間將減少 7,100 億美元（見表 1）；該選項將把擴大納保族群的聯邦醫療補助比例設為與其他參保者相同。",
+      "meaning_checks": [
+        "Preserve estimate and hypothetical option, not realized fact.",
+        "The actor reducing deficit is not explicitly named; preserve amount, time and table reference.",
+        "FMAP refers to federal medical assistance percentage; preserve comparison groups."
+      ]
+    },
+    {
+      "id": "REPORT-EVAL-03",
+      "role": "control",
+      "source_text": "Actual outcomes will depend on future legislative, administrative, and judicial actions, which could increase or decrease budget deficits.",
+      "source_url": "https://www.cbo.gov/publication/61270",
+      "source_locator": "Uncertainty of CBO’s Long-Term Projections",
+      "credit": "Congressional Budget Office, official long-term outlook",
+      "rights_url": "https://www.cbo.gov/about/privacy",
+      "reference_zh_Hant": "實際結果將取決於未來的立法、行政和司法行動；這些行動可能增加或減少預算赤字。",
+      "meaning_checks": [
+        "No written reporting predicate or named actor; retain uncertainty and both alternatives."
+      ]
+    }
+  ],
+  "adoption_review": "independent-review.json"
+}

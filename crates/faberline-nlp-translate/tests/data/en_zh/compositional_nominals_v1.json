@@ -1,0 +1,198 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two targets, one control across NWS and NPS. The NWS target includes a relative clause and coordinated product list; NPS institutional authorship needs independent confirmation. Not a minimal sentence grammar. Prior near-duplicate screening and rights review remain; no engine runs.",
+  "cases": [
+    {
+      "id": "NOM-COMP-01",
+      "role": "target",
+      "source_text": "NWSFO Phoenix meteorologists and HMTs issued 12 Severe Thunderstorm Warnings, 10 of which verified, and 24 NOWs and SPSs during the event (Table 2).",
+      "source_url": "https://www.weather.gov/media/wrh/online_publications/TAs/ta9627.pdf",
+      "location": "Western Region Technical Attachment 96-27, page 5; Jesus A. Haro and G. Douglas Green, NWSFO Phoenix",
+      "credit": "Western Region Technical Attachment 96-27, page 5; Jesus A. Haro and G. Douglas Green, NWSFO Phoenix",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Proposed first-party government-authored text; independent confirmation required.",
+      "snapshot": "sources/nws.pdf",
+      "snapshot_sha256": "c25b57e726ca7236fa4ed552dee27a3f6c2e22be386172f602611179ddaf89e4",
+      "subject": {
+        "start": 0,
+        "end": 37,
+        "text": "NWSFO Phoenix meteorologists and HMTs"
+      },
+      "subject_members": [
+        {
+          "start": 0,
+          "end": 28,
+          "text": "NWSFO Phoenix meteorologists"
+        },
+        {
+          "start": 33,
+          "end": 37,
+          "text": "HMTs"
+        }
+      ],
+      "predicate": {
+        "start": 38,
+        "end": 44,
+        "text": "issued"
+      },
+      "affected": {
+        "start": 45,
+        "end": 120,
+        "text": "12 Severe Thunderstorm Warnings, 10 of which verified, and 24 NOWs and SPSs"
+      },
+      "affected_head": {
+        "start": 68,
+        "end": 76,
+        "text": "Warnings"
+      },
+      "affected_modifiers": [
+        {
+          "start": 45,
+          "end": 47,
+          "text": "12"
+        },
+        {
+          "start": 48,
+          "end": 67,
+          "text": "Severe Thunderstorm"
+        },
+        {
+          "start": 78,
+          "end": 98,
+          "text": "10 of which verified"
+        },
+        {
+          "start": 104,
+          "end": 106,
+          "text": "24"
+        }
+      ],
+      "reference_zh_Hant": "鳳凰城國家氣象局天氣預報辦公室的氣象人員和水文氣象技術人員，在事件期間發布了 12 項嚴重雷暴警報（其中 10 項獲得驗證），以及 24 項臨近預報和特殊天氣聲明（見表 2）。",
+      "meaning_checks": [
+        "Two people groups issue multiple products; preserve qualifying relative clause, numbers, period and table reference."
+      ]
+    },
+    {
+      "id": "NOM-COMP-02",
+      "role": "target",
+      "source_text": "Rangers and volunteers planted large numbers of sea oats in an effort to stabilize dunes and help hold sand in place during extreme weather.",
+      "source_url": "https://home.nps.gov/foma/learn/historyculture/climatechange.htm",
+      "location": "National Park Service, Fort Matanzas National Monument climate page",
+      "credit": "National Park Service, Fort Matanzas National Monument climate page",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "license": "Proposed first-party government-authored text; independent confirmation required.",
+      "snapshot": "sources/nps-climate.html",
+      "snapshot_sha256": "451daffa21d895203bd02e003e6d24e3e5632d655d7f7056633404dab5597aab",
+      "subject": {
+        "start": 0,
+        "end": 22,
+        "text": "Rangers and volunteers"
+      },
+      "subject_members": [
+        {
+          "start": 0,
+          "end": 7,
+          "text": "Rangers"
+        },
+        {
+          "start": 12,
+          "end": 22,
+          "text": "volunteers"
+        }
+      ],
+      "predicate": {
+        "start": 23,
+        "end": 30,
+        "text": "planted"
+      },
+      "affected": {
+        "start": 31,
+        "end": 56,
+        "text": "large numbers of sea oats"
+      },
+      "affected_head": {
+        "start": 48,
+        "end": 56,
+        "text": "sea oats"
+      },
+      "affected_modifiers": [
+        {
+          "start": 31,
+          "end": 47,
+          "text": "large numbers of"
+        }
+      ],
+      "reference_zh_Hant": "巡護員與志工種植了大量海燕麥，希望穩定沙丘，並在極端天氣期間幫助固定沙子。",
+      "meaning_checks": [
+        "Two agent groups plant the oats; purpose contains two coordinated actions."
+      ]
+    },
+    {
+      "id": "NOM-COMP-03",
+      "role": "control",
+      "source_text": "NWSOs Tucson and Flagstaff also issued timely severe thunderstorm warnings and follow-up information for events in their county warning areas.",
+      "source_url": "https://www.weather.gov/media/wrh/online_publications/TAs/ta9627.pdf",
+      "location": "Western Region Technical Attachment 96-27, page 5; Jesus A. Haro and G. Douglas Green, NWSFO Phoenix",
+      "credit": "Western Region Technical Attachment 96-27, page 5; Jesus A. Haro and G. Douglas Green, NWSFO Phoenix",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Proposed first-party government-authored text; independent confirmation required.",
+      "snapshot": "sources/nws.pdf",
+      "snapshot_sha256": "c25b57e726ca7236fa4ed552dee27a3f6c2e22be386172f602611179ddaf89e4",
+      "subject": {
+        "start": 0,
+        "end": 26,
+        "text": "NWSOs Tucson and Flagstaff"
+      },
+      "subject_members": [
+        {
+          "start": 0,
+          "end": 12,
+          "text": "NWSOs Tucson"
+        },
+        {
+          "start": 17,
+          "end": 26,
+          "text": "Flagstaff"
+        }
+      ],
+      "predicate": {
+        "start": 32,
+        "end": 38,
+        "text": "issued"
+      },
+      "affected": {
+        "start": 39,
+        "end": 100,
+        "text": "timely severe thunderstorm warnings and follow-up information"
+      },
+      "affected_head": {
+        "start": 66,
+        "end": 74,
+        "text": "warnings"
+      },
+      "affected_modifiers": [
+        {
+          "start": 39,
+          "end": 45,
+          "text": "timely"
+        },
+        {
+          "start": 46,
+          "end": 65,
+          "text": "severe thunderstorm"
+        }
+      ],
+      "reference_zh_Hant": "土桑與旗竿市的國家氣象局辦公室也針對其轄區的事件，及時發布嚴重雷暴警報及後續資訊。",
+      "meaning_checks": [
+        "The subject names two offices, while and also coordinates two distinct objects; do not turn objects into actors."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "ebd4b869fc2a253e26710b89f4d38c38d2f8fadc333ab585d6e651eb2b34bbb2",
+    "decision": "Two targets and one whole-sentence control; full coordinated nominal and attached modifier scopes.",
+    "rights": "NWS technical attachment credits two staff at Phoenix NWSFO and uses first-party institutional event narrative; NWS public-domain guidance https://www.weather.gov/disclaimer. NPS first-party park management webpage under agency web authorship and its reuse guidance https://www.nps.gov/aboutus/disclaimer.htm. Excludes third-party photographs and any outside quotations.",
+    "scope": "The first target has two issuer groups and a coordinated product list, with a verification relative clause; retain both product types and 10-of-12, and do not assert a separate count for each of the two later product types. NOW and SPS refer to short-term forecasts and special weather statements; corroborated by NWS https://www.weather.gov/media/pih/PDF/InformationServicesGuide.pdf. The control has coordinated offices as actors and coordinated products as affected; office label is shared, not a second isolated actor.",
+    "limits": "Full-sentence translation requires period, purpose and table reference as applicable. Small convenience set, no generalization claim; public accessible JSON exact-string search found no matches, no exhaustive semantic-near duplicate screening. No engine run."
+  }
+}

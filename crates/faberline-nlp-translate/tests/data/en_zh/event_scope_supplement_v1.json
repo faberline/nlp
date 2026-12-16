@@ -1,0 +1,50 @@
+{
+  "status": "independently_adopted",
+  "limitations": "One legal opinion example, independently authored by the federal court. Role-only proposed due to nested questions and uncertain antecedents. Source attribution and prior-example dedup require independent confirmation; no engine run.",
+  "cases": [
+    {
+      "id": "SCOPE-CAAF-01",
+      "role": "role_only",
+      "source_text": "Appellant responded that he did not know if they were lying because he did not know if he was authorized to handle the checks.",
+      "source_url": "https://www.armfor.uscourts.gov/opinions/2000Term/99-0631.htm",
+      "location": "U.S. v. Jenkins, No. 99-0631, opinion of Judge Gierke, decided August 31, 2000; discussion of appellant’s testimony.",
+      "credit": "United States Court of Appeals for the Armed Forces, opinion of the Court by Judge Gierke",
+      "license": "US federal judicial opinion, government edict; independent confirmation required.",
+      "rights_url": "https://www.copyright.gov/comp3/docs/compendium.pdf",
+      "snapshot": "sources/caaf.html",
+      "snapshot_sha256": "097fbc0a134230c9068416b5c170d5f4fe02014ac49854cf57754921c21a5362",
+      "reporter": {
+        "start": 0,
+        "end": 9,
+        "text": "Appellant"
+      },
+      "reporting_predicate": {
+        "start": 10,
+        "end": 19,
+        "text": "responded"
+      },
+      "reported_claim": {
+        "start": 25,
+        "end": 59,
+        "text": "he did not know if they were lying"
+      },
+      "reason": {
+        "start": 60,
+        "end": 125,
+        "text": "because he did not know if he was authorized to handle the checks"
+      },
+      "reference_zh_Hant": "上訴人回答說，他不知道他們是否在說謊，因為他不知道自己是否有權處理那些支票。",
+      "meaning_checks": [
+        "Both lack-of-knowledge claims and the reason are attributed to appellant; do not assert that anyone lied or that he lacked authority. Preserve nested if questions and the distinction between they and he.",
+        "Because plausibly explains the first lack of knowledge, but formal attachment is not unambiguous from this isolated sentence; do not score either interpretation as uniquely established without additional evidence."
+      ],
+      "context": "Court narration summarizes the appellant’s responses to trial counsel; this sentence is not itself a direct quotation. The court records a reported answer; it does not establish either embedded proposition as true."
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "d4b2e59d34a8a9e0bd2cf6fcddc8a08342fae15d7df4d9c75e32c568d08efff0",
+    "decision": "One role-only case; no full-translation target.",
+    "source": "Official CAAF judicial opinion, court narration of testimony rather than a verbatim private quotation. Federal judicial opinion is a government edict. Snapshot hash, normalized source and scalar spans checked.",
+    "limits": "Two nested unknowns and both negatives are explicit; do not assert either embedded proposition. Because plausibly modifies outer know, but grammar permits alternate attachment; label its full source span without making that attachment an unconditional gate. Individual pronoun referents are not resolved. One source and one case, no broad claim. No engine run; no exhaustive near-duplicate screening."
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "schema": "public-development-fixture-v1",
+  "topic": "compensation_transfer_and_early_exit",
+  "status": "independently_adopted",
+  "rights_scope": "Only federal government prose is used. No third-party image or text appears in the quoted passages.",
+  "cases": [
+    {
+      "id": "COMP-TRANSFER-01",
+      "source_text": "If an agency terminates a service agreement based on management needs under 5 CFR 575.111(a) or 575.211(a), the employee is entitled to any incentive payments attributable to completed service and is entitled to retain any portion of an incentive payment he or she received that is attributable to uncompleted service.",
+      "source": {
+        "publisher": "U.S. Office of Personnel Management",
+        "title": "Fact Sheet: Recruitment and Relocation Incentive Payment and Termination Calculations",
+        "url": "https://www.opm.gov/policy-data-oversight/pay-leave/recruitment-relocation-retention-incentives/fact-sheets/payment-and-termination-calculations/",
+        "locator": "Examples of calculations upon termination of a service agreement; paragraph immediately before Example B; OPM page lines 517–518.",
+        "credit": "Office of Personnel Management (U.S. Government)",
+        "rights": "U.S. federal government work; public domain under 17 U.S.C. § 105.",
+        "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/pdf/USCODE-2023-title17-chap1-sec105.pdf"
+      },
+      "meaning_checks": [
+        "The agency is the actor that terminates the service agreement for management needs; it is not identified in this sentence as the payer.",
+        "The employee is entitled to receive incentive payments attributable to completed service.",
+        "The employee may retain any already-received portion attributable to uncompleted service. Keep this separate from the entitlement to receive payments for completed service.",
+        "The sentence contains no specific dollar amount. Preserve the cited provisions, 5 CFR 575.111(a) and 575.211(a)."
+      ],
+      "zh_Hant": "依 5 CFR 575.111(a) 或 575.211(a)，機關因管理需要終止服務協議時，員工有權取得對應已完成服務的獎勵金；員工也有權保留已領取、但對應未完成服務的獎勵金部分。",
+      "scalar_spans": {
+        "condition": {
+          "start": 0,
+          "end": 106,
+          "text": "If an agency terminates a service agreement based on management needs under 5 CFR 575.111(a) or 575.211(a)"
+        },
+        "terminating_actor": {
+          "start": 6,
+          "end": 12,
+          "text": "agency"
+        },
+        "beneficiary": {
+          "start": 108,
+          "end": 120,
+          "text": "the employee"
+        },
+        "entitlement_completed_service": {
+          "start": 108,
+          "end": 192,
+          "text": "the employee is entitled to any incentive payments attributable to completed service"
+        },
+        "retention_uncompleted_service": {
+          "start": 197,
+          "end": 318,
+          "text": "is entitled to retain any portion of an incentive payment he or she received that is attributable to uncompleted service."
+        },
+        "regulatory_citation": {
+          "start": 76,
+          "end": 106,
+          "text": "5 CFR 575.111(a) or 575.211(a)"
+        },
+        "modality": {
+          "start": 121,
+          "end": 135,
+          "text": "is entitled to"
+        }
+      }
+    },
+    {
+      "id": "COMP-TRANSFER-02",
+      "source_text": "A participant who is released for compelling personal circumstances and who completes at least 15 percent of the required term of service is eligible for a pro-rated education award.",
+      "source": {
+        "publisher": "Corporation for National and Community Service (AmeriCorps)",
+        "title": "Code of Federal Regulations, 2025, Title 45, § 2522.230(a)(2)",
+        "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title45-vol5/xhtml/CFR-2025-title45-vol5-subtitleB-chapXXV.html",
+        "locator": "§ 2522.230(a)(2), page 760 (2025 annual CFR print pagination); official HTML lines 937–940.",
+        "credit": "Corporation for National and Community Service, now AmeriCorps; federal regulation.",
+        "rights": "U.S. federal government work; public domain under 17 U.S.C. § 105.",
+        "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/pdf/USCODE-2023-title17-chap1-sec105.pdf"
+      },
+      "meaning_checks": [
+        "The participant is released early for compelling personal circumstances and completes at least 15 percent of the required term of service.",
+        "The participant is eligible for a prorated education award; eligibility is not a guarantee of payment or a stated dollar amount.",
+        "Do not imply that the participant chose to leave or that the release was formally approved; the text says the participant is released.",
+        "The sentence does not name a payer."
+      ],
+      "zh_Hant": "因重大個人因素而提前解除服務的參與者，若已完成規定服務期限至少 15%，即符合按比例領取教育獎助金的資格。",
+      "scalar_spans": {
+        "recipient": {
+          "start": 0,
+          "end": 13,
+          "text": "A participant"
+        },
+        "release_condition": {
+          "start": 14,
+          "end": 67,
+          "text": "who is released for compelling personal circumstances"
+        },
+        "threshold": {
+          "start": 72,
+          "end": 137,
+          "text": "who completes at least 15 percent of the required term of service"
+        },
+        "modality": {
+          "start": 138,
+          "end": 153,
+          "text": "is eligible for"
+        },
+        "benefit": {
+          "start": 154,
+          "end": 181,
+          "text": "a pro-rated education award"
+        }
+      }
+    },
+    {
+      "id": "COMP-TRANSFER-03",
+      "source_text": "If the agency separates the employee for conduct after 20 pay periods (280 days), the employee must repay 23.1 percent (84 days/364 days) of the incentive, or $7,033.03 ($30,446 x 23.1%).",
+      "source": {
+        "publisher": "U.S. Office of Personnel Management",
+        "title": "Fact Sheet: Recruitment and Relocation Incentive Payment and Termination Calculations",
+        "url": "https://www.opm.gov/policy-data-oversight/pay-leave/recruitment-relocation-retention-incentives/fact-sheets/payment-and-termination-calculations/",
+        "locator": "Example C, sentence 2; OPM page lines 523–524.",
+        "credit": "Office of Personnel Management (U.S. Government)",
+        "rights": "U.S. federal government work; public domain under 17 U.S.C. § 105.",
+        "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/pdf/USCODE-2023-title17-chap1-sec105.pdf"
+      },
+      "meaning_checks": [
+        "This is the near control: separation for employee conduct leads to repayment, not receipt of an additional benefit.",
+        "The employee is the one who must repay; the sentence does not explicitly name the repayment recipient.",
+        "Preserve the 23.1 percent ratio (84 days/364 days), the $7,033.03 repayment amount, and its calculation from $30,446 × 23.1%.",
+        "The condition follows 20 pay periods (280 days). “Must repay” is mandatory."
+      ],
+      "zh_Hant": "如果機關在 20 個薪期（280 天）後因員工行為而將其解僱，員工必須償還獎勵金的 23.1%（84 天／364 天），即 7,033.03 美元（30,446 美元 × 23.1%）。",
+      "scalar_spans": {
+        "condition": {
+          "start": 0,
+          "end": 80,
+          "text": "If the agency separates the employee for conduct after 20 pay periods (280 days)"
+        },
+        "debtor": {
+          "start": 24,
+          "end": 36,
+          "text": "the employee"
+        },
+        "modality": {
+          "start": 95,
+          "end": 105,
+          "text": "must repay"
+        },
+        "percentage_and_ratio": {
+          "start": 106,
+          "end": 137,
+          "text": "23.1 percent (84 days/364 days)"
+        },
+        "repayment_amount": {
+          "start": 159,
+          "end": 168,
+          "text": "$7,033.03"
+        },
+        "calculation_base": {
+          "start": 170,
+          "end": 185,
+          "text": "$30,446 x 23.1%"
+        }
+      }
+    }
+  ],
+  "adopted_source_sha256": "8206ea2fd4b3b4291601c22a806489120e0c719b176499c2f357d8be00266c70"
+}

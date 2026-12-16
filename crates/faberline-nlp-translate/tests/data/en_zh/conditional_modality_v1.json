@@ -1,0 +1,117 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two targets and one control from the same NWS publication. Target 1 contains two coordinated main clauses, with an existential plus wind event; target 2 is an imperative with postposed condition. Independent source ownership and prior-example dedup required. No engine runs.",
+  "cases": [
+    {
+      "id": "COND-MOD-01",
+      "role": "target",
+      "source_text": "If the eye of the storm passes over your area, there will be a short period of calm, but at the other side of the eye, the wind speed rapidly increases to hurricane force winds coming from the opposite direction.",
+      "source_url": "https://www.weather.gov/safety/hurricane-action",
+      "location": "NWS hurricane safety action guidance, published page.",
+      "credit": "U.S. National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Proposed agency-authored US government text; independent ownership and rights review required.",
+      "snapshot": "sources/nws.html",
+      "snapshot_sha256": "f5788ba0c56e73abb3a7d55361e2ecb94fabf46b0a1b156dcdf03ef5fa3f3d76",
+      "condition": {
+        "start": 0,
+        "end": 45,
+        "text": "If the eye of the storm passes over your area"
+      },
+      "condition_subject": {
+        "start": 3,
+        "end": 23,
+        "text": "the eye of the storm"
+      },
+      "condition_predicate": {
+        "start": 24,
+        "end": 30,
+        "text": "passes"
+      },
+      "main": {
+        "start": 47,
+        "end": 211,
+        "text": "there will be a short period of calm, but at the other side of the eye, the wind speed rapidly increases to hurricane force winds coming from the opposite direction"
+      },
+      "main_subject": {
+        "start": 119,
+        "end": 133,
+        "text": "the wind speed"
+      },
+      "reference_zh_Hant": "如果颶風眼通過你所在的地區，會有一段短暫的平靜；但在風眼的另一側，風速會迅速增強至颶風強度，風向來自相反方向。",
+      "meaning_checks": [
+        "Condition concerns the eye; main clauses concern a calm period and wind speed. Preserve contrast and direction; do not claim the eye is the wind."
+      ]
+    },
+    {
+      "id": "COND-MOD-02",
+      "role": "target",
+      "source_text": "Allow enough time to pack and inform friends and family if you need to leave your home.",
+      "source_url": "https://www.weather.gov/safety/hurricane-action",
+      "location": "NWS hurricane safety action guidance, published page.",
+      "credit": "U.S. National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Proposed agency-authored US government text; independent ownership and rights review required.",
+      "snapshot": "sources/nws.html",
+      "snapshot_sha256": "f5788ba0c56e73abb3a7d55361e2ecb94fabf46b0a1b156dcdf03ef5fa3f3d76",
+      "condition": {
+        "start": 56,
+        "end": 86,
+        "text": "if you need to leave your home"
+      },
+      "condition_subject": {
+        "start": 59,
+        "end": 62,
+        "text": "you"
+      },
+      "condition_predicate": {
+        "start": 63,
+        "end": 67,
+        "text": "need"
+      },
+      "main": {
+        "start": 0,
+        "end": 55,
+        "text": "Allow enough time to pack and inform friends and family"
+      },
+      "main_subject": null,
+      "reference_zh_Hant": "如果你需要離開住家，請預留足夠時間打包並通知親友。",
+      "meaning_checks": [
+        "Postposed condition applies to the whole instruction; implied addressee is not a named person."
+      ]
+    },
+    {
+      "id": "COND-MOD-03",
+      "role": "control",
+      "source_text": "Stay away from windows, skylights, and glass doors.",
+      "source_url": "https://www.weather.gov/safety/hurricane-action",
+      "location": "NWS hurricane safety action guidance, published page.",
+      "credit": "U.S. National Weather Service",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "license": "Proposed agency-authored US government text; independent ownership and rights review required.",
+      "snapshot": "sources/nws.html",
+      "snapshot_sha256": "f5788ba0c56e73abb3a7d55361e2ecb94fabf46b0a1b156dcdf03ef5fa3f3d76",
+      "condition": null,
+      "condition_subject": null,
+      "condition_predicate": null,
+      "main": {
+        "start": 0,
+        "end": 50,
+        "text": "Stay away from windows, skylights, and glass doors"
+      },
+      "main_subject": null,
+      "reference_zh_Hant": "請遠離窗戶、天窗和玻璃門。",
+      "meaning_checks": [
+        "Standalone instruction, not an if condition; retain all three objects."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "efd0485d6b92d5df7d97c6b0f9895d5f0795f472e63c50793d7faaa584e59ea0",
+    "reviewed_revision_sha256": "bcf8010ce0baf1143821f79d2b71f5e89876d86b37d0c4f5b2fc15d8ceaffee4",
+    "decision": "Two conditional targets and one standalone imperative control; independently reviewed source and semantics.",
+    "source_rights": "NWS first-party hurricane safety guidance, public-domain agency content under https://www.weather.gov/disclaimer. Source snapshot hash and exact Unicode spans verified.",
+    "revision": "Only COND-MOD-02 reference changed to retain sufficient time for both actions.",
+    "limits": "Same agency and publication; small nonrandom set. The instructions are not a separately expressed probabilistic or conditional recommendation. No engine measurement."
+  }
+}

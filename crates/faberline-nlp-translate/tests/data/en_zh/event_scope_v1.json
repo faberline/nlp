@@ -1,0 +1,81 @@
+{
+  "status": "independently_adopted",
+  "limitations": "One positive and one attribution control from the same federal investigator record; no independent second issuer. PDF extraction normalizes whitespace. Rights and previous-data dedup require independent review. No engine measurement.",
+  "cases": [
+    {
+      "id": "SCOPE-DEV-01",
+      "role": "target",
+      "source_text": "The pilot reported that, during the accident flight the following day, before takeoff, he did not check the trim setting because he believed the trim setting to be the same after his flight the previous day, instead of the trim setting after testing the autopilot on the ground after the flight.",
+      "source_url": "https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=.PDF&FileName=Record+of+Conversation+-+Pilot-Master.PDF&ID=40469575",
+      "location": "NTSB record of conversation, page 1, October 10, 2018.",
+      "credit": "Kate Benhoff, NTSB Air Safety Investigator; named official record",
+      "license": "Federal government record; independent authorship and rights confirmation required.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot": "sources/ntsb.pdf",
+      "snapshot_sha256": "88789ca8d4b33d081d475d845d1d66bbed4af0702341522a325b97bb175e6502",
+      "reporter": {
+        "start": 0,
+        "end": 9,
+        "text": "The pilot"
+      },
+      "reporting_predicate": {
+        "start": 10,
+        "end": 18,
+        "text": "reported"
+      },
+      "reported_event": {
+        "start": 87,
+        "end": 120,
+        "text": "he did not check the trim setting"
+      },
+      "cause": {
+        "start": 121,
+        "end": 294,
+        "text": "because he believed the trim setting to be the same after his flight the previous day, instead of the trim setting after testing the autopilot on the ground after the flight"
+      },
+      "reference_zh_Hant": "飛行員表示，在次日的事故航班起飛前，他沒有檢查配平設定，因為他認為設定與前一天飛行後相同，而不是以飛行後在地面測試自動駕駛儀後的設定為準。",
+      "meaning_checks": [
+        "The reported reason is his belief; retain not checking, before takeoff, and the two contrasted times. Do not treat the belief as fact."
+      ]
+    },
+    {
+      "id": "SCOPE-DEV-02",
+      "role": "control",
+      "source_text": "The pilot reported that there were no preimpact mechanical failures or malfunctions with the airplane that would have precluded normal operation.",
+      "source_url": "https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=.PDF&FileName=Record+of+Conversation+-+Pilot-Master.PDF&ID=40469575",
+      "location": "NTSB record of conversation, page 1, October 10, 2018.",
+      "credit": "Kate Benhoff, NTSB Air Safety Investigator; named official record",
+      "license": "Federal government record; independent authorship and rights confirmation required.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2023-title17/html/USCODE-2023-title17-chap1-sec105.htm",
+      "snapshot": "sources/ntsb.pdf",
+      "snapshot_sha256": "88789ca8d4b33d081d475d845d1d66bbed4af0702341522a325b97bb175e6502",
+      "reporter": {
+        "start": 0,
+        "end": 9,
+        "text": "The pilot"
+      },
+      "reporting_predicate": {
+        "start": 10,
+        "end": 18,
+        "text": "reported"
+      },
+      "reported_event": {
+        "start": 24,
+        "end": 144,
+        "text": "there were no preimpact mechanical failures or malfunctions with the airplane that would have precluded normal operation"
+      },
+      "cause": null,
+      "reference_zh_Hant": "飛行員表示，飛機在撞擊前沒有會妨礙正常運作的機械故障或失靈。",
+      "meaning_checks": [
+        "Negative claim is attributed to pilot; do not assert it as an independently confirmed finding."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "cca418d34b534ca2b90d0668c9f0b37c84fc5244727b51788a7f7f7db7b38260",
+    "decision": "One full-scope target and one attribution/negation control; preserve source text and spans.",
+    "rights": "NTSB record explicitly names federal air safety investigator as author of official summary; source is the investigator’s paraphrase rather than a verbatim reproduction of a private speaker’s statement. U.S. government work under 17 USC 105; quoted third-party phrases elsewhere in the document excluded.",
+    "scope": "The pilot is the reported speaker, not the investigator. The cause is his stated belief, not an independent finding. The control likewise retains attribution and limited negation.",
+    "limits": "Two cases from one record, no independent second issuer; nonrandom convenience diagnostic. Accessible public JSON exact-string search found no matches; no exhaustive near-duplicate screening. No engine run."
+  }
+}

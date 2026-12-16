@@ -4,6 +4,7 @@
 
 pub mod batch;
 pub mod conditioning;
+pub mod en_roles;
 mod en_zh;
 pub mod glossary;
 pub mod ja_zh;
@@ -308,18 +309,28 @@ fn translate_document_inner(
         }
     }
 
-    let mut permission_translations = if seq2seq.is_none()
+    let mut english_plans = if seq2seq.is_none()
         && options.target == TargetVariant::ZhHant
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
-        plan_english_permission(
+        let mut planned = plan_english_exchanges(
             &chars,
             doc,
             &inline_opaques,
             options,
             &compiled_glossary,
             &written_quotes,
-        )
+        );
+        plan_english_style(
+            &chars,
+            doc,
+            &inline_opaques,
+            options,
+            &compiled_glossary,
+            &written_quotes,
+            &mut planned,
+        );
+        planned
     } else {
         HashMap::new()
     };
@@ -343,8 +354,8 @@ fn translate_document_inner(
     let mut honorifics = ja_zh::HonorificContext::default();
 
     for (span, item) in items {
-        let permission = match item {
-            TopItem::Sentence(index) => permission_translations.remove(&index),
+        let english_plan = match item {
+            TopItem::Sentence(index) => english_plans.remove(&index),
             TopItem::BlockOpaque(_) => None,
         };
         if span.start_char > cursor {
@@ -355,10 +366,11 @@ fn translate_document_inner(
             skip_single_leading_newline = false;
             if gap_start < span.start_char {
                 let gap = &chars[gap_start..span.start_char];
-                let joins_permission_answer =
-                    permission.as_ref().is_some_and(|part| part.joins_previous)
-                        && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
-                if !joins_permission_answer {
+                let joins_exchange_answer = english_plan
+                    .as_ref()
+                    .is_some_and(|part| part.joins_previous)
+                    && gap.iter().all(|ch| matches!(ch, ' ' | '\t'));
+                if !joins_exchange_answer {
                     target_text.extend(gap);
                     target_char_pos += gap.len();
                 }
@@ -452,7 +464,7 @@ fn translate_document_inner(
                     &tokens_by_sent[si],
                     &sent_inline_opaques,
                     hinted_term,
-                    permission.map(|part| part.text),
+                    english_plan.map(|part| part.text),
                     options,
                     glossary,
                     &compiled_glossary,
@@ -830,51 +842,70 @@ fn has_one_whole_clause(doc: &Document, index: usize) -> bool {
         .eq([doc.segmentation.sentences[index].span])
 }
 
-struct PermissionTranslation {
+struct PlannedEnglishSentence {
     text: String,
     joins_previous: bool,
 }
 
 // Only plan a complete exchange. A lock or an unsupported answer anywhere in
 // it leaves every sentence on its normal route.
-fn plan_english_permission(
+fn plan_english_exchanges(
     chars: &[char],
     doc: &Document,
     inline_opaques: &[&Opaque],
     options: &TranslateOptions,
     compiled_glossary: &CompiledGlossary,
     written_quotes: &[Vec<quote_source::WrittenForm>],
-) -> HashMap<usize, PermissionTranslation> {
+) -> HashMap<usize, PlannedEnglishSentence> {
     let sentences = &doc.segmentation.sentences;
     let mut planned = HashMap::new();
     'question: for (first, question) in sentences.iter().enumerate() {
         if question.lang != Lang::En || question.span.end_char <= question.span.start_char {
             continue;
         }
-        if chars.get(question.span.end_char - 1) != Some(&'?') {
-            continue;
-        }
-
-        let mut end = first + 1;
-        let mut previous_end = question.span.end_char;
-        while let Some(answer) = sentences.get(end) {
-            if answer.paragraph != question.paragraph
-                || (answer.span.end_char > answer.span.start_char
-                    && chars.get(answer.span.end_char - 1) == Some(&'?'))
-            {
-                break;
+        let is_question = chars.get(question.span.end_char - 1) == Some(&'?');
+        let end = if is_question {
+            let mut end = first + 1;
+            let mut previous_end = question.span.end_char;
+            while let Some(answer) = sentences.get(end) {
+                if answer.paragraph != question.paragraph
+                    || (answer.span.end_char > answer.span.start_char
+                        && chars.get(answer.span.end_char - 1) == Some(&'?'))
+                {
+                    break;
+                }
+                if end - first == 3
+                    || answer.lang != Lang::En
+                    || !chars
+                        .get(previous_end..answer.span.start_char)
+                        .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
+                {
+                    continue 'question;
+                }
+                previous_end = answer.span.end_char;
+                end += 1;
             }
-            if end - first == 3
-                || answer.lang != Lang::En
-                || !chars
-                    .get(previous_end..answer.span.start_char)
-                    .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
-            {
-                continue 'question;
+            end
+        } else {
+            let lead = chars.get(question.span.start_char..question.span.start_char + 3);
+            if !matches!(lead, Some(['I' | 'i', 'F' | 'f', ' '])) {
+                continue;
             }
-            previous_end = answer.span.end_char;
-            end += 1;
-        }
+            let end = first + 3;
+            let Some(group) = sentences.get(first..end) else {
+                continue;
+            };
+            if group.iter().any(|sentence| {
+                sentence.paragraph != question.paragraph || sentence.lang != Lang::En
+            }) || group.windows(2).any(|pair| {
+                !chars
+                    .get(pair[0].span.end_char..pair[1].span.start_char)
+                    .is_some_and(|gap| gap.iter().all(|ch| matches!(ch, ' ' | '\t')))
+            }) {
+                continue;
+            }
+            end
+        };
 
         let originals: Vec<String> = sentences[first..end]
             .iter()
@@ -885,7 +916,22 @@ fn plan_english_permission(
             })
             .collect();
         let source: Vec<&str> = originals.iter().map(String::as_str).collect();
-        let Some(translated) = en_zh::permission::translate_exchange(&source) else {
+        let translated = if is_question {
+            en_zh::permission::translate_exchange(&source).or_else(|| {
+                let [question, answer] = source.as_slice() else {
+                    return None;
+                };
+                let gap =
+                    &chars[sentences[first].span.end_char..sentences[first + 1].span.start_char];
+                if !gap.iter().all(|ch| matches!(ch, ' ' | '\t')) {
+                    return None;
+                }
+                en_roles::question::translate_exchange(question, answer).map(Vec::from)
+            })
+        } else {
+            en_roles::action_sequence::translate_context(&source)
+        };
+        let Some(translated) = translated else {
             continue;
         };
         for (offset, raw_sent) in originals.iter().enumerate() {
@@ -909,7 +955,7 @@ fn plan_english_permission(
         for (offset, text) in translated.into_iter().enumerate() {
             planned.insert(
                 first + offset,
-                PermissionTranslation {
+                PlannedEnglishSentence {
                     text,
                     joins_previous: offset != 0,
                 },
@@ -917,6 +963,127 @@ fn plan_english_permission(
         }
     }
     planned
+}
+
+/// Plan a complete set of neighboring source sentences about writing style.
+fn plan_english_style(
+    chars: &[char],
+    doc: &Document,
+    inline_opaques: &[&Opaque],
+    options: &TranslateOptions,
+    compiled_glossary: &CompiledGlossary,
+    written_quotes: &[Vec<quote_source::WrittenForm>],
+    planned: &mut HashMap<usize, PlannedEnglishSentence>,
+) {
+    for (first, window) in doc.segmentation.sentences.windows(4).enumerate() {
+        let [lead, previous, focus, following] = window else {
+            continue;
+        };
+        if window.iter().enumerate().any(|(offset, sentence)| {
+            sentence.paragraph != lead.paragraph
+                || sentence.lang != Lang::En
+                || sentence.span.start_char >= sentence.span.end_char
+                || sentence.span.end_char > chars.len()
+                || planned.contains_key(&(first + offset))
+        }) || window.windows(2).any(|pair| {
+            !chars
+                .get(pair[0].span.end_char..pair[1].span.start_char)
+                .is_some_and(|gap| gap.iter().all(|ch| ch.is_whitespace()))
+        }) {
+            continue;
+        }
+        let raw = [lead, previous, focus, following].map(|sentence| {
+            chars[sentence.span.start_char..sentence.span.end_char]
+                .iter()
+                .collect::<String>()
+        });
+        let Some(translated) = en_roles::written_style::plan(raw.each_ref().map(String::as_str))
+        else {
+            continue;
+        };
+        let span = Span {
+            start_char: lead.span.start_char,
+            end_char: following.span.end_char,
+        };
+        if doc.segmentation.opaque.iter().any(|opaque| {
+            opaque.span.start_char < span.end_char && span.start_char < opaque.span.end_char
+        }) || !unquoted_context(chars, doc, span)
+            || window.iter().enumerate().any(|(offset, sentence)| {
+                let index = first + offset;
+                is_unsupported_sentence(doc, sentence.span)
+                    || !build_sentence_locks(
+                        index,
+                        chars,
+                        doc,
+                        &sentence_opaques(inline_opaques, sentence.span),
+                        &raw[offset],
+                        options,
+                        compiled_glossary,
+                        written_quotes.get(index).map_or(&[], Vec::as_slice),
+                    )
+                    .is_empty()
+            })
+        {
+            continue;
+        }
+        for (offset, text) in translated.into_iter().enumerate() {
+            planned.insert(
+                first + offset,
+                PlannedEnglishSentence {
+                    text,
+                    // The translated clauses retain their own sentence boundaries.
+                    joins_previous: false,
+                },
+            );
+        }
+    }
+}
+
+fn unquoted_context(chars: &[char], doc: &Document, span: Span) -> bool {
+    let mut closers = Vec::new();
+    for (index, &ch) in chars[..span.end_char].iter().enumerate() {
+        if index == span.start_char && !closers.is_empty() {
+            return false;
+        }
+        if !matches!(
+            ch,
+            '"' | '“' | '”' | '‘' | '’' | '「' | '」' | '『' | '』' | '\''
+        ) {
+            continue;
+        }
+        if doc
+            .segmentation
+            .opaque
+            .iter()
+            .any(|opaque| opaque.span.start_char <= index && index < opaque.span.end_char)
+        {
+            continue;
+        }
+        let follows_word = index > 0 && chars[index - 1].is_alphanumeric();
+        let precedes_word = chars.get(index + 1).is_some_and(|ch| ch.is_alphanumeric());
+        let apostrophe = matches!(ch, '\'' | '’')
+            && follows_word
+            && (precedes_word || closers.last() != Some(&ch));
+        if apostrophe {
+            continue;
+        }
+        if index >= span.start_char {
+            return false;
+        }
+        match ch {
+            '"' | '\'' if closers.last() == Some(&ch) => {
+                closers.pop();
+            }
+            '"' | '\'' => closers.push(ch),
+            '“' => closers.push('”'),
+            '‘' => closers.push('’'),
+            '「' => closers.push('」'),
+            '『' => closers.push('』'),
+            '”' | '’' | '」' | '』' if closers.pop() != Some(ch) => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1003,7 +1170,7 @@ fn translate_single_sentence(
     sent_tokens: &[&Token],
     sent_inline_opaques: &[&Opaque],
     hinted_term: Option<HintedJapaneseTerm>,
-    permission: Option<String>,
+    planned_english_text: Option<String>,
     options: &TranslateOptions,
     glossary: &TranslationGlossary,
     compiled_glossary: &CompiledGlossary,
@@ -1567,8 +1734,9 @@ fn translate_single_sentence(
         && options.source_hint.is_none_or(TargetVariant::is_en)
     {
         let translated = if lock_table.is_empty() {
-            permission
+            planned_english_text
                 .or_else(|| en_zh::translate_plain_instruction(&raw_sent))
+                .or_else(|| en_zh::recurring_entitlement::translate(&raw_sent))
                 .or_else(|| en_zh::translate_event_start(&raw_sent, sent_span, &doc.entities))
                 .or_else(|| {
                     en_zh::participant_roles::translate_past_event(
@@ -1602,12 +1770,49 @@ fn translate_single_sentence(
                 .or_else(|| {
                     en_zh::direct_speech::translate_direct_speech(&raw_sent, sent_span, sent_tokens)
                 })
+                .or_else(|| en_zh::voice_tone::translate_with_editorial_context(&raw_sent))
         } else {
-            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table).or_else(|| {
-                en_zh::participant_roles::translate_past_event(&raw_sent, sent_span, &lock_table)
-            })
+            en_zh::translate_locked_instruction(&raw_sent, sent_span, &lock_table)
+                .or_else(|| {
+                    en_zh::participant_roles::translate_past_event(
+                        &raw_sent,
+                        sent_span,
+                        &lock_table,
+                    )
+                })
+                .or_else(|| {
+                    en_zh::voice_tone::translate_locked_contrast(&raw_sent, sent_span, &lock_table)
+                })
         }
-        .or_else(|| en_zh::complete_clause::translate_clause(&raw_sent, sent_span, &lock_table));
+        .or_else(|| en_zh::complete_clause::translate_clause(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::translate::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| {
+            en_roles::grounded::translate(&raw_sent, sent_span, sentence_idx, doc, &lock_table)
+        })
+        .or_else(|| en_roles::shared::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| {
+            en_roles::transfer::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
+        })
+        .or_else(|| en_roles::scoped::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::nominal_roles::translate(&raw_sent, sent_span, &lock_table))
+        .or_else(|| en_roles::question::translate(&raw_sent, &lock_table))
+        .or_else(|| {
+            en_roles::conditional::translate(&raw_sent, sent_span, &doc.relations, &lock_table)
+        })
+        .or_else(|| en_roles::event_time::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::attributed::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::compensation::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::coordination::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::modal_limits::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::action_sequence::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::relative_scope::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::locative_relative::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::recommendation::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::movement::translate(&raw_sent, &lock_table))
+        .or_else(|| en_roles::shared_passive::translate(&raw_sent, &lock_table))
+        .or_else(|| {
+            en_roles::receipt_deadline::translate(&raw_sent, sent_span, &doc.entities, &lock_table)
+        });
         if let Some(translated) = translated {
             return finalize_sentence_outcome(
                 sentence_idx,

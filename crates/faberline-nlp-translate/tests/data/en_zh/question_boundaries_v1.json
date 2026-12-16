@@ -1,0 +1,63 @@
+{
+  "status": "independently_adopted",
+  "limitations": "Two separate-element boundary controls, not contiguous same-paragraph exchanges; original answer paragraphs continue after quoted excerpt. First uses explicit No with a general explanation, not a conditional explanation. Independent rights and dedup review required. No engine runs.",
+  "cases": [
+    {
+      "id": "QA-SUP-01",
+      "role": "boundary_control",
+      "source_text": "Can I make changes to my reserved permit using the walk-up permits campsites or zones quota?\nNo. Any modifications users make to their own permit are subject to the advanced-reservation quota, which is one-third of all that is available within the Grand Teton backcountry.",
+      "source_url": "https://www.nps.gov/grte/planyourvisit/backcountry-faqs.htm",
+      "location": "accordion button followed by separate controlled-panel paragraph; answer continues beyond excerpt",
+      "credit": "National Park Service, Grand Teton National Park",
+      "license": "Proposed federal agency prose; independent ownership and rights check required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "snapshot": "sources/nps-faq.html",
+      "snapshot_sha256": "a5692f716df246ba5e249d291a0a3d5f60fdaee73bd0ff84a84c4a47ba9409fe",
+      "extraction": "Exact first question and first answer sentence with synthetic single newline preserving the source element boundary; answer paragraph continues.",
+      "question_span": {
+        "start": 0,
+        "end": 92
+      },
+      "answer_span": {
+        "start": 93,
+        "end": 272
+      },
+      "reference_zh_Hant": "我可以使用現場申請配額的營地或區域來變更已預訂的許可證嗎？\n不行。使用者自行對許可證所做的任何修改，都受提前預訂配額限制；該配額占大提頓野地全部名額的三分之一。",
+      "meaning_checks": [
+        "Question is an accordion button; answer is a separate paragraph in its controlled panel. No same-paragraph claim. Do not invent a conditional."
+      ]
+    },
+    {
+      "id": "QA-SUP-02",
+      "role": "boundary_control",
+      "source_text": "What is Skywarn and where can I get more information?\nSkywarn is the National Weather Service (NWS) program of trained volunteer severe weather spotters.",
+      "source_url": "https://www.weather.gov/ooe/contact",
+      "location": "definition-list term followed by separate answer paragraph; answer continues beyond excerpt",
+      "credit": "National Weather Service, Omaha/Valley forecast office",
+      "license": "Proposed federal agency prose; independent ownership and rights check required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "snapshot": "sources/nws-contact.html",
+      "snapshot_sha256": "5974968eaf2af557ef5cdf8af0adebec7587bb2de0b8f95a91224edc0cb9aeba",
+      "extraction": "Exact first question and first answer sentence with synthetic single newline preserving the source element boundary; answer paragraph continues.",
+      "question_span": {
+        "start": 0,
+        "end": 53
+      },
+      "answer_span": {
+        "start": 54,
+        "end": 153
+      },
+      "reference_zh_Hant": "什麼是 Skywarn，我可以在哪裡取得更多資訊？\nSkywarn 是美國國家氣象局（NWS）受訓志工惡劣天氣觀測員計畫。",
+      "meaning_checks": [
+        "Question is a definition-list term and answer a separate paragraph. Answer defines program; it does not itself answer where to find more information."
+      ]
+    }
+  ],
+  "adoption": {
+    "draft_sha256": "9b69ecc40a216aee9d2861e6b5c5014e0b70958176f02ec4896c7e89fc3e96e0",
+    "decision": "Two separate-element boundary controls, not complete-answer or same-paragraph targets.",
+    "source_rights": "First-party NPS park administration FAQ under https://www.nps.gov/aboutus/disclaimer.htm and NWS office guidance under https://www.weather.gov/disclaimer. The excerpts exclude third-party images and quotations.",
+    "extraction": "Exact source text, except the single inserted newline represents an accordion button and its linked panel paragraph in the first case and a definition-list term and separate answer paragraph in the second. Each answer is deliberately truncated at a complete sentence; the first begins with a separate No. sentence.",
+    "limits": "Prevent invented answers or forcing cross-element pairing; do not demand a complete answer from excerpted text. Public exact-string scan found no matches; near overlap not exhaustively screened. No engine run."
+  }
+}

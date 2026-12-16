@@ -1,0 +1,153 @@
+{
+  "id": "en-zh-hant-minimum-deadline-v1",
+  "status": "independently_adopted",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "summary": "Official public instructions with minimum lead time before an event. Preserve the actor, duty, object, exact duration, reference event, and any exception.",
+  "cases": [
+    {
+      "id": "MIN-DEADLINE-01",
+      "role": "positive",
+      "case_role": "imperative_minimum_half_hour_before_closing",
+      "source_text": "Return the chairs at least 1/2 hour before the visitor center closes.",
+      "source_url": "https://www.nps.gov/grsa/planyourvisit/accessibility.htm",
+      "location": "Accessibility, sand wheelchair guidelines, the bullet about leaving ID, second sentence.",
+      "first_party_credit": "National Park Service, Great Sand Dunes National Park & Preserve.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "請最遲在遊客中心關門前半小時歸還椅子。",
+      "allowed_wording_zh_Hant": [
+        "請至少在遊客中心關門前半小時歸還椅子。"
+      ],
+      "meaning_checks": [
+        "The instruction concerns returning the chairs. The selected sentence does not specify that they are wheelchairs.",
+        "The latest return is half an hour before the visitor center closes. Earlier return is allowed.",
+        "No clock time and no named person appear in the source."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-02",
+      "role": "positive",
+      "case_role": "passive_submission_minimum_days_before_event",
+      "source_text": "Applications need to be submitted at least 30 days prior to the event.",
+      "source_url": "https://www.nps.gov/pete/permits-reservations.htm",
+      "location": "Permits & Reservations, general permit application paragraph, third sentence.",
+      "first_party_credit": "National Park Service, Petersburg National Battlefield.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "申請最遲須在活動前30天提出。",
+      "allowed_wording_zh_Hant": [
+        "申請須至少在活動前30天送交。"
+      ],
+      "meaning_checks": [
+        "Submission is required, not merely recommended. The sentence does not name a submitter.",
+        "The event anchors the deadline. The latest submission is 30 days before it.",
+        "The rule does not say business days or require submission exactly 30 days before the event."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-03",
+      "role": "positive",
+      "case_role": "fronted_minimum_with_explicit_judge_exception",
+      "source_text": "Unless the judge orders otherwise, at least 21 days before the hearing, each participating party must file a prehearing statement.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CFR-2025-title29-vol1/xhtml/CFR-2025-title29-vol1-part18-subpartA.html",
+      "location": "2025 CFR, 29 CFR §18.80(a), Time for filing, full operative sentence.",
+      "first_party_credit": "U.S. Department of Labor, Office of Administrative Law Judges; U.S. Government Publishing Office, 2025 CFR edition.",
+      "license": "Public domain in the United States, official federal regulatory text. Text used as a fixed translation example.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17-chap1-sec105.htm",
+      "runtime_reference_zh_Hant": "除非法官另有指示，各參與方最遲須在聽證會前21天提出聽證前陳述書。",
+      "allowed_wording_zh_Hant": [
+        "除非法官另有指示，每一參與方都須至少在聽證會前21天提交聽證前陳述書。"
+      ],
+      "meaning_checks": [
+        "A different order from the judge is an exception to the rule. Do not imply the judge has already made one.",
+        "Every participating party must file a prehearing statement.",
+        "The hearing is the reference event. Earlier filing is allowed."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-04",
+      "role": "positive",
+      "case_role": "passive_duty_in_business_days_before_a_proposed_start",
+      "promotes_case": "DUR-RANGE-NPS-DEADLINE-CONTROL-01",
+      "promotion_reason": "The same source was a fallback in the closed processing-duration batch. It is now a target in the minimum-lead-time batch. The older fixture is kept for provenance.",
+      "source_text": "Applications for a Permit must be submitted at least 60 business days before field activities are proposed to begin.",
+      "source_url": "https://www.nps.gov/articles/permits_information-for-applicants.htm",
+      "location": "Information for Applicants, submitting a proposal, the paragraph beginning with the minimum number of business days.",
+      "first_party_credit": "National Park Service.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "runtime_reference_zh_Hant": "許可申請最遲須在預定開始實地活動的日期前60個工作日提出。",
+      "allowed_wording_zh_Hant": [
+        "許可申請須至少在實地活動預定開始前60個工作日提出。"
+      ],
+      "meaning_checks": [
+        "Permit applications must be submitted. The sentence does not specify a submitter.",
+        "Keep business days and the proposed start of field activities as the reference point.",
+        "The latest submission is 60 business days before the proposed start. Earlier submission is allowed."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-CONTROL-01",
+      "role": "fallback_control",
+      "case_role": "conditional_up_to_early_return",
+      "source_text": "If we ask, you must return documents up to 15 minutes before closing time.",
+      "source_url": "https://www.govinfo.gov/content/pkg/CFR-2009-title36-vol3/pdf/CFR-2009-title36-vol3-sec1254-36.pdf#page=1",
+      "location": "2009 CFR, 36 CFR §1254.34(e), PDF page 1, complete text after the paragraph marker. GovInfo links this printed page under the next section, §1254.36.",
+      "first_party_credit": "U.S. National Archives and Records Administration; U.S. Government Publishing Office, 2009 CFR edition.",
+      "license": "Public domain in the United States, official federal regulatory text. Text used as a fixed translation example.",
+      "rights_url": "https://www.govinfo.gov/content/pkg/USCODE-2024-title17/html/USCODE-2024-title17-chap1-sec105.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior response. It has no target reference.",
+        "This obligation applies if asked and uses up to, not at least. Do not convert it to an unconditional minimum."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-CONTROL-02",
+      "role": "fallback_control",
+      "case_role": "listed_duration_window",
+      "source_text": "Your permit is valid only for the one-hour time listed.",
+      "source_url": "https://www.nps.gov/grte/planyourvisit/weddingcommitments.htm",
+      "location": "Weddings and Commitment Ceremonies, FAQ on arriving before or leaving after the time on the permit, second sentence of the answer.",
+      "first_party_credit": "National Park Service, Grand Teton National Park.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior response. It has no target reference.",
+        "The permit is valid during the one-hour listed period. The statement does not specify a minimum lead time."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-CONTROL-03",
+      "role": "fallback_control",
+      "case_role": "recommendation_with_maximum_lead_time",
+      "source_text": "Applicants are encouraged to start the application up to 60 days before their requested date.",
+      "source_url": "https://www.nps.gov/deva/learn/management/special-use-permits-sup.htm",
+      "location": "Special Use Permits, Applying for a Permit, Step 1, second sentence of the bullet about a complete application.",
+      "first_party_credit": "National Park Service, Death Valley National Park.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content. Page text retrieved 2026-12-07 Asia/Taipei.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior response. It has no target reference.",
+        "Encouraged is a recommendation. The sentence does not impose an obligation.",
+        "Up to 60 days gives a maximum lead time for starting the application rather than a minimum lead time for submitting it."
+      ]
+    },
+    {
+      "id": "MIN-DEADLINE-CONTROL-04",
+      "role": "fallback_control",
+      "case_role": "two_bounds_before_an_event",
+      "source_text": "Permit applications must be submitted at least 30 days, and up to twelve (12) months, before the proposed event.",
+      "source_url": "https://www.nps.gov/indu/planyourvisit/permitsandreservations.htm?fullweb=1",
+      "location": "Permits & Reservations, Special Use Permits, Permit Applications, first paragraph. Page text retrieved 2026-12-07 Asia/Taipei; the layout's nonbreaking space before must is represented as one ordinary space.",
+      "first_party_credit": "National Park Service, Indiana Dunes National Park.",
+      "license": "Public domain: first-party NPS prose with no separate notice. Excludes images and any third-party content.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "meaning_checks": [
+        "Fallback control. Keep the full prior response. It has no target reference.",
+        "The proposed event anchors both bounds. Keep both the 30-day minimum and the 12-month maximum. Do not drop either bound."
+      ]
+    }
+  ],
+  "adopted_draft_sha256": "e71d5a631f2647d6c9d8eda9b25ac2dd0d87b8e309fee77aa54c97950cac42cf",
+  "adoption_review": "https://github.com/faberline/nlp/issues/1021#issuecomment-7465966095"
+}

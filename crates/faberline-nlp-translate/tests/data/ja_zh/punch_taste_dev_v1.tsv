@@ -1,0 +1,11 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+pt01	dev	daily	taste_metaphor	このスープはパンチのある味です。	這碗湯的味道很有勁。	這碗湯的風味很強烈。
+pt02	dev	expository	taste_metaphor	このソースはパンチのある風味が特徴です。	這款醬料的特色是風味很有勁。	這款醬料的風味很突出。
+pt03	dev	daily	physical_punch	ボクサーは右のパンチを相手に当てました。	拳擊手用右拳打中對手。	拳擊手以右拳擊中對手。
+pt04	dev	daily	physical_punch	彼女は防具を着け、練習用の袋にパンチを一発打ち込みました。	她戴好護具，朝練習用的沙包打了一拳。	她戴上護具，向訓練沙包揮出一拳。
+pt05	dev	expository	literal_quote	記録には「パンチ」という言葉がそのまま残っています。	記錄中仍原樣保留「パンチ」這個詞。	記錄裡仍保留「パンチ」這個詞。
+pt06	dev	daily	literal_quote	子どもは紙に「パンチ」と書き、その文字を消しませんでした。	孩子在紙上寫了「パンチ」，而且沒有把這個詞擦掉。	孩子在紙上寫下「パンチ」，沒有擦掉這個詞。
+pt07	dev	daily	acid_adnominal	このスープは酸味のある味が特徴です。	這碗湯的特色是帶有酸味。	這碗湯以酸味為特色。
+pt08	dev	daily	acid_adnominal	この料理には酸味のあるソースを使います。	這道料理會使用帶有酸味的醬汁。	這道菜使用帶酸味的醬汁。
+pt09	dev	business	nonfood_adnominal_control	経験のある担当者が手順を説明します。	有經驗的負責人會說明步驟。	具備經驗的承辦人會說明流程。
+pt10	dev	daily	nonfood_adnominal_control	彼は目的のある質問をしました。	他提出了一個有明確目的的問題。	他問了一個目的明確的問題。

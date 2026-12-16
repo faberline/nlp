@@ -885,7 +885,9 @@ fn plan_english_permission(
             })
             .collect();
         let source: Vec<&str> = originals.iter().map(String::as_str).collect();
-        let Some(translated) = en_zh::permission::translate_exchange(&source) else {
+        let Some(translated) = en_zh::permission::translate_exchange(&source)
+            .or_else(|| en_zh::faq::translate_exchange(&source))
+        else {
             continue;
         };
         for (offset, raw_sent) in originals.iter().enumerate() {

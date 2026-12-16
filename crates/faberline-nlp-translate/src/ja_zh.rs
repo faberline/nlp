@@ -23,6 +23,7 @@ mod common_noun_sense;
 mod completion_time_approval;
 mod confirmation_necessity;
 mod confirmation_notice;
+mod consult_relative;
 mod copular_time;
 mod counted_object;
 mod course_duration;
@@ -65,6 +66,7 @@ mod payment_potential;
 mod permitted_channel_scope;
 mod phone_focus;
 mod phone_recipient;
+mod quoted_mention;
 pub(crate) use payment_potential::{FareRoles, fare_roles_for_sentence};
 mod passive_agent;
 mod personal_loan;
@@ -771,6 +773,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if let Some(definition) = honorifics.definition(&atoms, lock_table, names_enabled) {
         return definition.render(doc, sentence_idx, target);
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = consult_relative::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
     }
     // A reported or deadline-bounded prohibition is put together from its
     // parts, each translated by the ordinary pipeline.
@@ -1524,6 +1532,20 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             &doc_clauses,
         )
+        .or_else(|| {
+            quoted_mention::render(doc, sentence_idx, chars, lock_table).or_else(|| {
+                // A glossary can merge the quoted mention's outer grammar into
+                // one token. Verify its source links using the unhinted view.
+                if !matches!(chars.get(sent_span.start_char), Some('「' | '『')) {
+                    return None;
+                }
+                let source = unhinted_source()?;
+                if source.segmentation.sentences.get(sentence_idx)?.span != sent_span {
+                    return None;
+                }
+                quoted_mention::render(source, sentence_idx, chars, lock_table)
+            })
+        })
         .or_else(|| {
             ordinary_quote::reading_for_meaning(
                 &segments,

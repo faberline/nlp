@@ -88,6 +88,21 @@ fn person_name(person: &[Atom]) -> Option<String> {
 }
 
 fn relative_topic(prefix: &[Atom], consult: &Atom, can: &Atom, ability: &str) -> Option<String> {
+    if let [time, rest @ ..] = prefix
+        && linked(time, "advmod", can)
+    {
+        let tense = if ability.starts_with("當時") {
+            MatrixTense::Past
+        } else {
+            MatrixTense::Present
+        };
+        let time = matrix_time(&prefix[..1], can, can, tense)?;
+        let ability = ability.strip_prefix("當時").unwrap_or(ability);
+        return Some(format!(
+            "{time}{}",
+            relative_topic(rest, consult, can, ability)?
+        ));
+    }
     if let Some(index) = prefix.iter().position(|a| a.surface == "が") {
         let (person, rest) = prefix.split_at(index);
         let [ga, topic @ ..] = rest else { return None };
@@ -122,6 +137,63 @@ fn actor_and_topic<'a>(
     Some((name, topic))
 }
 
+#[derive(Clone, Copy)]
+enum MatrixTense {
+    Present,
+    Past,
+    Negative,
+    PastNegative,
+}
+
+fn matrix_tense(aux: &[Atom], root: &Atom) -> Option<MatrixTense> {
+    if aux.iter().any(|a| !linked(a, "aux", root)) {
+        return None;
+    }
+    use MatrixTense::*;
+    match aux {
+        [] => Some(Present),
+        [a] if a.surface == "ます" => Some(Present),
+        [a] if a.surface == "た" => Some(Past),
+        [a] if a.surface == "ない" => Some(Negative),
+        [a, b] if a.surface == "まし" && b.surface == "た" => Some(Past),
+        [a, b] if a.surface == "なかっ" && b.surface == "た" => Some(PastNegative),
+        [a, b] if a.surface == "ませ" && b.surface == "ん" => Some(Negative),
+        [a, b, c, d]
+            if a.surface == "ませ"
+                && b.surface == "ん"
+                && c.surface == "でし"
+                && d.surface == "た" =>
+        {
+            Some(PastNegative)
+        }
+        _ => None,
+    }
+}
+
+fn matrix_time(
+    adverbs: &[Atom],
+    root: &Atom,
+    action: &Atom,
+    tense: MatrixTense,
+) -> Option<&'static str> {
+    match adverbs {
+        [] => Some(""),
+        [a] if linked(a, "advmod", root) || linked(a, "advmod", action) => {
+            match a.surface.as_str() {
+                "昨日" => Some("昨天"),
+                "今日" => Some("今天"),
+                "明日" => Some("明天"),
+                "後で" if matches!(tense, MatrixTense::Past | MatrixTense::PastNegative) => {
+                    Some("後來")
+                }
+                "後で" => Some("稍後"),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
 fn render_found(
     atoms: &[Atom],
     prefix: &[Atom],
@@ -132,22 +204,34 @@ fn render_found(
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
     let (consult, can, partner, ability, consumed) = relative_partner(rest)?;
-    let [wo, found, past, end] = &rest[consumed..] else {
+    let [wo, after_wo @ ..] = &rest[consumed..] else {
         return None;
     };
+    let found_index = after_wo.iter().position(|a| a.deprel == "root")?;
+    let (adverbs, found_and_tail) = after_wo.split_at(found_index);
+    let [found, tail @ ..] = found_and_tail else {
+        return None;
+    };
+    let (end, aux) = tail.split_last()?;
     if !linked(partner, "obj", found)
         || wo.surface != "を"
         || !linked(wo, "case", partner)
         || found.lemma.as_deref() != Some("見つける")
         || found.deprel != "root"
         || found.head.is_some()
-        || past.surface != "た"
-        || !linked(past, "aux", found)
         || end.surface != "。"
         || !linked(end, "punct", found)
     {
         return None;
     }
+    let tense = matrix_tense(aux, found)?;
+    let time = matrix_time(adverbs, found, found, tense)?;
+    let verb = match tense {
+        MatrixTense::Present => "找到",
+        MatrixTense::Past => "找到了",
+        MatrixTense::Negative => "不會找到",
+        MatrixTense::PastNegative => "沒有找到",
+    };
     let (owner, topic) = actor_and_topic(prefix, found, can)?;
     let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
     let noun = partner_word(partner);
@@ -155,7 +239,7 @@ fn render_found(
     render_clause_parts(
         doc,
         sentence,
-        [(span, format!("{owner}找到了{relative}{noun}。"))],
+        [(span, format!("{owner}{time}{verb}{relative}{noun}。"))],
     )
 }
 
@@ -169,29 +253,58 @@ fn render_search(
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
     let (consult, can, partner, ability, consumed) = relative_partner(rest)?;
-    let [wo, search, te, root, tail @ ..] = &rest[consumed..] else {
+    let [wo, after_wo @ ..] = &rest[consumed..] else {
+        return None;
+    };
+    let search_index = after_wo
+        .iter()
+        .position(|a| a.lemma.as_deref() == Some("探す"))?;
+    let (adverbs, search_and_tail) = after_wo.split_at(search_index);
+    let [search, tail @ ..] = search_and_tail else {
         return None;
     };
     if !linked(partner, "obj", search)
         || wo.surface != "を"
         || !linked(wo, "case", partner)
         || search.lemma.as_deref() != Some("探す")
-        || !linked(search, "advcl", root)
-        || te.surface != "て"
-        || !linked(te, "mark", search)
-        || root.lemma.as_deref() != Some("いる") && root.surface != "いる"
-        || root.deprel != "root"
-        || root.head.is_some()
     {
         return None;
     }
+    let (root, tail, progressive) = if search.deprel == "root" && search.head.is_none() {
+        (search, tail, false)
+    } else {
+        let [te, root, tail @ ..] = tail else {
+            return None;
+        };
+        if !linked(search, "advcl", root)
+            || te.surface != "て"
+            || !linked(te, "mark", search)
+            || (root.lemma.as_deref() != Some("いる") && root.surface != "いる")
+            || root.deprel != "root"
+            || root.head.is_some()
+        {
+            return None;
+        }
+        (root, tail, true)
+    };
     let (end, aux) = tail.split_last()?;
-    if end.surface != "。"
-        || !linked(end, "punct", root)
-        || !(aux.is_empty() || matches!(aux, [a] if a.surface == "ます" && linked(a, "aux", root)))
-    {
+    if end.surface != "。" || !linked(end, "punct", root) {
         return None;
     }
+    let tense = matrix_tense(aux, root)?;
+    let time = matrix_time(adverbs, root, search, tense)?;
+    let verb = match (progressive, tense) {
+        (true, MatrixTense::Present) => "正在找",
+        (true, MatrixTense::Past) if !time.is_empty() => "正在找",
+        (true, MatrixTense::Past) => "當時正在找",
+        (true, MatrixTense::Negative) => "沒有在找",
+        (true, MatrixTense::PastNegative) if !time.is_empty() => "沒有在找",
+        (true, MatrixTense::PastNegative) => "當時沒有在找",
+        (false, MatrixTense::Present) => "找",
+        (false, MatrixTense::Past) => "找了",
+        (false, MatrixTense::Negative) => "不找",
+        (false, MatrixTense::PastNegative) => "沒有找",
+    };
     let (owner, topic) = actor_and_topic(prefix, root, can)?;
     let relative = format!("{}的", relative_topic(topic, consult, can, ability)?);
     let noun = partner_word(partner);
@@ -199,7 +312,7 @@ fn render_search(
     render_clause_parts(
         doc,
         sentence,
-        [(span, format!("{owner}正在找{relative}{noun}。"))],
+        [(span, format!("{owner}{time}{verb}{relative}{noun}。"))],
     )
 }
 
@@ -1232,6 +1345,102 @@ mod tests {
             output.contains("「指定詞できる指定人物」是指定範例的一部分"),
             "{output}"
         );
+    }
+
+    #[test]
+    fn mention_copula_keeps_polarity_time_and_question() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "「相談できる人」は入力例の一部ではありません。",
+                "「相談できる人」不是輸入範例的一部分",
+            ),
+            (
+                "「相談できる人」は入力例の一部でした。",
+                "「相談できる人」曾是輸入範例的一部分",
+            ),
+            (
+                "「相談できる人」は入力例の一部ですか。",
+                "「相談できる人」是輸入範例的一部分嗎",
+            ),
+            (
+                "「明日は休み」は例文の一部ではありませんでしたか。",
+                "「明日は休み」當時不是例句的一部分嗎",
+            ),
+            (
+                "「明日は休み」は例文の一部ではない。",
+                "「明日は休み」不是例句的一部分",
+            ),
+            (
+                "「明日は休み」は例文の一部だった。",
+                "「明日は休み」曾是例句的一部分",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn mention_outer_partial_locks_keep_the_rest_of_the_sentence() {
+        for (source, target, expected) in [
+            ("入力", "指定範圍", "「相談できる人」是指定範圍範例的一部分"),
+            ("一部", "指定一部", "「相談できる人」是輸入範例的指定一部"),
+        ] {
+            let mut glossary = TranslationGlossary::new();
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+            let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn search_and_find_keep_matrix_tense_and_polarity() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("相談できる相手を探していない。", "沒有在找可以商量的對象"),
+            ("相談できる人を探していた。", "當時正在找可以商量的人"),
+            ("相談できる相手を見つけなかった。", "沒有找到可以商量的對象"),
+            (
+                "私は相談できる人を見つけなかった。",
+                "我沒有找到可以商量的人",
+            ),
+            (
+                "彼が相談できる相手を探していなかった。",
+                "當時沒有在找他可以商量的對象",
+            ),
+            (
+                "私は彼女が相談できる人を見つけなかった。",
+                "我沒有找到她可以商量的人",
+            ),
+            (
+                "相談できる相手を昨日見つけなかった。",
+                "昨天沒有找到可以商量的對象",
+            ),
+            (
+                "私は相談できる相手を探しませんでした。",
+                "我沒有找可以商量的對象",
+            ),
+            ("相談できる人を探さない。", "不找可以商量的人"),
+            ("相談できる人を探した。", "找了可以商量的人"),
+            ("相談できる人を昨日探していた。", "昨天正在找可以商量的人"),
+            (
+                "私は相談できる人を昨日探していなかった。",
+                "我昨天沒有在找可以商量的人",
+            ),
+            (
+                "私は昨日相談できなかった相手を探していた。",
+                "我當時正在找昨天無法商量的對象",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
     }
 
     #[test]

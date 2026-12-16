@@ -1,0 +1,121 @@
+{
+  "id": "en-zh-hant-recurring-credit-report-entitlement-v1",
+  "status": "independently_adopted",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1031",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "adopted_anchor": "DATE-QUANTITY-01 in en-zh-hant-broad-comparison-v1",
+  "cases": [
+    {
+      "id": "DATE-QUANTITY-01",
+      "role": "positive",
+      "source_text": "The law entitles you to one free copy of your credit report from each of the three nationwide credit reporting companies every 12 months.",
+      "source_sha256": "4d86860434a08b523211b3fa72e2a0d35b2f92afdaac5473adbef4098f0e82a1",
+      "source_url": "https://consumer.ftc.gov/media/79865",
+      "location": "Transcript, second paragraph, second sentence. Source and primary reference are unchanged from the adopted broad fixture.",
+      "first_party_credit": "U.S. Federal Trade Commission",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://search.ftc.gov/policy-notices/website-policy",
+      "meaning_checks": [
+        "Preserve one free report from each company every 12 months.",
+        "The frequency applies separately to each of the three companies.",
+        "Do not claim this is an annual maximum on other voluntary services."
+      ],
+      "runtime_reference_zh_Hant": "法律保障你每 12 個月可從三家全國性信用報告公司各免費取得一份信用報告。"
+    },
+    {
+      "id": "RECUR-ENTITLEMENT-02",
+      "role": "positive",
+      "source_text": "You can get one free credit report from each of the big three credit reporting companies every 12 months.",
+      "source_sha256": "231221f25bb39f8d0114785f6d4c09469dc7db606adca81c62bc67bf6bd6c511",
+      "source_url": "https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/understand-your-credit-score/",
+      "location": "Your credit report matters as much as your score, second paragraph, first sentence.",
+      "first_party_credit": "U.S. Consumer Financial Protection Bureau",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
+      "meaning_checks": [
+        "Keep one free credit report for the reader from each provider in the set.",
+        "Keep the recurring period. Do not present this statement as a limit on other programs.",
+        "Keep the three major companies and do not add a legal source."
+      ],
+      "runtime_reference_zh_Hant": "你每 12 個月可向三大信用報告公司各免費取得一份信用報告。"
+    },
+    {
+      "id": "RECUR-ENTITLEMENT-03",
+      "role": "positive",
+      "source_text": "You are entitled to get a free credit report annually from each of the nationwide credit reporting companies.",
+      "source_sha256": "ac14d37559cc922f49ed066dc73e27a55f66b361ed00e5df6a266eaf1f34b389",
+      "source_url": "https://www.consumerfinance.gov/ask-cfpb/do-i-have-to-pay-for-my-credit-score-en-1265/",
+      "location": "Free credit reports, first sentence. The narrow non-breaking spaces around 'free credit report' are normalized to ASCII spaces.",
+      "first_party_credit": "U.S. Consumer Financial Protection Bureau",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
+      "meaning_checks": [
+        "Keep one free credit report for the reader from each provider in the set.",
+        "Keep the recurring period. Do not present this statement as a limit on other programs.",
+        "Keep the explicit right, annual period and nationwide scope. The sentence gives no number of providers."
+      ],
+      "runtime_reference_zh_Hant": "你有權每年向各家全國性信用報告公司免費取得一份信用報告。"
+    },
+    {
+      "id": "RECUR-ENTITLEMENT-04",
+      "role": "positive",
+      "source_text": "You are entitled to a free credit report every 12 months from each of the three nationwide consumer reporting companies—Equifax, TransUnion, and Experian.",
+      "source_sha256": "39af9b7c1110ca57afeeb1ab20b041ee7de7b09df637cebf93db25abfcc17777",
+      "source_url": "https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/consumer-reporting-companies/",
+      "location": "Resources to take action, How to request a report, second paragraph, first sentence.",
+      "first_party_credit": "U.S. Consumer Financial Protection Bureau",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
+      "meaning_checks": [
+        "Keep one free credit report for the reader from each provider in the set.",
+        "Keep the recurring period. Do not present this statement as a limit on other programs.",
+        "Keep all three named providers in source order. Preserve the right and the 12-month period."
+      ],
+      "runtime_reference_zh_Hant": "你有權每 12 個月向三家全國性消費者報告公司各免費取得一份信用報告，這三家公司是 Equifax、TransUnion 和 Experian。"
+    },
+    {
+      "id": "RECUR-CONTROL-01",
+      "role": "fallback_control",
+      "source_text": "You can view your credit reports online for free once a week.",
+      "source_sha256": "c505b30407086ee02b38e490ee646b6dc7d66a0962ad051c63201d9a7c62b28e",
+      "source_url": "https://www.consumerfinance.gov/ask-cfpb/how-do-i-get-a-free-copy-of-my-credit-reports-en-5/",
+      "location": "Where can I get a credit report, first sentence after the mailing address.",
+      "first_party_credit": "U.S. Consumer Financial Protection Bureau",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
+      "meaning_checks": [
+        "Weekly online access is separate from the yearly right. Do not infer a count per company."
+      ]
+    },
+    {
+      "id": "RECUR-CONTROL-02",
+      "role": "fallback_control",
+      "source_text": "This company will provide one free credit report every 12 months if you request it.",
+      "source_sha256": "9f788e35520b77b7e5c1c2ec15de4896061e81520b3e488661b72ec599dc8c59",
+      "source_url": "https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/consumer-reporting-companies/companies-list/equifax/",
+      "location": "Equifax, Contact this company to request your report, first bullet, first sentence.",
+      "first_party_credit": "U.S. Consumer Financial Protection Bureau",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://www.consumerfinance.gov/privacy/website-privacy-policy/",
+      "meaning_checks": [
+        "This is one company and a request condition. Do not add other providers or remove the condition."
+      ]
+    },
+    {
+      "id": "RECUR-CONTROL-03",
+      "role": "fallback_control",
+      "source_text": "You must ask for your report within 60 days of getting the notice.",
+      "source_sha256": "fee8b4804267b9235840de14e5cb933a9458c18bcc43861f06934ff5c75802fd",
+      "source_url": "https://consumer.ftc.gov/articles/free-credit-reports",
+      "location": "Are there other ways to get a free report, first bullet, second sentence.",
+      "first_party_credit": "U.S. Federal Trade Commission",
+      "license": "Public domain: first-party U.S. federal government text.",
+      "rights_url": "https://search.ftc.gov/policy-notices/website-policy",
+      "meaning_checks": [
+        "This is a deadline relative to receiving a notice. Do not turn it into a recurring period."
+      ]
+    }
+  ],
+  "reviewed_draft_sha256": "253d2e836c67eb6e5320d8c473a8801908b64424b994cd78e32d0c07b38188bd"
+}

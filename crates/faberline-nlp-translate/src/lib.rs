@@ -30,7 +30,8 @@ use crate::conditioning::{
     build_sentence_conditioning, format_control_prefix, partition_clause_windows,
 };
 pub use crate::en_zh::complete_clause::{
-    EnglishClauseMode, EnglishClauseRoles, analyze_english_clause,
+    EnglishClauseMode, EnglishClauseRoles, EnglishPassiveMode, EnglishPassiveRoles,
+    analyze_english_clause, analyze_english_passive_clause,
 };
 use crate::glossary::{CompiledGlossary, format_entity_for_target};
 use crate::lock::{LockOrigin, SpanLockTable};

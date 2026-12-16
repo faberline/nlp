@@ -1,0 +1,449 @@
+{
+  "schema": "faberline.nlp.en-zh.passive-roles.dev.v1",
+  "status": "independently_adopted",
+  "adoption": "https://github.com/faberline/nlp/issues/1068#issuecomment-7486862060",
+  "adopted_draft_sha256": [
+    "a1da339377675116c055d690ae411e7216b473c6e76e4db219856d69c1d53285",
+    "ea8e1b08f7426e19d987d98cc188cc2e0aba5afe64aa8a5c048a2ef38a318c2b"
+  ],
+  "notes": "Credited text from public U.S. federal agency guidance. The CDC page is freely available. Use carries no agency endorsement.",
+  "cases": [
+    {
+      "id": "PASS-DRAFT-01",
+      "role": "control",
+      "source_text": "A warning is issued when a hazardous weather or hydrologic event is occurring, is imminent, or has a very high probability of occurring.",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=Warning",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "a9eeb4eb03aed98e8ded804452422a2ce8f4479b721402b8a31844b0a5863d7a",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 9,
+        "text": "A warning"
+      },
+      "predicate": {
+        "start": 10,
+        "end": 19,
+        "text": "is issued"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "警報會在危險天氣或水文事件正在發生、即將發生或極有可能發生時發布。",
+      "meaning_checks": [
+        "Retain all three alternative circumstances; publisher is unspecified."
+      ],
+      "control_reason": "Finite subordinate clause or coordinated clause is outside this atomic scope.",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-02",
+      "role": "target",
+      "source_text": "A warning is used for conditions posing a threat to life or property.",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=Warning",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "a9eeb4eb03aed98e8ded804452422a2ce8f4479b721402b8a31844b0a5863d7a",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 9,
+        "text": "A warning"
+      },
+      "predicate": {
+        "start": 10,
+        "end": 17,
+        "text": "is used"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "警報用於對生命或財產構成威脅的情況。",
+      "meaning_checks": [
+        "User is unspecified; threat can be to life or to property, without requiring both."
+      ]
+    },
+    {
+      "id": "PASS-DRAFT-03",
+      "role": "target",
+      "source_text": "A Severe Thunderstorm Watch is issued by the Storm Prediction Center in Norman, Oklahoma.",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=storm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws-storm.html",
+      "source_snapshot_sha256": "80b8e774daa1f283d742b31c134e5d5a316d69805e2f721dd832d465f6449996",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 27,
+        "text": "A Severe Thunderstorm Watch"
+      },
+      "predicate": {
+        "start": 28,
+        "end": 37,
+        "text": "is issued"
+      },
+      "explicit_agent": {
+        "start": 41,
+        "end": 68,
+        "text": "the Storm Prediction Center"
+      },
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "奧克拉荷馬州諾曼的風暴預報中心發布嚴重雷暴監視通報。",
+      "meaning_checks": [
+        "The center issues the watch; preserve location."
+      ]
+    },
+    {
+      "id": "PASS-DRAFT-04",
+      "role": "control",
+      "source_text": "Storm summaries will not be issued for storms that enter the coast of Mexico and do not pose an immediate flash flood threat to the coterminous United States.",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=storm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws-storm.html",
+      "source_snapshot_sha256": "80b8e774daa1f283d742b31c134e5d5a316d69805e2f721dd832d465f6449996",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 15,
+        "text": "Storm summaries"
+      },
+      "predicate": {
+        "start": 16,
+        "end": 34,
+        "text": "will not be issued"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "future modal negative",
+      "reference_zh_Hant": "對於進入墨西哥海岸且未對美國本土構成立即暴洪威脅的風暴，不會發布風暴摘要。",
+      "meaning_checks": [
+        "Do not assert agency; both conditions modify storms."
+      ],
+      "control_reason": "Finite subordinate clause or coordinated clause is outside this atomic scope.",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-06",
+      "role": "control",
+      "source_text": "The buildings and horse corral were constructed in 1933-34 by the Civilian Conservation Corps and are listed on the National Register of Historic Places.",
+      "source_url": "https://www.nps.gov/places/high-bridge.htm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Park Service",
+      "source_snapshot": "sources/nps.html",
+      "source_snapshot_sha256": "041c94dda020402922f422cf903e0f5056848a6cd12ef2097c959e85388f14f1",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "subject": {
+        "start": 0,
+        "end": 30,
+        "text": "The buildings and horse corral"
+      },
+      "predicate": {
+        "start": 31,
+        "end": 47,
+        "text": "were constructed"
+      },
+      "explicit_agent": {
+        "start": 62,
+        "end": 93,
+        "text": "the Civilian Conservation Corps"
+      },
+      "voice": "passive",
+      "tense": "past and present",
+      "reference_zh_Hant": "這些建築及馬圍欄由民間保育團於 1933 至 1934 年建造，並列入美國國家史蹟名錄。",
+      "meaning_checks": [
+        "Two coordinated subjects and a second predicate; retain years and listed status."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-07",
+      "role": "control",
+      "source_text": "They are usually issued for a duration of 4 to 8 hours.",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=storm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws-storm.html",
+      "source_snapshot_sha256": "80b8e774daa1f283d742b31c134e5d5a316d69805e2f721dd832d465f6449996",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 4,
+        "text": "They"
+      },
+      "predicate": {
+        "start": 5,
+        "end": 23,
+        "text": "are usually issued"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "它們的效期通常為四至八小時。",
+      "meaning_checks": [
+        "The referent requires prior context; retain usual validity duration, do not infer a named subject."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-08",
+      "role": "control",
+      "source_text": "Summaries will be issued at 0100, 0700, 1300, and 1900 Eastern Daylight Time (EDT).",
+      "source_url": "https://forecast.weather.gov/glossary.php?word=storm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Weather Service",
+      "source_snapshot": "sources/nws-storm.html",
+      "source_snapshot_sha256": "80b8e774daa1f283d742b31c134e5d5a316d69805e2f721dd832d465f6449996",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "subject": {
+        "start": 0,
+        "end": 9,
+        "text": "Summaries"
+      },
+      "predicate": {
+        "start": 10,
+        "end": 24,
+        "text": "will be issued"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "future modal",
+      "reference_zh_Hant": "摘要將於美東夏令時間（EDT）的 0100、0700、1300 及 1900 發布。",
+      "meaning_checks": [
+        "Keep four time values and timezone; actor is unspecified."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-09",
+      "role": "target",
+      "source_text": "Ocmulgee National Monument was established by Congress.",
+      "source_url": "https://www.nps.gov/articles/000/antiquities-act-land-managers.htm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Park Service",
+      "source_snapshot": "sources/nps-antiquities.html",
+      "source_snapshot_sha256": "29dc388c4658b73b8948bb60f8dbe7a8c3cb118ae3a49c441b1fcfc3074f83d4",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "subject": {
+        "start": 0,
+        "end": 26,
+        "text": "Ocmulgee National Monument"
+      },
+      "predicate": {
+        "start": 27,
+        "end": 42,
+        "text": "was established"
+      },
+      "explicit_agent": {
+        "start": 46,
+        "end": 54,
+        "text": "Congress"
+      },
+      "voice": "passive",
+      "tense": "past",
+      "reference_zh_Hant": "奧克馬爾吉國家紀念區由國會設立。",
+      "meaning_checks": [
+        "The explicit agent is Congress."
+      ]
+    },
+    {
+      "id": "PASS-DRAFT-10",
+      "role": "target",
+      "source_text": "The NNL Program was established in 1962 using authority from the Historic Sites Act of 1935.",
+      "source_url": "https://www.nps.gov/subjects/nnlandmarks/faq.htm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Park Service",
+      "source_snapshot": "sources/nps-faq.html",
+      "source_snapshot_sha256": "a6602a6e8913086f04024880590ead602c272260802dafb7142eadaf8b1f506b",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "subject": {
+        "start": 0,
+        "end": 15,
+        "text": "The NNL Program"
+      },
+      "predicate": {
+        "start": 16,
+        "end": 31,
+        "text": "was established"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "past",
+      "reference_zh_Hant": "NNL 計畫依據 1935 年《歷史遺址法》的授權，於 1962 年設立。",
+      "meaning_checks": [
+        "Do not infer an agent; preserve both years and authority."
+      ]
+    },
+    {
+      "id": "PASS-DRAFT-11",
+      "role": "target",
+      "source_text": "The first NNLs were designated in 1964.",
+      "source_url": "https://www.nps.gov/subjects/nnlandmarks/faq.htm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Park Service",
+      "source_snapshot": "sources/nps-faq.html",
+      "source_snapshot_sha256": "a6602a6e8913086f04024880590ead602c272260802dafb7142eadaf8b1f506b",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "subject": {
+        "start": 0,
+        "end": 14,
+        "text": "The first NNLs"
+      },
+      "predicate": {
+        "start": 15,
+        "end": 30,
+        "text": "were designated"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "past",
+      "reference_zh_Hant": "首批 NNL 於 1964 年指定。",
+      "meaning_checks": [
+        "Keep first and the year; agent unspecified."
+      ]
+    },
+    {
+      "id": "PASS-DRAFT-12",
+      "role": "control",
+      "source_text": "The NNL Program is managed by the National Park Service, which is part of the Department of the Interior.",
+      "source_url": "https://www.nps.gov/subjects/nnlandmarks/faq.htm",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "National Park Service",
+      "source_snapshot": "sources/nps-faq.html",
+      "source_snapshot_sha256": "a6602a6e8913086f04024880590ead602c272260802dafb7142eadaf8b1f506b",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "subject": {
+        "start": 0,
+        "end": 15,
+        "text": "The NNL Program"
+      },
+      "predicate": {
+        "start": 16,
+        "end": 26,
+        "text": "is managed"
+      },
+      "explicit_agent": {
+        "start": 30,
+        "end": 55,
+        "text": "the National Park Service"
+      },
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "NNL 計畫由國家公園管理局管理，該局隸屬內政部。",
+      "meaning_checks": [
+        "The relative clause describes the agency, not the program."
+      ],
+      "control_reason": "Finite subordinate clause or coordinated clause is outside this atomic scope.",
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "PASS-DRAFT-13",
+      "role": "control",
+      "source_text": "Several surveys, such as the American Time Use Survey, are conducted by phone.",
+      "source_url": "https://www.census.gov/programs-surveys/surveyhelp/we-conduct-surveys.html",
+      "location": "Agency page body; locate exact sentence.",
+      "credit": "U.S. Census Bureau",
+      "source_snapshot": "sources/census-how.html",
+      "source_snapshot_sha256": "1c470e25d750a66b8c90922a6cd72958db9ab39cd79703a0075f8ff102dc8e45",
+      "license": "U.S. federal agency first-party text, proposed public domain; independent confirmation required.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "subject": {
+        "start": 0,
+        "end": 53,
+        "text": "Several surveys, such as the American Time Use Survey"
+      },
+      "predicate": {
+        "start": 55,
+        "end": 68,
+        "text": "are conducted"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "tense": "present",
+      "reference_zh_Hant": "數項調查，例如美國時間使用調查，透過電話進行。",
+      "meaning_checks": [
+        "By phone specifies method, not actor; preserve example and quantity."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "CDC-SUP-01",
+      "role": "target",
+      "source_text": "The recommendation form must be submitted by the application deadline.",
+      "source_url": "https://www.cdc.gov/science-ambassador/applicants/application.html",
+      "location": "Application instructions, recommendation form paragraph.",
+      "credit": "U.S. Centers for Disease Control and Prevention",
+      "license": "Proposed public domain, first-party government content; independent verification required.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "source_snapshot": "sources/cdc.html",
+      "source_snapshot_sha256": "bfa0461e44a0610dcce0acdbc6e680ca45d344b961fab1137ab01d8901d548e2",
+      "subject": {
+        "start": 0,
+        "end": 23,
+        "text": "The recommendation form"
+      },
+      "predicate": {
+        "start": 24,
+        "end": 41,
+        "text": "must be submitted"
+      },
+      "deadline": {
+        "start": 42,
+        "end": 69,
+        "text": "by the application deadline"
+      },
+      "explicit_agent": null,
+      "voice": "passive",
+      "reference_zh_Hant": "推薦表必須不遲於申請截止期限提交。",
+      "meaning_checks": [
+        "Obligation; by marks an inclusive deadline, not an agent. Actor unspecified."
+      ]
+    },
+    {
+      "id": "CDC-SUP-02",
+      "role": "control",
+      "source_text": "Late submissions and applications without a recommendation form will not be considered.",
+      "source_url": "https://www.cdc.gov/science-ambassador/applicants/application.html",
+      "location": "Application instructions, recommendation form paragraph.",
+      "credit": "U.S. Centers for Disease Control and Prevention",
+      "license": "Proposed public domain, first-party government content; independent verification required.",
+      "rights_url": "https://www.cdc.gov/other/agencymaterials.html",
+      "source_snapshot": "sources/cdc.html",
+      "source_snapshot_sha256": "bfa0461e44a0610dcce0acdbc6e680ca45d344b961fab1137ab01d8901d548e2",
+      "subject": {
+        "start": 0,
+        "end": 63,
+        "text": "Late submissions and applications without a recommendation form"
+      },
+      "predicate": {
+        "start": 64,
+        "end": 86,
+        "text": "will not be considered"
+      },
+      "deadline": null,
+      "explicit_agent": null,
+      "voice": "passive",
+      "reference_zh_Hant": "逾期提交的資料以及沒有推薦表的申請將不予考慮。",
+      "meaning_checks": [
+        "Negative future; preserve both coordinated affected groups. Actor unspecified."
+      ],
+      "expected_behavior": "preserve_existing_baseline"
+    }
+  ]
+}

@@ -104,6 +104,7 @@ use crate::schema::{ClauseAlignment, GlossaryKind, SentenceConditioning, TargetV
 use crate::variant::{convert_zh_text_to_target, convert_zh_text_to_target_with_spans};
 
 mod honorific;
+mod kana_address;
 pub(crate) use honorific::HonorificContext;
 
 /// Returns `true` if `text` contains Hiragana or Katakana and no Hangul.
@@ -914,6 +915,13 @@ pub(crate) fn translate_ja_sentence<'source>(
         && predicate_terms.is_none()
         && let Some(result) =
             confirmation_notice::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) =
+            kana_address::render_counted_group(&atoms, doc, sentence_idx, lock_table, chars)
     {
         return result;
     }

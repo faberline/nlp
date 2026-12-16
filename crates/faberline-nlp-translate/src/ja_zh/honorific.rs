@@ -1155,6 +1155,18 @@ impl HonorificContext {
         if names_enabled {
             self.resolve_initial_name(&mut atoms);
         }
+        if names_enabled
+            && let Some(span) = super::kana_address::protect_initial(
+                &mut atoms,
+                chars,
+                doc,
+                sentence,
+                locks,
+                |stem| self.bindings.contains_key(stem) || self.names.contains_key(stem),
+            )
+        {
+            self.unknown.push(unresolved(span, sentence));
+        }
         if !atoms.iter().any(|a| !a.is_locked && a.surface == "さん") {
             return atoms;
         }
@@ -1455,7 +1467,7 @@ impl HonorificContext {
     }
 }
 
-fn known_whole(surface: &str) -> bool {
+pub(super) fn known_whole(surface: &str) -> bool {
     faberline_nlp::lexicon::lookup_ja(surface).is_some()
         || lookup_curated_ja_word(surface).is_some()
         || lookup_curated_phrase(surface).is_some()

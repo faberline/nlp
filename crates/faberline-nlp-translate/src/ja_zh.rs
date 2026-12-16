@@ -31,6 +31,7 @@ mod deferred_sendoff;
 mod direct_prohibition;
 mod direct_smoking;
 mod embedded_polarity;
+mod face_width_idiom;
 mod fare_boundaries;
 pub(crate) mod finished_go;
 mod finite_adjective;
@@ -9424,7 +9425,13 @@ fn translate_clause_atoms(
         return (text, false);
     }
 
-    let normalized = if target == TargetVariant::ZhHant {
+    let normalized = if target == TargetVariant::ZhHant && !ctx.inside_quote {
+        face_width_idiom::normalize(atoms, doc, sentence_idx, ctx).or_else(|| {
+            wooden_bookshelf_object(atoms, ctx).filter(|_| {
+                !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
+            })
+        })
+    } else if target == TargetVariant::ZhHant {
         wooden_bookshelf_object(atoms, ctx).filter(|_| {
             !ordinary_quote::sentence_touches_quote(ctx.source_chars, doc, sentence_idx)
         })

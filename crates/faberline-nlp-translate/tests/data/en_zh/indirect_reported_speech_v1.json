@@ -1,0 +1,120 @@
+{
+  "id": "indirect_reported_speech_v1",
+  "split": "public_dev",
+  "issue": "https://github.com/faberline/nlp/issues/1043",
+  "benchmark": "https://github.com/faberline/nlp/issues/981",
+  "status": "independently_adopted",
+  "source_normalization": "Join line wraps with one space. Keep the source punctuation.",
+  "cases": [
+    {
+      "id": "EIA-REPORT-INDIRECT",
+      "groups": [
+        "register and reporting"
+      ],
+      "source_text": "The Senator said that it is important to pass the legislation in this session.",
+      "source_url": "https://www.eia.gov/about/styleguide2015.pdf#page=98",
+      "location": "EIA Writing Style Guide, PDF page 98 (printed page 94), § 931, third example under “Using quotation marks with direct quotes”",
+      "first_party_credit": "U.S. Energy Information Administration, EIA Writing Style Guide, April 2015",
+      "license": "Public domain",
+      "rights_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "runtime_reference_zh_Hant": "參議員表示，本會期通過這項法案很重要。",
+      "allowed_wording_zh_Hant": [
+        "參議員說，在本會期通過這項法案很重要。"
+      ],
+      "meaning_checks": [
+        "This is indirect reported speech; the senator's proposition has no quotation marks.",
+        "The Senator is the reporter's source, not the person receiving the statement.",
+        "Preserve the claim as important to pass the legislation during this session; do not convert it to a direct quote or an order."
+      ],
+      "source_kind": "published style example",
+      "reference_translation_credit": "Faberline NLP project",
+      "role": "positive",
+      "source_sha256": "d99aac49b2ea5e06690c0351bc797733ce6d265e8d04ee2ba647ab1d461636c2"
+    },
+    {
+      "id": "NARA-REPORT-INDIRECT-02",
+      "role": "positive",
+      "source_text": "Cooper said that it is important to have the support of the members, especially after their initial election.",
+      "source_url": "https://www.archives.gov/files/legislative/cla/advisory-committee/minutes/2008-28-01.pdf#page=7",
+      "location": "PDF page 7, first paragraph",
+      "first_party_credit": "National Archives and Records Administration, Advisory Committee on the Records of Congress meeting minutes, January 28, 2008",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_kind": "official meeting minutes",
+      "meaning_checks": [
+        "Retain the named source Cooper and the reported importance of having the members’ support.",
+        "Keep the emphasis on the period after the members’ first election. Do not add a new title, first name, recipient, imperative or direct quotation."
+      ],
+      "runtime_reference_zh_Hant": "Cooper 表示，能得到成員的支持很重要，尤其是在他們首次當選後。",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "7b444bc874009a89bc05ecc35024a774105785d02126eea0c7ef06bf7a51cedd",
+      "publication_index_url": "https://www.archives.gov/legislative/cla/advisory-committee/minutes"
+    },
+    {
+      "id": "FRUS-REPORT-INDIRECT-03",
+      "role": "positive",
+      "source_text": "The President said that it was important to realize that a whole generation had gone by since World War II and that many who used to be former enemies now worked together hand in hand.",
+      "source_url": "https://history.state.gov/historicaldocuments/frus1969-76v41/d277",
+      "location": "Volume XLI, document 277, paragraph beginning The President said that it was important",
+      "first_party_credit": "U.S. Department of State, Office of the Historian, Memorandum of Conversation drafted by George Landau, March 26, 1969",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://history.state.gov/about/faq/what-is-frus",
+      "source_kind": "official memorandum of conversation",
+      "meaning_checks": [
+        "The President is the source. Both propositions stay within what it was important to realize at the time of the reported remarks.",
+        "Keep the full generation since World War II and many former enemies now working together at the time of the report. The word now is relative to the reported remarks, not the date of a translation request.",
+        "Do not add names, countries, direct quotation, or a directive from the document author."
+      ],
+      "runtime_reference_zh_Hant": "總統表示，當時有一點很重要，就是要了解，自第二次世界大戰以來已經過了整整一個世代，許多昔日的敵人也正攜手合作。",
+      "reference_translation_credit": "Faberline NLP project",
+      "source_sha256": "52f678a1e713d929ad90cbf23acf13170fc342aeead261b04da7adfb6f49fced"
+    },
+    {
+      "id": "EIA-REPORT-DIRECT-CONTROL-01",
+      "role": "control",
+      "source_text": "The Senator said, “We must pass the legislation during this session.”",
+      "source_url": "https://www.eia.gov/about/styleguide2015.pdf#page=98",
+      "location": "PDF page 98, section 931, first example",
+      "first_party_credit": "U.S. Energy Information Administration, EIA Writing Style Guide, April 2015",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "source_kind": "published style example",
+      "meaning_checks": [
+        "Keep the original direct quotation and the stronger must. The shared Senator and legislation vocabulary does not make this an indirect importance statement."
+      ],
+      "source_sha256": "3eced0cc088007a0d083750bcb422fdd07c0f43f388b6fd758562c371077fa1e"
+    },
+    {
+      "id": "EIA-REPORT-RECIPIENT-CONTROL-02",
+      "role": "control",
+      "source_text": "“But you said the rate was $6.95 per pound!” he said to the cashier.",
+      "source_url": "https://www.eia.gov/about/styleguide2015.pdf#page=98",
+      "location": "PDF page 98, section 931, second example",
+      "first_party_credit": "U.S. Energy Information Administration, EIA Writing Style Guide, April 2015",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "source_kind": "published style example",
+      "meaning_checks": [
+        "The cashier receives the original direct utterance. Do not label the cashier as the current speaker or invent a name. Preserve both levels of reporting and the unit."
+      ],
+      "source_sha256": "f715bb048d20757bfc66034a7e033e8be9b90f2afbf644dced495e001b25395f"
+    },
+    {
+      "id": "NARA-REPORT-CLAIM-CONTROL-03",
+      "role": "control",
+      "source_text": "Baker said that it was done by unanimous consent.",
+      "source_url": "https://www.archives.gov/files/legislative/cla/advisory-committee/minutes/2008-28-01.pdf#page=20",
+      "location": "PDF page 20, response to Rocha about the 1980 resolution",
+      "first_party_credit": "National Archives and Records Administration, Advisory Committee on the Records of Congress meeting minutes, January 28, 2008",
+      "license": "public_domain_us_government_work",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_kind": "official meeting minutes",
+      "meaning_checks": [
+        "This is a completed action attributed to Baker by the minutes. It expresses unanimous consent, without a claim of importance or command."
+      ],
+      "source_sha256": "5171766abff96220066c62ccd2b47cccd8c654025a5097abdf3903e1639d3c6d",
+      "publication_index_url": "https://www.archives.gov/legislative/cla/advisory-committee/minutes"
+    }
+  ],
+  "reviewed_draft_sha256": "d5e83e463648db435894ed0fa57964b3c4d1bd4b7493e7237ffdcaeb029a0c65"
+}

@@ -1420,6 +1420,166 @@ mod tests {
     }
 
     #[test]
+    fn mention_punctuation_locks_are_emitted_once_at_their_source_roles() {
+        for (localize_quotes, localize_entities) in
+            [(false, false), (false, true), (true, false), (true, true)]
+        {
+            let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+            options.localize_quotes = localize_quotes;
+            options.localize_entities = localize_entities;
+            let unmarked = analyze_and_translate(
+                "「相談できる人」は入力例の一部ですか。",
+                &options,
+                &TranslationGlossary::new(),
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(
+                unmarked.target_text,
+                "「相談できる人」是輸入範例的一部分嗎？"
+            );
+            for (source, term, target, expected) in [
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か。",
+                    "？",
+                    "「相談できる人」是輸入範例的一部分？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か。",
+                    "嗎？",
+                    "「相談できる人」是輸入範例的一部分嗎？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か。",
+                    "！",
+                    "「相談できる人」是輸入範例的一部分！",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "。",
+                    "！",
+                    "「相談できる人」是輸入範例的一部分嗎！",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "。",
+                    "？",
+                    "「相談できる人」是輸入範例的一部分嗎？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か",
+                    "？",
+                    "「相談できる人」是輸入範例的一部分？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か",
+                    "嗎",
+                    "「相談できる人」是輸入範例的一部分嗎？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "か",
+                    "指定疑問",
+                    "「相談できる人」是輸入範例的一部分指定疑問？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部です。",
+                    "。",
+                    "！",
+                    "「相談できる人」是輸入範例的一部分！",
+                ),
+                (
+                    "『明日は休み』は例文の一部ですか。",
+                    "か。",
+                    "？",
+                    "『明日は休み』是例句的一部分？",
+                ),
+                (
+                    "「相談できる人」は入力例の一部ですか。",
+                    "一部ですか。",
+                    "指定述語",
+                    "「相談できる人」輸入範例的指定述語",
+                ),
+            ] {
+                let mut glossary = TranslationGlossary::new();
+                glossary.domain_terms.push(GlossaryEntry {
+                    canonical: term.into(),
+                    surfaces: vec![term.into()],
+                    targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                    ..GlossaryEntry::default()
+                });
+                let result =
+                    analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                        .unwrap();
+                assert_eq!(
+                    result.target_text, expected,
+                    "{term}, localize_quotes={localize_quotes}"
+                );
+                assert_eq!(result.glossary_hits.len(), 1, "{term}");
+                let hit = &result.glossary_hits[0];
+                let source_chars: Vec<_> = source.chars().collect();
+                let target_chars: Vec<_> = result.target_text.chars().collect();
+                assert_eq!(
+                    source_chars[hit.source_span.start_char..hit.source_span.end_char]
+                        .iter()
+                        .collect::<String>(),
+                    term
+                );
+                assert_eq!(
+                    target_chars[hit.target_span.start_char..hit.target_span.end_char]
+                        .iter()
+                        .collect::<String>(),
+                    target
+                );
+                assert!(
+                    !result
+                        .unknown
+                        .iter()
+                        .any(|u| u.kind == crate::TranslateUnknownKind::PlaceholderRepaired)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn separate_question_and_stop_locks_both_keep_their_targets() {
+        let mut glossary = TranslationGlossary::new();
+        for (source, target) in [("か", "指定疑問"), ("。", "！")] {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let result = analyze_and_translate(
+            "「相談できる人」は入力例の一部ですか。",
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(
+            result.target_text,
+            "「相談できる人」是輸入範例的一部分指定疑問！"
+        );
+        assert_eq!(result.glossary_hits.len(), 2);
+        assert!(
+            !result
+                .unknown
+                .iter()
+                .any(|u| u.kind == crate::TranslateUnknownKind::PlaceholderRepaired)
+        );
+    }
+
+    #[test]
     fn glossary_can_cover_copula_and_punctuation() {
         for (source, target, expected) in [
             ("入力例の一部です", "指定範圍", "「相談できる人」指定範圍。"),

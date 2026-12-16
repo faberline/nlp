@@ -305,6 +305,7 @@ pub(super) fn render(
         String::new()
     };
     let mut punctuation = "。".to_owned();
+    let mut punctuation_locked = false;
     for lock in &locks.locks {
         if lock.source_span.start_char >= span.end_char
             || lock.source_span.end_char <= span.start_char
@@ -338,10 +339,25 @@ pub(super) fn render(
             })
         {
             question_text.clear();
+            if lock.source_span.start_char >= copula_span.end_char
+                && lock.source_span.end_char < end.1.span.end_char
+            {
+                question_text = lock.placeholder.clone();
+                if lock
+                    .replacement
+                    .chars()
+                    .last()
+                    .is_some_and(|c| matches!(c, '？' | '?' | '！' | '!' | '。' | '.'))
+                {
+                    punctuation.clear();
+                    punctuation_locked = true;
+                }
+            }
         }
         if lock.source_span.start_char <= end.1.span.start_char
             && lock.source_span.end_char >= end.1.span.end_char
         {
+            punctuation_locked = true;
             punctuation = if lock.source_span.start_char < copula_span.end_char {
                 String::new()
             } else {
@@ -351,7 +367,7 @@ pub(super) fn render(
     }
     let literal = render_span(inner, TextKind::Literal, chars, locks)?;
     let membership = render_membership(membership, no.1.span, chars, locks)?;
-    if question && !punctuation.is_empty() {
+    if question && !punctuation_locked {
         punctuation = "？".to_owned();
     }
     render_clause_parts(

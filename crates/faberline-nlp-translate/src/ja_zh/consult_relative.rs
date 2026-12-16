@@ -9,58 +9,94 @@ fn linked(child: &Atom, relation: &str, parent: &Atom) -> bool {
     parent.doc_tok_idx.is_some() && child.head == parent.doc_tok_idx && child.deprel == relation
 }
 
-fn render_topic(prefix: &[Atom], consult: &Atom, can: &Atom) -> Option<String> {
-    let topic = match prefix {
-        [] => String::new(),
-        [noun, case]
-            if noun.upos == Some(Upos::Noun)
-                && matches!(case.surface.as_str(), "について" | "を")
-                && linked(case, "case", noun)
-                && (linked(noun, "obl", can)
-                    || linked(noun, "obj", can)
-                    || linked(noun, "obl", consult)
-                    || linked(noun, "obj", consult)) =>
-        {
-            translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos)
-        }
-        [modifier, no, noun, case]
-            if modifier.upos == Some(Upos::Noun)
-                && noun.upos == Some(Upos::Noun)
-                && no.surface == "の"
-                && matches!(case.surface.as_str(), "について" | "を")
-                && linked(modifier, "nmod", noun)
-                && linked(no, "case", modifier)
-                && linked(case, "case", noun)
-                && (linked(noun, "obl", can)
-                    || linked(noun, "obj", can)
-                    || linked(noun, "obl", consult)
-                    || linked(noun, "obj", consult)) =>
-        {
-            let abstract_noun = noun.surface == "こと";
-            let concern = noun.surface == "悩み";
-            let modifier = translate_single_ja_term(
-                &modifier.surface,
-                modifier.lemma.as_deref(),
-                modifier.upos,
-            );
-            let noun = translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
-            if modifier.is_empty() || noun.is_empty() {
-                return None;
-            }
-            if abstract_noun {
-                modifier
-            } else if concern {
-                format!("{modifier}上的{noun}")
+fn noun_group(atoms: &[Atom]) -> Option<(String, String)> {
+    let head = atoms.last()?;
+    if !atoms
+        .iter()
+        .all(|a| matches!(a.upos, Some(Upos::Noun | Upos::Propn)))
+        || !atoms[..atoms.len() - 1]
+            .iter()
+            .all(|a| linked(a, "compound", head))
+    {
+        return None;
+    }
+    let surface: String = atoms.iter().map(|a| a.surface.as_str()).collect();
+    let meaning = match surface.as_str() {
+        "進路" => "未來方向".to_owned(),
+        _ => translate_single_ja_term(
+            &surface,
+            if atoms.len() == 1 {
+                head.lemma.as_deref()
             } else {
-                format!("{modifier}的{noun}")
-            }
+                None
+            },
+            head.upos,
+        ),
+    };
+    if meaning.is_empty() || meaning.chars().any(is_kana) {
+        return None;
+    }
+    Some((surface, meaning))
+}
+
+fn render_topic(prefix: &[Atom], consult: &Atom, can: &Atom) -> Option<String> {
+    if prefix.is_empty() {
+        return Some(String::new());
+    }
+    let (case, content) = prefix.split_last()?;
+    let head = content.last()?;
+    if !matches!(case.surface.as_str(), "について" | "を")
+        || !linked(case, "case", head)
+        || !(linked(head, "obl", can)
+            || linked(head, "obj", can)
+            || linked(head, "obl", consult)
+            || linked(head, "obj", consult))
+    {
+        return None;
+    }
+    if let Some(no_index) = content.iter().position(|a| a.surface == "の") {
+        let (modifier, rest) = content.split_at(no_index);
+        let [no, noun @ ..] = rest else { return None };
+        let modifier_head = modifier.last()?;
+        if !linked(modifier_head, "nmod", head) || !linked(no, "case", modifier_head) {
+            return None;
+        }
+        let (modifier_surface, modifier) = noun_group(modifier)?;
+        let (noun_surface, noun) = noun_group(noun)?;
+        return Some(match (modifier_surface.as_str(), noun_surface.as_str()) {
+            ("病気", "こと") => "病情".to_owned(),
+            (_, "こと") => modifier,
+            (_, "悩み") => format!("{modifier}上的{noun}"),
+            _ => format!("{modifier}的{noun}"),
+        });
+    }
+    noun_group(content).map(|(_, meaning)| meaning)
+}
+
+fn actor_and_topic<'a>(
+    prefix: &'a [Atom],
+    matrix: &Atom,
+    can: &Atom,
+) -> Option<(String, &'a [Atom])> {
+    let case_index = prefix.iter().position(|a| a.surface == "は")?;
+    let (person, after) = prefix.split_at(case_index);
+    let [wa, topic @ ..] = after else { return None };
+    let head = person.last()?;
+    if !linked(wa, "case", head) || !(linked(head, "nsubj", matrix) || linked(head, "nsubj", can)) {
+        return None;
+    }
+    let name = match person {
+        [single] if super::is_person_like_atom(single) => word(single)?,
+        [name, honorific]
+            if name.upos == Some(Upos::Propn)
+                && honorific.surface == "さん"
+                && linked(name, "compound", honorific) =>
+        {
+            word(name)?
         }
         _ => return None,
     };
-    if (!prefix.is_empty() && topic.is_empty()) || topic.chars().any(is_kana) {
-        return None;
-    }
-    Some(topic)
+    Some((name, topic))
 }
 
 fn render_found(
@@ -93,20 +129,7 @@ fn render_found(
     {
         return None;
     }
-    let [person, wa, topic @ ..] = prefix else {
-        return None;
-    };
-    if wa.surface != "は"
-        || !linked(wa, "case", person)
-        || !(linked(person, "nsubj", found) || linked(person, "nsubj", can))
-        || !super::is_person_like_atom(person)
-    {
-        return None;
-    }
-    let owner = translate_single_ja_term(&person.surface, person.lemma.as_deref(), person.upos);
-    if owner.is_empty() || owner.chars().any(is_kana) {
-        return None;
-    }
+    let (owner, topic) = actor_and_topic(prefix, found, can)?;
     let topic = render_topic(topic, consult, can)?;
     let relative = if topic.is_empty() {
         "可以商量的".to_owned()
@@ -163,20 +186,7 @@ fn render_search(
     {
         return None;
     }
-    let [person, wa, topic @ ..] = prefix else {
-        return None;
-    };
-    if wa.surface != "は"
-        || !linked(wa, "case", person)
-        || !(linked(person, "nsubj", root) || linked(person, "nsubj", can))
-        || !super::is_person_like_atom(person)
-    {
-        return None;
-    }
-    let owner = translate_single_ja_term(&person.surface, person.lemma.as_deref(), person.upos);
-    if owner.is_empty() || owner.chars().any(is_kana) {
-        return None;
-    }
+    let (owner, topic) = actor_and_topic(prefix, root, can)?;
     let topic = render_topic(topic, consult, can)?;
     let relative = if topic.is_empty() {
         "可以商量的".to_owned()
@@ -455,7 +465,7 @@ fn render_contact(
         return None;
     };
     let (end, aux) = suffix.split_last()?;
-    if root.lemma.as_deref() != Some("する")
+    if (root.lemma.as_deref() != Some("する") && root.surface != "する")
         || root.head.is_some()
         || end.surface != "。"
         || !linked(end, "punct", root)
@@ -469,16 +479,33 @@ fn render_contact(
     {
         return None;
     }
-    let (present_verb, past_verb, negative_verb) = match action.surface.as_str() {
-        "電話" => ("打電話給", "打了電話給", "沒打電話給"),
-        "メール" => ("寄電子郵件給", "寄了電子郵件給", "沒有寄電子郵件給"),
+    let (present_verb, past_verb, negative_verb, past_negative_verb) = match action.surface.as_str()
+    {
+        "電話" => ("打電話給", "打了電話給", "不打電話給", "沒打電話給"),
+        "メール" => (
+            "寄電子郵件給",
+            "寄了電子郵件給",
+            "不寄電子郵件給",
+            "沒有寄電子郵件給",
+        ),
         _ => return None,
     };
     let (verb, past) = match aux {
         [] => (present_verb, false),
+        [a] if a.surface == "ます" => (present_verb, false),
         [a] if a.surface == "た" => (past_verb, true),
         [a] if a.surface == "ない" => (negative_verb, false),
-        [a, b] if a.surface == "なかっ" && b.surface == "た" => (negative_verb, true),
+        [a, b] if a.surface == "まし" && b.surface == "た" => (past_verb, true),
+        [a, b] if a.surface == "ませ" && b.surface == "ん" => (negative_verb, false),
+        [a, b] if a.surface == "なかっ" && b.surface == "た" => (past_negative_verb, true),
+        [a, b, c, d]
+            if a.surface == "ませ"
+                && b.surface == "ん"
+                && c.surface == "でし"
+                && d.surface == "た" =>
+        {
+            (past_negative_verb, true)
+        }
         _ => return None,
     };
     let time = match adverbs {
@@ -975,6 +1002,149 @@ mod tests {
         });
         let output = translate("彼女が相談できる人は病院にいる。", &glossary);
         assert!(output.contains("指定醫院"), "{output}");
+    }
+
+    #[test]
+    fn matrix_actions_keep_time_and_negation_separate() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "相談できる相手に明日電話する。",
+                "明天打電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に明日電話しない。",
+                "明天不打電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日電話した。",
+                "昨天打了電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日電話しなかった。",
+                "昨天沒打電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に明日メールする。",
+                "明天寄電子郵件給可以商量的對象",
+            ),
+            (
+                "相談できる相手に明日メールしない。",
+                "明天不寄電子郵件給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日メールした。",
+                "昨天寄了電子郵件給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日メールしなかった。",
+                "昨天沒有寄電子郵件給可以商量的對象",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn polite_action_tenses_keep_their_polarity() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "相談できる相手に明日電話します。",
+                "明天打電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に明日電話しません。",
+                "明天不打電話給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日メールしました。",
+                "昨天寄了電子郵件給可以商量的對象",
+            ),
+            (
+                "相談できる相手に昨日メールしませんでした。",
+                "昨天沒有寄電子郵件給可以商量的對象",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn compound_words_and_names_keep_search_roles() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "私は進路について相談できる相手を探しています。",
+                "我正在找可以商量",
+            ),
+            (
+                "田中さんは仕事の悩みを相談できる相手を見つけた。",
+                "找到了可以商量工作上的煩惱的對象",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+            if source.starts_with("田中") {
+                assert!(output.contains("田中"), "{output}");
+            }
+            if source.contains("進路") {
+                assert!(output.contains("方向"), "{output}");
+            }
+        }
+    }
+
+    #[test]
+    fn nominalized_illness_is_a_topic_not_an_action() {
+        let output = translate(
+            "彼女には病気のことを相談できる人がまだいない。",
+            &TranslationGlossary::new(),
+        );
+        assert!(output.contains("她還沒有可以商量病情的人"), "{output}");
+    }
+
+    #[test]
+    fn textual_mentions_keep_their_original_characters() {
+        let glossary = TranslationGlossary::new();
+        for (source, literal) in [
+            ("「相談できる人」は入力例の一部です。", "「相談できる人」"),
+            ("「明日は休み」は例文の一部です。", "「明日は休み」"),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(literal), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn textual_mentions_keep_the_outer_membership_relation_and_locks() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "「相談できる人」は入力例の一部です。",
+                "「相談できる人」是輸入範例的一部分",
+            ),
+            (
+                "「明日は休み」は例文の一部です。",
+                "「明日は休み」是例句的一部分",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "入力例".into(),
+            surfaces: vec!["入力例".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定範例".into())]),
+            ..GlossaryEntry::default()
+        });
+        let output = translate("「相談できる人」は入力例の一部です。", &glossary);
+        assert!(
+            output.contains("「相談できる人」") && output.contains("指定範例"),
+            "{output}"
+        );
     }
 
     #[test]

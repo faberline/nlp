@@ -1531,6 +1531,7 @@ pub(crate) fn translate_ja_sentence<'source>(
             lock_table,
             &doc_clauses,
         )
+        .or_else(|| ordinary_quote::textual_mention(doc, sentence_idx, chars, lock_table))
         .or_else(|| {
             ordinary_quote::reading_for_meaning(
                 &segments,

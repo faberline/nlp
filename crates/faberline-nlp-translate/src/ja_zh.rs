@@ -9786,6 +9786,15 @@ fn translate_clause_atoms(
     // Group into bunsetsus, then fold adnominal modifiers (`の`, prenominal `Adj`, `acl`).
     let mut grouped = group_into_bunsetsus(&norm_atoms, doc, sentence_idx);
     mark_return_arguments(&mut grouped, original_body, doc);
+    if target == TargetVariant::ZhHant {
+        for group in &mut grouped {
+            if group.case_particle.as_deref() == Some("に")
+                && relative_iru_location(&group.atoms, doc)
+            {
+                group.role = BunsetsuRole::Obl;
+            }
+        }
+    }
     if target == TargetVariant::ZhHant && !ctx.inside_quote {
         finished_go::mark_companions(
             &mut grouped,
@@ -15797,6 +15806,7 @@ fn translate_clause_bunsetsus(
         case_particle: Option<String>,
         is_instrument_de: bool,
         is_progressive_place: bool,
+        is_relative_iru_location: bool,
         is_spatial_made: bool,
         temporal_made_time: Option<String>,
         is_event_time: bool,
@@ -16756,6 +16766,8 @@ fn translate_clause_bunsetsus(
                         is_progressive_place: target == TargetVariant::ZhHant
                             && !is_inst
                             && present_progressive_place(&b.atoms, source, doc),
+                        is_relative_iru_location: target == TargetVariant::ZhHant
+                            && relative_iru_location(&b.atoms, doc),
                         is_spatial_made: is_spatial_made_bunsetsu(&b),
                         temporal_made_time: until,
                         is_event_time: has_date_or_daypart || b.atoms.iter().any(is_clock_atom),
@@ -16778,7 +16790,9 @@ fn translate_clause_bunsetsus(
                         is_event_time_ni: is_plain_clock_ni(&b)
                             || (b.case_particle.as_deref() == Some("に") && has_date_or_daypart),
                         transfer_dative: b.case_particle.as_deref() == Some("に")
-                            && !is_time_or_place_bunsetsu(&b.atoms),
+                            && !is_time_or_place_bunsetsu(&b.atoms)
+                            && !(target == TargetVariant::ZhHant
+                                && relative_iru_location(&b.atoms, doc)),
                         physical_goal_head: physical_goal_head(&b),
                         household_goal_head: bare_household_goal_head(&b),
                         focused_goal_head: focused_goal(&b),
@@ -16789,8 +16803,9 @@ fn translate_clause_bunsetsus(
             BunsetsuRole::Adv => {
                 let s = render_bunsetsu_np(&b, target);
                 if !s.is_empty() {
-                    if (b.atoms.len() == 1
-                        && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
+                    if target == TargetVariant::ZhHant && relative_iru_time(&b.atoms, doc)
+                        || (b.atoms.len() == 1
+                            && b.atoms[0].lemma.as_deref() == Some(RELATIVE_DAYPART_ATOM))
                         || (b.atoms.len() == 1 && common_noun_sense::is_after_work(&b.atoms[0]))
                         || matches!(
                             s.as_str(),
@@ -16815,27 +16830,38 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::IObj => {
-                let s = render_bunsetsu_iobj(&b, target);
+                let relative_time =
+                    target == TargetVariant::ZhHant && relative_iru_time(&b.atoms, doc);
+                let s = if relative_time {
+                    render_bunsetsu_np(&b, target)
+                } else {
+                    render_bunsetsu_iobj(&b, target)
+                };
                 if !s.is_empty() {
-                    iobjs.push(PlacedArg {
-                        text: s,
-                        case_particle: b.case_particle.clone(),
-                        is_instrument_de: false,
-                        is_progressive_place: false,
-                        is_spatial_made: false,
-                        temporal_made_time: None,
-                        is_event_time: false,
-                        is_building_floor: b.atoms.iter().any(is_building_floor),
-                        deadline_endpoint: DeadlineEndpoint::Calendar,
-                        deadline_has_detached_negation: false,
-                        is_event_time_ni: false,
-                        transfer_dative: b.case_particle.as_deref() == Some("に")
-                            && !is_time_or_place_bunsetsu(&b.atoms),
-                        physical_goal_head: physical_goal_head(&b),
-                        household_goal_head: bare_household_goal_head(&b),
-                        focused_goal_head: focused_goal(&b),
-                        completed_go_place,
-                    });
+                    if relative_time {
+                        temporal_others.push(s);
+                    } else {
+                        iobjs.push(PlacedArg {
+                            text: s,
+                            case_particle: b.case_particle.clone(),
+                            is_instrument_de: false,
+                            is_progressive_place: false,
+                            is_relative_iru_location: false,
+                            is_spatial_made: false,
+                            temporal_made_time: None,
+                            is_event_time: false,
+                            is_building_floor: b.atoms.iter().any(is_building_floor),
+                            deadline_endpoint: DeadlineEndpoint::Calendar,
+                            deadline_has_detached_negation: false,
+                            is_event_time_ni: false,
+                            transfer_dative: b.case_particle.as_deref() == Some("に")
+                                && !is_time_or_place_bunsetsu(&b.atoms),
+                            physical_goal_head: physical_goal_head(&b),
+                            household_goal_head: bare_household_goal_head(&b),
+                            focused_goal_head: focused_goal(&b),
+                            completed_go_place,
+                        });
+                    }
                 }
             }
             BunsetsuRole::Obj => {
@@ -16991,6 +17017,37 @@ fn translate_clause_bunsetsus(
             transfer,
             naide_adverbial.map(|adverbial| adverbial.past),
         );
+    let relative_iru_id = predicates
+        .iter()
+        .flat_map(|b| &b.atoms)
+        .find(|atom| {
+            !atom.is_locked && atom.lemma.as_deref() == Some("いる") && atom.deprel == "acl"
+        })
+        .and_then(|atom| atom.doc_tok_idx);
+    let relative_iru_negative = target == TargetVariant::ZhHant
+        && relative_iru_id.is_some_and(|iru_id| {
+            obliques.iter().any(|arg| arg.is_relative_iru_location)
+                && predicates.iter().flat_map(|b| &b.atoms).any(|atom| {
+                    !atom.is_locked
+                        && atom.upos == Some(Upos::Aux)
+                        && atom.deprel == "aux"
+                        && atom.head == Some(iru_id)
+                        && matches!(atom.lemma.as_deref(), Some("ない" | "ぬ"))
+                })
+        });
+    if relative_iru_negative {
+        let mut locations = obliques
+            .iter_mut()
+            .filter(|arg| arg.is_relative_iru_location);
+        if let (Some(location), None) = (locations.next(), locations.next())
+            && let Some(place) = location.text.strip_prefix("在")
+        {
+            location.text = format!("不在{place}");
+            pre_verb_mods.retain(|modifier| !matches!(modifier.as_str(), "不" | "沒有"));
+            post_verb_mods.retain(|modifier| modifier != "了");
+            verb_core.clear();
+        }
+    }
     // An unfinished reading requires the source adverb and every part of the
     // polite negative progressive to belong to the same action.
     let unfinished_reading = source.windows(6).any(|w| {
@@ -17557,6 +17614,7 @@ fn translate_clause_bunsetsus(
                     case_particle: Some("と".to_owned()),
                     is_instrument_de: false,
                     is_progressive_place: false,
+                    is_relative_iru_location: false,
                     is_spatial_made: false,
                     temporal_made_time: None,
                     is_event_time: false,
@@ -23021,6 +23079,102 @@ fn classify_bunsetsu(atoms: Vec<Atom>, doc: &Document, sentence_idx: usize) -> B
     }
 }
 
+fn relative_iru_location(atoms: &[Atom], doc: &Document) -> bool {
+    if atoms.iter().any(is_relative_iru_time_atom) {
+        return false;
+    }
+    let Some(case) = atoms.iter().find(|a| {
+        !a.is_locked && a.surface == "に" && a.upos == Some(Upos::Adp) && a.deprel == "case"
+    }) else {
+        return false;
+    };
+    let Some(noun_id) = case.head else {
+        return false;
+    };
+    let Some(noun) = doc.syntax.iter().find(|edge| edge.token == noun_id) else {
+        return false;
+    };
+    if !matches!(noun.deprel.as_str(), "obl" | "advmod") {
+        return false;
+    }
+    let Some(predicate_id) = noun.head else {
+        return false;
+    };
+    if !doc
+        .tokens
+        .get(predicate_id)
+        .is_some_and(|token| token.lemma.as_deref() == Some("いる"))
+    {
+        return false;
+    }
+    let Some(relative) = doc.syntax.iter().find(|edge| edge.token == predicate_id) else {
+        return false;
+    };
+    relative.deprel == "acl"
+        && relative.head.is_some_and(|head| {
+            doc.tokens.get(head).is_some_and(|token| {
+                matches!(token.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+            })
+        })
+}
+
+fn relative_iru_time(atoms: &[Atom], doc: &Document) -> bool {
+    atoms.iter().any(|time| {
+        if !is_relative_iru_time_atom(time) || time.is_locked {
+            return false;
+        }
+        let Some(predicate_id) = time.head else {
+            return false;
+        };
+        if !matches!(time.deprel.as_str(), "obl" | "advmod")
+            || !doc
+                .tokens
+                .get(predicate_id)
+                .is_some_and(|token| token.lemma.as_deref() == Some("いる"))
+        {
+            return false;
+        }
+        doc.syntax
+            .iter()
+            .find(|edge| edge.token == predicate_id)
+            .is_some_and(|relative| {
+                relative.deprel == "acl"
+                    && relative.head.is_some_and(|head| {
+                        doc.tokens.get(head).is_some_and(|token| {
+                            matches!(token.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+                        })
+                    })
+            })
+    })
+}
+
+fn is_relative_iru_time_atom(atom: &Atom) -> bool {
+    calendar::is_date(atom)
+        || calendar::is_interval(atom)
+        || class_period::is_period(atom)
+        || is_clock_atom(atom)
+        || matches!(
+            atom.surface.as_str(),
+            "今" | "昨日"
+                | "今日"
+                | "明日"
+                | "明後日"
+                | "今朝"
+                | "昨夜"
+                | "昨晩"
+                | "先週"
+                | "今週"
+                | "来週"
+                | "週末"
+                | "先月"
+                | "今月"
+                | "来月"
+                | "去年"
+                | "今年"
+                | "来年"
+        )
+}
+
 fn is_place_location_bunsetsu(atoms: &[Atom]) -> bool {
     atoms.iter().any(|a| {
         if is_building_floor(a) {
@@ -26036,6 +26190,169 @@ mod clock_rule_tests {
             ),
         ] {
             assert_eq!(public_translate(jp, &glossary).target_text, zh, "{jp}");
+        }
+    }
+
+    #[test]
+    fn relative_locative_time_stays_with_the_modified_person() {
+        let glossary = TranslationGlossary::new();
+        for (jp, zh) in [
+            (
+                "昨日受付にいた職員が今日入居申込書を出しました。",
+                "昨天在櫃檯的職員今天交了入住申請表。",
+            ),
+            (
+                "私は昨日受付にいた職員の前で、かばんから入居申込書を出しました。",
+                "我在昨天在櫃檯的職員前面，從包包拿出了入住申請表。",
+            ),
+            (
+                "今日私は昨日受付にいた職員から入居申込書を受け取りました。",
+                "我今天從昨天在櫃檯的職員領取了入住申請表。",
+            ),
+            (
+                "今日、昨日受付にいた職員が入居申込書を受け取りました。",
+                "今天，昨天在櫃檯的職員領取了入住申請表。",
+            ),
+            (
+                "昨日教室にいた職員が今日申込書を受け取りました。",
+                "昨天在教室的職員今天領取了申請表。",
+            ),
+            (
+                "昨日受付にいなかった職員が今日入居申込書を出しました。",
+                "昨天不在櫃檯的職員今天交了入住申請表。",
+            ),
+            (
+                "昨日受付にいた職員が今日入居申込書を出しませんでした。",
+                "昨天在櫃檯的職員今天沒有交入住申請表。",
+            ),
+            (
+                "昨日受付にいなかった職員が今日入居申込書を出しませんでした。",
+                "昨天不在櫃檯的職員今天沒有交入住申請表。",
+            ),
+            (
+                "私は昨日受付にいなかった職員に入居申込書を出しました。",
+                "我向昨天不在櫃檯的職員交了入住申請表。",
+            ),
+            (
+                "私は昨日受付にいた職員に入居申込書を出しました。",
+                "我向昨天在櫃檯的職員交了入住申請表。",
+            ),
+        ] {
+            assert_eq!(public_translate(jp, &glossary).target_text, zh, "{jp}");
+        }
+    }
+
+    #[test]
+    fn relative_locative_keeps_external_person_and_place_terms_in_place() {
+        let mut glossary = TranslationGlossary::new();
+        glossary.actors.push(GlossaryEntry {
+            canonical: "職員".to_owned(),
+            surfaces: vec!["職員".to_owned()],
+            targets: [(TargetVariant::ZhHant, "承辦人".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        glossary.places.push(GlossaryEntry {
+            canonical: "受付".to_owned(),
+            surfaces: vec!["受付".to_owned()],
+            targets: [(TargetVariant::ZhHant, "服務台".to_owned())].into(),
+            ..GlossaryEntry::default()
+        });
+        let translated = public_translate(
+            "今日私は昨日受付にいた職員から入居申込書を受け取りました。",
+            &glossary,
+        );
+        assert_eq!(
+            translated.target_text,
+            "我今天從昨天在服務台的承辦人領取了入住申請表。"
+        );
+        let slice = |text: &str, span: faberline_nlp::Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        assert_eq!(translated.glossary_hits.len(), 2);
+        for (hit, canonical, source_range, target_range, source, target) in [
+            (
+                &translated.glossary_hits[0],
+                "受付",
+                (6, 8),
+                (7, 10),
+                "受付",
+                "服務台",
+            ),
+            (
+                &translated.glossary_hits[1],
+                "職員",
+                (11, 13),
+                (11, 14),
+                "職員",
+                "承辦人",
+            ),
+        ] {
+            assert_eq!(hit.canonical, canonical);
+            assert_eq!(
+                (hit.source_span.start_char, hit.source_span.end_char),
+                source_range
+            );
+            assert_eq!(
+                (hit.target_span.start_char, hit.target_span.end_char),
+                target_range
+            );
+            assert_eq!(
+                slice(
+                    "今日私は昨日受付にいた職員から入居申込書を受け取りました。",
+                    hit.source_span
+                ),
+                source
+            );
+            assert_eq!(slice(&translated.target_text, hit.target_span), target);
+        }
+    }
+
+    #[test]
+    fn a_personal_indirect_object_is_not_an_existential_location() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            public_translate("昨日受付にいた職員に申込書を渡しました。", &glossary).target_text,
+            "把申請表交給昨天在櫃檯的職員。"
+        );
+    }
+
+    #[test]
+    fn relative_locative_keeps_time_before_place_and_main_clause_time_separate() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "先月市役所にいた職員が今日証明書を発行しました。",
+                "上個月在市役所的職員今天發行了證明書。",
+            ),
+            (
+                "先月受付にいた職員が今月書類を提出しました。",
+                "上個月在櫃檯的職員這個月提出了書類。",
+            ),
+            (
+                "先週受付にいた職員が今日書類を提出しました。",
+                "上週在櫃檯的職員今天提出了書類。",
+            ),
+            (
+                "昨日受付にいた職員が今日書類を提出しました。",
+                "昨天在櫃檯的職員今天提出了書類。",
+            ),
+            (
+                "先月受付にいなかった職員が今月書類を提出しました。",
+                "上個月不在櫃檯的職員這個月提出了書類。",
+            ),
+            (
+                "先月に受付にいなかった職員が今月書類を提出しました。",
+                "上個月不在櫃檯的職員這個月提出了書類。",
+            ),
+        ] {
+            assert_eq!(
+                public_translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
         }
     }
 

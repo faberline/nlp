@@ -1,0 +1,116 @@
+{
+  "id": "en-zh-hant-clause-composition-v1",
+  "status": "independently_adopted",
+  "development_issue": "https://github.com/faberline/nlp/issues/1054",
+  "purpose": "Independent public development cases for conditional and causal clause composition in travel advice. This is separate from the frozen transfer comparison.",
+  "cases": [
+    {
+      "id": "CC-IF-01",
+      "role": "positive",
+      "source_text": "If visibility is poor, do not travel at all.",
+      "source_url": "https://www.nps.gov/mora/planyourvisit/hiking-safety.htm",
+      "location": "Use Common Sense, bullet beginning Do not travel alone.",
+      "first_party_credit": "National Park Service, Mount Rainier National Park",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "mount-rainier-hiking-safety.html",
+      "source_snapshot_sha256": "a72bd29de8b062b9f119f0375e8c55f5a0abcf9bc59df9efb109476508905989",
+      "meaning_checks": [
+        "Poor visibility is the condition. The negative recommendation applies to all travel under that condition."
+      ],
+      "runtime_reference_zh_Hant": "如果能見度不佳，就一律不要行進。",
+      "allowed_wording_zh_Hant": [
+        "能見度不佳時，請勿行進。"
+      ]
+    },
+    {
+      "id": "CC-IF-02",
+      "role": "positive",
+      "source_text": "If driving is necessary, do not drive over a flooded road or through flowing water.",
+      "source_url": "https://www.weather.gov/gld/NebraskaSevereWeatherAwarenessWeek",
+      "location": "Friday, Flooding, paragraph beginning Do not drive if not necessary.",
+      "first_party_credit": "National Weather Service, Goodland",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "controller-nws-nebraska.html",
+      "source_snapshot_sha256": "11bfa4365623c51f28597cc41d47426ae36f71a5473037a85e929405bdb9cfbf",
+      "meaning_checks": [
+        "Driving being necessary is the condition, not the outcome. The prohibition covers driving over flooded roads and driving through flowing water."
+      ],
+      "runtime_reference_zh_Hant": "如果非開車不可，就不要開上積水的道路，也不要開車穿越流動的水。",
+      "allowed_wording_zh_Hant": [
+        "如果必須開車，請勿駛過淹水的道路，也請勿開車穿越流動的水。"
+      ]
+    },
+    {
+      "id": "CC-CAUSE-01",
+      "role": "positive",
+      "source_text": "Do not rely on your cell phone because most of Mount Rainier National Park has no cell coverage.",
+      "source_url": "https://www.nps.gov/mora/planyourvisit/hiking-safety.htm",
+      "location": "Use Common Sense, bullet beginning Have a way to communicate.",
+      "first_party_credit": "National Park Service, Mount Rainier National Park",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "mount-rainier-hiking-safety.html",
+      "source_snapshot_sha256": "a72bd29de8b062b9f119f0375e8c55f5a0abcf9bc59df9efb109476508905989",
+      "meaning_checks": [
+        "Advises not relying on a cell phone. Gives no coverage in most of Mount Rainier National Park as the reason, without implying full-park absence or a ban on phone use."
+      ],
+      "runtime_reference_zh_Hant": "不要依賴手機，因為雷尼爾山國家公園大部分地區都沒有手機訊號。",
+      "allowed_wording_zh_Hant": [
+        "別仰賴手機，因為雷尼爾山國家公園多數地區收不到手機訊號。"
+      ]
+    },
+    {
+      "id": "CC-CAUSE-02",
+      "role": "positive",
+      "source_text": "Do not rely on your cell phone because there may not be cellular coverage and reception in your park.",
+      "source_url": "https://home.nps.gov/articles/hiking-safety.htm",
+      "location": "Plan Your Hike, bullet beginning Have a way to communicate.",
+      "first_party_credit": "National Park Service, Hike Smart",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "controller-nps-hike-smart.html",
+      "source_snapshot_sha256": "1ca8c4d8667a38ef8fcf24a995d4cfc7b0355082093efb458652beeaa6bbd612",
+      "meaning_checks": [
+        "Advises not relying on a cell phone. Coverage and reception may be absent in the park the reader is visiting. Preserve possibility and both linked reception concepts."
+      ],
+      "runtime_reference_zh_Hant": "不要依賴手機，因為你去的公園可能沒有行動通訊覆蓋，也收不到手機訊號。",
+      "allowed_wording_zh_Hant": [
+        "不要依賴手機，因為你去的公園可能不在行動網路涵蓋範圍內，也可能收不到手機訊號。"
+      ]
+    },
+    {
+      "id": "CC-CTRL-UNLESS",
+      "role": "fallback_control",
+      "source_text": "Unless absolutely necessary, do not walk on feet or toes that show signs of frostbite—this increases the damage.",
+      "source_url": "https://www.nps.gov/places/winter-safety-lassen.htm",
+      "location": "How to Treat Frostbite, second treatment bullet beginning Unless absolutely necessary.",
+      "first_party_credit": "National Park Service, Lassen Volcanic National Park",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "controller-nps-lassen.html",
+      "source_snapshot_sha256": "a500c234dbccdb555de9a996bc97471c8eeb4077cee73e27983105064d89f512",
+      "meaning_checks": [
+        "The exception is absolute necessity, and the clause after the dash supplies a further consequence. Keep on existing path."
+      ]
+    },
+    {
+      "id": "CC-CTRL-TECH",
+      "role": "fallback_control",
+      "source_text": "If the condensation rate exceeds the evaporation rate, the cloud grows and develops.",
+      "source_url": "https://www.weather.gov/spotterguide/ingredients",
+      "location": "Moisture, first sentence of paragraph beginning If the condensation rate exceeds.",
+      "first_party_credit": "National Weather Service, Spotter's Field Guide",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "nws-thunderstorm-ingredients.html",
+      "source_snapshot_sha256": "00e5965dbd081f026d615bec145cd7e4145749b6b6038f060eeb83003906bae7",
+      "meaning_checks": [
+        "The rates are specifically condensation and evaporation. Both cloud processes are required, so the advisory grammar cannot consume this particular case. Keep on existing path."
+      ]
+    }
+  ],
+  "adoption_review": "https://github.com/faberline/nlp/issues/1054#issuecomment-7470883360",
+  "adopted_draft_sha256": "ffbeb0d408ed5b08936629002bbeda26e2b0ed79dc1bf1cedaa2d360a2325827"
+}

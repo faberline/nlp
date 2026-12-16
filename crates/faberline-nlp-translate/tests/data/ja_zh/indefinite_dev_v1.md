@@ -11,6 +11,11 @@ present and past forms. The controls include genuine `何か` questions, `何を
 questions, negative statements without `何か`, and questions with other
 question words.
 
+In iv03, 何か under negation can refer to an unselected item or, in
+context, to the absence of a selection. The reference preserves the
+indefinite item and the present negative form. It does not require the
+stronger claim that nothing has been selected.
+
 The Japanese sentences and Taiwan Traditional Chinese references were written
 for this bank. The alternate reference may be empty. This bank uses the
 repository's MIT licence and contains no held-out rows.

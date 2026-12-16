@@ -3,7 +3,8 @@
   "schema": "faberline.nlp.ja_zh.face_width_idiom_dev.v1",
   "version": "1.0.0",
   "status": "development-visible",
-  "review_status": "pending_independent_review",
+  "review_status": "independently_adopted",
+  "adoption_review": "https://github.com/faberline/nlp/pull/1124#issuecomment-7756690452",
   "adoption_issue": "https://github.com/faberline/nlp/issues/1123",
   "provenance": {
     "author": "Codex",

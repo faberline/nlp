@@ -1,0 +1,446 @@
+{
+  "id": "en-zh-hant-open-finite-expansion-v1",
+  "status": "independently_adopted",
+  "purpose": "Open public development; separate from sealed evaluation. Controls protect scope and require baseline comparison.",
+  "source_note": "HTML whitespace including nonbreaking spaces is normalized to one ASCII space. USGS source snapshot is a clearly labeled public-view excerpt because direct retrieval returned HTTP 403; independent reviewer must validate it.",
+  "cases": [
+    {
+      "id": "LEXDEV-01",
+      "role": "target",
+      "groups": [
+        "active"
+      ],
+      "source_text": "The National Weather Service issues a variety of severe weather warnings, watches, advisories, and statements.",
+      "source_url": "https://www.weather.gov/help-map",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "6e919d7b56f86435192d636502175f30e9be5bbba085eccb3532749c73262bc8",
+      "meaning_checks": [
+        "The agency issues several categories; retain all four."
+      ],
+      "runtime_reference_zh_Hant": "美國國家氣象局發布各種嚴重天氣警報、監視通報、注意報及聲明。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-02",
+      "role": "target",
+      "groups": [
+        "passive"
+      ],
+      "source_text": "The events are indicated on the map by different colors.",
+      "source_url": "https://www.weather.gov/help-map",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "6e919d7b56f86435192d636502175f30e9be5bbba085eccb3532749c73262bc8",
+      "meaning_checks": [
+        "Events are displayed using distinct colors; no actor is specified."
+      ],
+      "runtime_reference_zh_Hant": "地圖上以不同顏色標示這些事件。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-03",
+      "role": "target",
+      "groups": [
+        "temporal"
+      ],
+      "source_text": "The map updates approximately every 5 minutes with all warnings, watches, advisories, and statements in effect.",
+      "source_url": "https://www.weather.gov/help-map",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "6e919d7b56f86435192d636502175f30e9be5bbba085eccb3532749c73262bc8",
+      "meaning_checks": [
+        "Approximate update period and all four active categories."
+      ],
+      "runtime_reference_zh_Hant": "地圖約每五分鐘更新一次，顯示所有生效中的警報、監視通報、注意報及聲明。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-04",
+      "role": "target",
+      "groups": [
+        "state"
+      ],
+      "source_text": "Universal Time Coordinated is a standard time convention used in taking weather observations.",
+      "source_url": "https://www.weather.gov/help-map",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "6e919d7b56f86435192d636502175f30e9be5bbba085eccb3532749c73262bc8",
+      "meaning_checks": [
+        "A definition, not an event."
+      ],
+      "runtime_reference_zh_Hant": "協調世界時是進行天氣觀測時使用的標準時間制。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-05",
+      "role": "target",
+      "groups": [
+        "active"
+      ],
+      "source_text": "USGS scientists collect water quality samples in the San Francisco Bay.",
+      "source_url": "https://www.usgs.gov/media/videos/usgs-scientists-collect-water-quality-samples-san-francisco-bay",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2021-02-25",
+      "first_party_credit": "U.S. Geological Survey, California Water Science Center",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_snapshot": "sources/usgs-view.txt",
+      "source_snapshot_sha256": "5c9a3942918afd6d3933875b0f42366dde814bcc16215f02a3d4d6261a240520",
+      "meaning_checks": [
+        "Scientists collect samples; bay is the location."
+      ],
+      "runtime_reference_zh_Hant": "美國地質調查局的科學家在舊金山灣採集水質樣本。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-06",
+      "role": "target",
+      "groups": [
+        "modal"
+      ],
+      "source_text": "Cruise days can last upwards of 12 hours on the water.",
+      "source_url": "https://www.usgs.gov/media/videos/usgs-scientists-collect-water-quality-samples-san-francisco-bay",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2021-02-25",
+      "first_party_credit": "U.S. Geological Survey, California Water Science Center",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_snapshot": "sources/usgs-view.txt",
+      "source_snapshot_sha256": "5c9a3942918afd6d3933875b0f42366dde814bcc16215f02a3d4d6261a240520",
+      "meaning_checks": [
+        "Possibility and a lower bound, not an exact or maximum duration."
+      ],
+      "runtime_reference_zh_Hant": "航行工作日可能在水上持續十二小時或更久。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-07",
+      "role": "target",
+      "groups": [
+        "temporal"
+      ],
+      "source_text": "This video shows a time-lapse of images taken every second for 10 minutes of a cruise day.",
+      "source_url": "https://www.usgs.gov/media/videos/usgs-scientists-collect-water-quality-samples-san-francisco-bay",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2021-02-25",
+      "first_party_credit": "U.S. Geological Survey, California Water Science Center",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_snapshot": "sources/usgs-view.txt",
+      "source_snapshot_sha256": "5c9a3942918afd6d3933875b0f42366dde814bcc16215f02a3d4d6261a240520",
+      "meaning_checks": [
+        "Every second, ten minutes, and video displays images."
+      ],
+      "runtime_reference_zh_Hant": "這段影片展示航行工作日中連續十分鐘、每秒拍攝影像的縮時畫面。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-08",
+      "role": "target",
+      "groups": [
+        "state"
+      ],
+      "source_text": "The Census Bureau is the federal government’s largest statistical agency.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Identity and largest statistical agency within federal government."
+      ],
+      "runtime_reference_zh_Hant": "美國人口普查局是聯邦政府規模最大的統計機構。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-09",
+      "role": "target",
+      "groups": [
+        "active"
+      ],
+      "source_text": "Federal law protects the confidentiality of all the information the Census Bureau collects.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Law protects confidentiality of all information collected by the bureau."
+      ],
+      "runtime_reference_zh_Hant": "聯邦法律保護人口普查局蒐集的所有資訊之機密性。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-10",
+      "role": "target",
+      "groups": [
+        "temporal"
+      ],
+      "source_text": "Thomas Jefferson directed the first census in 1790.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Jefferson directed the first census in the stated year."
+      ],
+      "runtime_reference_zh_Hant": "湯瑪斯·傑佛遜於 1790 年主持了第一次人口普查。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-11",
+      "role": "target",
+      "groups": [
+        "temporal"
+      ],
+      "source_text": "In 1840, the Census Act authorized the establishment of a centralized Census Office.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Act authorizes establishment, with year preserved."
+      ],
+      "runtime_reference_zh_Hant": "1840 年，《人口普查法》授權設立集中運作的人口普查辦公室。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-12",
+      "role": "target",
+      "groups": [
+        "temporal"
+      ],
+      "source_text": "In 1902, the Census Office became a permanent organization within the Department of the Interior.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Change of status and department, not initial founding."
+      ],
+      "runtime_reference_zh_Hant": "1902 年，人口普查辦公室成為內政部內的常設機構。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-13",
+      "role": "target",
+      "groups": [
+        "active"
+      ],
+      "source_text": "We are dedicated to providing current facts and figures about America’s people and economy.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Commitment, current information, both people and economy."
+      ],
+      "runtime_reference_zh_Hant": "我們致力於提供有關美國人民與經濟的最新事實及數據。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-14",
+      "role": "target",
+      "groups": [
+        "active"
+      ],
+      "source_text": "The National Archives preserves and provides access to the records of the Federal Government.",
+      "source_url": "https://www.archives.gov/historical-docs",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Archives and Records Administration",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.archives.gov/global-pages/privacy.html",
+      "source_snapshot": "sources/nara.html",
+      "source_snapshot_sha256": "fac14da8dba8e6e158180f5a32acf52c90fce92ac420e2cfbba47e981dc51ee5",
+      "meaning_checks": [
+        "Same federal records are preserved and made accessible."
+      ],
+      "runtime_reference_zh_Hant": "美國國家檔案館保存聯邦政府的紀錄，並提供查閱管道。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-15",
+      "role": "target",
+      "groups": [
+        "place"
+      ],
+      "source_text": "Shenandoah National Park has two visitor centers throughout the Park, as well as a mobile visitor center.",
+      "source_url": "https://home.nps.gov/shen/planyourvisit/visitorcenters.htm",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2026-09-22",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/nps.html",
+      "source_snapshot_sha256": "3b73e7c2829cd4ee734e4dd6e72e55c8c5eeec3c4cd4a249e6878d5f2b84ef66",
+      "meaning_checks": [
+        "Two visitor centers plus one mobile visitor center; do not add a fixed-site requirement."
+      ],
+      "runtime_reference_zh_Hant": "仙納度國家公園內有兩座遊客中心，另有一座行動遊客中心。",
+      "allowed_wording_zh_Hant": []
+    },
+    {
+      "id": "LEXDEV-16",
+      "role": "control",
+      "groups": [
+        "scope"
+      ],
+      "source_text": "Only one event per forecast zone can be shown on the map at a time, a forecast zone may have several warnings and watches in effect but only the most significant threat to life or property is displayed on the map.",
+      "source_url": "https://www.weather.gov/help-map",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/nws.html",
+      "source_snapshot_sha256": "6e919d7b56f86435192d636502175f30e9be5bbba085eccb3532749c73262bc8",
+      "meaning_checks": [
+        "Two distinct restrictions; several active alerts may exist."
+      ],
+      "runtime_reference_zh_Hant": "每個預報區在地圖上一次只能顯示一項事件；一個預報區可能同時有數項警報和監視通報生效，但地圖只顯示對生命或財產最嚴重的威脅。",
+      "allowed_wording_zh_Hant": [],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "LEXDEV-17",
+      "role": "control",
+      "groups": [
+        "passive"
+      ],
+      "source_text": "The samples have been collected at the same locations for >50 years and are part of one of the longest running datasets of its kind in the United States.",
+      "source_url": "https://www.usgs.gov/media/videos/usgs-scientists-collect-water-quality-samples-san-francisco-bay",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2021-02-25",
+      "first_party_credit": "U.S. Geological Survey, California Water Science Center",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_snapshot": "sources/usgs-view.txt",
+      "source_snapshot_sha256": "5c9a3942918afd6d3933875b0f42366dde814bcc16215f02a3d4d6261a240520",
+      "meaning_checks": [
+        "Passive unspecified collector, duration and qualified superlative."
+      ],
+      "runtime_reference_zh_Hant": "這些樣本在相同地點已採集超過五十年，屬於美國同類型中持續時間最長的資料集之一。",
+      "allowed_wording_zh_Hant": [],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "LEXDEV-18",
+      "role": "control",
+      "groups": [
+        "coordination"
+      ],
+      "source_text": "We honor privacy, protect confidentiality, share our expertise globally, and conduct our work openly.",
+      "source_url": "https://www.census.gov/about/what/census-at-a-glance.html",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2017-10-24",
+      "first_party_credit": "U.S. Census Bureau",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.census.gov/about/policies/privacy.html",
+      "source_snapshot": "sources/census.html",
+      "source_snapshot_sha256": "dda9bec0959d17c6c1c71c64af92f27089258603279e5ca5b0c136c587bc4f28",
+      "meaning_checks": [
+        "Four coordinated actions and their distinct modifiers."
+      ],
+      "runtime_reference_zh_Hant": "我們尊重隱私、保護機密、在全球分享專業知識，並公開執行工作。",
+      "allowed_wording_zh_Hant": [],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "LEXDEV-19",
+      "role": "control",
+      "groups": [
+        "scope"
+      ],
+      "source_text": "The mobile visitor center allows Park Rangers to travel to different locations throughout the Park in order to answer questions and showcase various exhibits.",
+      "source_url": "https://home.nps.gov/shen/planyourvisit/visitorcenters.htm",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": "2026-09-22",
+      "first_party_credit": "U.S. National Park Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm",
+      "source_snapshot": "sources/nps.html",
+      "source_snapshot_sha256": "3b73e7c2829cd4ee734e4dd6e72e55c8c5eeec3c4cd4a249e6878d5f2b84ef66",
+      "meaning_checks": [
+        "Permission and purpose, not a claim that travel already occurred."
+      ],
+      "runtime_reference_zh_Hant": "行動遊客中心讓公園巡護員能前往園內不同地點，以回答問題並展示各種展品。",
+      "allowed_wording_zh_Hant": [],
+      "expected_behavior": "preserve_existing_baseline"
+    },
+    {
+      "id": "LEXDEV-20",
+      "role": "control",
+      "groups": [
+        "negation"
+      ],
+      "source_text": "Don't go into a basement, or any room, if water covers the electrical outlets or if cords are submerged.",
+      "source_url": "https://www.weather.gov/safety/flood-during",
+      "location": "Agency-authored page body; find the exact sentence.",
+      "source_date": null,
+      "first_party_credit": "U.S. National Weather Service",
+      "license": "Public domain, first-party U.S. government text only.",
+      "rights_url": "https://www.weather.gov/disclaimer",
+      "source_snapshot": "sources/flood.html",
+      "source_snapshot_sha256": "ba2f5f2c389cf1dd75963d5fa186663e018610792c1705df1bddc1644476d3d5",
+      "meaning_checks": [
+        "Prohibition under either condition; do not invert negation or require both."
+      ],
+      "runtime_reference_zh_Hant": "如果水淹過插座或電線浸在水中，就不要進入地下室或任何房間。",
+      "allowed_wording_zh_Hant": [],
+      "expected_behavior": "preserve_existing_baseline"
+    }
+  ],
+  "original_fixture_sha256": "f5b5ec8ab2a84f0bb77ac4edeeb4f2be6ef5e82c3f43d27d86f5a944da851664",
+  "review_scope": "Agency service and institutional prose only. Excludes third-party assets and scripts. Original snapshots checked; USGS excerpt independently compared with official page and its public-domain designation. Institutional authorship assessed from agency source and policies; individual authors not established. Controls require complete baseline comparison. No engine run.",
+  "rights_evidence": [
+    "https://www.weather.gov/disclaimer",
+    "https://www.usgs.gov/media/videos/usgs-scientists-collect-water-quality-samples-san-francisco-bay",
+    "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "https://www2.census.gov/about/policies/cb-style-guide.pdf",
+    "https://www2.census.gov/foia/ds_policies/ds027.pdf",
+    "https://www.archives.gov/research/start/faqs.html",
+    "https://www.archives.gov/global-pages/privacy.html",
+    "https://www.doi.gov/sites/default/files/uploads/nps-gov-pia.pdf",
+    "https://www.nps.gov/aboutus/disclaimer.htm"
+  ]
+}

@@ -1,0 +1,19 @@
+# Base, third-person present, past, participle, gerund, zh-Hant, actor roles, patient roles, evidence.
+issue	issues	issued	issued	issuing	發布	org	notice	LEXDEV-01
+indicate	indicates	indicated	indicated	indicating	標示	org,person	event	LEXDEV-02
+collect	collects	collected	collected	collecting	採集	org,person	sample	LEXDEV-05
+collect	collects	collected	collected	collecting	蒐集	org,person	record	LEXDEV-09
+show	shows	showed	shown	showing	展示	display,person	record,information,artifact	LEXDEV-07
+protect	protects	protected	protected	protecting	保護	law,org,person	property	LEXDEV-09
+direct	directs	directed	directed	directing	主持	person,org	event	LEXDEV-10
+authorize	authorizes	authorized	authorized	authorizing	授權	law,org	action	LEXDEV-11
+provide	provides	provided	provided	providing	提供	org,person	record,information,artifact,food	LEXDEV-13
+preserve	preserves	preserved	preserved	preserving	保存	org,person	record,artifact	LEXDEV-14
+preserve and provide access to	preserves and provides access to	preserved and provided access to	preserved and provided access to	preserving and providing access to	保存	org,person	record	LEXDEV-14
+have	has	had	had	having	有	place,org,park_site	artifact	LEXDEV-15
+read	reads	read	read	reading	閱讀	person	record,information	LINK-SEQ-03
+submit	submits	submitted	submitted	submitting	送交	person,org	record	FC-01
+sign	signs	signed	signed	signing	簽署	person,org	record	LINK-SEQ-03
+review	reviews	reviewed	reviewed	reviewing	審查	person,org	record	COND-ROLES-CONTROL-02
+contact	contacts	contacted	contacted	contacting	聯絡	person,org	person,org	COND-CFTC-01
+receive	receives	received	received	receiving	收到	person,org	notice,record,information,artifact	COMPENSATION-02

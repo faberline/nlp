@@ -196,232 +196,347 @@ fn render_search(
     )
 }
 
-// Handle only the complete structures below. Each edge must agree with the
-// source analysis before any part of the sentence is replaced.
-fn render_context(
+fn word(atom: &Atom) -> Option<String> {
+    let value = translate_single_ja_term(&atom.surface, atom.lemma.as_deref(), atom.upos);
+    (!value.is_empty() && !value.chars().any(is_kana)).then_some(value)
+}
+
+// A relative predicate must have its own complete auxiliary chain.
+fn relative_partner(rest: &[Atom]) -> Option<(&Atom, &Atom, &Atom, &str, usize)> {
+    let [consult, can, tail @ ..] = rest else {
+        return None;
+    };
+    if consult.surface != "相談" || !linked(consult, "compound", can) {
+        return None;
+    }
+    let (ability, tail, consumed) = match tail {
+        [negative, past, rest @ ..]
+            if can.surface == "でき"
+                && negative.surface == "なかっ"
+                && past.surface == "た"
+                && linked(negative, "aux", can)
+                && linked(past, "aux", can) =>
+        {
+            ("當時無法商量", rest, 4)
+        }
+        [negative, rest @ ..]
+            if can.surface == "でき"
+                && negative.surface == "ない"
+                && linked(negative, "aux", can) =>
+        {
+            ("無法商量", rest, 3)
+        }
+        _ if can.surface == "できる" => ("可以商量", tail, 2),
+        _ => return None,
+    };
+    let partner = tail.first()?;
+    if !matches!(partner.surface.as_str(), "相手" | "人")
+        || partner.upos != Some(Upos::Noun)
+        || !linked(can, "acl", partner)
+    {
+        return None;
+    }
+    Some((consult, can, partner, ability, consumed + 1))
+}
+
+fn partner_word(partner: &Atom) -> &'static str {
+    if partner.surface == "相手" {
+        "對象"
+    } else {
+        "人"
+    }
+}
+
+fn condition(prefix: &[Atom], can: &Atom) -> Option<String> {
+    let [predicate, middle @ .., when, ni] = prefix else {
+        return None;
+    };
+    if when.surface != "とき"
+        || ni.surface != "に"
+        || !linked(ni, "case", when)
+        || !linked(when, "obl", can)
+        || !(linked(predicate, "acl", when) || linked(predicate, "amod", when))
+        || middle.iter().any(|a| !linked(a, "aux", predicate))
+    {
+        return None;
+    }
+    let lemma = predicate.lemma.as_deref().unwrap_or(&predicate.surface);
+    let meaning = if lemma == "困る" {
+        "遇到困難".to_owned()
+    } else {
+        let value = super::lookup_curated_ja_word(lemma)
+            .map(str::to_owned)
+            .or_else(|| super::lookup_ja_lexicon_gloss(lemma, None, predicate.upos))?;
+        if value.chars().any(is_kana) {
+            return None;
+        }
+        value
+    };
+    let meaning = match middle {
+        [] => meaning,
+        [a] if a.surface == "た" => meaning,
+        _ => return None,
+    };
+    Some(format!("{meaning}時"))
+}
+
+fn location(place: &[Atom], exist: &Atom) -> Option<String> {
+    let [content @ .., ni] = place else {
+        return None;
+    };
+    let head = content.last()?;
+    if ni.surface != "に"
+        || !linked(ni, "case", head)
+        || !(linked(head, "obl", exist) || linked(head, "advcl", exist))
+    {
+        return None;
+    }
+    if let [near] = content
+        && near.surface == "近く"
+    {
+        return Some("附近".to_owned());
+    }
+    let (modifier, compound) = match content {
+        [modifier, no, rest @ ..]
+            if no.surface == "の"
+                && linked(no, "case", modifier)
+                && linked(modifier, "nmod", head) =>
+        {
+            (Some(modifier), rest)
+        }
+        _ => (None, content),
+    };
+    if compound.is_empty()
+        || !compound[..compound.len() - 1]
+            .iter()
+            .all(|a| linked(a, "compound", head))
+        || !compound
+            .iter()
+            .all(|a| matches!(a.upos, Some(Upos::Noun | Upos::Propn)))
+    {
+        return None;
+    }
+    let surface: String = compound.iter().map(|a| a.surface.as_str()).collect();
+    let lexical = faberline_nlp::lexicon::lookup_ja(&surface);
+    let is_place = super::is_place_location_bunsetsu(compound)
+        || lexical.as_ref().is_some_and(|entry| {
+            entry.sem_class == Some(faberline_nlp::lexicon::SemanticClass::Location)
+        })
+        || surface == "部署";
+    if !is_place {
+        return None;
+    }
+    let name = if surface == "部署" {
+        "部門".to_owned()
+    } else {
+        translate_single_ja_term(&surface, None, Some(Upos::Noun))
+    };
+    if name.is_empty() || name.chars().any(is_kana) || name == surface {
+        return None;
+    }
+    match modifier {
+        None => Some(name),
+        Some(m) if m.surface == "隣" => Some(format!("隔壁{name}")),
+        Some(m) => Some(format!("{}的{name}", word(m)?)),
+    }
+}
+
+fn existence_tense(aux: &[Atom], exist: &Atom) -> Option<&'static str> {
+    if aux.iter().any(|a| !linked(a, "aux", exist)) {
+        return None;
+    }
+    match aux {
+        [] => Some("有"),
+        [a] if a.surface == "ます" => Some("有"),
+        [a] if a.surface == "た" => Some("曾經有"),
+        [a] if a.surface == "ない" => Some("沒有"),
+        [a, b] if a.surface == "なかっ" && b.surface == "た" => Some("當時沒有"),
+        [a, b] if a.surface == "まし" && b.surface == "た" => Some("曾經有"),
+        [a, b] if a.surface == "ませ" && b.surface == "ん" => Some("沒有"),
+        [a, b, c, d]
+            if a.surface == "ませ"
+                && b.surface == "ん"
+                && c.surface == "でし"
+                && d.surface == "た" =>
+        {
+            Some("當時沒有")
+        }
+        _ => None,
+    }
+}
+
+fn render_location(
     atoms: &[Atom],
+    prefix: &[Atom],
+    rest: &[Atom],
     doc: &Document,
     sentence: usize,
     locks: &SpanLockTable,
     chars: &[char],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
-    let output = match atoms {
-        [
-            trouble,
-            past,
-            when,
-            ni,
-            consult,
-            can,
-            partner,
-            ga,
-            near,
-            place_ni,
-            exist,
-            end,
-        ] if trouble.surface == "困っ"
-            && linked(trouble, "acl", when)
-            && past.surface == "た"
-            && linked(past, "aux", trouble)
-            && when.surface == "とき"
-            && linked(when, "obl", can)
-            && ni.surface == "に"
-            && linked(ni, "case", when)
-            && consult.surface == "相談"
-            && linked(consult, "compound", can)
-            && can.surface == "できる"
-            && linked(can, "acl", partner)
-            && partner.surface == "相手"
-            && (linked(partner, "nsubj", exist) || linked(partner, "nsubj", near))
-            && ga.surface == "が"
-            && linked(ga, "case", partner)
-            && near.surface == "近く"
-            && linked(near, "advcl", exist)
-            && place_ni.surface == "に"
-            && linked(place_ni, "case", near)
-            && exist.surface == "いる"
-            && exist.deprel == "root"
-            && exist.head.is_none()
-            && end.surface == "。"
-            && linked(end, "punct", exist) =>
+    let (_, _, partner, ability, consumed) = relative_partner(rest)?;
+    let [case, tail @ ..] = &rest[consumed..] else {
+        return None;
+    };
+    if !matches!(case.surface.as_str(), "が" | "は") || !linked(case, "case", partner) {
+        return None;
+    }
+    let root_index = tail.iter().position(|a| a.deprel == "root")?;
+    let (place, root_and_tail) = tail.split_at(root_index);
+    let [exist, suffix @ ..] = root_and_tail else {
+        return None;
+    };
+    let (end, aux) = suffix.split_last()?;
+    if exist.lemma.as_deref() != Some("いる") && exist.surface != "いる" {
+        return None;
+    }
+    if exist.head.is_some()
+        || end.surface != "。"
+        || !linked(end, "punct", exist)
+        || !(linked(partner, "nsubj", exist)
+            || place.last().is_some_and(|_| {
+                place
+                    .iter()
+                    .any(|p| linked(partner, "nsubj", p) && linked(p, "advcl", exist))
+            }))
+    {
+        return None;
+    }
+    let place = location(place, exist)?;
+    let tense = existence_tense(aux, exist)?;
+    let (person, when) = match prefix {
+        [] => (String::new(), String::new()),
+        [person, ga]
+            if ga.surface == "が"
+                && linked(ga, "case", person)
+                && (linked(person, "nsubj", &rest[1]) || linked(person, "nsubj", &rest[0]))
+                && super::is_person_like_atom(person) =>
         {
-            "附近有遇到困難時可以商量的對象。".to_owned()
+            (word(person)?, String::new())
         }
-        [
-            person,
-            ga,
-            consult,
-            can,
-            partner,
-            wa,
-            adjacent,
-            no,
-            part,
-            office,
-            ni,
-            exist,
-            end,
-        ] if super::is_person_like_atom(person)
-            && linked(person, "nsubj", can)
-            && ga.surface == "が"
-            && linked(ga, "case", person)
-            && consult.surface == "相談"
-            && linked(consult, "compound", can)
-            && can.surface == "できる"
-            && linked(can, "acl", partner)
-            && matches!(partner.surface.as_str(), "相手" | "人")
-            && linked(partner, "nsubj", exist)
-            && wa.surface == "は"
-            && linked(wa, "case", partner)
-            && adjacent.surface == "隣"
-            && linked(adjacent, "nmod", office)
-            && no.surface == "の"
-            && linked(no, "case", adjacent)
-            && part.surface == "部"
-            && linked(part, "compound", office)
-            && office.surface == "署"
-            && linked(office, "obl", exist)
-            && ni.surface == "に"
-            && linked(ni, "case", office)
-            && exist.surface == "いる"
-            && exist.deprel == "root"
-            && exist.head.is_none()
-            && end.surface == "。"
-            && linked(end, "punct", exist) =>
-        {
-            let person =
-                translate_single_ja_term(&person.surface, person.lemma.as_deref(), person.upos);
-            if person.is_empty() || person.chars().any(is_kana) {
-                return None;
-            }
-            let noun = if partner.surface == "相手" {
-                "對象"
-            } else {
-                "人"
-            };
-            format!("{person}可以商量的{noun}在隔壁部門。")
-        }
-        [
-            consult,
-            can,
-            neg,
-            past,
-            partner,
-            ni,
-            phone,
-            do_verb,
-            matrix_past,
-            end,
-        ] if consult.surface == "相談"
-            && linked(consult, "compound", can)
-            && can.surface == "でき"
-            && linked(can, "acl", partner)
-            && neg.surface == "なかっ"
-            && linked(neg, "aux", can)
-            && past.surface == "た"
-            && linked(past, "aux", can)
-            && matches!(partner.surface.as_str(), "相手" | "人")
-            && linked(partner, "obl", phone)
-            && ni.surface == "に"
-            && linked(ni, "case", partner)
-            && phone.surface == "電話"
-            && linked(phone, "advcl", do_verb)
-            && do_verb.surface == "し"
-            && do_verb.deprel == "root"
-            && do_verb.head.is_none()
-            && matrix_past.surface == "た"
-            && linked(matrix_past, "aux", do_verb)
-            && end.surface == "。"
-            && linked(end, "punct", do_verb) =>
-        {
-            let noun = if partner.surface == "相手" {
-                "對象"
-            } else {
-                "人"
-            };
-            format!("打了電話給當時無法商量的{noun}。")
-        }
-        [
-            contact,
-            ga,
-            failed,
-            neg,
-            comma,
-            consult,
-            can,
-            rel_neg,
-            rel_past,
-            partner,
-            ni,
-            later,
-            phone,
-            do_verb,
-            past,
-            end,
-        ] if contact.surface == "連絡"
-            && linked(contact, "nsubj", failed)
-            && ga.surface == "が"
-            && linked(ga, "case", contact)
-            && failed.surface == "取れ"
-            && linked(failed, "advcl", can)
-            && neg.surface == "ず"
-            && linked(neg, "aux", failed)
-            && comma.surface == "、"
-            && linked(comma, "punct", failed)
-            && consult.surface == "相談"
-            && linked(consult, "compound", can)
-            && can.surface == "でき"
-            && linked(can, "acl", partner)
-            && rel_neg.surface == "なかっ"
-            && linked(rel_neg, "aux", can)
-            && rel_past.surface == "た"
-            && linked(rel_past, "aux", can)
-            && partner.surface == "相手"
-            && linked(partner, "obl", phone)
-            && ni.surface == "に"
-            && linked(ni, "case", partner)
-            && later.surface == "後で"
-            && linked(later, "advmod", phone)
-            && phone.surface == "電話"
-            && linked(phone, "advcl", do_verb)
-            && do_verb.surface == "し"
-            && do_verb.deprel == "root"
-            && do_verb.head.is_none()
-            && past.surface == "た"
-            && linked(past, "aux", do_verb)
-            && end.surface == "。"
-            && linked(end, "punct", do_verb) =>
-        {
-            let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
-            let clauses: Vec<_> = doc
-                .segmentation
-                .clauses
-                .iter()
-                .filter(|c| c.sentence == sentence)
-                .collect();
-            let [first, second] = clauses.as_slice() else {
-                return None;
-            };
-            if first.span.start_char != span.start_char
-                || first.span.end_char != comma.span.start_char
-                || second.span.start_char != comma.span.end_char
-                || second.span.end_char != span.end_char
-            {
-                return None;
-            }
-            return render_clause_parts(
-                doc,
-                sentence,
-                [
-                    (first.span, "聯絡不上，".to_owned()),
-                    (second.span, "後來打了電話給當時無法商量的對象。".to_owned()),
-                ],
-            );
-        }
-        _ => return None,
+        _ => (String::new(), condition(prefix, &rest[1])?),
+    };
+    let relative = format!("{when}{person}{ability}的{}", partner_word(partner));
+    let output = if case.surface == "は" {
+        let relation = match tense {
+            "有" => "在",
+            "曾經有" => "曾經在",
+            "沒有" => "不在",
+            "當時沒有" => "當時不在",
+            _ => return None,
+        };
+        format!("{relative}{relation}{place}。")
+    } else {
+        format!("{place}{tense}{relative}。")
     };
     let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
     render_clause_parts(doc, sentence, [(span, output)])
+}
+
+fn render_contact(
+    atoms: &[Atom],
+    prefix: &[Atom],
+    rest: &[Atom],
+    doc: &Document,
+    sentence: usize,
+    locks: &SpanLockTable,
+    chars: &[char],
+) -> Option<(String, Vec<ClauseAlignment>)> {
+    let (_, can, partner, ability, consumed) = relative_partner(rest)?;
+    let [ni, tail @ ..] = &rest[consumed..] else {
+        return None;
+    };
+    if ni.surface != "に" || !linked(ni, "case", partner) {
+        return None;
+    }
+    let root_index = tail.iter().position(|a| a.deprel == "root")?;
+    let (before, root_and_tail) = tail.split_at(root_index);
+    let [root, suffix @ ..] = root_and_tail else {
+        return None;
+    };
+    let (end, aux) = suffix.split_last()?;
+    if root.lemma.as_deref() != Some("する")
+        || root.head.is_some()
+        || end.surface != "。"
+        || !linked(end, "punct", root)
+        || aux.iter().any(|a| !linked(a, "aux", root))
+    {
+        return None;
+    }
+    let (action, adverbs) = before.split_last()?;
+    if !(linked(action, "advcl", root) || linked(action, "compound", root))
+        || !linked(partner, "obl", action) && !linked(partner, "obl", root)
+    {
+        return None;
+    }
+    let (present_verb, past_verb, negative_verb) = match action.surface.as_str() {
+        "電話" => ("打電話給", "打了電話給", "沒打電話給"),
+        "メール" => ("寄電子郵件給", "寄了電子郵件給", "沒有寄電子郵件給"),
+        _ => return None,
+    };
+    let (verb, past) = match aux {
+        [] => (present_verb, false),
+        [a] if a.surface == "た" => (past_verb, true),
+        [a] if a.surface == "ない" => (negative_verb, false),
+        [a, b] if a.surface == "なかっ" && b.surface == "た" => (negative_verb, true),
+        _ => return None,
+    };
+    let time = match adverbs {
+        [] => "",
+        [a] if linked(a, "advmod", action) || linked(a, "advmod", root) => match a.surface.as_str()
+        {
+            "昨日" => "昨天",
+            "今日" => "今天",
+            "明日" => "明天",
+            "後で" if past => "後來",
+            "後で" => "稍後",
+            _ => return None,
+        },
+        _ => return None,
+    };
+    let output = format!("{time}{verb}{ability}的{}。", partner_word(partner));
+    let span = verified_source_sentence(atoms, doc, sentence, locks, chars)?;
+    if prefix.is_empty() {
+        return render_clause_parts(doc, sentence, [(span, output)]);
+    }
+    // The negative contact idiom is an adjunct of the relative predicate.
+    let [contact, ga, failed, neg, comma] = prefix else {
+        return None;
+    };
+    if contact.surface != "連絡"
+        || !linked(contact, "nsubj", failed)
+        || ga.surface != "が"
+        || !linked(ga, "case", contact)
+        || failed.lemma.as_deref() != Some("取れる")
+        || !linked(failed, "advcl", can)
+        || neg.surface != "ず"
+        || !linked(neg, "aux", failed)
+        || comma.surface != "、"
+        || !linked(comma, "punct", failed)
+    {
+        return None;
+    }
+    let clauses: Vec<_> = doc
+        .segmentation
+        .clauses
+        .iter()
+        .filter(|c| c.sentence == sentence)
+        .collect();
+    let [first, second] = clauses.as_slice() else {
+        return None;
+    };
+    if first.span.start_char != span.start_char
+        || first.span.end_char != comma.span.start_char
+        || second.span.start_char != comma.span.end_char
+        || second.span.end_char != span.end_char
+    {
+        return None;
+    }
+    render_clause_parts(
+        doc,
+        sentence,
+        [(first.span, "聯絡不上，".to_owned()), (second.span, output)],
+    )
 }
 
 pub(super) fn render(
@@ -434,11 +549,14 @@ pub(super) fn render(
     if !doc.options.cpu_syntax || !doc.options.enrich_morphology {
         return None;
     }
-    if let Some(result) = render_context(atoms, doc, sentence, locks, chars) {
-        return Some(result);
-    }
     let consult_index = atoms.iter().position(|a| a.surface == "相談")?;
     let (prefix, rest) = atoms.split_at(consult_index);
+    if let Some(result) = render_location(atoms, prefix, rest, doc, sentence, locks, chars) {
+        return Some(result);
+    }
+    if let Some(result) = render_contact(atoms, prefix, rest, doc, sentence, locks, chars) {
+        return Some(result);
+    }
     if let Some(result) = render_found(atoms, prefix, rest, doc, sentence, locks, chars) {
         return Some(result);
     }
@@ -763,6 +881,100 @@ mod tests {
             output.contains("聯絡不上") && output.contains("後來打了電話給當時無法商量的對象"),
             "{output}"
         );
+    }
+
+    #[test]
+    fn condition_location_and_existence_keep_their_roles() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "困ったときに相談できる人が近くにいない。",
+                "附近沒有遇到困難時可以商量的人",
+            ),
+            (
+                "困ったときに相談できる相手が会社にいる。",
+                "公司有遇到困難時可以商量的對象",
+            ),
+            ("彼女が相談できる人は病院にいる。", "她可以商量的人在醫院"),
+            (
+                "彼女が相談できる人は隣の部署にいなかった。",
+                "她可以商量的人當時不在隔壁部門",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn contact_recipient_and_time_are_kept_with_their_predicates() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "相談できなかった人に昨日電話した。",
+                "昨天打了電話給當時無法商量的人",
+            ),
+            (
+                "連絡が取れず、相談できなかった人に後で電話した。",
+                "聯絡不上，後來打了電話給當時無法商量的人",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn other_conditions_and_actions_are_composed() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "忙しいときに相談できる人が学校にいる。",
+                "學校有忙碌時可以商量的人",
+            ),
+            (
+                "相談できなかった人に昨日メールした。",
+                "昨天寄了電子郵件給當時無法商量的人",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn location_and_action_have_independent_tense_and_polarity() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            (
+                "相談できる人が会社にいませんでした。",
+                "公司當時沒有可以商量的人",
+            ),
+            ("相談できる人が会社にいました。", "公司曾經有可以商量的人"),
+            (
+                "相談できなかった人に昨日メールしなかった。",
+                "昨天沒有寄電子郵件給當時無法商量的人",
+            ),
+        ] {
+            let output = translate(source, &glossary);
+            assert!(output.contains(expected), "{source}: {output}");
+        }
+    }
+
+    #[test]
+    fn location_does_not_change_the_scope_of_a_person_or_lock() {
+        let glossary = TranslationGlossary::new();
+        let output = translate("彼女だけが相談できる人は病院にいる。", &glossary);
+        assert!(!output.contains("她可以商量的人在醫院"), "{output}");
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "病院".into(),
+            surfaces: vec!["病院".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "指定醫院".into())]),
+            ..GlossaryEntry::default()
+        });
+        let output = translate("彼女が相談できる人は病院にいる。", &glossary);
+        assert!(output.contains("指定醫院"), "{output}");
     }
 
     #[test]

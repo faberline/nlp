@@ -753,12 +753,6 @@ pub(crate) fn translate_ja_sentence<'source>(
         && written_form_continuation.is_none();
     if names_enabled
         && predicate_terms.is_none()
-        && let Some(result) = consult_relative::render(&atoms, doc, sentence_idx, lock_table, chars)
-    {
-        return result;
-    }
-    if names_enabled
-        && predicate_terms.is_none()
         && let Some(result) = past_approval::render(&atoms, doc, sentence_idx, lock_table, chars)
             .or_else(|| store_formation::render(&atoms, doc, sentence_idx, lock_table, chars))
             .or_else(|| acknowledge::render(&atoms, doc, sentence_idx, lock_table, chars))
@@ -778,6 +772,12 @@ pub(crate) fn translate_ja_sentence<'source>(
     }
     if let Some(definition) = honorifics.definition(&atoms, lock_table, names_enabled) {
         return definition.render(doc, sentence_idx, target);
+    }
+    if names_enabled
+        && predicate_terms.is_none()
+        && let Some(result) = consult_relative::render(&atoms, doc, sentence_idx, lock_table, chars)
+    {
+        return result;
     }
     // A reported or deadline-bounded prohibition is put together from its
     // parts, each translated by the ordinary pipeline.

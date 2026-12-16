@@ -647,6 +647,121 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
 }
 
 #[test]
+fn ja_zh_hant_face_width_idiom_dev_report() {
+    let path = data_dir().join("face_width_idiom_dev_v1.json");
+    let bank = std::fs::read_to_string(&path).expect("read face_width_idiom_dev_v1.json");
+    let value: serde_json::Value =
+        serde_json::from_str(&bank).expect("parse face_width_idiom_dev_v1.json");
+    assert_eq!(
+        value.get("schema").and_then(serde_json::Value::as_str),
+        Some("faberline.nlp.ja_zh.face_width_idiom_dev.v1")
+    );
+    assert_eq!(
+        value.get("status").and_then(serde_json::Value::as_str),
+        Some("development-visible")
+    );
+    let provenance = value.get("provenance").expect("provenance");
+    assert_eq!(
+        provenance
+            .get("license")
+            .and_then(serde_json::Value::as_str),
+        Some("MIT")
+    );
+    assert_eq!(
+        provenance
+            .get("visibility")
+            .and_then(serde_json::Value::as_str),
+        Some("development-visible; not held out")
+    );
+    let items = value
+        .get("items")
+        .and_then(serde_json::Value::as_array)
+        .expect("items array");
+    assert_eq!(items.len(), 16, "unexpected development bank size");
+    let mut ids = HashSet::new();
+    let mut counts = BTreeMap::<String, usize>::new();
+    let mut rows = Vec::with_capacity(items.len());
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .expect("id");
+        assert!(ids.insert(id), "duplicate development id");
+        assert_eq!(
+            item.get("set").and_then(serde_json::Value::as_str),
+            Some("dev"),
+            "development bank contains a non-dev item"
+        );
+        assert_eq!(
+            item.get("visibility").and_then(serde_json::Value::as_str),
+            Some("development-visible"),
+            "development bank item is not visible"
+        );
+        assert_eq!(
+            item.get("heldout").and_then(serde_json::Value::as_bool),
+            Some(false),
+            "development bank item is held out"
+        );
+        let phenomenon = item
+            .get("phenomenon")
+            .and_then(serde_json::Value::as_str)
+            .expect("phenomenon");
+        *counts.entry(phenomenon.to_owned()).or_default() += 1;
+        let ja = item
+            .get("jp")
+            .and_then(serde_json::Value::as_str)
+            .expect("jp");
+        let zh = item
+            .get("zh_hant")
+            .and_then(serde_json::Value::as_str)
+            .expect("zh_hant");
+        let mut refs = vec![zh.to_owned()];
+        if let Some(alt) = item
+            .get("zh_hant_alt")
+            .and_then(serde_json::Value::as_str)
+            .filter(|s| !is_blank(s))
+        {
+            refs.push(alt.to_owned());
+        }
+        rows.push(Row {
+            id: id.to_owned(),
+            set: Split::Dev,
+            phenomenon: phenomenon.to_owned(),
+            ja: ja.to_owned(),
+            refs,
+        });
+    }
+    assert_eq!(
+        counts,
+        BTreeMap::from([
+            ("face_wide_idiom".to_owned(), 8),
+            ("literal_face_width".to_owned(), 4),
+            ("face_without_idiom_control".to_owned(), 4),
+        ]),
+        "unexpected development phenomena"
+    );
+
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+    println!(
+        "report\tface_width_idiom_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
+#[test]
 fn ja_zh_hant_challenge_ratchet() {
     let dir = data_dir();
     let challenge = std::fs::read_to_string(dir.join("challenge.tsv")).expect("read challenge.tsv");

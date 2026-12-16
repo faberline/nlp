@@ -9,6 +9,7 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
+- `face_width_idiom_dev_v1.json`: development-visible examples for the idiomatic and literal readings of Japanese `顔が広い`.
 
 ## `challenge.tsv` format
 
@@ -153,3 +154,23 @@ Every sentence and every reference in this set is written for this repository by
 contributors. Do not copy sentences or translations from other corpora, dictionaries, books,
 subtitles or websites. In particular, no material from CC BY-SA, NC, ND or GPL sources.
 References are written before running the engine, and are never edited to match engine output.
+
+## `face_width_idiom_dev_v1.json`
+
+This first-party bank is linked to [issue #1123](https://github.com/faberline/nlp/issues/1123).
+Its status is `development-visible`, all items have `set: dev` and
+`heldout: false`, and the provenance records the MIT license. Its references
+are proposals for independent review. No external sentence or glossary source
+was used.
+
+The 16 items cover eight idiomatic readings about social or professional
+connections, four literal face-width readings in photographs, and four controls
+that contain face vocabulary without the idiom. Negation, tense, different
+people, and the photo perspective are represented. Run the report with:
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_face_width_idiom_dev_report -- --exact --nocapture
+```
+
+The report prints the bank hash and aggregate chrF and exact-match scores by
+development phenomenon. It does not use held-out rows.

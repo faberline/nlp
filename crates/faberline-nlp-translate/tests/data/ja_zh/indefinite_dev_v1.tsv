@@ -1,10 +1,10 @@
 id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
 iv01	dev	daily	indefinite	机の上に何かを置いた。	把某樣東西放在桌上。	把某件東西放在桌上。
 iv02	dev	daily	indefinite	休憩中に何かを読んでいる。	休息時正在看些東西。	休息時正在讀某樣東西。
-iv03	dev	daily	indefinite	まだ何かを選んでいない。	還沒選好某樣東西。	有樣東西還沒選好。
+iv03	dev	daily	indefinite	まだ何かを選んでいない。	還沒選某樣東西。	還有東西沒選。
 iv04	dev	daily	indefinite	部屋を見回したが、何かを探していたわけではなかった。	雖然環視了房間，但並不是在找某樣東西。	雖然看了看房間，卻不是在尋找什麼東西。
 iv05	dev	daily	indefinite	何か大切な資料が届いている。	已收到某份重要資料。	有一份重要資料送到了。
-iv06	dev	daily	indefinite	何か大きな音は聞こえない。	聽不見什麼大的聲音。	聽不到任何大的聲響。
+iv06	dev	daily	indefinite	部屋は静かで、何か大きな音が聞こえるわけではない。	房間很安靜，並不是聽得到什麼很大的聲音。	房間很安靜，並沒有什麼很大的聲響傳來。
 iv07	dev	daily	indefinite	何かの理由で配送が遅れている。	配送因某個原因而延遲。	因為某個原因，配送一直延誤。
 iv08	dev	daily	indefinite	何かの事情で店は開かなかった。	店因為某些情況沒有營業。	店因某些情況而沒有開門。
 iv09	dev	daily	indefinite_control	何か必要な物はありますか。	有什麼需要的東西嗎？	有沒有需要的東西？

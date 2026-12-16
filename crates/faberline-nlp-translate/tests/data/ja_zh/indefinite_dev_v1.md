@@ -12,9 +12,14 @@ questions, negative statements without `何か`, and questions with other
 question words.
 
 In iv03, 何か under negation can refer to an unselected item or, in
-context, to the absence of a selection. The reference preserves the
-indefinite item and the present negative form. It does not require the
-stronger claim that nothing has been selected.
+context, to the absence of a selection. The references allow an
+indefinite item to remain unselected. They do not require the stronger
+claim that nothing has been selected.
+
+In iv06, the quiet room provides context for the present denial of
+audibility. 何か modifies 大きな音, and わけではない denies the
+proposition that such a sound is audible. The sentence does not claim
+that no sound at all can be heard.
 
 The Japanese sentences and Taiwan Traditional Chinese references were written
 for this bank. The alternate reference may be empty. This bank uses the

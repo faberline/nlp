@@ -723,3 +723,102 @@ fn past_negative_nominal_locks_keep_full_spans() {
         assert_eq!(slice(&result.target_text, hit.target_span), replacement);
     }
 }
+
+#[test]
+fn mixed_copular_negation_preserves_both_scopes_and_compound_nouns() {
+    for (source, phrase, ending) in [
+        (
+            "それは何かの理由ではなかったわけではないだろう。",
+            "不是說不是某種理由",
+            "吧。",
+        ),
+        (
+            "それは何かの理由ではないわけではなかったでしょう。",
+            "不是說不是某種理由",
+            "吧。",
+        ),
+        (
+            "それは何かの理由ではなかったわけではなかっただろう。",
+            "不是說不是某種理由",
+            "吧。",
+        ),
+        (
+            "それは何かの本ではないわけではなかったでしょう。",
+            "不是說不是某本書",
+            "吧。",
+        ),
+        (
+            "彼は何かの会社の社員ではなかっただろう。",
+            "不是某家公司的員工",
+            "吧。",
+        ),
+        (
+            "彼は何かの会社の社員ではなかったでしょうか？",
+            "不是某家公司的員工",
+            "嗎？",
+        ),
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains(phrase) && text.ends_with(ending),
+            "{source}: {text}"
+        );
+        if source.starts_with("それは") {
+            assert!(text.contains("那個"), "{source}: {text}");
+        } else {
+            assert!(text.contains('他'), "{source}: {text}");
+        }
+        assert!(
+            !text
+                .chars()
+                .any(|ch| matches!(ch, 'わ' | 'け' | 'な' | 'か')),
+            "{source}: {text}"
+        );
+    }
+}
+
+#[test]
+fn mixed_negation_preserves_multiple_glossary_spans() {
+    let mut glossary = TranslationGlossary::new();
+    for (source, target) in [("会社", "指定公司"), ("社員", "指定員工")] {
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: source.into(),
+            surfaces: vec![source.into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+            ..GlossaryEntry::default()
+        });
+    }
+    let source = "彼は何かの会社の社員ではなかったわけではないだろう。";
+    let result = analyze_and_translate(
+        source,
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .unwrap();
+    assert!(
+        result
+            .target_text
+            .contains("不是說不是某家指定公司的指定員工"),
+        "{}",
+        result.target_text
+    );
+    assert!(result.target_text.contains('他'), "{}", result.target_text);
+    assert_eq!(result.glossary_hits.len(), 2);
+    for hit in &result.glossary_hits {
+        let slice = |text: &str, span: faberline_nlp::Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        let original = slice(source, hit.source_span);
+        let expected = match original.as_str() {
+            "会社" => "指定公司",
+            "社員" => "指定員工",
+            _ => panic!("unexpected source span: {original}"),
+        };
+        assert_eq!(slice(&result.target_text, hit.target_span), expected);
+    }
+}

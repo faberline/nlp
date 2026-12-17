@@ -306,8 +306,33 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
         return;
     };
     let mut noun_end = index + 2;
+    let mut group_start = index;
+    let mut phrase = String::new();
     while let Some(next) = body.get(noun_end) {
         let prior = &body[noun_end - 1];
+        if !next.is_locked
+            && next.surface == "の"
+            && next.deprel == "case"
+            && next.head == prior.doc_tok_idx
+            && prior.span.end_char == next.span.start_char
+            && let Some(owner) = body.get(noun_end + 1)
+            && matches!(owner.upos, Some(Upos::Noun | Upos::Propn))
+            && owner.span.start_char == next.span.end_char
+            && prior.head == owner.doc_tok_idx
+        {
+            let group = super::Bunsetsu {
+                atoms: body[group_start..noun_end].to_vec(),
+                role: super::BunsetsuRole::Subj,
+                case_particle: None,
+                sconj_tail: None,
+                sfp_tail: None,
+            };
+            phrase.push_str(&render_indefinite_predicate_group(&group));
+            phrase.push('的');
+            group_start = noun_end + 1;
+            noun_end += 2;
+            continue;
+        }
         if next.is_locked
             || prior.span.end_char != next.span.start_char
             || !matches!(next.upos, Some(Upos::Noun | Upos::Propn))
@@ -347,9 +372,13 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
     .is_some_and(direct);
     if modifier.head != noun.doc_tok_idx
         || modifier.span.end_char != noun.span.start_char
-        || !body[index + 1..noun_end]
+        || !(body[group_start + usize::from(group_start == index)..noun_end]
             .iter()
             .any(|atom| matches!(atom.deprel.as_str(), "nsubj" | "root" | "obl"))
+            || double
+                && body.get(noun_end).is_some_and(|aux| {
+                    aux.upos == Some(Upos::Aux) && aux.head == body[noun_end - 1].doc_tok_idx
+                }))
         || body[noun_end..].iter().any(|atom| atom.is_locked)
         || !(direct(&tail) || double)
     {
@@ -360,20 +389,34 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
     };
     let prefix = &text[..start];
     let prefix = prefix.strip_suffix('是').unwrap_or(prefix);
-    let rest = &text[start + modifier.surface.len()..];
-    let noun = rest
-        .strip_suffix("不是")
-        .or_else(|| rest.strip_prefix("並不是"))
-        .or_else(|| rest.strip_prefix("不是"));
-    let Some(noun) = noun else { return };
-    if noun.is_empty() {
+    let group = super::Bunsetsu {
+        atoms: body[group_start..noun_end].to_vec(),
+        role: super::BunsetsuRole::Subj,
+        case_particle: None,
+        sconj_tail: None,
+        sfp_tail: None,
+    };
+    phrase.push_str(&render_indefinite_predicate_group(&group));
+    if phrase.is_empty() {
         return;
     }
     *text = format!(
-        "{prefix}{}{}{noun}",
+        "{prefix}{}{phrase}",
         if double { "不是說不是" } else { "不是" },
-        modifier.surface
     );
+}
+
+fn render_indefinite_predicate_group(group: &super::Bunsetsu) -> String {
+    // A complete nominal group can be translated without matching a
+    // character sequence inside a larger compound such as 会社員.
+    if let [noun] = group.atoms.as_slice()
+        && !noun.is_locked
+        && noun.upos == Some(Upos::Noun)
+        && noun.surface == "社員"
+    {
+        return "員工".to_owned();
+    }
+    super::render_bunsetsu_np(group, TargetVariant::ZhHant)
 }
 
 fn is_wh_question(body: &[Atom]) -> bool {

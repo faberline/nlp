@@ -931,7 +931,8 @@ fn employment_evidence_distinguishes_company_staff_from_corporate_members() {
             text.contains("他")
                 && text.contains("不是")
                 && text.contains("公司")
-                && text.contains("員工")
+                && text.contains("社員")
+                && !text.contains("員工")
                 && text.ends_with("吧。"),
             "{source}: {text}"
         );
@@ -973,4 +974,43 @@ fn employment_evidence_distinguishes_company_staff_from_corporate_members() {
     };
     assert_eq!(slice(source, hit.source_span), "社員");
     assert_eq!(slice(&result.target_text, hit.target_span), "指定身分");
+}
+
+#[test]
+fn employment_evidence_must_bind_the_same_person_and_company() {
+    for source in [
+        "雇用契約上、山田はA社の社員だったが、田中は何かの会社の社員ではなかっただろう。",
+        "在職記録によれば、山田はA社の社員だったが、田中は何かの会社の社員ではなかっただろう。",
+        "雇用契約上、山田の契約は無効で、田中は何かの会社の社員ではなかっただろう。",
+        "在職記録によれば、山田は退職済みで、田中は何かの会社の社員ではなかっただろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        let (_, tanaka_clause) = text.rsplit_once("田中").expect("retain Tanaka");
+        assert!(!tanaka_clause.contains("員工"), "{source}: {text}");
+    }
+    for source in [
+        "もし雇用契約が有効なら、彼は何かの会社の社員ではなかっただろう。",
+        "「雇用契約上、彼は何かの会社の社員ではなかっただろう」と田中は言った。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(!text.contains("員工"), "{source}: {text}");
+    }
+}
+
+#[test]
+fn direct_affirmative_employment_modifier_can_identify_a_staff_role() {
+    let source = "彼は会社に雇用されている社員ではなかっただろう。";
+    let text = translate(source, TargetVariant::ZhHant);
+    assert!(
+        text.contains("員工") && text.contains("不是") && text.contains("他"),
+        "{text}"
+    );
+    for source in [
+        "彼は会社に雇用されていない社員ではなかっただろう。",
+        "彼は会社に雇用されていたという仮定の社員ではなかっただろう。",
+        "彼は「会社に雇用されている」と話した社員ではなかっただろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(!text.contains("員工"), "{source}: {text}");
+    }
 }

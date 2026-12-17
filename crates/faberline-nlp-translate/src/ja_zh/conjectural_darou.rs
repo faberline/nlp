@@ -224,12 +224,14 @@ pub(super) fn render(
         &modal_ctx,
         target,
     );
-    let sentence_start = doc
-        .segmentation
-        .sentences
-        .get(sentence_idx)
-        .map_or(0, |sentence| sentence.span.start_char);
-    keep_negative_indefinite_predicate(body, &mut text, ctx.source_chars, sentence_start);
+    if !ctx.inside_quote
+        && let Some(sentence) = doc.segmentation.sentences.get(sentence_idx)
+        && let Some(rendered) =
+            render_direct_employment_role(body, ctx.source_chars, sentence.span.start_char)
+    {
+        text = rendered;
+    }
+    keep_negative_indefinite_predicate(body, &mut text);
     if has_attached_indefinite_particle(body)
         && let Some(rephrased) = render_equipment_existential(body, doc, sentence_idx, target)
     {
@@ -297,14 +299,113 @@ pub(super) fn render(
     Some((text, subject_only))
 }
 
-// A nominal predicate under copular negation includes its indefinite
-// modifier. Keep the negation before the complete translated noun phrase.
-fn keep_negative_indefinite_predicate(
+// Recognize an affirmative employment relative that directly modifies the
+// role noun. Require a local subject, employer and copular predicate.
+fn render_direct_employment_role(
     body: &[Atom],
-    text: &mut String,
     source: &[char],
     sentence_start: usize,
-) {
+) -> Option<String> {
+    let [subject, topic, employer, case, rest @ ..] = body else {
+        return None;
+    };
+    if subject.span.start_char != sentence_start
+        || !matches!(subject.upos, Some(Upos::Pron | Upos::Noun | Upos::Propn))
+        || !matches!(subject.deprel.as_str(), "nsubj" | "obl")
+        || topic.is_locked
+        || !matches!(topic.surface.as_str(), "は" | "が")
+        || topic.head != subject.doc_tok_idx
+        || !matches!(employer.upos, Some(Upos::Noun | Upos::Propn))
+        || case.is_locked
+        || case.surface != "に"
+        || case.deprel != "case"
+        || case.head != employer.doc_tok_idx
+    {
+        return None;
+    }
+    let role_index = rest
+        .iter()
+        .position(|atom| !atom.is_locked && atom.surface == "社員")?;
+    let role = &rest[role_index];
+    if role.upos != Some(Upos::Noun) || !matches!(role.deprel.as_str(), "root" | "nsubj" | "obl") {
+        return None;
+    }
+    let relative = source.get(case.span.end_char..role.span.start_char)?;
+    let relative: String = relative.iter().collect();
+    if !matches!(
+        relative.as_str(),
+        "雇用されている" | "雇用されていた" | "雇われている" | "雇われていた"
+    ) {
+        return None;
+    }
+    let relative_atoms = &rest[..role_index];
+    let reaches_role = |atom: &Atom| {
+        let mut head = atom.head;
+        for _ in 0..=relative_atoms.len() {
+            if head.is_some() && head == role.doc_tok_idx {
+                return true;
+            }
+            let Some(next) = relative_atoms
+                .iter()
+                .find(|candidate| candidate.doc_tok_idx.is_some() && candidate.doc_tok_idx == head)
+            else {
+                return false;
+            };
+            head = next.head;
+        }
+        false
+    };
+    if !relative_atoms
+        .iter()
+        .any(|atom| atom.upos == Some(Upos::Verb) && reaches_role(atom))
+    {
+        return None;
+    }
+    if !(subject.head == role.doc_tok_idx
+        || body
+            .last()
+            .is_some_and(|last| subject.head == last.doc_tok_idx)
+        || relative_atoms.iter().any(|atom| {
+            atom.doc_tok_idx.is_some() && atom.doc_tok_idx == subject.head && reaches_role(atom)
+        }))
+    {
+        return None;
+    }
+    let tail: String = rest[role_index + 1..]
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect();
+    if !matches!(
+        tail.as_str(),
+        "ではない"
+            | "ではなかった"
+            | "じゃない"
+            | "じゃなかった"
+            | "ではありません"
+            | "ではありませんでした"
+    ) {
+        return None;
+    }
+    let render = |atom: &Atom| {
+        let group = super::Bunsetsu {
+            atoms: vec![atom.clone()],
+            role: super::BunsetsuRole::Subj,
+            case_particle: None,
+            sconj_tail: None,
+            sfp_tail: None,
+        };
+        super::render_bunsetsu_np(&group, TargetVariant::ZhHant)
+    };
+    Some(format!(
+        "{}不是受{}雇用的員工",
+        render(subject),
+        render(employer)
+    ))
+}
+
+// A nominal predicate under copular negation includes its indefinite
+// modifier. Keep the negation before the complete translated noun phrase.
+fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
     let Some((index, modifier)) = body
         .iter()
         .enumerate()
@@ -315,27 +416,9 @@ fn keep_negative_indefinite_predicate(
     let Some(noun) = body.get(index + 1) else {
         return;
     };
-    // An explicit employment record or contract supplies the role context.
-    // 法人 and 社員 alone do not establish an employment relationship.
-    let employment_evidence = source
-        .get(sentence_start..modifier.span.start_char)
-        .map(|chars| chars.iter().collect::<String>())
-        .and_then(|prefix| {
-            prefix
-                .split_once('、')
-                .map(|(context, _)| context.to_owned())
-        })
-        .is_some_and(|context| {
-            ["雇用契約", "雇用記録", "在職記録"].iter().any(|term| {
-                context
-                    .strip_prefix(term)
-                    .is_some_and(|tail| matches!(tail, "上" | "によれば" | "によると"))
-            })
-        });
     let mut noun_end = index + 2;
     let mut group_start = index;
     let mut phrase = String::new();
-    let mut company_owner = false;
     while let Some(next) = body.get(noun_end) {
         let prior = &body[noun_end - 1];
         if !next.is_locked
@@ -356,9 +439,6 @@ fn keep_negative_indefinite_predicate(
                 sfp_tail: None,
             };
             phrase.push_str(&super::render_bunsetsu_np(&group, TargetVariant::ZhHant));
-            let owner = &body[group_start + usize::from(group_start == index)..noun_end];
-            company_owner =
-                matches!(owner, [company] if !company.is_locked && company.surface == "会社");
             phrase.push('的');
             group_start = noun_end + 1;
             noun_end += 2;
@@ -427,14 +507,6 @@ fn keep_negative_indefinite_predicate(
         sconj_tail: None,
         sfp_tail: None,
     };
-    let mut group = group;
-    if employment_evidence && company_owner && group.atoms.len() == 1 {
-        let role = &mut group.atoms[0];
-        if !role.is_locked && role.upos == Some(Upos::Noun) && role.surface == "社員" {
-            role.surface = "員工".to_owned();
-            role.is_locked = true;
-        }
-    }
     phrase.push_str(&super::render_bunsetsu_np(&group, TargetVariant::ZhHant));
     if phrase.is_empty() {
         return;

@@ -59,7 +59,7 @@ fn conjectural_questions_and_plain_questions_keep_their_question_scope() {
     }
     let joke = translate("あれは何かの冗談だろうか？", TargetVariant::ZhHant);
     assert!(
-        joke.contains("什麼玩笑") && joke.ends_with("嗎？"),
+        joke.contains("某種玩笑") && joke.ends_with("嗎？"),
         "{joke}"
     );
     assert!(!joke.contains("嗎嗎") && !joke.contains("？？"), "{joke}");
@@ -199,16 +199,21 @@ fn an_adverbial_negative_keeps_its_plain_clause_content_under_conjecture() {
 fn a_nominal_yes_no_question_preserves_the_demonstrative_and_noun() {
     assert_eq!(
         translate("あれは何かの冗談だろうか？", TargetVariant::ZhHant),
-        "那是什麼玩笑嗎？"
+        "那個是某種玩笑嗎？"
     );
 }
 
 #[test]
 fn indefinite_noun_predicates_keep_the_indefinite_and_conjectural_polarity() {
+    let question = translate("何の理由だろうか？", TargetVariant::ZhHant);
+    assert!(
+        question.contains("什麼") && !question.contains("某種"),
+        "{question}"
+    );
     for (source, expected) in [
-        ("何かの理由だろう。", "大概是什麼理由吧。"),
-        ("彼は何かの理由だろう。", "大概他是什麼理由吧。"),
-        ("何かの理由でしょうか？", "是什麼理由嗎？"),
+        ("何かの理由だろう。", "大概是某種理由吧。"),
+        ("それは何かの理由だろう。", "大概那個是某種理由吧。"),
+        ("何かの理由でしょうか？", "是某種理由嗎？"),
         (
             "この箱には何か入っているのだろう。",
             "大概這個箱子裡有什麼吧。",

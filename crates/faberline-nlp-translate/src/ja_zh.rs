@@ -3911,7 +3911,17 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
             continue;
         }
         let mut modifier = word.clone();
-        modifier.surface = "某".to_owned();
+        let translated_noun =
+            translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
+        modifier.surface =
+            if demonstrative_classifier(&translated_noun, noun, Some(TargetVariant::ZhHant))
+                .is_empty()
+            {
+                "某種"
+            } else {
+                "某"
+            }
+            .to_owned();
         modifier.lemma = Some(INDEFINITE_GENITIVE_NANI.to_owned());
         modifier.upos = Some(Upos::Noun);
         modifier.head = noun.doc_tok_idx.or(word.head);

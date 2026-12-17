@@ -1087,3 +1087,62 @@ fn employment_relative_keeps_tense_and_locked_action_positions() {
         assert!(company < action && action < role, "{text}");
     }
 }
+
+#[test]
+fn whole_passive_glossary_keeps_its_own_voice_and_arguments() {
+    let source = "山田は会社に雇用されている社員ではなかっただろう。";
+    for (term, target, action_first) in [
+        ("雇用", "聘僱", false),
+        ("雇用されている", "受僱於", true),
+        ("雇用されている", "受聘", true),
+    ] {
+        let mut glossary = TranslationGlossary::new();
+        let entries = [("山田", "指定人物"), ("会社", "指定公司"), (term, target)];
+        for (source, target) in entries {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: source.into(),
+                surfaces: vec![source.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        let text = &result.target_text;
+        assert_eq!(result.glossary_hits.len(), 3, "{text}");
+        for (term, target) in entries {
+            let hit = result
+                .glossary_hits
+                .iter()
+                .find(|hit| {
+                    source
+                        .chars()
+                        .skip(hit.source_span.start_char)
+                        .take(hit.source_span.end_char - hit.source_span.start_char)
+                        .collect::<String>()
+                        == term
+                })
+                .expect("source hit");
+            assert_eq!(
+                text.chars()
+                    .skip(hit.target_span.start_char)
+                    .take(hit.target_span.end_char - hit.target_span.start_char)
+                    .collect::<String>(),
+                target
+            );
+            assert_eq!(text.matches(target).count(), 1, "{text}");
+        }
+        let company = text.find("指定公司").unwrap();
+        let action = text.find(target).unwrap();
+        let role = text.find("員工").expect("role");
+        assert_eq!(action < company, action_first, "{text}");
+        assert!(company < role && action < role, "{text}");
+        assert!(!text.contains("受指定公司受"), "{text}");
+    }
+}

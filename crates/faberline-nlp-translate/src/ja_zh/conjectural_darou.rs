@@ -357,7 +357,7 @@ fn render_direct_employment_role(
         if action_lock.is_some() || !(whole || stem) {
             return None;
         }
-        action_lock = Some(atom.surface.as_str());
+        action_lock = Some((atom.surface.as_str(), whole, lock.replacement.as_str()));
     }
     let reaches_role = |atom: &Atom| {
         let mut head = atom.head;
@@ -377,7 +377,8 @@ fn render_direct_employment_role(
     };
     if !relative_atoms.iter().any(|atom| {
         (atom.upos == Some(Upos::Verb)
-            || atom.is_locked && action_lock == Some(atom.surface.as_str()))
+            || atom.is_locked
+                && action_lock.is_some_and(|(placeholder, _, _)| placeholder == atom.surface))
             && reaches_role(atom)
     }) {
         return None;
@@ -417,7 +418,18 @@ fn render_direct_employment_role(
         };
         super::render_bunsetsu_np(&group, TargetVariant::ZhHant)
     };
-    let employment = if let Some(action) = action_lock {
+    let employment = if let Some((action, true, target)) = action_lock
+        && (target.starts_with('受') || target.starts_with('被'))
+    {
+        // A whole passive translation already contains its voice marker.
+        // Keep the locked text intact and attach the employer after it.
+        format!(
+            "{}{action}{}{}",
+            if past { "曾" } else { "" },
+            if target.ends_with('於') { "" } else { "於" },
+            render(employer)
+        )
+    } else if let Some((action, _, _)) = action_lock {
         format!(
             "{}受{}{action}",
             if past { "曾" } else { "" },

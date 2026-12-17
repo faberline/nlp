@@ -316,9 +316,9 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
             && next.head == prior.doc_tok_idx
             && prior.span.end_char == next.span.start_char
             && let Some(owner) = body.get(noun_end + 1)
-            && matches!(owner.upos, Some(Upos::Noun | Upos::Propn))
+            && matches!(owner.upos, Some(Upos::Noun | Upos::Propn | Upos::Adj))
             && owner.span.start_char == next.span.end_char
-            && prior.head == owner.doc_tok_idx
+            && (prior.head == owner.doc_tok_idx || owner.head.is_some() && prior.head == owner.head)
         {
             let group = super::Bunsetsu {
                 atoms: body[group_start..noun_end].to_vec(),
@@ -327,7 +327,7 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
                 sconj_tail: None,
                 sfp_tail: None,
             };
-            phrase.push_str(&render_indefinite_predicate_group(&group));
+            phrase.push_str(&super::render_bunsetsu_np(&group, TargetVariant::ZhHant));
             phrase.push('的');
             group_start = noun_end + 1;
             noun_end += 2;
@@ -335,7 +335,7 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
         }
         if next.is_locked
             || prior.span.end_char != next.span.start_char
-            || !matches!(next.upos, Some(Upos::Noun | Upos::Propn))
+            || !matches!(next.upos, Some(Upos::Noun | Upos::Propn | Upos::Adj))
             || !(prior.head == next.doc_tok_idx
                 || next.head == prior.doc_tok_idx
                 || prior.head.is_some() && prior.head == next.head)
@@ -396,7 +396,7 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
         sconj_tail: None,
         sfp_tail: None,
     };
-    phrase.push_str(&render_indefinite_predicate_group(&group));
+    phrase.push_str(&super::render_bunsetsu_np(&group, TargetVariant::ZhHant));
     if phrase.is_empty() {
         return;
     }
@@ -404,19 +404,6 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
         "{prefix}{}{phrase}",
         if double { "不是說不是" } else { "不是" },
     );
-}
-
-fn render_indefinite_predicate_group(group: &super::Bunsetsu) -> String {
-    // A complete nominal group can be translated without matching a
-    // character sequence inside a larger compound such as 会社員.
-    if let [noun] = group.atoms.as_slice()
-        && !noun.is_locked
-        && noun.upos == Some(Upos::Noun)
-        && noun.surface == "社員"
-    {
-        return "員工".to_owned();
-    }
-    super::render_bunsetsu_np(group, TargetVariant::ZhHant)
 }
 
 fn is_wh_question(body: &[Atom]) -> bool {

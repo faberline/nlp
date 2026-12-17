@@ -749,12 +749,12 @@ fn mixed_copular_negation_preserves_both_scopes_and_compound_nouns() {
         ),
         (
             "彼は何かの会社の社員ではなかっただろう。",
-            "不是某家公司的員工",
+            "不是某家公司的社員",
             "吧。",
         ),
         (
             "彼は何かの会社の社員ではなかったでしょうか？",
-            "不是某家公司的員工",
+            "不是某家公司的社員",
             "嗎？",
         ),
     ] {
@@ -818,6 +818,103 @@ fn mixed_negation_preserves_multiple_glossary_spans() {
             "会社" => "指定公司",
             "社員" => "指定員工",
             _ => panic!("unexpected source span: {original}"),
+        };
+        assert_eq!(slice(&result.target_text, hit.target_span), expected);
+    }
+}
+
+#[test]
+fn corporate_membership_and_employment_keep_distinct_negative_predicates() {
+    for source in [
+        "彼は何かの一般社団法人の社員ではなかっただろう。",
+        "彼は何かのNPO法人の社員ではなかっただろう。",
+        "彼は何かの宗教法人の社員ではなかっただろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("他") && text.contains("不是") && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(
+            !text.contains("員工") && !text.contains("雇員"),
+            "{source}: {text}"
+        );
+        assert!(
+            text.contains("社員") || text.contains("成員"),
+            "{source}: {text}"
+        );
+    }
+    for (source, modifier) in [
+        ("彼は何かの会社の新しい社員ではなかっただろう。", "新"),
+        ("彼は何かの会社の日本人社員ではなかっただろう。", "日本人"),
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("他")
+                && text.contains("不是")
+                && text.contains("公司")
+                && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(
+            !text
+                .chars()
+                .any(|ch| matches!(ch, 'の' | 'い' | 'で' | 'は')),
+            "{source}: {text}"
+        );
+        assert!(text.contains(modifier), "{source}: {text}");
+    }
+    let named = translate(
+        "田中は何かの一般社団法人の社員ではなかっただろう。",
+        TargetVariant::ZhHant,
+    );
+    assert!(
+        named.contains("田中") && named.contains("不是") && named.contains("社員"),
+        "{named}"
+    );
+    assert!(!named.contains("員工"), "{named}");
+}
+
+#[test]
+fn legal_membership_glossary_preserves_both_spans() {
+    let mut glossary = TranslationGlossary::new();
+    for (source, target) in [("一般社団法人", "指定法人"), ("社員", "指定成員")] {
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: source.into(),
+            surfaces: vec![source.into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+            ..GlossaryEntry::default()
+        });
+    }
+    let source = "彼は何かの一般社団法人の社員ではなかっただろう。";
+    let result = analyze_and_translate(
+        source,
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .unwrap();
+    assert!(
+        result.target_text.contains("他")
+            && result.target_text.contains("不是")
+            && result.target_text.contains("指定法人")
+            && result.target_text.contains("指定成員"),
+        "{}",
+        result.target_text
+    );
+    assert_eq!(result.glossary_hits.len(), 2);
+    for hit in &result.glossary_hits {
+        let slice = |text: &str, span: faberline_nlp::Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        let expected = match slice(source, hit.source_span).as_str() {
+            "一般社団法人" => "指定法人",
+            "社員" => "指定成員",
+            _ => panic!("unexpected source span"),
         };
         assert_eq!(slice(&result.target_text, hit.target_span), expected);
     }

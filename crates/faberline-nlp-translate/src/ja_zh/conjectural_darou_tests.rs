@@ -919,3 +919,58 @@ fn legal_membership_glossary_preserves_both_spans() {
         assert_eq!(slice(&result.target_text, hit.target_span), expected);
     }
 }
+
+#[test]
+fn employment_evidence_distinguishes_company_staff_from_corporate_members() {
+    for source in [
+        "雇用契約上、彼は何かの会社の社員ではなかっただろう。",
+        "在職記録によれば、彼は何かの会社の社員ではなかっただろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("他")
+                && text.contains("不是")
+                && text.contains("公司")
+                && text.contains("員工")
+                && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+    }
+    let legal = translate(
+        "雇用契約上、彼は何かの一般社団法人の社員ではなかっただろう。",
+        TargetVariant::ZhHant,
+    );
+    assert!(legal.contains("社員") && !legal.contains("員工"), "{legal}");
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "社員".into(),
+        surfaces: vec!["社員".into()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "指定身分".into())]),
+        ..GlossaryEntry::default()
+    });
+    let source = "雇用契約上、彼は何かの会社の社員ではなかっただろう。";
+    let result = analyze_and_translate(
+        source,
+        &TranslateOptions::new(TargetVariant::ZhHant),
+        &glossary,
+        None,
+        Backend::Onnx,
+    )
+    .unwrap();
+    assert!(
+        result.target_text.contains("不是") && result.target_text.contains("指定身分"),
+        "{}",
+        result.target_text
+    );
+    let [hit] = result.glossary_hits.as_slice() else {
+        panic!("expected one hit")
+    };
+    let slice = |text: &str, span: faberline_nlp::Span| -> String {
+        text.chars()
+            .skip(span.start_char)
+            .take(span.end_char - span.start_char)
+            .collect()
+    };
+    assert_eq!(slice(source, hit.source_span), "社員");
+    assert_eq!(slice(&result.target_text, hit.target_span), "指定身分");
+}

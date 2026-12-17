@@ -1,0 +1,487 @@
+use crate::{
+    GlossaryEntry, TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate,
+};
+use faberline_nlp::doc::model::Backend;
+use std::collections::BTreeMap;
+
+fn translate(source: &str, target: TargetVariant) -> String {
+    translate_with_glossary(source, target, &TranslationGlossary::new())
+}
+
+fn translate_with_glossary(
+    source: &str,
+    target: TargetVariant,
+    glossary: &TranslationGlossary,
+) -> String {
+    analyze_and_translate(
+        source,
+        &TranslateOptions::new(target),
+        glossary,
+        None,
+        Backend::Onnx,
+    )
+    .expect("translate Japanese without a model")
+    .target_text
+}
+
+#[test]
+fn conjecture_statements_keep_polarity_and_do_not_become_questions() {
+    assert_eq!(
+        translate("彼に理由がある。", TargetVariant::ZhHant),
+        "他有理由。"
+    );
+    for (source, expected) in [
+        ("彼は明日来るのだろう。", "大概他明天來吧。"),
+        ("彼は明日来るだろう", "大概他明天來吧"),
+        ("彼は明日来るでしょう。", "大概他明天來吧。"),
+        ("彼は明日来ないでしょう。", "大概他明天不來吧。"),
+        ("彼にも何か理由があるのだろう。", "大概他也有什麼理由吧。"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn conjectural_questions_and_plain_questions_keep_their_question_scope() {
+    for (source, expected) in [
+        ("彼は明日来るだろうか？", "他明天來嗎？"),
+        ("彼は明日来るか？", "他明天來嗎？"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+    let joke = translate("あれは何かの冗談だろうか？", TargetVariant::ZhHant);
+    assert!(
+        joke.contains("什麼玩笑") && joke.ends_with("嗎？"),
+        "{joke}"
+    );
+    assert!(!joke.contains("嗎嗎") && !joke.contains("？？"), "{joke}");
+    let wh_question = translate("彼はいつ来るだろうか？", TargetVariant::ZhHant);
+    assert!(
+        wh_question.ends_with('？') && !wh_question.ends_with("嗎？"),
+        "{wh_question}"
+    );
+    for (source, retained) in [
+        ("彼は何時に来るだろうか？", "何時"),
+        ("彼はなぜ来るだろうか？", "為什麼"),
+        ("彼はどこに行くだろうか？", "哪裡"),
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(text.contains(retained), "{source}: {text}");
+        assert!(
+            text.ends_with('？') && !text.ends_with("嗎？"),
+            "{source}: {text}"
+        );
+    }
+}
+
+#[test]
+fn causal_node_and_nonterminal_conjecture_do_not_take_a_final_modal() {
+    let causal = translate("彼が来るので、私は帰る。", TargetVariant::ZhHant);
+    assert!(
+        !causal.contains("大概") && !causal.contains("吧？"),
+        "{causal}"
+    );
+
+    let continuing = translate("彼は明日来るだろうと思う。", TargetVariant::ZhHant);
+    assert_eq!(continuing, "我覺得大概他明天來吧。");
+}
+
+#[test]
+fn simplified_chinese_does_not_receive_the_hant_modal_rule() {
+    let translated = translate("彼は明日来るでしょう。", TargetVariant::ZhHans);
+    assert!(!translated.contains("吧"), "{translated}");
+}
+
+#[test]
+fn conjecture_adverb_does_not_split_multi_character_glossary_subjects() {
+    for target in ["他們", "那台機器"] {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: "彼".into(),
+            surfaces: vec!["彼".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+            ..GlossaryEntry::default()
+        });
+        let text =
+            translate_with_glossary("彼は明日来るだろう。", TargetVariant::ZhHant, &glossary);
+        assert!(text.starts_with(&format!("大概{target}")), "{text}");
+        assert!(text.ends_with("吧。"), "{text}");
+    }
+    let plain = translate("彼は明日来る。", TargetVariant::ZhHant);
+    assert!(!plain.contains("大概") && !plain.contains("吧"), "{plain}");
+}
+
+#[test]
+fn quoted_dative_talk_uses_the_listener_and_keeps_the_recipient() {
+    assert_eq!(
+        translate("「私に話があるのでしょう？」", TargetVariant::ZhHant),
+        "「你有話要跟我說吧？」"
+    );
+    assert_eq!(
+        translate("「彼に話があるのでしょう？」", TargetVariant::ZhHant),
+        "「你有話要跟他說吧？」"
+    );
+    assert_eq!(
+        translate("「彼に話がないのでしょう？」", TargetVariant::ZhHant),
+        "「你沒有話要跟他說吧？」"
+    );
+    let topic = translate("「私は話があるのでしょう？」", TargetVariant::ZhHant);
+    assert_eq!(topic, "「我有話吧？」");
+    assert!(!topic.contains("你有話要跟"), "{topic}");
+    let explicit = translate("「彼は私に話があるのでしょう？」", TargetVariant::ZhHant);
+    assert!(
+        explicit.contains("他") && explicit.contains("話"),
+        "{explicit}"
+    );
+    assert!(!explicit.contains("你有話要跟"), "{explicit}");
+    let modified = translate(
+        "「今日、私に大切な話があるのでしょう？」",
+        TargetVariant::ZhHant,
+    );
+    assert!(
+        modified.contains("今天") && modified.contains("話"),
+        "{modified}"
+    );
+    assert!(!modified.contains("你有話要跟"), "{modified}");
+    let outside = translate("私に話があるのでしょう？", TargetVariant::ZhHant);
+    assert!(
+        outside.ends_with("吧？") && !outside.contains("你有話要跟"),
+        "{outside}"
+    );
+}
+
+#[test]
+fn a_locked_talk_term_is_not_rewritten_by_the_dative_question_rule() {
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "話".into(),
+        surfaces: vec!["話".into()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "機密訊息".into())]),
+        ..GlossaryEntry::default()
+    });
+    let text = translate_with_glossary(
+        "「私に話があるのでしょう？」",
+        TargetVariant::ZhHant,
+        &glossary,
+    );
+    assert!(
+        text.contains("機密訊息") && text.ends_with("吧？」"),
+        "{text}"
+    );
+    assert!(!text.contains("你有話要跟"), "{text}");
+}
+
+#[test]
+fn plain_何か_clause_does_not_receive_modal_adverbs() {
+    let plain = translate("彼は何か理由がある。", TargetVariant::ZhHant);
+    assert!(!plain.contains("大概") && !plain.contains("吧"), "{plain}");
+    let modal = translate("彼にも何か理由があるのだろう。", TargetVariant::ZhHant);
+    assert_eq!(modal, "大概他也有什麼理由吧。");
+}
+
+#[test]
+fn an_adverbial_negative_keeps_its_plain_clause_content_under_conjecture() {
+    let plain = translate("彼はあまり怒らない。", TargetVariant::ZhHant);
+    let conjecture = translate("彼はあまり怒らないでしょう。", TargetVariant::ZhHant);
+    let plain_clause = plain.strip_suffix('。').expect("plain statement period");
+    assert_eq!(conjecture, format!("大概{plain_clause}吧。"));
+}
+
+#[test]
+fn a_nominal_yes_no_question_preserves_the_demonstrative_and_noun() {
+    assert_eq!(
+        translate("あれは何かの冗談だろうか？", TargetVariant::ZhHant),
+        "那是什麼玩笑嗎？"
+    );
+}
+
+#[test]
+fn indefinite_noun_predicates_keep_the_indefinite_and_conjectural_polarity() {
+    for (source, expected) in [
+        ("何かの理由だろう。", "大概是什麼理由吧。"),
+        ("彼は何かの理由だろう。", "大概他是什麼理由吧。"),
+        ("何かの理由でしょうか？", "是什麼理由嗎？"),
+        (
+            "この箱には何か入っているのだろう。",
+            "大概這個箱子裡有什麼吧。",
+        ),
+        (
+            "あの機械は何か問題があるでしょう。",
+            "大概那台機器有什麼問題吧。",
+        ),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn noun_predicates_keep_the_copula_and_negative_scope() {
+    for (source, expected) in [
+        ("彼は学生なのだろう。", "大概他是學生吧。"),
+        ("彼は学生でしょう。", "大概他是學生吧。"),
+        ("彼女は先生だろう。", "大概她是老師吧。"),
+        ("彼は学生ではないだろう。", "大概他不是學生吧。"),
+        ("彼は学生でしょうか。", "他是學生嗎？"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn modal_question_marks_follow_the_source_question_form() {
+    for (source, expected) in [
+        ("彼は来るだろうか。", "他來嗎？"),
+        ("彼は来るでしょうか。", "他來嗎？"),
+        ("彼は来るだろう？", "他會來吧？"),
+        ("彼は来るでしょう？", "他會來吧？"),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn quoted_wh_conjecture_is_a_self_question_and_indefinites_stay_statements() {
+    let self_question = translate(
+        "「何時に着くのだろう」と彼は考えた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(
+        (self_question.contains("幾點") || self_question.contains("何時"))
+            && self_question.contains("抵達")
+            && self_question.contains("？」"),
+        "{self_question}"
+    );
+    assert!(
+        !self_question.contains("大概") && !self_question.contains("吧"),
+        "{self_question}"
+    );
+    assert!(!self_question.contains("嗎"), "{self_question}");
+
+    for source in [
+        "彼らはいつか来るのだろう。",
+        "彼はどこかに行くだろう。",
+        "誰か来るでしょう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("大概") && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(!text.contains("嗎"), "{source}: {text}");
+    }
+
+    for source in [
+        "あの箱には何か入っているのだろう。",
+        "この箱には何か置いてあるのでしょう。",
+        "この古い箱には何か入っていたのだろう。",
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("大概") && text.ends_with("吧。"),
+            "{source}: {text}"
+        );
+        assert!(
+            text.contains("什麼") && !text.contains("嗎"),
+            "{source}: {text}"
+        );
+        if source.contains("古い") {
+            assert!(text.contains("舊"), "{source}: {text}");
+        }
+    }
+}
+
+#[test]
+fn nominal_inference_keeps_both_locked_terms_around_the_copula() {
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.extend([
+        GlossaryEntry {
+            canonical: "星見台".into(),
+            surfaces: vec!["星見台".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "星台觀測站".into())]),
+            ..GlossaryEntry::default()
+        },
+        GlossaryEntry {
+            canonical: "静かな場所".into(),
+            surfaces: vec!["静かな場所".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "寧靜區域".into())]),
+            ..GlossaryEntry::default()
+        },
+    ]);
+    assert_eq!(
+        translate_with_glossary(
+            "星見台は静かな場所なのだろう。",
+            TargetVariant::ZhHant,
+            &glossary,
+        ),
+        "大概星台觀測站是寧靜區域吧。"
+    );
+}
+
+#[test]
+fn demonstrative_equipment_subjects_use_a_classifier_only_in_modal_clauses() {
+    for (source, expected) in [
+        (
+            "あの機械は何か問題があるでしょう。",
+            "大概那台機器有什麼問題吧。",
+        ),
+        (
+            "その機器は何か異常があるでしょう。",
+            "大概那台機器有什麼異常吧。",
+        ),
+        (
+            "その装置は何か問題があるでしょう。",
+            "大概那台裝置有什麼問題吧。",
+        ),
+    ] {
+        assert_eq!(
+            translate(source, TargetVariant::ZhHant),
+            expected,
+            "{source}"
+        );
+    }
+
+    let non_equipment = translate("あの箱は何か理由があるでしょう。", TargetVariant::ZhHant);
+    assert!(!non_equipment.contains("台"), "{non_equipment}");
+    assert!(
+        non_equipment.contains("箱子") && non_equipment.ends_with("吧。"),
+        "{non_equipment}"
+    );
+
+    let plain = translate("あの機械は何か問題がある。", TargetVariant::ZhHant);
+    assert!(
+        !plain.contains("大概") && !plain.contains("吧") && !plain.contains("台"),
+        "{plain}"
+    );
+
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.push(GlossaryEntry {
+        canonical: "機械".into(),
+        surfaces: vec!["機械".into()],
+        targets: BTreeMap::from([(TargetVariant::ZhHant, "專用機具".into())]),
+        ..GlossaryEntry::default()
+    });
+    let locked = translate_with_glossary(
+        "あの機械は何か問題があるでしょう。",
+        TargetVariant::ZhHant,
+        &glossary,
+    );
+    assert!(
+        locked.contains("專用機具") && !locked.contains("那台機器"),
+        "{locked}"
+    );
+}
+
+#[test]
+fn quoted_short_conjectural_question_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate("「来るだろうか？」", TargetVariant::ZhHant),
+        "「來嗎？」"
+    );
+}
+
+#[test]
+fn quoted_negative_conjectural_question_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate(
+            "彼女は「彼は怒らないでしょうか？」と尋ねた。",
+            TargetVariant::ZhHant
+        ),
+        "她「他不生氣嗎？」詢問了。"
+    );
+
+    let degree = translate(
+        "彼女は「彼はあまり怒らないでしょうか？」と尋ねた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(
+        degree.contains("？」") && !degree.contains("？？"),
+        "{degree}"
+    );
+}
+
+#[test]
+fn quoted_wh_conjectural_question_keeps_one_question_and_the_wh_word() {
+    let wh = translate(
+        "彼女は「彼は何時に来ないだろうか？」と尋ねた。",
+        TargetVariant::ZhHant,
+    );
+    assert!(wh.contains("何時"), "{wh}");
+    assert!(!wh.contains("嗎嗎") && !wh.contains("？？"), "{wh}");
+    assert!(wh.contains("？」"), "{wh}");
+}
+
+#[test]
+fn quoted_ascii_question_mark_keeps_one_terminal_question_mark() {
+    assert_eq!(
+        translate(
+            "彼女は「彼は来るだろうか?」と尋ねた。",
+            TargetVariant::ZhHant
+        ),
+        "她「他來嗎？」詢問了。"
+    );
+}
+
+fn modal_question_glossary() -> TranslationGlossary {
+    let mut glossary = TranslationGlossary::new();
+    glossary.domain_terms.extend([
+        GlossaryEntry {
+            canonical: "何かの理由".into(),
+            surfaces: vec!["何かの理由".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "某種理由嗎".into())]),
+            ..GlossaryEntry::default()
+        },
+        GlossaryEntry {
+            canonical: "何時に来る".into(),
+            surfaces: vec!["何時に来る".into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, "什麼時候會來嗎".into())]),
+            ..GlossaryEntry::default()
+        },
+    ]);
+    glossary
+}
+
+#[test]
+fn locked_modal_question_tail_does_not_get_a_second_particle() {
+    let glossary = modal_question_glossary();
+    assert_eq!(
+        translate_with_glossary("何かの理由だろうか？", TargetVariant::ZhHant, &glossary),
+        "某種理由嗎？"
+    );
+}
+
+#[test]
+fn locked_wh_question_tail_does_not_get_a_second_particle() {
+    let glossary = modal_question_glossary();
+    assert_eq!(
+        translate_with_glossary("何時に来るだろうか？", TargetVariant::ZhHant, &glossary),
+        "什麼時候會來嗎？"
+    );
+}
+
+#[test]
+fn a_locked_question_particle_is_not_removed_from_a_conjectural_statement() {
+    let glossary = modal_question_glossary();
+    let statement = translate_with_glossary("何かの理由だろう。", TargetVariant::ZhHant, &glossary);
+    assert!(statement.contains("某種理由嗎"), "{statement}");
+    assert!(statement.ends_with("吧。"), "{statement}");
+}

@@ -3872,13 +3872,17 @@ fn normalized_sentence_atoms(
     let mut atoms = normalize_clock_atoms(&atoms);
     daytime::restore_glossary_attachment(&mut atoms);
     copular_time::mark_questions(&mut atoms, chars, locks);
-    normalize_indefinite_genitive_nani(&mut atoms);
+    normalize_indefinite_genitive_nani(&mut atoms, chars, locks);
     preserve_clock_adjacent_locks(&atoms, doc, sentence_idx)
 }
 
 // In 何かの本, か belongs to the indefinite pronoun. Keep the genitive
 // modifier as one ordinary noun atom before bunsetsu grouping.
-fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
+fn normalize_indefinite_genitive_nani(
+    atoms: &mut Vec<Atom>,
+    chars: &[char],
+    locks: &SpanLockTable,
+) {
     let mut index = 0;
     while index + 3 < atoms.len() {
         let [word, ka, genitive, noun] = &atoms[index..index + 4] else {
@@ -3910,18 +3914,79 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
             index += 1;
             continue;
         }
-        let mut modifier = word.clone();
-        let translated_noun =
-            translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);
-        modifier.surface =
-            if demonstrative_classifier(&translated_noun, noun, Some(TargetVariant::ZhHant))
-                .is_empty()
-            {
-                "某種"
-            } else {
-                "某"
+        // Inspect only glossary source text. Keep its target placeholder intact.
+        let mut source_noun = noun.clone();
+        let translated_noun = if noun.is_locked {
+            let Some(lock) = locks.locks.iter().find(|lock| {
+                lock.placeholder == noun.surface
+                    && matches!(lock.origin, LockOrigin::Glossary { .. })
+            }) else {
+                index += 1;
+                continue;
+            };
+            source_noun.surface = chars[lock.source_span.start_char..lock.source_span.end_char]
+                .iter()
+                .collect();
+            source_noun.is_locked = false;
+            source_noun.upos = Some(Upos::Noun);
+            source_noun.lemma = None;
+            translate_single_ja_term(&source_noun.surface, None, source_noun.upos)
+        } else {
+            // A lexical noun can be split into adjacent dependency-linked
+            // tokens (for example 専門 + 家). Classify the complete noun.
+            for next in &atoms[index + 4..] {
+                if next.is_locked
+                    || source_noun.span.end_char != next.span.start_char
+                    || !matches!(next.upos, Some(Upos::Noun | Upos::Propn))
+                    || !(next.head == noun.doc_tok_idx
+                        || noun.head == next.doc_tok_idx
+                        || noun.head.is_some() && next.head == noun.head)
+                {
+                    break;
+                }
+                source_noun.surface.push_str(&next.surface);
+                source_noun.span.end_char = next.span.end_char;
             }
-            .to_owned();
+            translate_single_ja_term(&source_noun.surface, None, source_noun.upos)
+        };
+        let plural = ["たち", "達", "ら", "等"].iter().any(|suffix| {
+            let base = source_noun
+                .surface
+                .strip_suffix(suffix)
+                .filter(|base| !base.is_empty());
+            let separate = atoms.get(index + 4).is_some_and(|next| {
+                !next.is_locked
+                    && next.surface == *suffix
+                    && noun.span.end_char == next.span.start_char
+                    && (next.head == noun.doc_tok_idx || noun.head == next.doc_tok_idx)
+            });
+            let base = base.or_else(|| separate.then_some(source_noun.surface.as_str()));
+            base.is_some_and(|base| {
+                let mut singular = source_noun.clone();
+                singular.surface = base.to_owned();
+                is_demonstrative_person_noun(&singular)
+            })
+        });
+        let classifier = if plural {
+            "某些".to_owned()
+        } else if is_demonstrative_person_noun(&source_noun) {
+            "某位".to_owned()
+        } else {
+            let unit = demonstrative_classifier(
+                &translated_noun,
+                &source_noun,
+                Some(TargetVariant::ZhHant),
+            );
+            if unit.is_empty() {
+                "某種".to_owned()
+            } else if noun.is_locked {
+                format!("某{unit}")
+            } else {
+                "某".to_owned()
+            }
+        };
+        let mut modifier = word.clone();
+        modifier.surface = classifier;
         modifier.lemma = Some(INDEFINITE_GENITIVE_NANI.to_owned());
         modifier.upos = Some(Upos::Noun);
         modifier.head = noun.doc_tok_idx.or(word.head);
@@ -3929,6 +3994,39 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
         modifier.span.end_char = noun.span.start_char;
         modifier.is_locked = true;
         atoms.splice(index..index + 3, [modifier]);
+        // The plural meaning is already in 某些. Avoid rendering a second
+        // plural suffix on an unlocked noun. Never alter a glossary lock.
+        if plural && !atoms[index + 1].is_locked {
+            let suffixes = ["たち", "達", "ら", "等"];
+            if let Some(base) = suffixes
+                .iter()
+                .find_map(|suffix| {
+                    atoms[index + 1]
+                        .surface
+                        .strip_suffix(suffix)
+                        .filter(|base| !base.is_empty())
+                })
+                .map(str::to_owned)
+            {
+                atoms[index + 1].surface = base;
+                atoms[index + 1].lemma = None;
+            } else if atoms.get(index + 2).is_some_and(|suffix| {
+                !suffix.is_locked
+                    && suffixes.contains(&suffix.surface.as_str())
+                    && (suffix.head == atoms[index + 1].doc_tok_idx
+                        || atoms[index + 1].head == suffix.doc_tok_idx)
+                    && suffix.span.start_char == atoms[index + 1].span.end_char
+            }) {
+                let mut suffix = atoms.remove(index + 2);
+                // The analyzer can make the plural suffix the head. Preserve
+                // that head's role while rendering only the singular noun.
+                suffix.surface = atoms[index + 1].surface.clone();
+                suffix.lemma = None;
+                suffix.span.start_char = atoms[index + 1].span.start_char;
+                atoms[index].head = suffix.doc_tok_idx;
+                atoms[index + 1] = suffix;
+            }
+        }
         index += 1;
     }
 }
@@ -21793,6 +21891,7 @@ fn is_demonstrative_person_noun(noun: &Atom) -> bool {
                 | "教師"
                 | "教員"
                 | "教授"
+                | "専門家"
                 | "店員"
                 | "職員"
                 | "社員"
@@ -31324,6 +31423,7 @@ fn render_bunsetsu_np(b: &Bunsetsu, target: TargetVariant) -> String {
             out.push_str(&a.surface);
             if let Some(noun) = b.atoms.get(i + 1)
                 && !noun.is_locked
+                && a.surface == "某"
             {
                 let word =
                     translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);

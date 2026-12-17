@@ -490,3 +490,62 @@ fn a_locked_question_particle_is_not_removed_from_a_conjectural_statement() {
     assert!(statement.contains("某種理由嗎"), "{statement}");
     assert!(statement.ends_with("吧。"), "{statement}");
 }
+
+#[test]
+fn indefinite_genitives_keep_locked_nouns_and_their_spans() {
+    for (term, replacement, source, expected) in [
+        ("理由", "指定原因", "何かの理由だろう。", "某種指定原因"),
+        ("学生", "指定學生", "何かの学生だろうか？", "某位指定學生"),
+        ("人たち", "指定人員", "何かの人たちだろう。", "某些指定人員"),
+        ("本", "指定書", "何かの本を読んだ。", "某本指定書"),
+    ] {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: term.into(),
+            surfaces: vec![term.into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, replacement.into())]),
+            ..GlossaryEntry::default()
+        });
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            result.target_text.contains(expected),
+            "{source}: {}",
+            result.target_text
+        );
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one hit")
+        };
+        let slice = |text: &str, span: faberline_nlp::Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        assert_eq!(slice(source, hit.source_span), term);
+        assert_eq!(slice(&result.target_text, hit.target_span), replacement);
+    }
+}
+
+#[test]
+fn indefinite_genitives_keep_roles_number_and_question_scope() {
+    for (source, required, forbidden) in [
+        ("何かの専門家だろう。", "某位", "某種"),
+        ("何かの人たちだろう。", "某些", "某個人們"),
+        ("何かの本を読んだ。", "某本書", "某種本"),
+        ("何の理由だろうか？", "什麼", "某種"),
+        ("何かの理由ではないだろう。", "某種", "什麼"),
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains(required) && !text.contains(forbidden) && !text.contains("某些人們"),
+            "{source}: {text}"
+        );
+    }
+}

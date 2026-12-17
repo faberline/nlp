@@ -3979,10 +3979,8 @@ fn normalize_indefinite_genitive_nani(
             );
             if unit.is_empty() {
                 "某種".to_owned()
-            } else if noun.is_locked {
-                format!("某{unit}")
             } else {
-                "某".to_owned()
+                format!("某{unit}")
             }
         };
         let mut modifier = word.clone();
@@ -3994,6 +3992,24 @@ fn normalize_indefinite_genitive_nani(
         modifier.span.end_char = noun.span.start_char;
         modifier.is_locked = true;
         atoms.splice(index..index + 3, [modifier]);
+        if plural
+            && atoms[index + 1].is_locked
+            && atoms.get(index + 2).is_some_and(|suffix| {
+                !suffix.is_locked
+                    && matches!(suffix.surface.as_str(), "たち" | "達" | "ら" | "等")
+                    && (suffix.head == atoms[index + 1].doc_tok_idx
+                        || atoms[index + 1].head == suffix.doc_tok_idx)
+                    && suffix.span.start_char == atoms[index + 1].span.end_char
+            })
+        {
+            let suffix = atoms.remove(index + 2);
+            if atoms[index + 1].head == suffix.doc_tok_idx {
+                atoms[index + 1].doc_tok_idx = suffix.doc_tok_idx;
+                atoms[index + 1].head = suffix.head;
+                atoms[index + 1].deprel = suffix.deprel;
+                atoms[index].head = atoms[index + 1].doc_tok_idx;
+            }
+        }
         // The plural meaning is already in 某些. Avoid rendering a second
         // plural suffix on an unlocked noun. Never alter a glossary lock.
         if plural && !atoms[index + 1].is_locked {

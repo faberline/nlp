@@ -224,6 +224,7 @@ pub(super) fn render(
         &modal_ctx,
         target,
     );
+    keep_negative_indefinite_predicate(body, &mut text);
     if has_attached_indefinite_particle(body)
         && let Some(rephrased) = render_equipment_existential(body, doc, sentence_idx, target)
     {
@@ -289,6 +290,61 @@ pub(super) fn render(
         text.push('吧');
     }
     Some((text, subject_only))
+}
+
+// A nominal predicate under copular negation includes its indefinite
+// modifier. Keep the negation before the complete translated noun phrase.
+fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
+    let Some((index, modifier)) = body
+        .iter()
+        .enumerate()
+        .find(|(_, atom)| atom.lemma.as_deref() == Some(super::INDEFINITE_GENITIVE_NANI))
+    else {
+        return;
+    };
+    let Some(noun) = body.get(index + 1) else {
+        return;
+    };
+    let mut noun_end = index + 2;
+    while let Some(next) = body.get(noun_end) {
+        let prior = &body[noun_end - 1];
+        if next.is_locked
+            || prior.span.end_char != next.span.start_char
+            || !matches!(next.upos, Some(Upos::Noun | Upos::Propn))
+            || !(prior.head == next.doc_tok_idx
+                || next.head == prior.doc_tok_idx
+                || prior.head.is_some() && prior.head == next.head)
+        {
+            break;
+        }
+        noun_end += 1;
+    }
+    if modifier.head != noun.doc_tok_idx
+        || modifier.span.end_char != noun.span.start_char
+        || !body[index + 1..noun_end]
+            .iter()
+            .any(|atom| matches!(atom.deprel.as_str(), "nsubj" | "root" | "obl"))
+        || body[noun_end..].is_empty()
+        || !body[noun_end..].iter().all(|atom| {
+            !atom.is_locked
+                && matches!(
+                    atom.surface.as_str(),
+                    "で" | "は" | "じゃ" | "では" | "ない" | "なかっ" | "なかった" | "た"
+                )
+        })
+        || !body[noun_end..]
+            .iter()
+            .any(|atom| matches!(atom.surface.as_str(), "ない" | "なかっ" | "なかった"))
+    {
+        return;
+    }
+    let misplaced = format!("{}不是", modifier.surface);
+    if let Some(start) = text.find(&misplaced) {
+        text.replace_range(
+            start..start + misplaced.len(),
+            &format!("不是{}", modifier.surface),
+        );
+    }
 }
 
 fn is_wh_question(body: &[Atom]) -> bool {

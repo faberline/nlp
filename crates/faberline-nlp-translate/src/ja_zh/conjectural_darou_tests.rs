@@ -1014,3 +1014,76 @@ fn direct_affirmative_employment_modifier_can_identify_a_staff_role() {
         assert!(!text.contains("員工"), "{source}: {text}");
     }
 }
+
+#[test]
+fn employment_relative_keeps_tense_and_locked_action_positions() {
+    for (relative, time) in [
+        ("雇用されている", "受僱於"),
+        ("雇用されていた", "曾受僱於"),
+        ("雇用された", "曾受僱於"),
+        ("雇われた", "曾受僱於"),
+    ] {
+        let source = format!("山田は会社に{relative}社員ではなかっただろう。");
+        let text = translate(&source, TargetVariant::ZhHant);
+        assert!(
+            text.contains("山田")
+                && text.contains("不是")
+                && text.contains(time)
+                && text.contains("公司")
+                && text.contains("員工"),
+            "{text}"
+        );
+    }
+    let source = "山田は会社に雇用されている社員ではなかっただろう。";
+    for action in ["雇用", "雇用されている"] {
+        let mut glossary = TranslationGlossary::new();
+        let entries = [
+            ("山田", "指定人物"),
+            ("会社", "指定公司"),
+            (action, "指定雇用"),
+        ];
+        for (term, target) in entries {
+            glossary.domain_terms.push(GlossaryEntry {
+                canonical: term.into(),
+                surfaces: vec![term.into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, target.into())]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        let text = &result.target_text;
+        assert_eq!(result.glossary_hits.len(), 3, "{text}");
+        for (term, target) in entries {
+            let hit = result
+                .glossary_hits
+                .iter()
+                .find(|hit| {
+                    source
+                        .chars()
+                        .skip(hit.source_span.start_char)
+                        .take(hit.source_span.end_char - hit.source_span.start_char)
+                        .collect::<String>()
+                        == term
+                })
+                .expect("source hit");
+            let target_slice: String = text
+                .chars()
+                .skip(hit.target_span.start_char)
+                .take(hit.target_span.end_char - hit.target_span.start_char)
+                .collect();
+            assert_eq!(target_slice, target);
+            assert_eq!(text.matches(target).count(), 1, "{text}");
+        }
+        let company = text.find("指定公司").unwrap();
+        let action = text.find("指定雇用").unwrap();
+        let role = text.find("員工").expect("role");
+        assert!(company < action && action < role, "{text}");
+    }
+}

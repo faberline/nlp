@@ -226,8 +226,12 @@ pub(super) fn render(
     );
     if !ctx.inside_quote
         && let Some(sentence) = doc.segmentation.sentences.get(sentence_idx)
-        && let Some(rendered) =
-            render_direct_employment_role(body, ctx.source_chars, sentence.span.start_char)
+        && let Some(rendered) = render_direct_employment_role(
+            body,
+            ctx.source_chars,
+            sentence.span.start_char,
+            ctx.source_locks,
+        )
     {
         text = rendered;
     }
@@ -305,6 +309,7 @@ fn render_direct_employment_role(
     body: &[Atom],
     source: &[char],
     sentence_start: usize,
+    locks: Option<&super::SpanLockTable>,
 ) -> Option<String> {
     let [subject, topic, employer, case, rest @ ..] = body else {
         return None;
@@ -332,13 +337,28 @@ fn render_direct_employment_role(
     }
     let relative = source.get(case.span.end_char..role.span.start_char)?;
     let relative: String = relative.iter().collect();
-    if !matches!(
-        relative.as_str(),
-        "雇用されている" | "雇用されていた" | "雇われている" | "雇われていた"
-    ) {
-        return None;
-    }
+    let past = match relative.as_str() {
+        "雇用されている" | "雇われている" => false,
+        "雇用されていた" | "雇われていた" | "雇用された" | "雇われた" => true,
+        _ => return None,
+    };
     let relative_atoms = &rest[..role_index];
+    let mut action_lock = None;
+    for atom in relative_atoms.iter().filter(|atom| atom.is_locked) {
+        let lock = locks?.locks.iter().find(|lock| {
+            lock.placeholder == atom.surface
+                && matches!(lock.origin, super::LockOrigin::Glossary { .. })
+        })?;
+        let whole = lock.source_span.start_char == case.span.end_char
+            && lock.source_span.end_char == role.span.start_char;
+        let stem = relative.starts_with("雇用")
+            && lock.source_span.start_char == case.span.end_char
+            && lock.source_span.end_char == case.span.end_char + 2;
+        if action_lock.is_some() || !(whole || stem) {
+            return None;
+        }
+        action_lock = Some(atom.surface.as_str());
+    }
     let reaches_role = |atom: &Atom| {
         let mut head = atom.head;
         for _ in 0..=relative_atoms.len() {
@@ -355,10 +375,11 @@ fn render_direct_employment_role(
         }
         false
     };
-    if !relative_atoms
-        .iter()
-        .any(|atom| atom.upos == Some(Upos::Verb) && reaches_role(atom))
-    {
+    if !relative_atoms.iter().any(|atom| {
+        (atom.upos == Some(Upos::Verb)
+            || atom.is_locked && action_lock == Some(atom.surface.as_str()))
+            && reaches_role(atom)
+    }) {
         return None;
     }
     if !(subject.head == role.doc_tok_idx
@@ -396,11 +417,16 @@ fn render_direct_employment_role(
         };
         super::render_bunsetsu_np(&group, TargetVariant::ZhHant)
     };
-    Some(format!(
-        "{}不是受{}雇用的員工",
-        render(subject),
-        render(employer)
-    ))
+    let employment = if let Some(action) = action_lock {
+        format!(
+            "{}受{}{action}",
+            if past { "曾" } else { "" },
+            render(employer)
+        )
+    } else {
+        format!("{}受僱於{}", if past { "曾" } else { "" }, render(employer))
+    };
+    Some(format!("{}不是{employment}的員工", render(subject)))
 }
 
 // A nominal predicate under copular negation includes its indefinite

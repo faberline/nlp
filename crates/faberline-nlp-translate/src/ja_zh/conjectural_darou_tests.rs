@@ -1094,7 +1094,10 @@ fn whole_passive_glossary_keeps_its_own_voice_and_arguments() {
     for (term, target, action_first) in [
         ("雇用", "聘僱", false),
         ("雇用されている", "受僱於", true),
-        ("雇用されている", "受聘", true),
+        ("雇用されている", "受聘", false),
+        ("雇用されている", "獲聘於", true),
+        ("雇用されている", "任職於", true),
+        ("雇用されている", "被聘用", false),
     ] {
         let mut glossary = TranslationGlossary::new();
         let entries = [("山田", "指定人物"), ("会社", "指定公司"), (term, target)];

@@ -418,17 +418,23 @@ fn render_direct_employment_role(
         };
         super::render_bunsetsu_np(&group, TargetVariant::ZhHant)
     };
-    let employment = if let Some((action, true, target)) = action_lock
-        && (target.starts_with('受') || target.starts_with('被'))
-    {
-        // A whole passive translation already contains its voice marker.
-        // Keep the locked text intact and attach the employer after it.
-        format!(
-            "{}{action}{}{}",
-            if past { "曾" } else { "" },
-            if target.ends_with('於') { "" } else { "於" },
-            render(employer)
-        )
+    let employment = if let Some((action, true, target)) = action_lock {
+        // A final 於 explicitly introduces the employer. Otherwise keep the
+        // opaque predicate intact in a locative phrase. Its first character
+        // cannot establish its voice or argument structure.
+        if target.ends_with('於') {
+            format!(
+                "{}{action}{}",
+                if past { "曾" } else { "" },
+                render(employer)
+            )
+        } else {
+            format!(
+                "{}在{}{action}",
+                if past { "曾" } else { "" },
+                render(employer)
+            )
+        }
     } else if let Some((action, _, _)) = action_lock {
         format!(
             "{}受{}{action}",

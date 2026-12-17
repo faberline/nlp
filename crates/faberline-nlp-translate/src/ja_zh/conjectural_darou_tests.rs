@@ -631,3 +631,95 @@ fn negative_indefinite_predicates_keep_locked_spans() {
         assert_eq!(slice(&result.target_text, hit.target_span), replacement);
     }
 }
+
+#[test]
+fn nominal_negation_preserves_tense_politeness_and_scope() {
+    for (source, phrase, ending) in [
+        ("何かの理由ではなかっただろう。", "不是某種理由", "吧。"),
+        (
+            "彼女は何かの先生ではなかっただろう。",
+            "她不是某位老師",
+            "吧。",
+        ),
+        (
+            "何かの理由ではありませんでしたでしょうか？",
+            "不是某種理由",
+            "嗎？",
+        ),
+        ("何かの本ではないでしょうか？", "不是某本書", "嗎？"),
+        (
+            "何かの理由ではないわけではないだろう。",
+            "不是說不是某種理由",
+            "吧。",
+        ),
+        ("何の理由ではなかっただろうか？", "什麼", "？"),
+    ] {
+        let text = translate(source, TargetVariant::ZhHant);
+        assert!(
+            text.contains(phrase) && text.ends_with(ending),
+            "{source}: {text}"
+        );
+    }
+}
+
+#[test]
+fn past_negative_nominal_locks_keep_full_spans() {
+    for (term, replacement, source, phrase) in [
+        (
+            "理由",
+            "指定原因",
+            "何かの理由ではなかっただろう。",
+            "不是某種指定原因",
+        ),
+        (
+            "学生",
+            "指定學生",
+            "何かの学生ではありませんでしたでしょうか？",
+            "不是某位指定學生",
+        ),
+        (
+            "学生",
+            "指定學生",
+            "何かの学生たちではなかっただろう。",
+            "不是某些指定學生",
+        ),
+        (
+            "本",
+            "指定書",
+            "何かの本ではなかっただろう。",
+            "不是某本指定書",
+        ),
+    ] {
+        let mut glossary = TranslationGlossary::new();
+        glossary.domain_terms.push(GlossaryEntry {
+            canonical: term.into(),
+            surfaces: vec![term.into()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, replacement.into())]),
+            ..GlossaryEntry::default()
+        });
+        let result = analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            &glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            result.target_text.contains(phrase),
+            "{source}: {}",
+            result.target_text
+        );
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected one hit")
+        };
+        let slice = |text: &str, span: faberline_nlp::Span| -> String {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect()
+        };
+        assert_eq!(slice(source, hit.source_span), term);
+        assert_eq!(slice(&result.target_text, hit.target_span), replacement);
+    }
+}

@@ -319,32 +319,61 @@ fn keep_negative_indefinite_predicate(body: &[Atom], text: &mut String) {
         }
         noun_end += 1;
     }
+    let tail: String = body[noun_end..]
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect();
+    let direct = |value: &str| {
+        matches!(
+            value,
+            "ではない"
+                | "ではなかった"
+                | "じゃない"
+                | "じゃなかった"
+                | "ではありません"
+                | "ではありませんでした"
+                | "じゃありません"
+                | "じゃありませんでした"
+        )
+    };
+    let double = [
+        "わけではない",
+        "わけではなかった",
+        "わけではありません",
+        "わけではありませんでした",
+    ]
+    .iter()
+    .find_map(|suffix| tail.strip_suffix(suffix))
+    .is_some_and(direct);
     if modifier.head != noun.doc_tok_idx
         || modifier.span.end_char != noun.span.start_char
         || !body[index + 1..noun_end]
             .iter()
             .any(|atom| matches!(atom.deprel.as_str(), "nsubj" | "root" | "obl"))
-        || body[noun_end..].is_empty()
-        || !body[noun_end..].iter().all(|atom| {
-            !atom.is_locked
-                && matches!(
-                    atom.surface.as_str(),
-                    "で" | "は" | "じゃ" | "では" | "ない" | "なかっ" | "なかった" | "た"
-                )
-        })
-        || !body[noun_end..]
-            .iter()
-            .any(|atom| matches!(atom.surface.as_str(), "ない" | "なかっ" | "なかった"))
+        || body[noun_end..].iter().any(|atom| atom.is_locked)
+        || !(direct(&tail) || double)
     {
         return;
     }
-    let misplaced = format!("{}不是", modifier.surface);
-    if let Some(start) = text.find(&misplaced) {
-        text.replace_range(
-            start..start + misplaced.len(),
-            &format!("不是{}", modifier.surface),
-        );
+    let Some(start) = text.find(&modifier.surface) else {
+        return;
+    };
+    let prefix = &text[..start];
+    let prefix = prefix.strip_suffix('是').unwrap_or(prefix);
+    let rest = &text[start + modifier.surface.len()..];
+    let noun = rest
+        .strip_suffix("不是")
+        .or_else(|| rest.strip_prefix("並不是"))
+        .or_else(|| rest.strip_prefix("不是"));
+    let Some(noun) = noun else { return };
+    if noun.is_empty() {
+        return;
     }
+    *text = format!(
+        "{prefix}{}{}{noun}",
+        if double { "不是說不是" } else { "不是" },
+        modifier.surface
+    );
 }
 
 fn is_wh_question(body: &[Atom]) -> bool {

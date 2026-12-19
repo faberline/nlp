@@ -31,6 +31,7 @@ mod daytime;
 mod deferred_sendoff;
 mod direct_prohibition;
 mod direct_smoking;
+mod duration_focus;
 mod embedded_polarity;
 mod face_width_idiom;
 mod fare_boundaries;
@@ -15438,20 +15439,24 @@ fn partner_before_elapsed(partner: &Bunsetsu, next: &Bunsetsu, source: &[Atom]) 
             && source[action].upos == Some(Upos::Verb)
             && elapsed_argument_ends(source, action, id)
                 .iter()
-                .any(|&(end, _)| {
+                .any(|&(end, argument_id)| {
                     if end <= start {
                         return false;
                     }
                     let amount = &source[start..end];
-                    amount
+                    let (duration, _) = duration_focus::amount_atoms(amount);
+                    duration
                         .iter()
                         .all(|a| !a.is_locked && a.doc_tok_idx.is_some())
-                        && amount.iter().any(|a| a.head == Some(id))
+                        && duration.iter().any(|a| {
+                            a.head == Some(id)
+                                || argument_id.is_some_and(|argument| a.head == Some(argument))
+                        })
                         && source[start..=end]
                             .windows(2)
                             .all(|w| w[0].span.end_char == w[1].span.start_char)
                         && elapsed_duration_surface(
-                            &amount
+                            &duration
                                 .iter()
                                 .map(|a| a.surface.as_str())
                                 .collect::<String>(),
@@ -15473,7 +15478,7 @@ fn elapsed_argument_ends(
     owner: usize,
 ) -> Vec<(usize, Option<usize>)> {
     let mut ends = vec![(action, None)];
-    // A participant and an object may both intervene before the same verb.
+    // A participant, object, or case-marked adjunct may intervene before the verb.
     // Only continue across a complete dependency subtree at each case boundary.
     let mut index = 0;
     while index < ends.len() {
@@ -15485,21 +15490,148 @@ fn elapsed_argument_ends(
         if case.is_locked
             || case.upos != Some(Upos::Adp)
             || case.deprel != "case"
-            || !matches!(case.surface.as_str(), "を" | "と")
             || case.span.end_char != source[boundary].span.start_char
         {
             continue;
         }
-        let argument = case.head;
-        for start in (0..boundary).rev() {
-            if elapsed_interposed_argument(&source[start..boundary], owner)
-                && !ends.contains(&(start, argument))
-            {
-                ends.push((start, argument));
+        if matches!(case.surface.as_str(), "を" | "と") {
+            let argument = case.head;
+            for start in (0..boundary).rev() {
+                if elapsed_interposed_argument(&source[start..boundary], owner)
+                    && !ends.contains(&(start, argument))
+                {
+                    ends.push((start, argument));
+                }
             }
+        } else if case.surface == "で"
+            && let Some(start) = elapsed_interposed_method_start(source, boundary, case.head, owner)
+            && !ends.contains(&(start, case.head))
+        {
+            ends.push((start, case.head));
         }
     }
     ends
+}
+
+// Look only near the で phrase for an elapsed amount, then validate one complete
+// modifier subtree. This avoids trying every earlier source boundary on long clauses.
+fn elapsed_interposed_method_start(
+    source: &[Atom],
+    boundary: usize,
+    head: Option<usize>,
+    action: usize,
+) -> Option<usize> {
+    let noun_index = source[..boundary]
+        .iter()
+        .rposition(|atom| atom.doc_tok_idx == head)?;
+    let noun_id = head?;
+    let mut start = noun_index;
+    while start > noun_index.saturating_sub(8)
+        && source[start - 1].span.end_char == source[start].span.start_char
+        && source[start - 1].doc_tok_idx.is_some()
+        && !has_elapsed_duration_suffix(source, start)
+        && atom_depends_on(&source[start - 1], noun_id, source)
+    {
+        start -= 1;
+    }
+    if !has_elapsed_duration_suffix(source, start) {
+        return None;
+    }
+    let valid = elapsed_interposed_method(&source[start..boundary], action);
+    valid.then_some(start)
+}
+
+fn has_elapsed_duration_suffix(source: &[Atom], end: usize) -> bool {
+    let first = end.saturating_sub(8);
+    (first..end).any(|start| {
+        let candidate = &source[start..end];
+        if candidate.iter().any(|atom| atom.is_locked)
+            || candidate
+                .windows(2)
+                .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+        {
+            return false;
+        }
+        let (amount, _) = duration_focus::amount_atoms(candidate);
+        elapsed_duration_surface(
+            &amount
+                .iter()
+                .map(|atom| atom.surface.as_str())
+                .collect::<String>(),
+        )
+        .is_some()
+    })
+}
+
+fn atom_depends_on(atom: &Atom, ancestor: usize, source: &[Atom]) -> bool {
+    let mut current = atom.head;
+    for _ in 0..8 {
+        if current == Some(ancestor) {
+            return true;
+        }
+        let Some(parent) = source.iter().find(|part| part.doc_tok_idx == current) else {
+            return false;
+        };
+        current = parent.head;
+    }
+    false
+}
+
+// Keep a case-marked means, instrument, or place phrase outside the amount
+// when it belongs to the same event. Time and quantity nouns can mark limits,
+// so they do not qualify as intervening modifiers.
+fn elapsed_interposed_method(atoms: &[Atom], action: usize) -> bool {
+    let Some(case) = atoms.last() else {
+        return false;
+    };
+    if case.surface != "で"
+        || case.deprel != "case"
+        || case.upos != Some(Upos::Adp)
+        || atoms
+            .iter()
+            .any(|a| a.is_locked || a.doc_tok_idx.is_none() || is_punct_atom(a))
+        || atoms
+            .windows(2)
+            .any(|w| w[0].span.end_char != w[1].span.start_char)
+    {
+        return false;
+    }
+    let Some(noun) = atoms.iter().find(|a| {
+        a.doc_tok_idx == case.head
+            && a.head == Some(action)
+            && matches!(a.upos, Some(Upos::Noun | Upos::Propn | Upos::Pron))
+            && !matches!(
+                a.surface.as_str(),
+                "時間" | "時" | "分" | "秒" | "日" | "日間" | "週" | "週間" | "月" | "年"
+            )
+            && !faberline_nlp::lexicon::lookup_ja(&a.surface).is_some_and(|entry| {
+                matches!(
+                    entry.sem_class,
+                    Some(SemanticClass::Time | SemanticClass::Quantity)
+                )
+            })
+    }) else {
+        return false;
+    };
+    let Some(noun_id) = noun.doc_tok_idx else {
+        return false;
+    };
+    atoms.iter().all(|atom| {
+        let mut current = atom.doc_tok_idx;
+        for _ in 0..atoms.len() {
+            if current == Some(noun_id) {
+                return true;
+            }
+            let Some(part) = atoms.iter().find(|a| a.doc_tok_idx == current) else {
+                return false;
+            };
+            if matches!(part.deprel.as_str(), "conj" | "cc" | "punct") {
+                return false;
+            }
+            current = part.head;
+        }
+        false
+    })
 }
 
 // Accept only a complete object or companion, including its own modifiers, between
@@ -15565,6 +15697,7 @@ struct ElapsedDuration {
     is_wh_question: bool,
     owner: usize,
     is_bare_day_period: bool,
+    is_only_focus: bool,
 }
 
 fn take_elapsed_duration(
@@ -15651,6 +15784,7 @@ fn take_elapsed_duration(
                 is_wh_question: false,
                 owner: action_id,
                 is_bare_day_period: true,
+                is_only_focus: false,
             });
         }
         for (end, argument_id) in elapsed_argument_ends(source, action_index, action_id) {
@@ -15684,7 +15818,8 @@ fn take_elapsed_duration(
                 {
                     continue;
                 }
-                let surface: String = slice.iter().map(|a| a.surface.as_str()).collect();
+                let (amount, is_only_focus) = duration_focus::amount_atoms(slice);
+                let surface: String = amount.iter().map(|a| a.surface.as_str()).collect();
                 let Some(rendered) = elapsed_duration_surface(&surface) else {
                     continue;
                 };
@@ -15720,6 +15855,16 @@ fn take_elapsed_duration(
                     .flat_map(|g| &g.atoms)
                     .filter(|a| a.span.start_char < end && a.span.end_char > first)
                     .collect();
+                let generated_duration_fragment = |atom: &&Atom| {
+                    is_only_focus
+                        && atom.is_locked
+                        && atom.doc_tok_idx.is_none()
+                        && atom.head.is_none()
+                        && atom.lemma.as_deref() == Some(atom.surface.as_str())
+                        && slice.iter().any(|source_atom| {
+                            !source_atom.is_locked && source_atom.span == atom.span
+                        })
+                };
                 if overlapping.is_empty()
                     || overlapping.first()?.span.start_char != first
                     || overlapping.last()?.span.end_char != end
@@ -15732,10 +15877,32 @@ fn take_elapsed_duration(
                                     && a.span.end_char == end
                                     && a.doc_tok_idx
                                         == slice.last().and_then(|unit| unit.doc_tok_idx))
+                                && !generated_duration_fragment(a)
                     })
-                    || overlapping
-                        .windows(2)
-                        .any(|w| w[0].span.end_char != w[1].span.start_char)
+                    || overlapping.windows(2).any(|w| {
+                        let gap_start = w[0].span.end_char;
+                        let gap_end = w[1].span.start_char;
+                        let source_fills_gap = is_only_focus
+                            && gap_start < gap_end
+                            && slice
+                                .iter()
+                                .filter(|a| {
+                                    a.span.start_char >= gap_start && a.span.end_char <= gap_end
+                                })
+                                .fold(gap_start, |covered_until, atom| {
+                                    if atom.span.start_char == covered_until {
+                                        atom.span.end_char
+                                    } else {
+                                        covered_until
+                                    }
+                                })
+                                == gap_end;
+                        gap_start != gap_end
+                            && !source_fills_gap
+                            && !(w[0].span == w[1].span
+                                && (generated_duration_fragment(&w[0])
+                                    || generated_duration_fragment(&w[1])))
+                    })
                 {
                     continue;
                 }
@@ -15743,6 +15910,10 @@ fn take_elapsed_duration(
                     group
                         .atoms
                         .retain(|a| !(a.span.start_char >= first && a.span.end_char <= end));
+                    if is_only_focus && duration_focus::rebind_partner(group, slice, action_id, doc)
+                    {
+                        continue;
+                    }
                     // A minute token such as 十分 can be classified as a verb.
                     // Once it is removed, と marks the remaining noun's case.
                     if let [.., noun, marker] = group.atoms.as_slice()
@@ -15763,6 +15934,7 @@ fn take_elapsed_duration(
                     is_wh_question: surface == "何時間",
                     owner: action_id,
                     is_bare_day_period: surface.ends_with("日間"),
+                    is_only_focus,
                 });
             }
         }
@@ -15838,7 +16010,7 @@ fn translate_clause_bunsetsus(
     } else {
         None
     };
-    let focus = focused_days.as_ref().map(|(_, _, shika)| *shika);
+    let day_focus = focused_days.as_ref().map(|(_, _, shika)| *shika);
     let elapsed = if target == TargetVariant::ZhHant {
         focused_days
             .map(|(text, owner, _)| ElapsedDuration {
@@ -15846,11 +16018,18 @@ fn translate_clause_bunsetsus(
                 is_wh_question: false,
                 owner,
                 is_bare_day_period: false,
+                is_only_focus: false,
             })
             .or_else(|| take_elapsed_duration(&mut bunsetsus, source, ctx.parallel_elapsed_te, doc))
     } else {
         None
     };
+    let focus = day_focus.or_else(|| {
+        elapsed
+            .as_ref()
+            .filter(|duration| duration.is_only_focus)
+            .map(|_| false)
+    });
     let elapsed_progressive_relative = elapsed.as_ref().is_some_and(|duration| {
         bunsetsus.iter().any(|g| {
             progressive_acl_action(g)

@@ -43,6 +43,14 @@ fn actor_text(actor: Nominal<'_>) -> String {
     }
 }
 
+pub(super) fn known_phone_recipient_label(recipient: Nominal<'_>) -> Option<String> {
+    match spelling(recipient).as_str() {
+        "受付" => Some("櫃台".to_owned()),
+        _ if recipient.person() => Some(actor_text(recipient)),
+        _ => None,
+    }
+}
+
 fn spelling(noun: Nominal<'_>) -> String {
     noun.0.iter().map(|word| word.surface.as_str()).collect()
 }
@@ -210,11 +218,7 @@ fn call(words: &[Atom], verb: &Atom, actor: &str) -> Option<String> {
     if wo.surface != "を" || spelling(phone) != "電話" {
         return None;
     }
-    let recipient = match spelling(recipient).as_str() {
-        "受付" => "櫃台".to_owned(),
-        _ if recipient.person() => actor_text(recipient),
-        _ => return None,
-    };
+    let recipient = known_phone_recipient_label(recipient)?;
     Some(format!("{actor}打電話給{recipient}"))
 }
 
@@ -535,5 +539,346 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn telephone_kakeru_keeps_call_direction_and_grammatical_force() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected) in [
+            ("電話をかける。", "打電話。"),
+            ("電話を掛ける。", "打電話。"),
+            ("電話をかけた。", "打了電話。"),
+            ("電話を掛けた。", "打了電話。"),
+            ("電話をかけない。", "不打電話。"),
+            ("電話をかけなかった。", "沒有打電話。"),
+            ("電話をかけませんでした。", "沒有打電話。"),
+            ("店長に電話をかけました。", "打了電話給店長。"),
+            ("病院へ電話をかけた。", "打了電話給醫院。"),
+            ("病院に電話をかけました。", "打了電話給醫院。"),
+            ("受付に電話をかけました。", "打了電話給櫃台。"),
+            ("会社に電話をかけました。", "打了電話給公司。"),
+            ("友人に電話を掛けた。", "打了電話給朋友。"),
+            ("電話をかけてきました。", "打電話來了。"),
+            ("電話をかけてこない。", "不會打電話來。"),
+            ("電話をかけてこなかった。", "沒有打電話來。"),
+            ("友達が私に電話をかけてくる。", "朋友打電話給我。"),
+            ("友達が私に電話をかけてきた。", "朋友打了電話給我。"),
+            ("友達が私に電話をかけてこなかった。", "朋友沒有打電話給我。"),
+            ("電話をかけるな。", "不要打電話。"),
+            ("電話をかけないでください。", "請不要打電話。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_handles_the_reported_clause_and_time_preface() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let reported = "田中という男は、用事がなければ電話をかけてこない。";
+        let result =
+            analyze_and_translate(reported, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+
+        let combined = "電話をかけて、本を読んだ。";
+        let result =
+            analyze_and_translate(combined, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert_eq!(result.target_text, "打電話，讀了書。");
+
+        let source = "三十分間も待たずに、電話をかけました。";
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.ends_with("打了電話。"),
+            "{}",
+            result.target_text
+        );
+
+        let source = "午後三時に病院へ電話をかけた。";
+        let result =
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("打了電話給醫院"),
+            "{}",
+            result.target_text
+        );
+    }
+
+    #[test]
+    fn telephone_kakeru_preserves_quoted_negative_call_and_unquoted_control() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for quoted in [
+            "「電話をかけてこない。」と記録した。",
+            "「彼は、電話をかけてこない。」と記録した。",
+        ] {
+            let result =
+                analyze_and_translate(quoted, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("不會打電話來"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                result.target_text.contains("「") && result.target_text.contains("」"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                result.target_text.contains("。」"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            if quoted.contains('、') {
+                assert!(result.target_text.contains('，'), "{}", result.target_text);
+            }
+            assert!(
+                result.target_text.contains("記錄"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("不掛"),
+                "{quoted}: {}",
+                result.target_text
+            );
+            assert!(!result.clause_alignments.is_empty());
+            let call = "電話をかけてこない";
+            let source_start = quoted[..quoted.find(call).unwrap()].chars().count();
+            let source_end = source_start + call.chars().count();
+            assert!(
+                result.clause_alignments.iter().any(|alignment| {
+                    alignment.source_span.start_char < source_end
+                        && source_start < alignment.source_span.end_char
+                        && result
+                            .target_text
+                            .chars()
+                            .skip(alignment.target_span.start_char)
+                            .take(alignment.target_span.end_char - alignment.target_span.start_char)
+                            .collect::<String>()
+                            .contains("不會打電話來")
+                }),
+                "missing call translation alignment: {quoted}: {}",
+                result.target_text
+            );
+        }
+
+        let unpunctuated = "「電話をかけてこない」と記録した。";
+        let result =
+            analyze_and_translate(unpunctuated, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+        assert!(
+            result.target_text.contains("「") && result.target_text.contains("」"),
+            "{}",
+            result.target_text
+        );
+        assert!(
+            result.target_text.contains("記錄"),
+            "{}",
+            result.target_text
+        );
+        let call = "電話をかけてこない";
+        let source_start = unpunctuated[..unpunctuated.find(call).unwrap()]
+            .chars()
+            .count();
+        let source_end = source_start + call.chars().count();
+        let call_alignments: Vec<_> = result
+            .clause_alignments
+            .iter()
+            .filter(|alignment| {
+                alignment.source_span.start_char < source_end
+                    && source_start < alignment.source_span.end_char
+            })
+            .collect();
+        assert_eq!(call_alignments.len(), 1, "{}", result.target_text);
+        assert!(call_alignments[0].source_span.start_char <= source_start);
+        assert!(source_end <= call_alignments[0].source_span.end_char);
+        let aligned_call = result
+            .target_text
+            .chars()
+            .skip(call_alignments[0].target_span.start_char)
+            .take(
+                call_alignments[0].target_span.end_char - call_alignments[0].target_span.start_char,
+            )
+            .collect::<String>();
+        assert!(aligned_call.contains("不會打電話來"), "{aligned_call}");
+
+        let copied = "「電話をかけてこない。」とそのまま書き写した。";
+        let result =
+            analyze_and_translate(copied, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("「電話をかけてこない。」"),
+            "{}",
+            result.target_text
+        );
+
+        let direct = "彼は電話をかけてこない。";
+        let result =
+            analyze_and_translate(direct, &options, &glossary, None, Backend::Onnx).unwrap();
+        assert!(
+            result.target_text.contains("不會打電話來"),
+            "{}",
+            result.target_text
+        );
+    }
+
+    #[test]
+    fn telephone_kakeru_r2_preserves_physical_hanging_open_endings_and_positive_requests() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for (source, expected) in [
+            ("電話をかける", "打電話"),
+            ("友人に電話をかける", "打電話給朋友"),
+            ("電話をかけた", "打了電話"),
+            ("電話をかけない", "不打電話"),
+            ("電話をかけてくる", "打電話來"),
+            ("電話をかけるな", "不要打電話"),
+            ("電話をかけてください。", "請打電話。"),
+            ("妹に電話をかけてください。", "請打電話給妹妹。"),
+            ("私は壁に電話を掛けました。", "我把電話掛在牆上了。"),
+            ("壁に電話を掛ける。", "把電話掛在牆上。"),
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert_eq!(result.target_text, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_r2_keeps_people_homes_and_organizations_as_receivers() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for source in [
+            "店長に電話を掛けました。",
+            "友人に電話を掛けた。",
+            "家に電話を掛けました。",
+            "会社に電話を掛けました。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                result.target_text.contains("打了電話"),
+                "{source}: {}",
+                result.target_text
+            );
+            assert!(
+                !result.target_text.contains("掛"),
+                "{source}: {}",
+                result.target_text
+            );
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_does_not_capture_other_kakeru_arguments() {
+        let glossary = TranslationGlossary::new();
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for source in [
+            "電話を切った。",
+            "電話に出た。",
+            "眼鏡をかけた。",
+            "上着を掛けた。",
+            "三時間をかけた。",
+            "電話機を壁に掛けた。",
+            "電話を壁に掛けた。",
+            "電話を台に掛けた。",
+            "電話を切って、眼鏡をかけた。",
+            "電話番号をノートに書き写した。",
+        ] {
+            let result =
+                analyze_and_translate(source, &options, &glossary, None, Backend::Onnx).unwrap();
+            assert!(
+                !result.target_text.contains("打電話") && !result.target_text.contains("打了電話"),
+                "{source}: {}",
+                result.target_text
+            );
+        }
+    }
+
+    #[test]
+    fn telephone_kakeru_preserves_glossary_targets_and_character_ranges() {
+        let entry = |source: &str, target: &str| GlossaryEntry {
+            canonical: source.to_owned(),
+            surfaces: vec![source.to_owned()],
+            targets: BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        for target in ["在店長", "往店長", "給店長", "對店長"] {
+            let mut glossary = TranslationGlossary::new();
+            glossary.actors.push(entry("店長", target));
+            let result = analyze_and_translate(
+                "店長に電話をかけました。",
+                &options,
+                &glossary,
+                None,
+                Backend::Onnx,
+            )
+            .unwrap();
+            assert_eq!(result.target_text, format!("打了電話給{target}。"));
+            let [hit] = result.glossary_hits.as_slice() else {
+                panic!("expected the recipient glossary span");
+            };
+            let target_chars = result.target_text.chars().collect::<Vec<_>>();
+            assert_eq!(
+                target_chars[hit.target_span.start_char..hit.target_span.end_char]
+                    .iter()
+                    .collect::<String>(),
+                target
+            );
+        }
+
+        let mut glossary = TranslationGlossary::new();
+        glossary.objects.push(entry("電話", "指定專線"));
+        let result =
+            analyze_and_translate("電話をかけた。", &options, &glossary, None, Backend::Onnx)
+                .unwrap();
+        assert!(result.target_text.contains("指定專線"));
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected the telephone object glossary span");
+        };
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (0, 2)
+        );
+        let target_chars = result.target_text.chars().collect::<Vec<_>>();
+        assert_eq!(
+            target_chars[hit.target_span.start_char..hit.target_span.end_char]
+                .iter()
+                .collect::<String>(),
+            "指定專線"
+        );
+
+        glossary.objects.clear();
+        glossary.domain_terms.push(entry("かけ", "自訂撥號"));
+        let result =
+            analyze_and_translate("電話をかけた。", &options, &glossary, None, Backend::Onnx)
+                .unwrap();
+        assert!(result.target_text.contains("自訂撥號"));
+        let [hit] = result.glossary_hits.as_slice() else {
+            panic!("expected the finite predicate glossary span");
+        };
+        assert_eq!(
+            (hit.source_span.start_char, hit.source_span.end_char),
+            (3, 5)
+        );
+        let target_chars = result.target_text.chars().collect::<Vec<_>>();
+        assert_eq!(
+            target_chars[hit.target_span.start_char..hit.target_span.end_char]
+                .iter()
+                .collect::<String>(),
+            "自訂撥號"
+        );
     }
 }

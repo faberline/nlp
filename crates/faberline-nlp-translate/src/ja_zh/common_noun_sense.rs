@@ -109,6 +109,10 @@ fn like(atom: &Atom, words: &[&str]) -> bool {
             .is_some_and(|lemma| words.contains(&lemma))
 }
 
+pub(super) fn wall_noun_sense(atom: &Atom) -> Option<&'static str> {
+    (!atom.is_locked && atom.upos == Some(Upos::Noun) && like(atom, &["壁"])).then_some("牆壁")
+}
+
 // Preserve the noun's original surface and grammatical identity for rendering.
 pub(super) fn bind(
     atoms: &mut Vec<Atom>,
@@ -247,8 +251,7 @@ pub(super) fn bind(
                     && predicate.is_some()
                     && endpoint.head == predicate
                     && endpoint.deprel == "obj"
-                    && endpoint.upos == Some(Upos::Noun)
-                    && like(endpoint, &["壁"])
+                    && wall_noun_sense(endpoint).is_some()
                 {
                     endpoint.lemma = Some(CONNECTED_WALL.to_owned());
                 }
@@ -2411,6 +2414,32 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+
+    fn noun(surface: &str, locked: bool) -> Atom {
+        Atom {
+            span: Span {
+                start_char: 0,
+                end_char: surface.chars().count(),
+            },
+            surface: surface.to_owned(),
+            lemma: None,
+            upos: Some(Upos::Noun),
+            doc_tok_idx: Some(0),
+            head: None,
+            deprel: "root".to_owned(),
+            is_locked: locked,
+        }
+    }
+
+    #[test]
+    fn wall_noun_sense_requires_an_unlocked_common_noun() {
+        assert_eq!(wall_noun_sense(&noun("壁", false)), Some("牆壁"));
+        assert_eq!(wall_noun_sense(&noun("壁", true)), None);
+        assert_eq!(wall_noun_sense(&noun("家", false)), None);
+        let mut verb = noun("壁", false);
+        verb.upos = Some(Upos::Verb);
+        assert_eq!(wall_noun_sense(&verb), None);
+    }
 
     #[test]
     fn eye_with_a_side_uses_a_taiwanese_compound() {

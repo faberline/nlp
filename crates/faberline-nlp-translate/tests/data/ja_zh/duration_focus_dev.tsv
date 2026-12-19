@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+df001	dev	dialogue	duration_focus	兄は顧問と三十分間だけ話した。	哥哥和顧問只聊了三十分鐘。
+df002	dev	daily	duration_focus	彼女は毎晩、一時間だけラジオを聞きます。	她每天晚上只聽一小時廣播。
+df003	dev	daily	duration_focus	この薬は三日間だけ飲んでください。	這個藥請只吃三天。
+df004	dev	business	duration_focus	その店は毎年、二週間だけ営業します。	那家店每年只營業兩週。
+df005	dev	daily	duration_focus	父は小声で二分間だけ話した。	爸爸小聲地只講了兩分鐘。
+df006	dev	dialogue	duration_focus_control	兄は顧問と三十分間話した。	哥哥和顧問聊了三十分鐘。
+df007	dev	daily	duration_focus_control	この席だけ空いています。	只有這個座位空著。
+df008	dev	expository	duration_focus_control	十分に休んでから家に帰りました。	充分休息後才回家。
+df009	dev	daily	duration_focus	会議室の前で五分だけ待ちました。	我在會議室前只等了五分鐘。
+df010	dev	daily	duration_focus	私は昼休みに一時間だけ休みました。	我午休只休息了一小時。
+df011	dev	daily	duration_focus	祖母は十分間だけゆっくり歩きました。	奶奶只慢慢走了十分鐘。
+df012	dev	daily	duration_focus_control	会議室の前で五分待ちました。	我在會議室前等了五分鐘。
+df013	dev	daily	duration_focus_control	私は昼休みに一時間休みました。	我午休休息了一小時。
+df014	dev	daily	duration_focus_control	祖母は十分間ゆっくり歩きました。	奶奶慢慢走了十分鐘。
+df015	dev	daily	duration_focus_control	彼女は毎晩、一時間ラジオを聞きます。	她每天晚上聽一小時廣播。
+df016	dev	daily	duration_focus_control	この薬は三日間飲んでください。	這個藥請服用三天。

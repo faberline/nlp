@@ -35,6 +35,25 @@ The runner rejects a row whose source or primary reference is empty after whites
 
 No tab or newline inside a field.
 
+### Shipping recipient development report
+
+The separate shipping recipient bank contains eight `shipping_recipient` rows and eight
+`shipping_recipient_control` rows. It tests `へ` and `に` with the same named recipient, other
+named and unnamed recipients, place destinations, a time phrase, a sentence without a named
+recipient, and verbs that do not mean sending. The references keep the sending action and its
+object when the source does.
+
+The bank has three glossary columns after the reference. Each listed term has an explicit
+`actor` or `place` kind, a source surface, and a Taiwan Chinese target. A row without a glossary
+term uses `-` in all three columns. The report builds the glossary from the public glossary
+configuration, prints the sorted glossary configuration hash and bank hash, checks source and
+target spans for specified terms, and reports scores with empty and fixed glossaries. The parser
+accepts only `dev` rows and exactly eight rows in each group.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_shipping_recipient_dev_report -- --exact --nocapture
+```
+
 ### Current size
 
 160 rows: 130 `dev`, 30 `test`.

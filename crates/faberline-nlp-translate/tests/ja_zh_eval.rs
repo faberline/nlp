@@ -657,6 +657,99 @@ fn report_lines(rows: &[Row], scored: &[Scored]) -> Vec<String> {
     ]
 }
 
+fn parse_negated_ba_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Check the split before parsing row contents so held-out rows are not inspected.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    if rows.len() != 16 {
+        return Err(format!("expected 16 rows, got {}", rows.len()));
+    }
+    let expected = HashSet::from([
+        "negba_verb",
+        "negba_verb_positive_control",
+        "negba_i_adjective",
+        "negba_i_adjective_positive_control",
+    ]);
+    let mut counts = BTreeMap::<&str, usize>::new();
+    let mut sources = HashSet::new();
+    for row in &rows {
+        if !expected.contains(row.phenomenon.as_str()) {
+            return Err(format!("unknown group {:?}", row.phenomenon));
+        }
+        *counts.entry(row.phenomenon.as_str()).or_default() += 1;
+        if !sources.insert(row.ja.as_str()) {
+            return Err("duplicate Japanese source".to_owned());
+        }
+    }
+    if counts.len() != expected.len() || counts.values().any(|&n| n != 4) {
+        return Err("expected four rows in each of the four groups".to_owned());
+    }
+    Ok(rows)
+}
+
+#[test]
+fn negated_ba_dev_bank_requires_four_exact_dev_groups() {
+    let row =
+        |id: usize, group: &str| format!("nb{id:02}\tdev\tdaily\t{group}\t原文{id}。\t參考{id}。");
+    let groups = [
+        "negba_verb",
+        "negba_verb_positive_control",
+        "negba_i_adjective",
+        "negba_i_adjective_positive_control",
+    ];
+    let valid = format!(
+        "{HEADER}\n{}\n",
+        groups
+            .iter()
+            .enumerate()
+            .flat_map(|(group_idx, group)| { (0..4).map(move |n| row(group_idx * 4 + n, group)) })
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    assert_eq!(parse_negated_ba_dev(&valid).unwrap().len(), 16);
+
+    let duplicate_id = valid.replacen("nb01\tdev", "nb00\tdev", 1);
+    assert!(parse_negated_ba_dev(&duplicate_id).is_err());
+    let duplicate_source = valid.replacen("原文1。", "原文0。", 1);
+    assert!(parse_negated_ba_dev(&duplicate_source).is_err());
+    assert!(parse_negated_ba_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let wrong_counts = valid.replacen("negba_verb_positive_control", "negba_verb", 1);
+    assert!(parse_negated_ba_dev(&wrong_counts).is_err());
+    let unknown = valid.replacen("\tnegba_verb\t原文0。", "\tother\t原文0。", 1);
+    assert!(parse_negated_ba_dev(&unknown).is_err());
+    let wrong_rows = valid.lines().take(16).collect::<Vec<_>>().join("\n");
+    assert!(parse_negated_ba_dev(&wrong_rows).is_err());
+}
+
+#[test]
+fn ja_zh_hant_negated_ba_dev_report() {
+    let text = std::fs::read_to_string(data_dir().join("negated_ba_dev.tsv"))
+        .expect("read negated_ba_dev.tsv");
+    let rows = parse_negated_ba_dev(&text).unwrap_or_else(|e| panic!("negated_ba_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\tnegated_ba_bank_sha256\t{}", sha256_hex(&text));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 fn render_baseline(rev: &str, challenge_sha: &str, aggs: &[(String, Agg)]) -> String {
     let mut s = String::new();
     writeln!(

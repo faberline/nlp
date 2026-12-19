@@ -9908,12 +9908,16 @@ fn translate_clause_atoms(
     {
         return (homework, false);
     }
+    let has_nominal_copula_condition = condition_tail.is_some();
     if let Some(tail) = condition_tail
         && let Some(complement) = bunsetsus.last_mut()
     {
         complement.atoms.extend(tail);
         complement.role = BunsetsuRole::Predicate;
         complement.sconj_tail = Some("ば".to_owned());
+    }
+    if target == TargetVariant::ZhHant && !has_nominal_copula_condition {
+        mark_noun_existence_condition(&mut bunsetsus, original_body, doc, ctx.source_chars);
     }
 
     let trip_ctx = trip.map(|(_, trip)| ClauseDiscourseCtx {
@@ -10186,6 +10190,154 @@ fn nominal_conditional_tail(atoms: &[Atom]) -> Option<(&[Atom], [Atom; 2])> {
     predicate.lemma = Some(copula.to_owned());
     predicate.upos = Some(Upos::Aux);
     Some((body, [predicate, ba.clone()]))
+}
+
+fn mark_noun_existence_condition(
+    bunsetsus: &mut [Bunsetsu],
+    source: &[Atom],
+    doc: &Document,
+    source_chars: &[char],
+) {
+    let mut predicates = bunsetsus
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| group.role == BunsetsuRole::Predicate);
+    let Some((predicate_index, predicate)) = predicates.next() else {
+        return;
+    };
+    if predicates.next().is_some()
+        || predicate.sconj_tail.as_deref() != Some("ば")
+        || !matches!(predicate.atoms.as_slice(), [condition, ba]
+            if !condition.is_locked
+                && matches!(condition.deprel.as_str(), "advcl" | "root")
+                && condition.doc_tok_idx.is_some()
+                && !ba.is_locked
+                && ba.surface == "ば"
+                && ba.deprel == "mark"
+                && ba.head == condition.doc_tok_idx)
+    {
+        return;
+    }
+    let [condition, _] = predicate.atoms.as_slice() else {
+        return;
+    };
+    let mut marker = match (
+        condition.upos,
+        condition.lemma.as_deref(),
+        condition.surface.as_str(),
+    ) {
+        (Some(Upos::Verb), Some("ある"), "あれ") => "有",
+        (Some(Upos::Adj), Some("ない"), "なけれ") => "沒有",
+        _ => return,
+    };
+    let Some(predicate_idx) = condition.doc_tok_idx else {
+        return;
+    };
+    let Some(source_start) = source.first().map(|atom| atom.span.start_char) else {
+        return;
+    };
+    let Some(source_end) = source.last().map(|atom| atom.span.end_char) else {
+        return;
+    };
+    let token_start = doc
+        .tokens
+        .partition_point(|token| token.span.end_char <= source_start);
+    let token_end = doc
+        .tokens
+        .partition_point(|token| token.span.start_char < source_end);
+    let syntax_start = doc.syntax.partition_point(|edge| edge.token < token_start);
+    let syntax_end = doc.syntax.partition_point(|edge| edge.token < token_end);
+    let syntax_by_token: HashMap<usize, _> = doc.syntax[syntax_start..syntax_end]
+        .iter()
+        .map(|edge| (edge.token, edge))
+        .collect();
+    let case_heads: HashMap<usize, ()> = doc.tokens[token_start..token_end]
+        .iter()
+        .enumerate()
+        .filter_map(|(offset, case)| {
+            let token_idx = token_start + offset;
+            let edge = syntax_by_token.get(&token_idx)?;
+            let is_ga = source_chars
+                .get(case.span.start_char..case.span.end_char)
+                .is_some_and(|surface| surface.iter().collect::<String>() == "が");
+            (is_ga && edge.deprel == "case")
+                .then_some(edge.head)
+                .flatten()
+                .map(|head| (head, ()))
+        })
+        .collect();
+    let linked_noun_span = doc.tokens[token_start..token_end]
+        .iter()
+        .enumerate()
+        .find_map(|(offset, noun)| {
+            let noun_idx = token_start + offset;
+            let noun_edge = syntax_by_token.get(&noun_idx)?;
+            if noun.upos == Some(Upos::Noun)
+                && noun_edge.head == Some(predicate_idx)
+                && noun_edge.deprel == "nsubj"
+                && case_heads.contains_key(&noun_idx)
+            {
+                Some(noun.span)
+            } else {
+                None
+            }
+        });
+    let Some(linked_noun_span) = linked_noun_span else {
+        return;
+    };
+    let mut subjects = bunsetsus.iter().enumerate().filter(|(_, group)| {
+        group.role == BunsetsuRole::Subj
+            && group.case_particle.as_deref() == Some("が")
+            && group.atoms.iter().any(|atom| {
+                atom.span.start_char <= linked_noun_span.start_char
+                    && atom.span.end_char >= linked_noun_span.end_char
+            })
+    });
+    let Some((subject_index, subject)) = subjects.next() else {
+        return;
+    };
+    if subjects.next().is_some() {
+        return;
+    }
+    let Some(first) = subject.atoms.first() else {
+        return;
+    };
+    let first_start_char = first.span.start_char;
+    if !subject.atoms.iter().any(|atom| atom.is_locked)
+        && subject
+            .atoms
+            .iter()
+            .filter(|atom| !is_case_or_sfp_to_strip(&atom.surface))
+            .map(|atom| atom.surface.as_str())
+            .collect::<String>()
+            == "用事"
+    {
+        marker = if marker == "沒有" { "沒" } else { "有" };
+        for atom in &mut bunsetsus[subject_index].atoms {
+            if atom.surface == "用" {
+                atom.surface.clear();
+            } else if atom.surface == "用事" {
+                atom.surface = "事".to_owned();
+            }
+        }
+    }
+    bunsetsus[subject_index].atoms.insert(
+        0,
+        Atom {
+            span: Span {
+                start_char: first_start_char,
+                end_char: first_start_char,
+            },
+            surface: marker.to_owned(),
+            lemma: None,
+            upos: Some(Upos::Adv),
+            doc_tok_idx: None,
+            head: None,
+            deprel: String::new(),
+            is_locked: true,
+        },
+    );
+    bunsetsus[predicate_index].atoms.remove(0);
 }
 
 #[derive(Copy, Clone, PartialEq, Eq)]
@@ -33836,6 +33988,112 @@ mod existence_rule_tests {
         assert_eq!(omitted.target_text, "如果是醫師，說明。");
         let owner = translate("車の所有者が会員であれば、登録します。", &glossary);
         assert_eq!(owner.target_text, "如果車的所有者是會員，註冊。");
+    }
+
+    #[test]
+    fn noun_existence_negation_keeps_condition_and_main_clause_separate() {
+        let glossary = TranslationGlossary::new();
+        for (source, expected) in [
+            ("時間がなければ、予約します。", "如果沒有時間，預約。"),
+            (
+                "問題がなければ手続きを続けません。",
+                "如果沒有問題，不持續手續。",
+            ),
+            (
+                "先生は資料がなければ説明します。",
+                "如果老師沒有資料，說明。",
+            ),
+        ] {
+            assert_eq!(
+                translate(source, &glossary).target_text,
+                expected,
+                "{source}"
+            );
+        }
+
+        let obligation = translate("時間がなければならない。", &glossary).target_text;
+        assert!(obligation.contains("必須"), "{obligation}");
+        assert!(!obligation.contains("如果"), "{obligation}");
+
+        let adjective = translate("安くなければ買いません。", &glossary).target_text;
+        assert!(adjective.contains("如果"), "{adjective}");
+        assert!(adjective.contains("不買"), "{adjective}");
+
+        let animate = translate("彼が家にいなければ説明します。", &glossary).target_text;
+        assert!(!animate.contains("如果沒有他"), "{animate}");
+    }
+
+    #[test]
+    fn root_noun_existence_condition_keeps_negative_and_main_clause_polarity() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "連絡がなければ確認を開始しない。",
+            "書類がなければ説明を始めない。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.contains("如果沒有"), "{source}: {output}");
+            assert!(
+                !output.contains("如果連絡") && !output.contains("如果書類"),
+                "{output}"
+            );
+        }
+
+        let modified = translate("先生は重要な資料がなければ説明します。", &glossary).target_text;
+        assert!(modified.contains("老師沒有重要的資料"), "{modified}");
+
+        let condition = translate("用事がなければ。", &glossary).target_text;
+        assert!(condition.contains("如果沒事"), "{condition}");
+    }
+
+    #[test]
+    fn noun_condition_does_not_replace_the_separate_main_clause_translation() {
+        let glossary = TranslationGlossary::new();
+        let condition = translate("用事がなければ。", &glossary).target_text;
+        let main = translate("電話をかけてこない。", &glossary).target_text;
+        let combined = translate("用事がなければ電話をかけてこない。", &glossary).target_text;
+        let expected = format!("{}，{main}", condition.trim_end_matches('。'));
+        assert_eq!(combined, expected);
+    }
+
+    #[test]
+    fn noun_existence_positive_condition_renders_as_presence() {
+        let glossary = TranslationGlossary::new();
+        assert_eq!(
+            translate("時間があれば予約します。", &glossary).target_text,
+            "如果有時間，預約。"
+        );
+    }
+
+    #[test]
+    fn noun_existence_condition_keeps_glossary_span_exact() {
+        let glossary = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "資料".into(),
+                surfaces: vec!["資料".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "計畫文件".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let source = "先生は資料がなければ説明します。";
+        let translated = translate(source, &glossary);
+        assert!(
+            translated.target_text.contains("沒有計畫文件")
+                && !translated.target_text.contains("沒有老師"),
+            "{}",
+            translated.target_text
+        );
+        let [hit] = translated.glossary_hits.as_slice() else {
+            panic!("{translated:?}");
+        };
+        let slice = |text: &str, span: Span| {
+            text.chars()
+                .skip(span.start_char)
+                .take(span.end_char - span.start_char)
+                .collect::<String>()
+        };
+        assert_eq!(slice(source, hit.source_span), "資料");
+        assert_eq!(slice(&translated.target_text, hit.target_span), "計畫文件");
     }
 
     #[test]

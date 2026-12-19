@@ -801,6 +801,109 @@ fn chrf_metric_sanity() {
     assert!(chrf("我去", "我去。") < chrf("我去。。", "我去。"));
 }
 
+fn parse_nominal_absence_condition_dev(text: &str) -> Result<Vec<Row>, String> {
+    let rows = parse_challenge(text)?;
+    if rows.iter().any(|row| row.set != Split::Dev) {
+        return Err("expected only dev rows".to_owned());
+    }
+    let expected = HashSet::from([
+        "nominal_absence_condition",
+        "nominal_absence_condition_control",
+    ]);
+    let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
+    if groups != expected {
+        return Err("expected nominal_absence_condition and control groups".to_owned());
+    }
+    if rows.len() != 16 {
+        return Err(format!("expected 16 rows, got {}", rows.len()));
+    }
+    let targets = rows
+        .iter()
+        .filter(|row| row.phenomenon == "nominal_absence_condition")
+        .count();
+    let controls = rows.len() - targets;
+    if targets != 8 || controls != 8 {
+        return Err(format!(
+            "expected 8 target and 8 control rows, got {targets} and {controls}"
+        ));
+    }
+    let mut sources = HashSet::new();
+    if rows.iter().any(|row| !sources.insert(row.ja.as_str())) {
+        return Err("duplicate Japanese source sentence".to_owned());
+    }
+    Ok(rows)
+}
+
+fn nominal_absence_condition_fixture() -> String {
+    let mut text = format!("{HEADER}\n");
+    for i in 1..=8 {
+        writeln!(
+            text,
+            "na{i}\tdev\tdaily\tnominal_absence_condition\t目標文{i}。\t參考譯文{i}。\t"
+        )
+        .unwrap();
+        writeln!(
+            text,
+            "nc{i}\tdev\tdaily\tnominal_absence_condition_control\t對照文{i}。\t對照譯文{i}。\t"
+        )
+        .unwrap();
+    }
+    text
+}
+
+#[test]
+fn nominal_absence_condition_dev_bank_rejects_invalid_rows() {
+    let valid = nominal_absence_condition_fixture();
+    assert_eq!(
+        parse_nominal_absence_condition_dev(&valid).unwrap().len(),
+        16
+    );
+
+    let duplicate_id = valid.replacen("nc8\tdev", "na8\tdev", 1);
+    assert!(parse_nominal_absence_condition_dev(&duplicate_id).is_err());
+    let duplicate_source = valid.replacen("對照文8。", "目標文8。", 1);
+    assert!(parse_nominal_absence_condition_dev(&duplicate_source).is_err());
+    assert!(parse_nominal_absence_condition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+
+    let too_few = valid.replace(
+        "nc8\tdev\tdaily\tnominal_absence_condition_control\t對照文8。\t對照譯文8。\t\n",
+        "",
+    );
+    assert!(parse_nominal_absence_condition_dev(&too_few).is_err());
+    let unknown_group = valid.replace(
+        "nominal_absence_condition_control\t對照文8。",
+        "unknown_group\t對照文8。",
+    );
+    assert!(parse_nominal_absence_condition_dev(&unknown_group).is_err());
+}
+
+#[test]
+fn ja_zh_hant_nominal_absence_condition_dev_report() {
+    let path = data_dir().join("nominal_absence_condition_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read nominal_absence_condition_dev.tsv");
+    let rows = parse_nominal_absence_condition_dev(&bank)
+        .unwrap_or_else(|e| panic!("nominal_absence_condition_dev.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!(
+        "report\tnominal_absence_condition_bank_sha256\t{}",
+        sha256_hex(&bank)
+    );
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 #[test]
 fn kana_detection_covers_halfwidth_katakana() {
     assert!(has_kana("東京へ"));

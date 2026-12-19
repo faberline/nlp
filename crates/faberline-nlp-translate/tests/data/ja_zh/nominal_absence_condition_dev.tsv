@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+na01	dev	daily	nominal_absence_condition	必要な書類がなければ、申請を受け付けられません。	如果沒有必要文件，就無法受理申請。
+nc01	dev	daily	nominal_absence_condition_control	必要な書類があれば、申請を受け付けられます。	如果有必要文件，就能受理申請。
+na02	dev	dialogue	nominal_absence_condition	予約がなければ受付で名前を確認してください。	如果沒有預約，請在櫃檯確認姓名。
+nc02	dev	dialogue	nominal_absence_condition_control	予約があれば受付で名前を確認してください。	如果有預約，請在櫃檯確認姓名。
+na03	dev	daily	nominal_absence_condition	鍵がなければ、倉庫に入れません。	如果沒有鑰匙，就不能進倉庫。
+nc03	dev	daily	nominal_absence_condition_control	鍵があれば、倉庫に入れます。	如果有鑰匙，就能進倉庫。
+na04	dev	expository	nominal_absence_condition	十分な情報がなければ結論を出す必要はありません。	如果沒有足夠的資訊，就不必下結論。
+nc04	dev	expository	nominal_absence_condition_control	十分な情報があれば結論を出す必要があります。	如果有足夠的資訊，就必須下結論。
+na05	dev	business	nominal_absence_condition	連絡先がなければ、担当者に取り次げません。	如果沒有聯絡方式，就無法轉接給負責人。
+nc05	dev	business	nominal_absence_condition_control	連絡先があれば、担当者に取り次げます。	如果有聯絡方式，就能轉接給負責人。
+na06	dev	expository	nominal_absence_condition	予算がなければ計画の実施は難しいです。	如果沒有預算，計畫就難以執行。
+nc06	dev	expository	nominal_absence_condition_control	予算があれば計画を実施できます。	如果有預算，就能執行計畫。
+na07	dev	business	nominal_absence_condition	期限の記載がなければ、申請は通常の順序で処理されます。	如果沒有註明期限，申請就會依一般順序處理。
+nc07	dev	business	nominal_absence_condition_control	提出書類がそろっていなければ、申請を受け付ける必要はありません。	如果申請文件不齊全，就不必受理申請。
+na08	dev	daily	nominal_absence_condition	保護具がなければ、作業を始めてはいけません。	如果沒有防護裝備，就不可以開始作業。
+nc08	dev	daily	nominal_absence_condition_control	準備が十分でなければ、担当者は作業を始める必要はありません。	如果準備不充分，負責人就不必開始作業。

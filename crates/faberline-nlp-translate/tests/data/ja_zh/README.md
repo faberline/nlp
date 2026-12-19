@@ -94,6 +94,22 @@ through `analyze_and_translate`, one sentence at a time.
 cargo test -p faberline-nlp-translate --test ja_zh_eval -- --nocapture
 ```
 
+### Phone call report
+
+The `phone_call_dev.tsv` bank covers phone calls and controls for hanging up, answering, and other meanings of `かける`. It reports chrF, exact matches, group counts, and the full bank SHA-256.
+
+Run the full evaluation with the release build and locked dependencies.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked -- --nocapture
+```
+
+Run only the phone call report with the same build settings.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked ja_zh_hant_phone_call_dev_report -- --exact --nocapture
+```
+
 Per-row details for `dev` rows:
 
 ```bash

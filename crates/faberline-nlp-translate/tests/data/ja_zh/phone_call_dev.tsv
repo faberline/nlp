@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+pc01	dev	fiction	phone_call	田中さんは朝に電話をかけた。	田中早上打了電話。
+pc02	dev	fiction	phone_call	私は昼休みに電話をかけた。	我在午休時打了電話。
+pc03	dev	fiction	phone_call	彼女は帰宅後に電話を掛けた。	她回家後打了電話。
+pc04	dev	daily	phone_call	今日は忙しくて、友人に電話をかけられなかった。	今天太忙，沒能打電話給朋友。
+pc05	dev	fiction	phone_call	出発前に、姉へ電話をかけて予定を伝えた。	出發前，我打電話給姊姊，跟她說明接下來的安排。
+pc06	dev	dialogue	phone_call	「着いたらこちらから電話をかけるね」と彼は言った。	「我到了再打電話給你喔。」他說。
+pc07	dev	fiction	phone_call	昨夜、遠くに住む友人が電話をかけてきた。	昨晚，住在遠方的朋友打電話來了。
+pc08	dev	fiction	phone_call	彼は急ぎの用がない限り、私に電話をかけてこない。	他除非有急事，否則不會打電話給我。
+pcc01	dev	fiction	phone_call_control	田中さんは朝に電話を切った。	田中早上掛斷了電話。
+pcc02	dev	fiction	phone_call_control	私は昼休みに電話を切った。	我在午休時掛斷了電話。
+pcc03	dev	fiction	phone_call_control	彼女は帰宅後に電話を切った。	她回家後掛斷了電話。
+pcc04	dev	daily	phone_call_control	彼女は電話に出る前に、相手の名前を確かめた。	她接電話前先確認對方的名字。
+pcc05	dev	fiction	phone_call_control	鈴木さんは眼鏡をかけたまま、新聞を読んだ。	鈴木戴著眼鏡看報。
+pcc06	dev	fiction	phone_call_control	帰宅した彼は、コートを壁のフックにかけた。	回到家後，他把外套掛在牆上的掛鉤上。
+pcc07	dev	daily	phone_call_control	完成までに三日かけた。	花了三天才完成。
+pcc08	dev	fiction	phone_call_control	電話を受けた彼女は、用件を聞いてから受話器を置いた。	她接起電話，聽完事情後才放下話筒。

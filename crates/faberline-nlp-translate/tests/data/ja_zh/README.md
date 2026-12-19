@@ -9,6 +9,8 @@ Japanese → Traditional Chinese (Taiwan) engine. The runner is
 - `challenge.tsv`: the sentences and the references.
 - `baseline.tsv`: the last accepted scores. The runner writes it. Do not edit it by hand.
 - `direct_prohibition_dev.tsv`: development examples and controls for direct prohibitions.
+- `written_prohibition_dev.tsv`: separate development examples and controls for written reports
+  of prohibitions written with `verb + な`.
 
 ## `challenge.tsv` format
 
@@ -124,6 +126,23 @@ For a direct prohibition rule change, run this report on the named main and cand
 revisions with the same bank hash. Record both group scores. The prohibition score
 must rise and the control score may drop by at most 0.5 points. Run the challenge
 ratchet as part of the same check.
+
+### Written prohibition report
+
+This separate first-party development bank measures written reports of prohibitions that use
+the Japanese form `dictionary-form verb + な`. It includes quoted and unquoted writing, past
+reports, and close controls for statements and negation scope. It uses the same parser, engine,
+empty glossary, chrF metric, and per-group report fields as the direct prohibition bank. It also
+prints one combined score for the written bank.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_written_prohibition_dev_report -- --exact --nocapture
+```
+
+The report prints the bank SHA-256, each group score, and a combined score for all rows. Record
+these values when comparing named revisions. The prohibition score must rise and the control
+score may drop by at most 0.5 points. This report does not change the standing challenge,
+baseline, or ratchet.
 
 ## How to update the baseline
 

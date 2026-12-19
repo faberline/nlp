@@ -61,6 +61,25 @@ existence negative (`ない`, `なかった`, `ありません`, `ありませ�
 (`ではない`, `じゃない`, `ではありません`, `じゃありません`, `ではありませんでした`), plain and polite.
 `polite_forms` has no `test` rows yet; the same rule as for `dialogue` applies.
 
+### Duration plus `も` negative report
+
+`duration_mo_negative_dev_v1.tsv` is a separate, author-written development bank for the
+duration-plus-`も` negative use tracked by issue #310. It has eight target rows and eight
+controls. The target rows cover inability to continue for a stated duration and leaving or
+returning without waiting that full duration. The controls cover ordinary negatives, an
+ichidan verb, duration without `も`, degree `十分に`, and `も` outside the duration.
+
+The runner validates unique IDs, `dev`-only rows, the two known groups, and eight rows per
+group. It prints the bank SHA-256 and each group's row count, chrF, and exact-match count.
+Build each revision separately with the same release settings.
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval --release --locked -- ja_zh_hant_duration_mo_dev_report --exact --nocapture
+```
+
+Write the references before measuring the engine. Report scores for a named engine revision
+and compare the target and control groups on the same bank hash.
+
 ## Metric
 
 - chrF per sentence: character n-grams 1 to 6, beta 2, whitespace ignored, 0–100.

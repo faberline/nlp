@@ -264,6 +264,54 @@ fn personal_addressee(noun: &Atom, source: &[Atom], doc: &super::Document) -> bo
             })
 }
 
+// With 送る, a person marked by へ is an addressee when the same verb has an
+// overt object. Keep place names and へ on other predicates as destinations.
+fn bind_shipping_addressee(atoms: &mut [Atom], source: &[Atom], doc: &super::Document) {
+    for case in source {
+        if case.is_locked || case.surface != "へ" || case.deprel != "case" {
+            continue;
+        }
+        let Some(noun) = source.iter().find(|noun| noun.doc_tok_idx == case.head) else {
+            continue;
+        };
+        let Some(owner) = noun.head else { continue };
+        if !matches!(noun.deprel.as_str(), "obl" | "iobj") || !personal_addressee(noun, source, doc)
+        {
+            continue;
+        }
+        let sends_object = source.iter().any(|atom| {
+            !atom.is_locked
+                && atom.head == Some(owner)
+                && atom.deprel == "obj"
+                && atom.upos == Some(Upos::Noun)
+                && atom.surface != "生活"
+                && atom.surface != "日々"
+                && atom.surface != "人生"
+                && source.iter().any(|particle| {
+                    !particle.is_locked
+                        && particle.surface == "を"
+                        && particle.deprel == "case"
+                        && particle.head == atom.doc_tok_idx
+                })
+        });
+        let is_send = source.iter().any(|verb| {
+            !verb.is_locked
+                && verb.doc_tok_idx == Some(owner)
+                && verb.upos == Some(Upos::Verb)
+                && verb.lemma.as_deref() == Some("送る")
+        });
+        if !sends_object || !is_send {
+            continue;
+        }
+        if let Some(rendered_case) = atoms
+            .iter_mut()
+            .find(|atom| !atom.is_locked && atom.span == case.span)
+        {
+            rendered_case.surface = "に".to_owned();
+        }
+    }
+}
+
 // A date used as the topic supplies the day whose daytime is meant.
 // Distribution can omit the recipients, as long as the same verb has
 // an overt distributed object. A date alone cannot settle a request.
@@ -614,6 +662,7 @@ fn leading_event_end(atoms: &[Atom]) -> Option<(usize, usize, &'static str)> {
 
 pub(super) fn bind(atoms: &mut Vec<Atom>, source: &[Atom], doc: &super::Document) {
     bind_course_time(atoms, source);
+    bind_shipping_addressee(atoms, source, doc);
     for (idx, word) in source.iter().enumerate().rev() {
         let Some((end, owner, also)) = source
             .get(idx + 1)

@@ -93,6 +93,9 @@ mod verified_content_focus;
 mod weather_service_desk;
 pub(crate) mod written_opening;
 
+mod conjectural_darou;
+#[cfg(test)]
+mod conjectural_darou_tests;
 #[cfg(test)]
 mod focused_negative_go_tests;
 
@@ -717,6 +720,9 @@ pub(crate) fn translate_ja_sentence<'source>(
     let mut atoms = time_atoms.unwrap_or_else(|| {
         normalized_sentence_atoms(sentence_idx, chars, doc, sent_tokens, lock_table)
     });
+    if target == TargetVariant::ZhHant {
+        conjectural_darou::normalize_terminal(&mut atoms, chars);
+    }
     if let Some((_, _, locks)) = filing.as_ref() {
         locks.apply(&mut atoms);
     }
@@ -1897,6 +1903,10 @@ pub(crate) fn translate_ja_sentence<'source>(
                                 && catoms.last().is_some_and(|a| {
                                     a.lemma.as_deref() == Some(application_form::CONTRAST)
                                 }))
+                            && !(target == TargetVariant::ZhHant
+                                && conjectural_darou::has_terminal_modal(catoms)
+                                && rendered.ends_with('？')
+                                && matches!(p.as_str(), "。" | "？" | "?"))
                         {
                             out.push_str(&localize_punct(p));
                         }
@@ -1977,7 +1987,12 @@ pub(crate) fn translate_ja_sentence<'source>(
                         )
                         .0;
                         out.push_str(&rendered);
-                        if let Some(p) = trailing_punct {
+                        if let Some(p) = trailing_punct
+                            && !(target == TargetVariant::ZhHant
+                                && conjectural_darou::has_terminal_modal(catoms)
+                                && rendered.ends_with('？')
+                                && matches!(p.as_str(), "。" | "？" | "?"))
+                        {
                             out.push_str(&localize_punct(p));
                         }
                     } else if let Segment::Punct(p, _) = iseg {
@@ -2381,6 +2396,7 @@ pub(crate) fn translate_ja_sentence<'source>(
                     sonomono_antecedent: sonomono_antecedent.clone(),
                     prior_letter_distribution,
                     meeting_evidence: Some(meeting_evidence.clone()),
+                    conjectural_modal: false,
                 };
                 let receiving_request = if target == TargetVariant::ZhHant
                     && nominal_receiving_request_position(&segments, seg_idx, doc)
@@ -3856,13 +3872,17 @@ fn normalized_sentence_atoms(
     let mut atoms = normalize_clock_atoms(&atoms);
     daytime::restore_glossary_attachment(&mut atoms);
     copular_time::mark_questions(&mut atoms, chars, locks);
-    normalize_indefinite_genitive_nani(&mut atoms);
+    normalize_indefinite_genitive_nani(&mut atoms, chars, locks);
     preserve_clock_adjacent_locks(&atoms, doc, sentence_idx)
 }
 
 // In 何かの本, か belongs to the indefinite pronoun. Keep the genitive
 // modifier as one ordinary noun atom before bunsetsu grouping.
-fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
+fn normalize_indefinite_genitive_nani(
+    atoms: &mut Vec<Atom>,
+    chars: &[char],
+    locks: &SpanLockTable,
+) {
     let mut index = 0;
     while index + 3 < atoms.len() {
         let [word, ka, genitive, noun] = &atoms[index..index + 4] else {
@@ -3894,8 +3914,77 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
             index += 1;
             continue;
         }
+        // Inspect only glossary source text. Keep its target placeholder intact.
+        let mut source_noun = noun.clone();
+        let translated_noun = if noun.is_locked {
+            let Some(lock) = locks.locks.iter().find(|lock| {
+                lock.placeholder == noun.surface
+                    && matches!(lock.origin, LockOrigin::Glossary { .. })
+            }) else {
+                index += 1;
+                continue;
+            };
+            source_noun.surface = chars[lock.source_span.start_char..lock.source_span.end_char]
+                .iter()
+                .collect();
+            source_noun.is_locked = false;
+            source_noun.upos = Some(Upos::Noun);
+            source_noun.lemma = None;
+            translate_single_ja_term(&source_noun.surface, None, source_noun.upos)
+        } else {
+            // A lexical noun can be split into adjacent dependency-linked
+            // tokens (for example 専門 + 家). Classify the complete noun.
+            for next in &atoms[index + 4..] {
+                if next.is_locked
+                    || source_noun.span.end_char != next.span.start_char
+                    || !matches!(next.upos, Some(Upos::Noun | Upos::Propn))
+                    || !(next.head == noun.doc_tok_idx
+                        || noun.head == next.doc_tok_idx
+                        || noun.head.is_some() && next.head == noun.head)
+                {
+                    break;
+                }
+                source_noun.surface.push_str(&next.surface);
+                source_noun.span.end_char = next.span.end_char;
+            }
+            translate_single_ja_term(&source_noun.surface, None, source_noun.upos)
+        };
+        let plural = ["たち", "達", "ら", "等"].iter().any(|suffix| {
+            let base = source_noun
+                .surface
+                .strip_suffix(suffix)
+                .filter(|base| !base.is_empty());
+            let separate = atoms.get(index + 4).is_some_and(|next| {
+                !next.is_locked
+                    && next.surface == *suffix
+                    && noun.span.end_char == next.span.start_char
+                    && (next.head == noun.doc_tok_idx || noun.head == next.doc_tok_idx)
+            });
+            let base = base.or_else(|| separate.then_some(source_noun.surface.as_str()));
+            base.is_some_and(|base| {
+                let mut singular = source_noun.clone();
+                singular.surface = base.to_owned();
+                is_demonstrative_person_noun(&singular)
+            })
+        });
+        let classifier = if plural {
+            "某些".to_owned()
+        } else if is_demonstrative_person_noun(&source_noun) {
+            "某位".to_owned()
+        } else {
+            let unit = demonstrative_classifier(
+                &translated_noun,
+                &source_noun,
+                Some(TargetVariant::ZhHant),
+            );
+            if unit.is_empty() {
+                "某種".to_owned()
+            } else {
+                format!("某{unit}")
+            }
+        };
         let mut modifier = word.clone();
-        modifier.surface = "某".to_owned();
+        modifier.surface = classifier;
         modifier.lemma = Some(INDEFINITE_GENITIVE_NANI.to_owned());
         modifier.upos = Some(Upos::Noun);
         modifier.head = noun.doc_tok_idx.or(word.head);
@@ -3903,6 +3992,57 @@ fn normalize_indefinite_genitive_nani(atoms: &mut Vec<Atom>) {
         modifier.span.end_char = noun.span.start_char;
         modifier.is_locked = true;
         atoms.splice(index..index + 3, [modifier]);
+        if plural
+            && atoms[index + 1].is_locked
+            && atoms.get(index + 2).is_some_and(|suffix| {
+                !suffix.is_locked
+                    && matches!(suffix.surface.as_str(), "たち" | "達" | "ら" | "等")
+                    && (suffix.head == atoms[index + 1].doc_tok_idx
+                        || atoms[index + 1].head == suffix.doc_tok_idx)
+                    && suffix.span.start_char == atoms[index + 1].span.end_char
+            })
+        {
+            let suffix = atoms.remove(index + 2);
+            if atoms[index + 1].head == suffix.doc_tok_idx {
+                atoms[index + 1].doc_tok_idx = suffix.doc_tok_idx;
+                atoms[index + 1].head = suffix.head;
+                atoms[index + 1].deprel = suffix.deprel;
+                atoms[index].head = atoms[index + 1].doc_tok_idx;
+            }
+        }
+        // The plural meaning is already in 某些. Avoid rendering a second
+        // plural suffix on an unlocked noun. Never alter a glossary lock.
+        if plural && !atoms[index + 1].is_locked {
+            let suffixes = ["たち", "達", "ら", "等"];
+            if let Some(base) = suffixes
+                .iter()
+                .find_map(|suffix| {
+                    atoms[index + 1]
+                        .surface
+                        .strip_suffix(suffix)
+                        .filter(|base| !base.is_empty())
+                })
+                .map(str::to_owned)
+            {
+                atoms[index + 1].surface = base;
+                atoms[index + 1].lemma = None;
+            } else if atoms.get(index + 2).is_some_and(|suffix| {
+                !suffix.is_locked
+                    && suffixes.contains(&suffix.surface.as_str())
+                    && (suffix.head == atoms[index + 1].doc_tok_idx
+                        || atoms[index + 1].head == suffix.doc_tok_idx)
+                    && suffix.span.start_char == atoms[index + 1].span.end_char
+            }) {
+                let mut suffix = atoms.remove(index + 2);
+                // The analyzer can make the plural suffix the head. Preserve
+                // that head's role while rendering only the singular noun.
+                suffix.surface = atoms[index + 1].surface.clone();
+                suffix.lemma = None;
+                suffix.span.start_char = atoms[index + 1].span.start_char;
+                atoms[index].head = suffix.doc_tok_idx;
+                atoms[index + 1] = suffix;
+            }
+        }
         index += 1;
     }
 }
@@ -7915,6 +8055,7 @@ struct ClauseDiscourseCtx<'a> {
     inside_quote: bool,
     elapsed_modal_applied: Option<std::rc::Rc<std::cell::Cell<bool>>>,
     in_nagara_follow: bool,
+    conjectural_modal: bool,
     in_concessive_follow: bool,
     in_kuseni_follow: bool,
     in_toshitemo_follow: bool,
@@ -9470,6 +9611,25 @@ fn translate_clause_atoms(
         return (String::new(), false);
     }
 
+    if let Some(rendered) = conjectural_darou::render(
+        atoms,
+        doc,
+        sentence_idx,
+        conditioning,
+        allow_pro_drop_inject,
+        ctx,
+        target,
+    ) {
+        return rendered;
+    }
+
+    let conjectural_atoms = (target == TargetVariant::ZhHant && ctx.conjectural_modal).then(|| {
+        let mut normalized = atoms.to_vec();
+        normalize_indefinite_genitive_atoms(&mut normalized);
+        normalized
+    });
+    let atoms = conjectural_atoms.as_deref().unwrap_or(atoms);
+
     if target == TargetVariant::ZhHant
         && let Some(text) = render_past_experience(atoms, doc, sentence_idx, ctx, target)
     {
@@ -9893,6 +10053,33 @@ fn translate_clause_atoms(
         grouped = fold_locked_document_demonstratives(grouped, doc, ctx.source_chars, locks);
     }
     let mut bunsetsus = merge_adnominal_bunsetsus(grouped, body, doc, target, Some(ctx));
+    if target == TargetVariant::ZhHant && ctx.conjectural_modal {
+        localize_indefinite_modifiers(&mut bunsetsus);
+        let action = bunsetsus
+            .iter()
+            .flat_map(|group| &group.atoms)
+            .find(|atom| {
+                !atom.is_locked
+                    && atom.upos == Some(Upos::Verb)
+                    && atom.deprel == "root"
+                    && atom.doc_tok_idx.is_some()
+            })
+            .or_else(|| {
+                bunsetsus
+                    .iter()
+                    .flat_map(|group| &group.atoms)
+                    .find(|atom| {
+                        !atom.is_locked
+                            && atom.upos == Some(Upos::Verb)
+                            && atom.deprel == "advcl"
+                            && atom.doc_tok_idx.is_some()
+                    })
+            })
+            .cloned();
+        if let Some(action) = action {
+            localize_indefinite_arguments(&mut bunsetsus, &action, body);
+        }
+    }
     if target == TargetVariant::ZhHant
         && condition_tail.is_none()
         && proposal.is_none()
@@ -16948,6 +17135,13 @@ fn translate_clause_bunsetsus(
                 }
             }
             BunsetsuRole::IObj => {
+                if target == TargetVariant::ZhHant
+                    && ctx.conjectural_modal
+                    && b.case_particle.as_deref() == Some("に")
+                    && b.atoms.last().is_some_and(|atom| atom.surface == "も")
+                {
+                    adverbs.push("也".to_owned());
+                }
                 let s = render_bunsetsu_iobj(&b, target);
                 if !s.is_empty() {
                     let existential_location = existential_location(&b, ctx.source_chars);
@@ -21713,6 +21907,7 @@ fn is_demonstrative_person_noun(noun: &Atom) -> bool {
                 | "教師"
                 | "教員"
                 | "教授"
+                | "専門家"
                 | "店員"
                 | "職員"
                 | "社員"
@@ -30895,6 +31090,104 @@ fn indefinite_object_modifier(
     Some(modifier)
 }
 
+fn normalize_indefinite_genitive_atoms(atoms: &mut Vec<Atom>) {
+    let mut index = atoms.len().saturating_sub(3);
+    while index > 0 {
+        index -= 1;
+        if index + 3 >= atoms.len() {
+            continue;
+        }
+        if let Some(modifier) = indefinite_genitive_modifier(
+            &atoms[index],
+            &atoms[index + 1],
+            &atoms[index + 2],
+            &atoms[index + 3],
+        ) {
+            atoms.splice(index..index + 3, [modifier]);
+        }
+    }
+}
+
+fn localize_indefinite_modifiers(groups: &mut Vec<Bunsetsu>) {
+    for index in (1..groups.len()).rev() {
+        let modifier = groups[index]
+            .atoms
+            .first()
+            .filter(|object| !object.is_locked)
+            .and_then(|object| object.head)
+            .and_then(|predicate| {
+                if groups[index].role == BunsetsuRole::Obj {
+                    indefinite_object_modifier(&groups[index - 1], &groups[index], predicate)
+                } else {
+                    indefinite_subject_modifier(&groups[index - 1], &groups[index], predicate)
+                }
+            });
+        if let Some(modifier) = modifier {
+            groups[index].atoms.insert(0, modifier);
+            groups.remove(index - 1);
+        }
+    }
+}
+
+fn indefinite_genitive_modifier(what: &Atom, ka: &Atom, no: &Atom, noun: &Atom) -> Option<Atom> {
+    if what.is_locked
+        || ka.is_locked
+        || no.is_locked
+        || what.surface != "何"
+        || what.upos != Some(Upos::Pron)
+        || what.deprel != "nmod"
+        || ka.surface != "か"
+        || ka.upos != Some(Upos::Part)
+        || ka.deprel != "discourse"
+        || ka.head != what.doc_tok_idx
+        || no.surface != "の"
+        || no.upos != Some(Upos::Adp)
+        || no.deprel != "case"
+        || !matches!(no.head, Some(head) if Some(head) == what.doc_tok_idx || Some(head) == noun.doc_tok_idx)
+        || what.span.end_char != ka.span.start_char
+        || ka.span.end_char != no.span.start_char
+        || no.span.end_char != noun.span.start_char
+        || what.head != noun.doc_tok_idx
+    {
+        return None;
+    }
+    let mut modifier = what.clone();
+    modifier.surface = "什麼".to_owned();
+    modifier.lemma = None;
+    modifier.span.end_char = no.span.end_char;
+    modifier.head = noun.doc_tok_idx;
+    modifier.is_locked = true;
+    Some(modifier)
+}
+
+fn indefinite_subject_modifier(
+    prior: &Bunsetsu,
+    argument: &Bunsetsu,
+    _predicate: usize,
+) -> Option<Atom> {
+    let word = prior.atoms.first()?;
+    let subject = argument.atoms.iter().find(|atom| {
+        atom.doc_tok_idx == word.head
+            && matches!(atom.deprel.as_str(), "nsubj" | "root" | "compound")
+    })?;
+    let first = argument.atoms.first()?;
+    if argument.role != BunsetsuRole::Subj
+        || subject.is_locked
+        || word.surface != "何"
+        || word.deprel != "nmod"
+    {
+        return None;
+    }
+    let (mut modifier, None) = indefinite_argument(&prior.atoms, subject.doc_tok_idx?)? else {
+        return None;
+    };
+    if modifier.span.end_char != first.span.start_char {
+        return None;
+    }
+    modifier.surface = "什麼".to_owned();
+    Some(modifier)
+}
+
 // Consume only a か attached to its own pronoun. Keep the original case for
 // clause assembly so an unknown actor does not introduce a sentence question.
 fn localize_indefinite_arguments(groups: &mut Vec<Bunsetsu>, action: &Atom, source: &[Atom]) {
@@ -31146,6 +31439,7 @@ fn render_bunsetsu_np(b: &Bunsetsu, target: TargetVariant) -> String {
             out.push_str(&a.surface);
             if let Some(noun) = b.atoms.get(i + 1)
                 && !noun.is_locked
+                && a.surface == "某"
             {
                 let word =
                     translate_single_ja_term(&noun.surface, noun.lemma.as_deref(), noun.upos);

@@ -11,6 +11,7 @@ mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
 mod advance_preparation;
+mod amari_negative_verb;
 mod application_form;
 mod application_obligation;
 mod calendar;
@@ -18899,6 +18900,33 @@ fn translate_clause_bunsetsus(
         && !inner_pre_mods.iter().any(|x| x == "都")
     {
         parts.push("都".to_owned());
+    }
+    let amari_negative_verb =
+        amari_negative_verb::predicate_id_for_target(target, source).filter(|predicate| {
+            predicates.iter().any(|group| {
+                group
+                    .atoms
+                    .iter()
+                    .any(|atom| atom.doc_tok_idx == Some(*predicate))
+            })
+        });
+    if let Some(predicate_id) = amari_negative_verb {
+        amari_negative_verb::merge_degree_negation(&mut manner_adverbs, &mut inner_pre_mods);
+        if target == TargetVariant::ZhHant
+            && ctx.predicate_term.is_none()
+            && amari_negative_verb::is_early_wake(source, predicate_id)
+        {
+            if verb_core == "早點起床" {
+                verb_core = "早起".to_owned();
+            } else if verb_core == "起床"
+                && let Some(early) = manner_adverbs
+                    .iter()
+                    .position(|modifier| modifier == "早點")
+            {
+                manner_adverbs.remove(early);
+                verb_core = "早起".to_owned();
+            }
+        }
     }
     parts.extend(manner_adverbs);
     parts.extend(pre_iobjs);

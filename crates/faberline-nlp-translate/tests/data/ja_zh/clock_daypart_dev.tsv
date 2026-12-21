@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	zh_hant_alt
+cdp01	dev	daily	clock_daypart	時計の針は午後に戻りました。	時鐘指針下午往回轉了。
+cdp02	dev	daily	clock_daypart	時計の長針は夕方に戻りました。	時鐘長針傍晚往回轉了。
+cdp03	dev	daily	clock_daypart	時計の短針は夜に戻りました。	時鐘短針晚上往回轉了。
+cdp04	dev	daily	clock_daypart	時計の秒針は朝に戻りました。	時鐘秒針早上往回走了。
+cdp05	dev	daily	clock_daypart	父は午前に時計の針を戻しました。	爸爸上午把時鐘指針往回調了。
+cdp06	dev	daily	clock_daypart	係員は夕方に時計の長針を戻しました。	工作人員傍晚把時鐘長針往回調了。
+cdp07	dev	daily	clock_daypart	係員は夕方に時計の短針を正しい位置へ戻しました。	工作人員傍晚把時鐘短針調回正確的位置。
+cdp08	dev	daily	clock_daypart	整備士は夜に時計の秒針を元の位置へ戻しました。	維修技師晚上把時鐘秒針調回原來的位置。
+cdc01	dev	daily	clock_daypart_control	時計の長針は六時の位置に戻りました。	時鐘長針回到六點鐘的位置了。
+cdc02	dev	daily	clock_daypart_control	整備士は午後三時に長針を十二時の位置へ戻しました。	維修技師下午三點把長針調回十二點鐘的位置。
+cdc03	dev	daily	clock_daypart_control	時計の短針は六時を指しています。	時鐘短針指向六點。
+cdc04	dev	daily	clock_daypart_control	客は夕方に駅へ戻りました。	客人傍晚回到車站。
+cdc05	dev	daily	clock_daypart_control	私は朝に鍵を事務所へ戻しました。	我早上把鑰匙送回辦公室。
+cdc06	dev	daily	clock_daypart_control	母は夜に自転車を車庫へ戻しました。	媽媽晚上把腳踏車牽回車庫。
+cdc07	dev	daily	clock_daypart_control	機械は午後に元の位置へ戻りました。	機器下午回到原來的位置。
+cdc08	dev	daily	clock_daypart_control	妹は昼に資料を机へ戻しました。	妹妹中午把資料放回桌上。

@@ -4,6 +4,18 @@ This folder holds the challenge set and the ratchet baseline for the determinist
 Japanese → Traditional Chinese (Taiwan) engine. The runner is
 `crates/faberline-nlp-translate/tests/ja_zh_eval.rs`.
 
+## Negative `〜なければ` condition report
+
+`negated_ba_dev.tsv` has 16 rows in four groups. It has four verb conditions, four matched positive-condition controls, four `い` adjective conditions, and four matched positive-condition controls. Each control changes only the condition to its affirmative `〜ば` form. The pairs cover affirmative and negative main clauses, with and without a comma after the condition. The bank has development rows only and uses the same scorer with an empty glossary. The runner reports `n`, chrF, exact-match count and the bank SHA-256 for each group.
+
+Run the report with:
+
+```bash
+cargo test -p faberline-nlp-translate --test ja_zh_eval ja_zh_hant_negated_ba_dev_report --release --locked -- --exact --nocapture
+```
+
+The parser rejects duplicate IDs or Japanese sources, non-development rows, missing or unknown groups, and any count other than four rows in each group.
+
 ## Files
 
 - `challenge.tsv`: the sentences and the references.

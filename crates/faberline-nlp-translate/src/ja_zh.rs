@@ -7135,7 +7135,8 @@ fn split_ja_atoms(
             || (a.surface == "ば"
                 && atoms
                     .get(i + 1)
-                    .is_some_and(|nx| !nx.is_locked && nx.surface == "なら"));
+                    .is_some_and(|nx| !nx.is_locked && nx.surface == "なら"))
+            || (a.surface == "ば" && negative_ba_ikeru_obligation(atoms, i));
         let is_proportional_ba = a.surface == "ば"
             && atoms[i + 1..]
                 .iter()
@@ -15957,6 +15958,62 @@ fn take_elapsed_duration(
     None
 }
 
+fn merge_ikeru_obligation_predicates(groups: &mut Vec<Bunsetsu>, source: &[Atom]) {
+    let mut index = 0;
+    while index < groups.len() {
+        if groups[index].sconj_tail.as_deref() != Some("ば") {
+            index += 1;
+            continue;
+        }
+        let Some(ba) = groups[index]
+            .atoms
+            .iter()
+            .find(|atom| !atom.is_locked && atom.surface == "ば")
+        else {
+            index += 1;
+            continue;
+        };
+        let Some(ba_idx) = source.iter().position(|atom| atom.span == ba.span) else {
+            index += 1;
+            continue;
+        };
+        if !negative_ba_ikeru_obligation(source, ba_idx) {
+            index += 1;
+            continue;
+        }
+
+        let Some(ikeru_doc_idx) = source[ba_idx + 1].doc_tok_idx else {
+            index += 1;
+            continue;
+        };
+        let Some(predicate_idx) = groups.iter().position(|group| {
+            group
+                .atoms
+                .iter()
+                .any(|atom| atom.doc_tok_idx == Some(ikeru_doc_idx))
+                && group.role == BunsetsuRole::Predicate
+        }) else {
+            index += 1;
+            continue;
+        };
+        if predicate_idx != index && predicate_idx != index + 1 {
+            index += 1;
+            continue;
+        }
+        let predicate_sconj = groups[predicate_idx].sconj_tail.clone();
+        let predicate_sfp = groups[predicate_idx].sfp_tail.clone();
+
+        groups[index].sconj_tail = None;
+        if predicate_idx != index {
+            let predicate = groups.remove(predicate_idx);
+            groups[index].atoms.extend(predicate.atoms);
+            groups[index].role = BunsetsuRole::Predicate;
+            groups[index].sconj_tail = predicate_sconj;
+            groups[index].sfp_tail = predicate_sfp;
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn translate_clause_bunsetsus(
     mut bunsetsus: Vec<Bunsetsu>,
@@ -15968,6 +16025,7 @@ fn translate_clause_bunsetsus(
     ctx: &ClauseDiscourseCtx,
     target: TargetVariant,
 ) -> (String, bool) {
+    merge_ikeru_obligation_predicates(&mut bunsetsus, source);
     let restored_tobacco = if target == TargetVariant::ZhHant
         && !ctx.inside_quote
         && let Some(locks) = ctx.source_locks
@@ -19339,6 +19397,19 @@ fn recover_split_kana_noun(atoms: &[Atom], start: usize) -> Option<(Atom, usize)
 }
 
 fn normalize_ja_atoms(atoms: &[Atom]) -> Vec<Atom> {
+    let mut obligation_adjective = None;
+    for (ba_idx, atom) in atoms.iter().enumerate() {
+        if atom.surface == "ば"
+            && negative_ba_ikeru_obligation(atoms, ba_idx)
+            && let Some(stem_idx) = ba_idx.checked_sub(2)
+            && atoms[stem_idx].upos == Some(Upos::Adj)
+            && let Some(lemma) = atoms[stem_idx].lemma.as_deref()
+        {
+            obligation_adjective.get_or_insert_with(|| atoms.to_vec())[stem_idx].surface =
+                lemma.to_owned();
+        }
+    }
+    let atoms = obligation_adjective.as_deref().unwrap_or(atoms);
     let mut out = Vec::with_capacity(atoms.len());
     let mut i = 0usize;
     while i < atoms.len() {
@@ -24715,6 +24786,229 @@ mod measured_activity_tests {
                 .target_text,
             "山田首先整理資料兩天。接著確認預約紀錄，歷時五天。"
         );
+    }
+}
+
+#[cfg(test)]
+mod negative_ba_condition_tests {
+    use super::*;
+    use crate::{GlossaryEntry, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+    use std::collections::BTreeMap;
+
+    fn translate(source: &str, glossary: &TranslationGlossary) -> crate::TranslatedDocument {
+        analyze_and_translate(
+            source,
+            &TranslateOptions::new(TargetVariant::ZhHant),
+            glossary,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn verbal_negative_ba_conditions_keep_negation_in_the_condition() {
+        let glossary = TranslationGlossary::new();
+        let source = "雨が降らなければ、公園を歩きます。";
+        assert_eq!(
+            translate(source, &glossary).target_text,
+            "如果不下雨，在公園走。"
+        );
+
+        for source in [
+            "雨が降らなければ公園を歩きます。",
+            "明日雨が降らなければ、散歩します。",
+            "「雨が降らなければ、家にいてください。」",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("如果") && output.contains("不下雨"),
+                "{source}: {output}"
+            );
+        }
+
+        let adjective = translate("寒くなければ窓を開けます。", &glossary).target_text;
+        assert!(adjective.contains("如果不冷"), "{adjective}");
+        let verb_root = translate("会議が始まらなければ、待ちます。", &glossary).target_text;
+        assert!(
+            verb_root.contains("如果") && verb_root.contains("不開始"),
+            "{verb_root}"
+        );
+        for source in ["泳げなければ、休みます。", "予約できなければ、連絡します。"]
+        {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("不能") || output.contains("不會"),
+                "{source}: {output}"
+            );
+            assert!(!output.contains("不想"), "{source}: {output}");
+        }
+
+        let negative_main = translate("雨が降らなければ、傘を使いません。", &glossary).target_text;
+        let (_, main) = negative_main.split_once('，').expect(&negative_main);
+        assert!(negative_main.starts_with("如果不下雨，"), "{negative_main}");
+        assert!(main.contains('不'), "{negative_main}");
+        let negative_potential =
+            translate("雨が降らなければ、学校に行けません。", &glossary).target_text;
+        assert!(
+            negative_potential.contains("如果不下雨"),
+            "{negative_potential}"
+        );
+        assert!(
+            negative_potential.contains("不能去"),
+            "{negative_potential}"
+        );
+        assert!(!negative_potential.contains("必須"), "{negative_potential}");
+
+        let positive = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
+        assert!(positive.starts_with("如果下雨，"), "{positive}");
+        assert!(!positive.starts_with("如果不"), "{positive}");
+        let other_conditional = translate("雨が降るなら、家にいます。", &glossary).target_text;
+        assert!(other_conditional.contains("如果") && other_conditional.contains("下雨"));
+        assert!(!other_conditional.contains("不下雨"), "{other_conditional}");
+
+        let obligation_nara = translate("行かなければならない。", &glossary).target_text;
+        assert!(obligation_nara.contains("必須"), "{obligation_nara}");
+        assert!(!obligation_nara.contains("不去"), "{obligation_nara}");
+        let obligation_ikeru = translate("行かなければいけません。", &glossary).target_text;
+        assert!(obligation_ikeru.contains("必須"), "{obligation_ikeru}");
+        assert!(!obligation_ikeru.contains("不去"), "{obligation_ikeru}");
+        for source in ["行けない。", "行けません。"] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("必須"), "{source}: {output}");
+        }
+        let concessive = translate("寒くなくても窓を開けます。", &glossary).target_text;
+        assert!(!concessive.starts_with("如果不冷"), "{concessive}");
+        let nominal_absence = translate("時間がなければ、帰ります。", &glossary).target_text;
+        assert!(!nominal_absence.starts_with("如果不"), "{nominal_absence}");
+
+        let custom = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "雨".into(),
+                surfaces: vec!["雨".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "降水".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let glossary_hit = translate("雨が降らなければ、散歩します。", &custom);
+        assert!(glossary_hit.target_text.contains("不"));
+        assert_eq!(glossary_hit.glossary_hits.len(), 1);
+    }
+
+    #[test]
+    fn ikeru_obligation_suffixes_keep_connectors_and_following_predicates() {
+        let glossary = TranslationGlossary::new();
+        for (source, preserved) in [
+            ("行かなければいけないよ。", "喔"),
+            ("行かなければいけませんね。", "呢"),
+            ("行かなければいけないのです。", "必須"),
+            ("行かなければいけないんです。", "必須"),
+            ("行かなければいけないので、急ぎます。", "趕"),
+            ("行かなければいけませんから、急ぎます。", "趕"),
+            ("行かなければいけないけれど、時間がありません。", "時間"),
+            ("行かなければいけないと思います。", "覺得"),
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("如果"), "{source}: {output}");
+            assert!(output.contains("必須"), "{source}: {output}");
+            assert!(output.contains(preserved), "{source}: {output}");
+        }
+        let quoted = translate("「行かなければいけないよ。」", &glossary).target_text;
+        assert!(!quoted.contains("如果"), "{quoted}");
+        assert!(quoted.contains("必須去喔"), "{quoted}");
+
+        let non_obligation = translate("行かなければいける。", &glossary).target_text;
+        assert!(non_obligation.contains("如果不去"), "{non_obligation}");
+        assert!(!non_obligation.contains("必須"), "{non_obligation}");
+    }
+
+    #[test]
+    fn negative_ba_and_ikeru_obligation_keep_distinct_polarity() {
+        let glossary = TranslationGlossary::new();
+        for (source, condition) in [
+            ("行けばいけない。", "如果去"),
+            ("行けばいけません。", "如果去"),
+            ("行けば、いけません。", "如果去"),
+            ("寒ければいけない。", "如果冷"),
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(output.starts_with(condition), "{source}: {output}");
+            assert!(output.contains("不"), "{source}: {output}");
+            assert!(!output.starts_with("如果不"), "{source}: {output}");
+        }
+
+        for source in [
+            "行かなければならない。",
+            "行かなければいけない。",
+            "行かなければいけません。",
+            "食べなければいけない。",
+            "受付で名前を書かなければいけません。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("如果"), "{source}: {output}");
+            assert!(output.contains("必須"), "{source}: {output}");
+            assert!(!output.contains("沒有不"), "{source}: {output}");
+        }
+        for source in ["寒くなければいけない。", "部屋は明るくなければいけません。"]
+        {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("如果"), "{source}: {output}");
+            assert!(output.contains("必須"), "{source}: {output}");
+            assert!(!output.contains('地'), "{source}: {output}");
+        }
+
+        let counterexample =
+            translate("雨が降らなければ、学校に行けません。", &glossary).target_text;
+        assert!(counterexample.contains("如果不下雨"), "{counterexample}");
+        assert!(counterexample.contains("不能去"), "{counterexample}");
+        assert!(!counterexample.contains("必須"), "{counterexample}");
+        for source in ["行けない。", "行けません。"] {
+            let output = translate(source, &glossary).target_text;
+            assert!(!output.contains("必須"), "{source}: {output}");
+        }
+
+        let positive_ba = translate("雨が降れば、公園を歩きます。", &glossary).target_text;
+        assert!(positive_ba.starts_with("如果下雨，"), "{positive_ba}");
+        assert!(!positive_ba.starts_with("如果不"), "{positive_ba}");
+        let time_absence = translate("時間がなければ、帰ります。", &glossary).target_text;
+        assert!(!time_absence.starts_with("如果不"), "{time_absence}");
+        let concessive = translate("寒くなくても窓を開けます。", &glossary).target_text;
+        assert!(!concessive.starts_with("如果不冷"), "{concessive}");
+    }
+
+    #[test]
+    fn negative_ba_regressions_keep_timing_quotes_and_glossary_hits() {
+        let glossary = TranslationGlossary::new();
+        for source in [
+            "雨が降らなければ、公園を歩きます。",
+            "雨が降らなければ公園を歩きます。",
+            "明日雨が降らなければ、散歩します。",
+            "「雨が降らなければ、家にいてください。」",
+            "寒くなければ窓を開けます。",
+            "会議が始まらなければ、待ちます。",
+            "泳げなければ、休みます。",
+            "予約できなければ、連絡します。",
+        ] {
+            let output = translate(source, &glossary).target_text;
+            assert!(
+                output.contains("如果") && output.contains('不'),
+                "{source}: {output}"
+            );
+        }
+
+        let custom = TranslationGlossary {
+            objects: vec![GlossaryEntry {
+                canonical: "雨".into(),
+                surfaces: vec!["雨".into()],
+                targets: BTreeMap::from([(TargetVariant::ZhHant, "降水".into())]),
+                ..GlossaryEntry::default()
+            }],
+            ..TranslationGlossary::new()
+        };
+        let glossary_hit = translate("雨が降らなければ、散歩します。", &custom);
+        assert_eq!(glossary_hit.glossary_hits.len(), 1);
     }
 }
 
@@ -31664,6 +31958,80 @@ fn predicate_is_imperative(b: &Bunsetsu, subordinate_naide: bool) -> bool {
 
 /// Synthesize predicate complex from predicate bunsetsu(s).
 /// Returns `(pre_verb_mods, verb_core, post_verb_mods, needs_passive_agent)`.
+fn negative_ba_ikeru_obligation(atoms: &[Atom], ba_idx: usize) -> bool {
+    let Some([stem, negative, ba]) = ba_idx
+        .checked_sub(2)
+        .and_then(|start| atoms.get(start..=ba_idx))
+    else {
+        return false;
+    };
+    if [stem, negative, ba].iter().any(|atom| atom.is_locked)
+        || !matches!(stem.upos, Some(Upos::Verb | Upos::Adj))
+        || negative.surface != "なけれ"
+        || negative.lemma.as_deref() != Some("ない")
+        || negative.upos != Some(Upos::Aux)
+        || negative.deprel != "aux"
+        || negative.head != stem.doc_tok_idx
+        || ba.surface != "ば"
+        || ba.upos != Some(Upos::Sconj)
+        || ba.deprel != "mark"
+        || ba.head != stem.doc_tok_idx
+        || [stem, negative, ba]
+            .windows(2)
+            .any(|pair| pair[0].span.end_char != pair[1].span.start_char)
+    {
+        return false;
+    }
+
+    let Some(ikeru) = atoms.get(ba_idx + 1) else {
+        return false;
+    };
+    if ikeru.is_locked
+        || ikeru.surface != "いけ"
+        || !matches!(ikeru.lemma.as_deref(), Some("いける" | "いく"))
+        || ikeru.upos != Some(Upos::Verb)
+        || ikeru.doc_tok_idx.is_none()
+        || !matches!(ikeru.deprel.as_str(), "root" | "obl" | "advcl" | "xcomp")
+        || (ikeru.deprel == "root") != ikeru.head.is_none()
+    {
+        return false;
+    }
+
+    let Some(suffix) = atoms.get(ba_idx + 2..) else {
+        return false;
+    };
+    match suffix {
+        [ending, ..]
+            if !ending.is_locked
+                && ending.surface == "ない"
+                && ending.upos == Some(Upos::Aux)
+                && ending.deprel == "aux"
+                && ending.head == ikeru.doc_tok_idx
+                && ikeru.span.end_char == ending.span.start_char =>
+        {
+            true
+        }
+        [masu, n, ..]
+            if !masu.is_locked
+                && !n.is_locked
+                && masu.surface == "ませ"
+                && masu.lemma.as_deref() == Some("ます")
+                && masu.upos == Some(Upos::Aux)
+                && masu.deprel == "aux"
+                && masu.head == ikeru.doc_tok_idx
+                && n.surface == "ん"
+                && n.upos == Some(Upos::Aux)
+                && n.deprel == "aux"
+                && n.head == ikeru.doc_tok_idx
+                && ikeru.span.end_char == masu.span.start_char
+                && masu.span.end_char == n.span.start_char =>
+        {
+            true
+        }
+        _ => false,
+    }
+}
+
 fn synthesize_predicate_complex(
     predicates: &[Bunsetsu],
     past_until: bool,
@@ -31730,6 +32098,8 @@ fn synthesize_predicate_complex(
     let has_obligation = has_obligation_zaru
         || joined.contains("ねばなら")
         || joined.contains("なければなら")
+        // `いけません` is also the complement of the obligation form.
+        || joined.contains("なければいけ")
         || joined.contains("なくてはなら")
         || joined.contains("なきゃなら");
     let has_wake_demo_nai = surfaces.contains(&"わけでもない");
@@ -31737,6 +32107,20 @@ fn synthesize_predicate_complex(
     let has_rashii = surfaces.contains(&"らしい");
     let has_neg_past =
         !has_obligation && (joined.contains("なかった") || joined.contains("ませんでした"));
+    // `なけれ` is a negative marker only when its predicate stem is in this group.
+    let has_predicative_nakere = all_atoms.iter().enumerate().any(|(idx, atom)| {
+        if atom.is_locked || atom.surface != "なけれ" {
+            return false;
+        }
+        let Some(previous) = all_atoms[..idx]
+            .iter()
+            .rev()
+            .find(|previous| previous.upos != Some(Upos::Aux))
+        else {
+            return false;
+        };
+        matches!(previous.upos, Some(Upos::Verb | Upos::Adj))
+    });
     let has_split_polite_neg = predicates.iter().any(|b| {
         b.atoms.windows(2).any(|pair| {
             !pair[0].is_locked
@@ -31763,6 +32147,7 @@ fn synthesize_predicate_complex(
                         !nx.is_locked
                             && matches!(nx.surface.as_str(), "なる" | "なり" | "なっ" | "なった")
                     }),
+                    "なけれ" => has_predicative_nakere,
                     "ん" => {
                         idx > 0
                             && !all_atoms[idx - 1].is_locked
@@ -31933,6 +32318,7 @@ fn synthesize_predicate_complex(
             let tail = surfaces[idx..].join("");
             tail.starts_with("ねばなら")
                 || tail.starts_with("なければなら")
+                || tail.starts_with("なければいけ")
                 || tail.starts_with("なくてはなら")
                 || tail.starts_with("なきゃなら")
                 || tail.starts_with("ざるを得な")
@@ -31940,10 +32326,45 @@ fn synthesize_predicate_complex(
     } else {
         None
     };
-
+    let ikeru_obligation_end_idx = obl_start_idx.and_then(|start| {
+        let [negative, ba, ikeru] = all_atoms.get(start..start + 3)? else {
+            return None;
+        };
+        if negative.surface != "なけれ"
+            || ba.surface != "ば"
+            || ikeru.surface != "いけ"
+            || ikeru.doc_tok_idx.is_none()
+        {
+            return None;
+        }
+        match all_atoms.get(start + 3..)? {
+            [ending, ..]
+                if ending.surface == "ない"
+                    && ending.upos == Some(Upos::Aux)
+                    && ending.deprel == "aux"
+                    && ending.head == ikeru.doc_tok_idx =>
+            {
+                Some(start + 3)
+            }
+            [masu, n, ..]
+                if masu.surface == "ませ"
+                    && masu.upos == Some(Upos::Aux)
+                    && masu.deprel == "aux"
+                    && masu.head == ikeru.doc_tok_idx
+                    && n.surface == "ん"
+                    && n.upos == Some(Upos::Aux)
+                    && n.deprel == "aux"
+                    && n.head == ikeru.doc_tok_idx =>
+            {
+                Some(start + 4)
+            }
+            _ => None,
+        }
+    });
     for (idx, a) in all_atoms.iter().enumerate() {
         if let Some(obl_start) = obl_start_idx
             && idx >= obl_start
+            && ikeru_obligation_end_idx.is_none_or(|end| idx <= end)
         {
             continue;
         }

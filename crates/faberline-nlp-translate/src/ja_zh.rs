@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+mod abstract_ue;
 mod acknowledge;
 mod action_ability_question;
 mod adnominal_appearance;
@@ -9939,6 +9940,15 @@ fn translate_clause_atoms(
         departure.expose_source_case(&mut merged_atoms);
     }
     if target == TargetVariant::ZhHant {
+        if !ctx.inside_quote {
+            abstract_ue::bind(
+                &mut merged_atoms,
+                doc,
+                sentence_idx,
+                ctx.source_chars,
+                ctx.source_locks,
+            );
+        }
         bind_tidied_tabletops(&mut merged_atoms);
         localize_sufficiency(&mut merged_atoms);
         honorific::bind_voice_manners(&mut merged_atoms);
@@ -35098,5 +35108,28 @@ mod negative_intention_scope_tests {
         assert_eq!(run(inner, &locked), "本來打算我給會下週的閱讀不參加。");
         assert_eq!(run(outer, &locked), "我給會參加的打算下週的閱讀沒有。");
         assert!(!run("私は来週の読書会に参加しました。", &empty).contains("打算"));
+    }
+}
+
+#[cfg(test)]
+mod abstract_ue_regression {
+    use crate::{TargetVariant, TranslateOptions, TranslationGlossary, analyze_and_translate};
+    use faberline_nlp::doc::model::Backend;
+
+    #[test]
+    fn safety_aspect_is_not_a_location() {
+        let mut options = TranslateOptions::new(TargetVariant::ZhHant);
+        options.source_hint = Some(TargetVariant::Ja);
+        let output = analyze_and_translate(
+            "担当者は工事の安全上の問題を確認しました。",
+            &options,
+            &TranslationGlossary::new(),
+            None,
+            Backend::Onnx,
+        )
+        .unwrap()
+        .target_text;
+        assert!(output.contains("安全方面的問題"), "{output}");
+        assert!(!output.contains("上面"), "{output}");
     }
 }

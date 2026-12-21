@@ -1,0 +1,17 @@
+id	set	genre	phenomenon	ja	zh_hant	gloss_kind	gloss_surface	gloss_target
+recp_a01	dev	daily	shipping_recipient	私は田中さんへ荷物を送りました。	我把包裹寄給田中先生。	actor	田中さん	田中先生
+recp_a02	dev	daily	shipping_recipient	佐藤先生へ書類を送りました。	我把文件寄給佐藤老師。	actor	佐藤先生	佐藤老師
+recp_a03	dev	daily	shipping_recipient	ロビンさんへ申込書を送りました。	我把申請表寄給羅賓。	actor	ロビンさん	羅賓
+recp_a04	dev	daily	shipping_recipient	新しい取引先の担当者へ見積書を送りました。	我把報價單寄給新客戶的承辦人。	-	-	-
+recp_a05	dev	daily	shipping_recipient	彼へ本を送りました。	我把書寄給他。	-	-	-
+recp_a06	dev	daily	shipping_recipient	母へ写真を送りました。	我把照片寄給媽媽。	-	-	-
+recp_a07	dev	daily	shipping_recipient	引っ越した友人へ箱を送りました。	我把箱子寄給搬家的朋友。	-	-	-
+recp_a08	dev	daily	shipping_recipient	受付担当者へ資料を送りました。	我把資料寄給櫃檯承辦人。	-	-	-
+recp_c01	dev	daily	shipping_recipient_control	私は荷物をドイツへ送りました。	我把包裹寄往德國。	place	ドイツ	德國
+recp_c02	dev	daily	shipping_recipient_control	書類を郵便局へ送りました。	我把文件寄到郵局。	place	郵便局	郵局
+recp_c03	dev	daily	shipping_recipient_control	私は日中に田中さんへ荷物を送りました。	我白天把包裹寄給田中先生。	actor	田中さん	田中先生
+recp_c04	dev	daily	shipping_recipient_control	申込書を送りました。	我寄出了申請表。	-	-	-
+recp_c05	dev	daily	shipping_recipient_control	私は見積書を大阪支店へ送りました。	我把報價單寄往大阪分公司。	place	大阪支店	大阪分公司
+recp_c06	dev	daily	shipping_recipient_control	私は田中さんに荷物を送りました。	我把包裹寄給田中先生。	actor	田中さん	田中先生
+recp_c07	dev	daily	shipping_recipient_control	母から写真を受け取りました。	我從媽媽那裡收到了照片。	-	-	-
+recp_c08	dev	daily	shipping_recipient_control	友人へ箱を届けました。	我把箱子送到朋友那裡。	-	-	-

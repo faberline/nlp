@@ -41,8 +41,9 @@ pub(super) struct PredicateTerm {
 
 struct SharedObject {
     verb: usize,
-    object: usize,
+    object: Option<usize>,
     suffix_chars: Option<usize>,
+    native_suffix: Option<String>,
 }
 
 #[derive(Default)]
@@ -123,12 +124,23 @@ impl PredicateTerms {
         });
         let shared = self.shared_object.as_ref().filter(|plan| {
             let verb = &locks.locks[plan.verb];
-            let object = &locks.locks[plan.object];
-            masked.matches(&verb.placeholder).count() == 1
-                && masked.matches(&object.placeholder).count() == 1
-                && masked
-                    .split_once(&verb.placeholder)
-                    .is_some_and(|(_, tail)| tail.trim_start().starts_with(&object.placeholder))
+            if masked.matches(&verb.placeholder).count() != 1 {
+                return false;
+            }
+            let Some((_, tail)) = masked.split_once(&verb.placeholder) else {
+                return false;
+            };
+            match plan.object {
+                Some(index) => {
+                    let object = &locks.locks[index];
+                    masked.matches(&object.placeholder).count() == 1
+                        && tail.trim_start().starts_with(&object.placeholder)
+                }
+                None => plan
+                    .native_suffix
+                    .as_ref()
+                    .is_some_and(|suffix| tail.starts_with(suffix)),
+            }
         });
         if site.is_none() && shared.is_none() {
             return locks.restore_with_spans(masked, spans);
@@ -137,8 +149,10 @@ impl PredicateTerms {
         if let Some(index) = site {
             render.locks[index].replacement.remove(0);
         }
-        if let Some(plan) = shared {
-            render.locks[plan.object].replacement.clear();
+        if let Some(plan) = shared
+            && let Some(index) = plan.object
+        {
+            render.locks[index].replacement.clear();
         }
         let mut report = render.restore_with_spans(masked, spans);
         if let Some(index) = site
@@ -152,26 +166,44 @@ impl PredicateTerms {
                 .iter()
                 .find(|hit| hit.index == plan.verb)
                 .map(|hit| hit.target_span.end_char);
-            if let Some(length) = plan.suffix_chars
-                && let Some(end) = verb_end
-                && let Some(object) = report
-                    .restored
-                    .iter_mut()
-                    .find(|hit| hit.index == plan.object)
-            {
-                // Both source terms match the same already-emitted target object.
-                object.target_span = Span {
-                    start_char: end - length,
-                    end_char: end,
-                };
-            } else {
-                report.restored.retain(|hit| hit.index != plan.object);
-                report.issues.push((
-                    TranslateUnknownKind::PlaceholderDropped,
-                    locks.locks[plan.object].source_span,
-                    "The predicate glossary term includes the object with a different target wording."
-                        .to_owned(),
-                ));
+            if let Some(index) = plan.object {
+                if let Some(length) = plan.suffix_chars
+                    && let Some(end) = verb_end
+                    && let Some(object) = report.restored.iter_mut().find(|hit| hit.index == index)
+                {
+                    // Both source terms match the same already-emitted target object.
+                    object.target_span = Span {
+                        start_char: end - length,
+                        end_char: end,
+                    };
+                } else {
+                    report.restored.retain(|hit| hit.index != index);
+                    report.issues.push((
+                        TranslateUnknownKind::PlaceholderDropped,
+                        locks.locks[index].source_span,
+                        "The predicate glossary term includes the object with a different target wording."
+                            .to_owned(),
+                    ));
+                }
+            } else if let (Some(end), Some(suffix)) = (verb_end, plan.native_suffix.as_ref()) {
+                let start_byte = report
+                    .text
+                    .char_indices()
+                    .nth(end)
+                    .map_or(report.text.len(), |(byte, _)| byte);
+                if report.text[start_byte..].starts_with(suffix) {
+                    let end_byte = start_byte + suffix.len();
+                    report.text.replace_range(start_byte..end_byte, "");
+                    let suffix_chars = suffix.chars().count();
+                    for hit in &mut report.restored {
+                        if hit.target_span.start_char >= end + suffix_chars {
+                            hit.target_span.start_char -= suffix_chars;
+                            hit.target_span.end_char -= suffix_chars;
+                        } else if hit.target_span.end_char > end {
+                            hit.target_span.end_char -= suffix_chars;
+                        }
+                    }
+                }
             }
         }
         report
@@ -508,6 +540,15 @@ fn can_render_short_request(label: &str) -> bool {
     .any(|word| action.starts_with(word))
 }
 
+fn includes_request_object(alias: &str, verb: &Atom, noun: &Atom) -> bool {
+    let embedded = match (verb.lemma.as_deref(), noun.surface.as_str()) {
+        (Some("撮る"), "写真") => &["拍照", "照片", "相片"][..],
+        (Some("吸う"), "たばこ") => &["菸", "煙"][..],
+        _ => return false,
+    };
+    embedded.iter().any(|suffix| alias.ends_with(suffix))
+}
+
 fn polite_request(
     atoms: &[Atom],
     locks: &SpanLockTable,
@@ -535,7 +576,9 @@ fn polite_request(
         kind(lock) == Some(GlossaryKind::DomainTerm)
             && (lock.source_span == before_request
                 || lock.source_span == without_connector
-                    && can_render_short_request(&lock.replacement))
+                    && (can_render_short_request(&lock.replacement)
+                        || action_has_negation(request_action(&lock.replacement).1)
+                            && includes_request_object(&lock.replacement, verb, noun)))
     }) {
         let lock = render.locks.remove(index);
         terms.add(verb.span, &lock, Coverage::BeforeRequest);
@@ -592,13 +635,8 @@ fn merge_request_object(
     {
         return;
     }
-    let embedded = match (verb.lemma.as_deref(), noun.surface.as_str()) {
-        (Some("撮る"), "写真") => &["拍照", "照片", "相片"][..],
-        (Some("吸う"), "たばこ") => &["菸", "煙"][..],
-        _ => return,
-    };
     let alias = &predicate_lock.replacement;
-    if !embedded.iter().any(|suffix| alias.ends_with(suffix)) {
+    if !includes_request_object(alias, verb, noun) {
         return;
     }
     let object = locks
@@ -611,11 +649,23 @@ fn merge_request_object(
             .then(|| object.replacement.chars().count());
         terms.shared_object = Some(SharedObject {
             verb: predicate_lock.index,
-            object: object.index,
+            object: Some(object.index),
             suffix_chars,
+            native_suffix: None,
         });
     } else {
         term.includes_native_object = true;
+        let native_suffix = match noun.surface.as_str() {
+            "写真" => "照片",
+            "たばこ" => "菸",
+            _ => return,
+        };
+        terms.shared_object = Some(SharedObject {
+            verb: predicate_lock.index,
+            object: None,
+            suffix_chars: None,
+            native_suffix: Some(native_suffix.to_owned()),
+        });
     }
 }
 

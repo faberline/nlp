@@ -742,6 +742,55 @@ fn a_request_adds_negation_only_when_the_gloss_lacks_it() {
 }
 
 #[test]
+fn a_bare_prohibition_gloss_keeps_its_object_and_site_once() {
+    check_terms(
+        "ここでたばこを吸わないでください。",
+        &[(GlossaryKind::DomainTerm, "吸わない", "禁止抽菸")],
+        "請在這裡禁止抽菸。",
+    );
+    check_terms(
+        "ここで写真を撮らないでください。",
+        &[(GlossaryKind::DomainTerm, "撮らない", "避免拍照")],
+        "請在這裡避免拍照。",
+    );
+    check_terms(
+        "ここでたばこを吸わないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
+        ],
+        "請在此處禁止抽菸。",
+    );
+    check_terms(
+        "ここでたばこを吸わないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "たばこを", "菸"),
+            (GlossaryKind::DomainTerm, "吸わない", "禁止抽菸"),
+        ],
+        "請在此處禁止抽菸。",
+    );
+    check_terms(
+        "ここで写真を撮らないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::DomainTerm, "撮らない", "避免拍照"),
+        ],
+        "請在此處避免拍照。",
+    );
+
+    check_terms(
+        "ここで傘を持たないでください。",
+        &[
+            (GlossaryKind::Place, "ここで", "此處"),
+            (GlossaryKind::Object, "傘を", "雨傘"),
+            (GlossaryKind::DomainTerm, "持たない", "未攜帶"),
+        ],
+        "請在此處未攜帶雨傘。",
+    );
+}
+
+#[test]
 fn spacing_after_the_request_still_exposes_the_negative_gloss() {
     let source = "ここで写真を撮らないでください。";
     let translation = run(

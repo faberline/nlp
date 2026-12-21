@@ -47,6 +47,93 @@ fn is_blank(s: &str) -> bool {
     s.chars().all(char::is_whitespace)
 }
 
+fn parse_rare_frequency_dev(text: &str) -> Result<Vec<Row>, String> {
+    // Check the split before parsing row contents or including any row IDs in errors.
+    if text
+        .lines()
+        .skip(1)
+        .any(|line| !line.trim().is_empty() && line.split('\t').nth(1) != Some("dev"))
+    {
+        return Err("expected only dev rows".to_owned());
+    }
+    let rows = parse_challenge(text)?;
+    if rows.len() != 16 {
+        return Err("expected 16 rows".to_owned());
+    }
+    let mut groups: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut sources = HashSet::new();
+    for row in &rows {
+        *groups.entry(row.phenomenon.as_str()).or_default() += 1;
+        if !sources.insert(row.ja.as_str()) {
+            return Err("duplicate source sentence".to_owned());
+        }
+    }
+    if groups != BTreeMap::from([("rare_frequency", 8), ("rare_frequency_control", 8)]) {
+        return Err("expected eight rare_frequency and eight control rows".to_owned());
+    }
+    Ok(rows)
+}
+
+fn rare_frequency_test_bank() -> String {
+    let mut text = format!("{HEADER}\n");
+    for i in 0..8 {
+        writeln!(
+            text,
+            "rf{i}\tdev\tdaily\trare_frequency\t頻度例{i}。\t很少例{i}。"
+        )
+        .unwrap();
+    }
+    for i in 0..8 {
+        writeln!(
+            text,
+            "rfc{i}\tdev\tdaily\trare_frequency_control\t對照例{i}。\t一般例{i}。"
+        )
+        .unwrap();
+    }
+    text
+}
+
+#[test]
+fn rare_frequency_dev_bank_requires_eight_rows_per_group_and_unique_sources() {
+    let valid = rare_frequency_test_bank();
+    let rows = parse_rare_frequency_dev(&valid).unwrap();
+    assert_eq!(rows.len(), 16);
+    let with_alt = valid.replacen("很少例0。", "很少例0。\t另一個可接受譯文。", 1);
+    assert!(parse_rare_frequency_dev(&with_alt).is_ok());
+    assert!(parse_rare_frequency_dev(&valid.replacen(HEADER, "bad header", 1)).is_err());
+
+    assert!(parse_rare_frequency_dev(&valid.replace("rf7\tdev", "rf6\tdev")).is_err());
+    assert!(parse_rare_frequency_dev(&valid.replace("頻度例7。", "頻度例6。")).is_err());
+    assert!(parse_rare_frequency_dev(&valid.replace("rare_frequency_control", "other")).is_err());
+    assert!(parse_rare_frequency_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
+    let short = valid.lines().take(16).collect::<Vec<_>>().join("\n");
+    assert!(parse_rare_frequency_dev(&short).is_err());
+}
+
+#[test]
+fn ja_zh_hant_rare_frequency_dev_report() {
+    let path = data_dir().join("rare_frequency_dev_v1.tsv");
+    let bank = std::fs::read_to_string(path).expect("read rare_frequency_dev_v1.tsv");
+    let rows = parse_rare_frequency_dev(&bank)
+        .unwrap_or_else(|e| panic!("rare_frequency_dev_v1.tsv: {e}"));
+    let glossary = TranslationGlossary::new();
+    let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
+
+    println!("report\trare_frequency_bank_sha256\t{}", sha256_hex(&bank));
+    for (key, agg) in aggregate(&rows, &scored) {
+        if key.starts_with("dev/") {
+            println!(
+                "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+                agg.n,
+                agg.chrf(),
+                agg.exact,
+                agg.n,
+            );
+            assert_eq!(agg.errors, 0, "translation errors in {key}");
+        }
+    }
+}
+
 fn parse_challenge(text: &str) -> Result<Vec<Row>, String> {
     let mut lines = text.lines();
     if lines.next() != Some(HEADER) {

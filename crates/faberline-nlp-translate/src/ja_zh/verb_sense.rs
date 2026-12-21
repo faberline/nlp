@@ -18,6 +18,7 @@ mod hanging_call;
 mod humble_motion;
 mod lament;
 pub(super) mod reading;
+mod telephone_call;
 mod toreru;
 mod wear;
 
@@ -26,6 +27,36 @@ pub(super) enum Aspect {
     Plain,
     Past,
     Continuing,
+}
+
+pub(super) struct TelephoneCall {
+    pub incoming: bool,
+    pub force: TelephoneCallForce,
+    pub recipient: bool,
+    pub past: bool,
+}
+
+#[derive(PartialEq, Eq)]
+pub(super) enum TelephoneCallForce {
+    Normal,
+    Negative,
+    NegativePast,
+    PoliteRequest,
+    Prohibition,
+    PoliteNegativeRequest,
+}
+
+pub(super) fn telephone_call(
+    source: &[Atom],
+    doc: &Document,
+    chars: &[char],
+    inside_quote: bool,
+) -> Option<TelephoneCall> {
+    telephone_call::recognize(source, doc, chars, inside_quote)
+}
+
+pub(super) fn telephone_recipient_text(recipient: Nominal<'_>) -> String {
+    hanging_call::known_phone_recipient_label(recipient).unwrap_or_else(|| recipient.text())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -991,6 +1022,11 @@ pub(super) fn render(
     sentence: usize,
     doc_clauses: &[(usize, Span)],
 ) -> Option<(String, Vec<ClauseAlignment>)> {
+    if let Some(rendered) =
+        telephone_call::render_sentence(atoms, doc, source, sentence, doc_clauses)
+    {
+        return Some(rendered);
+    }
     render_proven(atoms, doc, source, sentence, doc_clauses, None, &[])
 }
 

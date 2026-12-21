@@ -941,7 +941,11 @@ fn dirty_engine_inputs_block_baseline_but_eval_files_do_not() {
     );
 }
 
-fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
+fn parse_prohibition_dev(
+    text: &str,
+    expected_prohibition: &str,
+    expected_control: &str,
+) -> Result<Vec<Row>, String> {
     // Check every split before parsing row contents or including any row IDs in errors.
     if text
         .lines()
@@ -952,38 +956,29 @@ fn parse_direct_prohibition_dev(text: &str) -> Result<Vec<Row>, String> {
     }
     let rows = parse_challenge(text)?;
     let groups: HashSet<_> = rows.iter().map(|row| row.phenomenon.as_str()).collect();
-    if groups != HashSet::from(["direct_prohibition", "direct_prohibition_control"]) {
-        return Err("expected direct_prohibition and direct_prohibition_control groups".to_owned());
+    if groups != HashSet::from([expected_prohibition, expected_control]) {
+        return Err(
+            "expected the requested prohibition group and matching control group".to_owned(),
+        );
     }
     Ok(rows)
 }
 
-#[test]
-fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
-    let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
-    let control = "dp2\tdev\tdialogue\tdirect_prohibition_control\t行くかな。\t會去嗎？";
-    let valid = format!("{HEADER}\n{positive}\n{control}\n");
-    let rows = parse_direct_prohibition_dev(&valid).unwrap();
-    assert_eq!(rows.len(), 2);
-    assert!(parse_direct_prohibition_dev(&challenge_with(positive)).is_err());
-    assert!(parse_direct_prohibition_dev(&challenge_with(control)).is_err());
-    assert!(parse_direct_prohibition_dev(&valid.replace("\tdev\t", "\ttest\t")).is_err());
-    let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
-    assert!(parse_direct_prohibition_dev(&format!("{valid}{unknown}\n")).is_err());
-}
-
-#[test]
-fn ja_zh_hant_direct_prohibition_dev_report() {
-    let path = data_dir().join("direct_prohibition_dev.tsv");
-    let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");
-    let rows = parse_direct_prohibition_dev(&bank)
-        .unwrap_or_else(|e| panic!("direct_prohibition_dev.tsv: {e}"));
+fn report_prohibition_dev(
+    bank_name: &str,
+    bank: &str,
+    expected_groups: [&str; 2],
+    total_key: Option<&str>,
+) {
+    let rows = parse_prohibition_dev(bank, expected_groups[0], expected_groups[1])
+        .unwrap_or_else(|e| panic!("{bank_name}: {e}"));
     let glossary = TranslationGlossary::new();
     let scored: Vec<_> = rows.iter().map(|row| score_row(row, &glossary)).collect();
 
     println!(
-        "report\tdirect_prohibition_bank_sha256\t{}",
-        sha256_hex(&bank)
+        "report\t{}_bank_sha256\t{}",
+        expected_groups[0],
+        sha256_hex(bank)
     );
     for (key, agg) in aggregate(&rows, &scored) {
         if key.starts_with("dev/") {
@@ -997,6 +992,147 @@ fn ja_zh_hant_direct_prohibition_dev_report() {
             assert_eq!(agg.errors, 0, "translation errors in {key}");
         }
     }
+    if let Some(key) = total_key {
+        let mut total = Agg::default();
+        for row in &scored {
+            total.add(row);
+        }
+        println!(
+            "report\t{key}\tn={}\tchrF={:.2}\texact={}/{}",
+            total.n,
+            total.chrf(),
+            total.exact,
+            total.n,
+        );
+    }
+}
+
+#[test]
+fn direct_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
+    let positive = "dp1\tdev\tdialogue\tdirect_prohibition\t行くな。\t不要去。";
+    let control = "dp2\tdev\tdialogue\tdirect_prohibition_control\t行くかな。\t會去嗎？";
+    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+    let rows =
+        parse_prohibition_dev(&valid, "direct_prohibition", "direct_prohibition_control").unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(
+        parse_prohibition_dev(
+            &challenge_with(positive),
+            "direct_prohibition",
+            "direct_prohibition_control",
+        )
+        .is_err()
+    );
+    assert!(
+        parse_prohibition_dev(
+            &challenge_with(control),
+            "direct_prohibition",
+            "direct_prohibition_control",
+        )
+        .is_err()
+    );
+    assert!(
+        parse_prohibition_dev(
+            &valid.replace("\tdev\t", "\ttest\t"),
+            "direct_prohibition",
+            "direct_prohibition_control",
+        )
+        .is_err()
+    );
+    let unknown = "dp3\tdev\tdialogue\tother\t行こう。\t走吧。";
+    assert!(
+        parse_prohibition_dev(
+            &format!("{valid}{unknown}\n"),
+            "direct_prohibition",
+            "direct_prohibition_control",
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn written_prohibition_dev_bank_requires_both_groups_and_only_dev_rows() {
+    let positive = "wp1\tdev\texpository\twritten_prohibition\t彼は「ここを離れるな」と紙に書いた。\t他在紙上寫著「不要離開這裡」。";
+    let control = "wp2\tdev\texpository\twritten_prohibition_control\t彼はここを離れないと紙に書いた。\t他在紙上寫著不會離開這裡。";
+    let valid = format!("{HEADER}\n{positive}\n{control}\n");
+    let rows = parse_prohibition_dev(&valid, "written_prohibition", "written_prohibition_control")
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(
+        parse_prohibition_dev(
+            &challenge_with(positive),
+            "written_prohibition",
+            "written_prohibition_control",
+        )
+        .is_err()
+    );
+    assert!(
+        parse_prohibition_dev(
+            &challenge_with(control),
+            "written_prohibition",
+            "written_prohibition_control",
+        )
+        .is_err()
+    );
+    assert!(
+        parse_prohibition_dev(
+            &valid.replace("\tdev\t", "\ttest\t"),
+            "written_prohibition",
+            "written_prohibition_control",
+        )
+        .is_err()
+    );
+    let mixed = format!(
+        "{HEADER}\n{positive}\n{}\n",
+        "wp3\tdev\texpository\tdirect_prohibition_control\t彼は外に出てもいいと紙に書いた。\t他在紙上寫著可以出去。"
+    );
+    assert!(
+        parse_prohibition_dev(&mixed, "written_prohibition", "written_prohibition_control",)
+            .is_err()
+    );
+}
+
+#[test]
+fn direct_prohibition_reader_rejects_the_complete_written_bank() {
+    let bank = std::fs::read_to_string(data_dir().join("written_prohibition_dev.tsv"))
+        .expect("read written_prohibition_dev.tsv");
+    assert!(
+        parse_prohibition_dev(&bank, "direct_prohibition", "direct_prohibition_control",).is_err()
+    );
+}
+
+#[test]
+fn written_prohibition_reader_rejects_the_complete_direct_bank() {
+    let bank = std::fs::read_to_string(data_dir().join("direct_prohibition_dev.tsv"))
+        .expect("read direct_prohibition_dev.tsv");
+    assert!(
+        parse_prohibition_dev(&bank, "written_prohibition", "written_prohibition_control",)
+            .is_err()
+    );
+}
+
+#[test]
+fn ja_zh_hant_direct_prohibition_dev_report() {
+    let path = data_dir().join("direct_prohibition_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read direct_prohibition_dev.tsv");
+    report_prohibition_dev(
+        "direct_prohibition_dev.tsv",
+        &bank,
+        ["direct_prohibition", "direct_prohibition_control"],
+        None,
+    );
+}
+
+#[test]
+fn ja_zh_hant_written_prohibition_dev_report() {
+    let path = data_dir().join("written_prohibition_dev.tsv");
+    let bank = std::fs::read_to_string(path).expect("read written_prohibition_dev.tsv");
+    report_prohibition_dev(
+        "written_prohibition_dev.tsv",
+        &bank,
+        ["written_prohibition", "written_prohibition_control"],
+        Some("dev/written_prohibition_total"),
+    );
 }
 
 #[test]

@@ -164,6 +164,46 @@ const SPEECH_VERBS: &[&str] = &[
     "言い聞かせる",
 ];
 
+/// Verbs that can report that an instruction appears in written material.
+const WRITTEN_REPORT_VERBS: &[&str] = &[
+    "書く",
+    "記す",
+    "記載する",
+    "記入する",
+    "掲示する",
+    "表示する",
+    "載せる",
+    "印刷する",
+];
+
+const WRITTEN_REPORT_SURFACES: &[&str] = &[
+    "書い",
+    "書かれ",
+    "書き",
+    "記し",
+    "記載",
+    "記入",
+    "掲示",
+    "表示",
+    "載せ",
+    "印刷",
+];
+
+const WRITTEN_SURFACE_NOUNS: &[&str] = &[
+    "掲示板",
+    "看板",
+    "案内板",
+    "標識",
+    "注意書き",
+    "黒板",
+    "ホワイトボード",
+    "紙",
+    "紙面",
+    "壁",
+    "ノート",
+    "メモ",
+];
+
 fn source(chars: &[char], atom: &Atom) -> String {
     chars
         .get(atom.span.start_char..atom.span.end_char)
@@ -205,7 +245,7 @@ fn ends_command(rest: &[Atom]) -> bool {
         "よ" | "ね" | "ぞ" => ends_command(&rest[1..]),
         // よな closes like よ.
         "な" => rest.get(1).is_none_or(is_closing),
-        "と" => rest[1..].iter().any(is_speech_verb),
+        "と" => rest[1..].iter().any(is_report_verb),
         _ => false,
     }
 }
@@ -229,6 +269,138 @@ fn is_speech_verb(atom: &Atom) -> bool {
                 | "頼み"
                 | "頼ん"
         )
+}
+
+fn is_report_verb(atom: &Atom) -> bool {
+    is_speech_verb(atom) || is_written_report_verb(atom)
+}
+
+fn is_written_report_verb(atom: &Atom) -> bool {
+    let lemma = atom.lemma.as_deref().unwrap_or(&atom.surface);
+    WRITTEN_REPORT_VERBS.contains(&lemma)
+        || WRITTEN_REPORT_SURFACES.contains(&atom.surface.as_str())
+}
+
+fn written_report_action(
+    atom: &Atom,
+    report: Range<usize>,
+    atoms: &[Atom],
+    chars: &[char],
+) -> Option<String> {
+    let lemma = atom.lemma.as_deref().unwrap_or(&atom.surface);
+    let verb = match lemma {
+        "書く" | "記す" | "書い" | "書かれ" | "書き" | "記し" => "寫",
+        "記載する" | "記入する" | "記載" | "記入" => "記載",
+        "掲示する" | "掲示" => "張貼",
+        "表示する" | "表示" => "標示",
+        "載せる" | "載せ" => "刊載",
+        "印刷する" | "印刷" => "印上",
+        _ => return None,
+    };
+    let text: String = report.map(|index| source(chars, &atoms[index])).collect();
+    if [
+        "ません",
+        "ませんでした",
+        "なかった",
+        "ない",
+        "なかっ",
+        "なく",
+        "ず",
+    ]
+    .iter()
+    .any(|negative| text.contains(negative))
+    {
+        if text.contains("てあり") || text.contains("てい") || text.contains("れて") {
+            Some(format!("沒有{verb}著"))
+        } else {
+            Some(format!("沒有{verb}"))
+        }
+    } else if text.contains("ていました") || text.contains("ていた") {
+        Some(format!("曾{verb}著"))
+    } else if text.contains("ました")
+        || text
+            .trim_end_matches(|ch| "。．.！!…、」』".contains(ch))
+            .ends_with('た')
+    {
+        Some(format!("{verb}了"))
+    } else {
+        Some(format!("{verb}著"))
+    }
+}
+
+fn written_surface_prefix(
+    atoms: &[Atom],
+    chars: &[char],
+    text: &[String],
+    prefix: Range<usize>,
+) -> Option<(Range<usize>, usize)> {
+    for marker in prefix.start + 1..prefix.end {
+        if text[marker] != "に" {
+            continue;
+        }
+        let Some(noun_start) = (prefix.start..marker).rev().find(|&start| {
+            let noun: String = atoms[start..marker]
+                .iter()
+                .map(|atom| source(chars, atom))
+                .collect();
+            WRITTEN_SURFACE_NOUNS.contains(&noun.as_str())
+        }) else {
+            continue;
+        };
+        let next = marker + 1 + usize::from(text.get(marker + 1).is_some_and(|word| word == "は"));
+        return Some((noun_start..marker + 1, next));
+    }
+    None
+}
+
+fn touch_object_command(
+    atoms: &[Atom],
+    chars: &[char],
+    command: Range<usize>,
+    render: &mut dyn FnMut(Range<usize>) -> (String, Vec<ClauseAlignment>),
+) -> Option<String> {
+    let na = command
+        .clone()
+        .find(|&index| atoms[index].deprel == PROHIBITIVE)?;
+    let (verb, lemma) = verb_before(atoms, chars, na)?;
+    if !matches!(lemma.as_str(), "触る" | "触れる" | "ふれる")
+        || verb <= command.start + 1
+        || source(chars, &atoms[verb - 1]) != "に"
+        || atoms[command.start..verb - 1]
+            .iter()
+            .any(|atom| atom.is_locked)
+    {
+        return None;
+    }
+    let object = render(command.start..verb - 1).0;
+    if object.is_empty() {
+        return None;
+    }
+    let surface = source(chars, &atoms[verb]);
+    let action = lookup_ja_lexicon_gloss(&surface, Some(&lemma), Some(Upos::Verb))
+        .unwrap_or_else(|| "觸摸".to_owned());
+    Some(format!("不要{action}{object}"))
+}
+
+fn render_written_surface(
+    atoms: &[Atom],
+    chars: &[char],
+    range: Range<usize>,
+    render: &mut dyn FnMut(Range<usize>) -> (String, Vec<ClauseAlignment>),
+) -> (String, Vec<ClauseAlignment>) {
+    let noun_end = range.end - 1;
+    let noun: String = atoms[range.start..noun_end]
+        .iter()
+        .map(|atom| source(chars, atom))
+        .collect();
+    if noun == "注意書き" {
+        return ("注意事項".to_owned(), Vec::new());
+    }
+    if let Some(gloss) = lookup_ja_lexicon_gloss(&noun, Some(&noun), Some(Upos::Noun)) {
+        (gloss, Vec::new())
+    } else {
+        render(range.start..noun_end)
+    }
 }
 
 /// The dictionary form of the verb before な and the index of its first atom.
@@ -428,12 +600,25 @@ fn placeable(atoms: &[Atom], chars: &[char]) -> bool {
 
 /// Nothing but the inflection of a plain "said" follows the speech verb.
 fn plain_report(atoms: &[Atom], chars: &[char], report: Range<usize>) -> bool {
+    let written = if report.start < report.end {
+        is_written_report_verb(&atoms[report.start])
+    } else {
+        false
+    };
     report.start < report.end
-        && is_speech_verb(&atoms[report.start])
+        && is_report_verb(&atoms[report.start])
+        && (written
+            || !report.clone().any(|index| {
+                matches!(
+                    source(chars, &atoms[index]).as_str(),
+                    "ない" | "なかっ" | "ませ" | "ません" | "ぬ" | "ず"
+                )
+            }))
         && atoms[report.start + 1..report.end].iter().all(|a| {
+            let surface = source(chars, a);
             is_closing(a)
                 || matches!(
-                    source(chars, a).as_str(),
+                    surface.as_str(),
                     "し" | "た"
                         | "まし"
                         | "ます"
@@ -444,6 +629,22 @@ fn plain_report(atoms: &[Atom], chars: &[char], report: Range<usize>) -> bool {
                         | "いた"
                         | "てる"
                 )
+                || written
+                    && matches!(
+                        surface.as_str(),
+                        "ませ"
+                            | "ん"
+                            | "ない"
+                            | "なかっ"
+                            | "なく"
+                            | "かれ"
+                            | "れ"
+                            | "で"
+                            | "いま"
+                            | "あり"
+                            | "ある"
+                            | "あっ"
+                    )
         })
 }
 
@@ -585,6 +786,7 @@ fn is_person_word(word: &str) -> bool {
 pub(super) struct Parts {
     topic: Option<Range<usize>>,
     modifiers: Vec<Range<usize>>,
+    written_surface: Option<Range<usize>>,
     addressee: Option<Range<usize>>,
     limit: Option<Range<usize>>,
     quoted: bool,
@@ -651,6 +853,14 @@ impl Parts {
         if let Some(topic) = &self.topic {
             emit(topic.clone(), "", render(topic.clone()), "");
         }
+        if let Some(surface) = &self.written_surface {
+            emit(
+                surface.clone(),
+                "在",
+                render_written_surface(atoms, chars, surface.clone(), render),
+                "上",
+            );
+        }
         for modifier in &self.modifiers {
             let phrase = speech_modifier(atoms, chars, modifier.clone()).map_or_else(
                 || render(modifier.clone()),
@@ -664,6 +874,8 @@ impl Parts {
             let plain_say = matches!(lemma, "言う" | "いう" | "言い" | "言っ");
             let action = if plain_say {
                 "說".to_owned()
+            } else if let Some(action) = written_report_action(verb, report.clone(), atoms, chars) {
+                action
             } else {
                 lookup_ja_lexicon_gloss(&verb.surface, Some(lemma), Some(Upos::Verb))
                     .unwrap_or_else(|| source(chars, verb))
@@ -696,12 +908,13 @@ impl Parts {
         } else {
             ("", "。")
         };
-        emit(
-            self.command.clone(),
-            prefix,
-            render(self.command.clone()),
-            suffix,
-        );
+        let command =
+            if let Some(text) = touch_object_command(atoms, chars, self.command.clone(), render) {
+                (text, Vec::new())
+            } else {
+                render(self.command.clone())
+            };
+        emit(self.command.clone(), prefix, command, suffix);
         if target == TargetVariant::ZhHans {
             let mut target_spans: Vec<_> = parts.iter().map(|(_, span)| *span).collect();
             text = convert_zh_text_to_target_with_spans(&text, target, &mut target_spans);
@@ -963,7 +1176,18 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
         return None;
     }
 
-    let mut start = if parts.report.is_some() {
+    let written = parts
+        .report
+        .as_ref()
+        .is_some_and(|report| is_written_report_verb(&atoms[report.start]));
+    let mut start = if written
+        && let Some((surface, after)) = written_surface_prefix(atoms, chars, &text, 0..na)
+        && surface.start == 0
+        && after > surface.end
+    {
+        parts.written_surface = Some(surface);
+        after
+    } else if parts.report.is_some() {
         report_topic(atoms, &text, na).map_or(0, |marker| {
             parts.topic = Some(0..marker);
             skip_comma(&text, marker + 1)
@@ -977,6 +1201,19 @@ pub(super) fn split(atoms: &[Atom], chars: &[char]) -> Option<Parts> {
         parts.keep_modifier(start..first);
         parts.addressee = Some(first..marker);
         start = marker + 1;
+    }
+    if written && parts.written_surface.is_none() {
+        let command = verb_before(atoms, chars, na).map_or(na, |(index, _)| index);
+        let touch_dative = verb_before(atoms, chars, na)
+            .is_some_and(|(_, verb)| matches!(verb.as_str(), "触る" | "触れる" | "ふれる"));
+        if !touch_dative
+            && let Some((surface, after)) =
+                written_surface_prefix(atoms, chars, &text, start..command)
+        {
+            parts.keep_modifier(start..surface.start);
+            parts.written_surface = Some(surface);
+            start = after;
+        }
     }
     start = parts.take_limit(atoms, &text, start..na);
     if (parts.report.is_none() && parts.limit.is_none()) || start >= na {
@@ -1101,31 +1338,60 @@ fn split_quoted(atoms: &[Atom], chars: &[char], text: &[String], na: usize) -> O
         .is_some_and(|w| matches!(w.as_str(), "」" | "』"))
         || !text.get(tail + 1).is_some_and(|w| w == "と")
         || !plain_report(atoms, chars, tail + 2..atoms.len())
-        || !text[open + 1..na].iter().any(|w| w == "まで")
     {
+        return None;
+    }
+    let report = tail + 2..atoms.len();
+    let written =
+        written_report_action(&atoms[report.start], report.clone(), atoms, chars).is_some();
+    if !text[open + 1..na].iter().any(|w| w == "まで") && !written {
         return None;
     }
     let mut parts = Parts {
         quoted: true,
         command: open + 1..na + 1,
-        report: Some(tail + 2..atoms.len()),
+        report: Some(report),
         ..Parts::default()
     };
     let mut start = 0;
-    if let Some(topic) = text[..open].iter().position(|w| w == "は")
+    if written
+        && let Some((surface, after)) = written_surface_prefix(atoms, chars, text, 0..open)
+        && surface.start == 0
+        && after > surface.end
+    {
+        parts.written_surface = Some(surface);
+        start = after;
+    } else if let Some(topic) = text[..open].iter().position(|w| w == "は")
         && topic > 0
     {
         parts.topic = Some(0..topic);
         start = topic + 1;
     }
+    if written
+        && parts.written_surface.is_none()
+        && let Some((surface, after)) = written_surface_prefix(atoms, chars, text, start..open)
+    {
+        parts.keep_modifier(start..surface.start);
+        parts.written_surface = Some(surface);
+        start = after;
+    }
     if start < open {
-        // The person before に is the listener.
+        // A person before に is the listener. A written report can also have
+        // an ordinary location or subject before its quotation.
         if text[open - 1] != "に" {
+            if written {
+                parts.keep_modifier(start..open);
+            } else {
+                return None;
+            }
+        } else if let Some(first) = addressee(atoms, chars, start..open - 1) {
+            parts.keep_modifier(start..first);
+            parts.addressee = Some(first..open - 1);
+        } else if written {
+            parts.keep_modifier(start..open);
+        } else {
             return None;
         }
-        let first = addressee(atoms, chars, start..open - 1)?;
-        parts.keep_modifier(start..first);
-        parts.addressee = Some(first..open - 1);
     }
     Some(parts)
 }

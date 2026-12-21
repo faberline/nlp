@@ -919,10 +919,32 @@ pub(super) fn clock_hand_return(
         }) {
             return None;
         }
-        let mut points = groups.iter().filter(|group| point(group));
-        let value = points.next()?;
+        let mut points = groups.iter().enumerate().filter(|(_, group)| point(group));
+        let (value_index, value) = points.next()?;
         if points.next().is_some() {
             return None;
+        }
+        if let Some((time, "に")) = nominal_case(value, head)
+            && is_daypart_surface(&time.surface)
+            && time.surface != "正午"
+        {
+            // A daypart without a numeric clock reading is when the hand
+            // returns, not a setting on the dial. Let the normal temporal
+            // renderer place the daypart and keep the motion verb.
+            let start = value.atoms.first()?.span.start_char;
+            return Some(ClockHandReturn {
+                dial: Span {
+                    start_char: start,
+                    end_char: start,
+                },
+                action: if role == BunsetsuRole::Subj {
+                    "回來".to_owned()
+                } else {
+                    "撥回".to_owned()
+                },
+                object: (role == BunsetsuRole::Obj).then_some(hand),
+                event_time: Some(value_index),
+            });
         }
         let span = Span {
             start_char: value.atoms.first()?.span.start_char,

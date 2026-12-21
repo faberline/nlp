@@ -2,6 +2,8 @@
 
 use crate::GlossaryKind;
 use crate::lock::{LockOrigin, SpanLockTable};
+use faberline_nlp::doc::{EntityKind, SemanticClass};
+use faberline_nlp::lexicon::lookup_ja;
 
 use super::{
     Atom, ClauseAlignment, Document, LOCKED_OBJECT_ATOM, Span, TargetVariant, Upos, dasu_case_link,
@@ -223,7 +225,7 @@ pub(super) fn bind(
     }
     if allow_katakana {
         bind_trip_destination(atoms, locks, honorifics, doc, chars);
-        bind_named_composer(atoms, locks, honorifics, doc, chars);
+        bind_named_person(atoms, locks, honorifics, doc, chars);
         bind_appositions(atoms, locks, honorifics, doc, chars);
     }
     for index in 1..atoms.len() {
@@ -386,58 +388,409 @@ fn bind_trip_destination(
     atoms.splice(lodging_index..lodging_index + 3, [joined]);
 }
 
-fn bind_named_composer(
+fn named_person_title(atoms: &[Atom], doc: &Document) -> bool {
+    let Some(head) = atoms.last() else {
+        return false;
+    };
+    if atoms
+        .iter()
+        .any(|atom| atom.is_locked || atom.upos != Some(Upos::Noun))
+    {
+        return false;
+    }
+    let surface = atoms
+        .iter()
+        .map(|atom| atom.surface.as_str())
+        .collect::<String>();
+    // These roles lack a reliable person class in the lexicon, so list them by whole word.
+    (atoms.len() == 1 && super::is_person_like_atom(head))
+        || matches!(
+            surface.as_str(),
+            "男" | "女"
+                | "男性"
+                | "女性"
+                | "人物"
+                | "作曲家"
+                | "作家"
+                | "医師"
+                | "医者"
+                | "店員"
+                | "係員"
+                | "講師"
+                | "研究者"
+                | "看護師"
+                | "教授"
+                | "教師"
+                | "運転手"
+        )
+        || atoms.iter().any(|atom| {
+            atom.doc_tok_idx
+                .and_then(|index| doc.tokens.get(index))
+                .is_some_and(|token| token.sem_class == Some(SemanticClass::Person))
+        })
+}
+
+fn named_person_title_end(atoms: &[Atom], marker_index: usize, doc: &Document) -> Option<usize> {
+    let start = marker_index + 1;
+    let mut end = start;
+    while let (Some(current), Some(next)) = (atoms.get(end), atoms.get(end + 1)) {
+        if current.is_locked
+            || current.upos != Some(Upos::Noun)
+            || current.deprel != "compound"
+            || current.head != next.doc_tok_idx
+            || current.span.end_char != next.span.start_char
+        {
+            break;
+        }
+        end += 1;
+    }
+    let title = atoms.get(start..=end)?;
+    let head = title.last()?;
+    (!head.is_locked
+        && head.doc_tok_idx.is_some()
+        && matches!(
+            head.deprel.as_str(),
+            "nsubj" | "obj" | "iobj" | "obl" | "conj"
+        )
+        && named_person_title(title, doc))
+    .then_some(end)
+}
+
+fn has_name_entity(span: Span, doc: &Document) -> bool {
+    doc.entities
+        .iter()
+        .any(|entity| entity.kind == EntityKind::Name && entity.span == span)
+}
+
+fn is_non_person_name(span: Span, doc: &Document, source_name: &str) -> bool {
+    has_non_person_semantics(span, doc, source_name)
+        || lookup_ja(source_name).is_some_and(|entry| {
+            entry.sem_class.is_none() && !entry.upos_candidates.contains(&Upos::Propn)
+        })
+}
+
+fn has_non_person_semantics(span: Span, doc: &Document, source_name: &str) -> bool {
+    doc.tokens
+        .iter()
+        .filter(|token| {
+            span.start_char <= token.span.start_char && token.span.end_char <= span.end_char
+        })
+        .any(|token| {
+            matches!(
+                token.sem_class,
+                Some(
+                    SemanticClass::Location
+                        | SemanticClass::Organization
+                        | SemanticClass::Time
+                        | SemanticClass::Artifact
+                )
+            )
+        })
+        || lookup_ja(source_name).is_some_and(|entry| {
+            matches!(
+                entry.sem_class,
+                Some(
+                    SemanticClass::Location
+                        | SemanticClass::Organization
+                        | SemanticClass::Time
+                        | SemanticClass::Artifact
+                )
+            )
+        })
+}
+
+fn compound_name_source_evidence(
+    span: Span,
+    source_name: &str,
+    doc: &Document,
+    chars: &[char],
+) -> bool {
+    if source_name.ends_with('者') || lookup_ja(source_name).is_some() {
+        return false;
+    }
+    let tokens: Vec<_> = doc
+        .tokens
+        .iter()
+        .enumerate()
+        .filter(|(_, token)| {
+            token.span.start_char >= span.start_char && token.span.end_char <= span.end_char
+        })
+        .collect();
+    let Some((_, first)) = tokens.first() else {
+        return false;
+    };
+    let Some((last_index, last)) = tokens.last() else {
+        return false;
+    };
+    if tokens.len() < 2
+        || first.span.start_char != span.start_char
+        || last.span.end_char != span.end_char
+        || tokens
+            .iter()
+            .any(|(_, token)| token.upos != Some(Upos::Noun))
+        || !(has_name_entity(span, doc)
+            || tokens.iter().any(|(_, token)| {
+                chars
+                    .get(token.span.start_char..token.span.end_char)
+                    .is_some_and(|surface| {
+                        let surface: String = surface.iter().collect();
+                        lookup_ja(&surface).is_none_or(|entry| entry.counterpart.is_none())
+                    })
+            }))
+    {
+        return false;
+    }
+    let edges: Vec<_> = tokens
+        .iter()
+        .filter_map(|(index, token)| {
+            doc.syntax
+                .iter()
+                .find(|edge| edge.token == *index && edge.span == token.span)
+        })
+        .collect();
+    edges.len() == tokens.len()
+        && edges
+            .windows(2)
+            .all(|pair| pair[0].deprel == "compound" && pair[0].head == Some(pair[1].token))
+        && edges.last().is_some_and(|edge| edge.deprel == "obl")
+        && edges.last().is_some_and(|edge| edge.token == *last_index)
+}
+
+fn name_syntax_head(span: Span, doc: &Document) -> Option<(usize, String, Option<usize>)> {
+    let (index, token) = doc.tokens.iter().enumerate().rev().find(|(_, token)| {
+        token.span.end_char == span.end_char
+            && token.span.start_char >= span.start_char
+            && token.span.end_char <= span.end_char
+    })?;
+    let edge = doc
+        .syntax
+        .iter()
+        .find(|edge| edge.token == index && edge.span == token.span)?;
+    Some((index, edge.deprel.clone(), edge.head))
+}
+
+fn named_person_span(
+    atoms: &[Atom],
+    marker_index: usize,
+    locks: &SpanLockTable,
+    doc: &Document,
+    chars: &[char],
+) -> Option<std::ops::Range<usize>> {
+    let last_index = marker_index.checked_sub(1)?;
+    let last = &atoms[last_index];
+    if matches!(last.surface.as_str(), "さん" | "氏")
+        || last.doc_tok_idx.is_none() && !last.is_locked
+    {
+        return None;
+    }
+    let mut start = last_index;
+    if !last.is_locked {
+        while start > 0 {
+            let previous = &atoms[start - 1];
+            let current = &atoms[start];
+            if previous.is_locked
+                || previous.upos != Some(Upos::Noun)
+                || previous.deprel != "compound"
+                || previous.head != current.doc_tok_idx
+                || previous.span.end_char != current.span.start_char
+            {
+                break;
+            }
+            start -= 1;
+        }
+    }
+    let name = &atoms[start..marker_index];
+    if name.is_empty()
+        || name
+            .iter()
+            .any(|atom| matches!(atom.surface.as_str(), "さん" | "氏"))
+        || name.len() > 1 && name.iter().any(|atom| atom.upos != Some(Upos::Noun))
+    {
+        return None;
+    }
+    let span = Span {
+        start_char: name[0].span.start_char,
+        end_char: name.last()?.span.end_char,
+    };
+    let source_name: String = chars.get(span.start_char..span.end_char)?.iter().collect();
+    if doc.tokens.iter().any(|token| {
+        token.span.start_char >= span.start_char
+            && token.span.end_char <= span.end_char
+            && token.upos == Some(Upos::Pron)
+    }) {
+        return None;
+    }
+    let locks_here: Vec<_> = locks
+        .locks
+        .iter()
+        .filter(|lock| {
+            lock.source_span.start_char < span.end_char
+                && span.start_char < lock.source_span.end_char
+        })
+        .collect();
+    let valid_lock = locks_here.len() == 1 && locks_here[0].source_span == span;
+    let name_locked = name.iter().any(|atom| atom.is_locked);
+    if name_locked && !valid_lock {
+        return None;
+    }
+    let actor_name = valid_lock
+        && matches!(
+            &locks_here[0].origin,
+            LockOrigin::Glossary {
+                kind: GlossaryKind::Actor,
+                ..
+            }
+        );
+    if !actor_name && is_non_person_name(span, doc, &source_name) {
+        return None;
+    }
+    let lexical_person = lookup_ja(&source_name).is_some_and(|entry| {
+        entry.upos_candidates.contains(&Upos::Propn)
+            && (entry.sem_class.is_none() || entry.sem_class == Some(SemanticClass::Person))
+    });
+    let proper_pos = doc.tokens.iter().any(|token| {
+        token.span.start_char >= span.start_char
+            && token.span.end_char <= span.end_char
+            && token.upos == Some(Upos::Propn)
+    });
+    let compound_name = compound_name_source_evidence(span, &source_name, doc, chars);
+    if !(actor_name || lexical_person || proper_pos && has_name_entity(span, doc) || compound_name)
+    {
+        return None;
+    }
+
+    // Some parsers attach every character in an ideographic-iteration compound directly to
+    // its final kanji. Keep the preceding repeated character when the name suffix already has
+    // person-name evidence and that adjacent kanji is part of the same compound.
+    if !name_locked
+        && source_name.starts_with('々')
+        && start > 0
+        && let (Some(previous), Some(first), Some(terminal)) = (
+            atoms.get(start - 1),
+            atoms.get(start),
+            atoms.get(last_index),
+        )
+        && !previous.is_locked
+        && previous.upos == Some(Upos::Noun)
+        && previous.deprel == "compound"
+        && previous.head == terminal.doc_tok_idx
+        && previous.span.end_char == first.span.start_char
+        && chars
+            .get(previous.span.start_char..previous.span.end_char)
+            .and_then(|surface| surface.last())
+            .is_some_and(|ch| super::is_han(*ch))
+    {
+        start -= 1;
+    }
+
+    Some(start..marker_index)
+}
+
+fn bind_named_person(
     atoms: &mut Vec<Atom>,
     locks: &SpanLockTable,
     honorifics: Option<&super::honorific::HonorificContext>,
     doc: &Document,
     chars: &[char],
 ) {
-    let Some(index) = atoms.windows(3).position(|w| {
-        let [name, marker, title] = w else {
-            return false;
+    let mut marker_index = 0;
+    while marker_index < atoms.len() {
+        let marker = &atoms[marker_index];
+        if marker.is_locked
+            || marker.surface != "という"
+            || marker.upos != Some(Upos::Adp)
+            || marker.deprel != "case"
+        {
+            marker_index += 1;
+            continue;
+        }
+        let Some(name_range) = named_person_span(atoms, marker_index, locks, doc, chars) else {
+            marker_index += 1;
+            continue;
         };
-        !name.is_locked
-            && !marker.is_locked
-            && !title.is_locked
-            && name.surface == "リスト"
-            && marker.surface == "という"
-            && marker.deprel == "case"
-            && marker.head == name.doc_tok_idx
-            && name.doc_tok_idx.is_some()
-            && title.doc_tok_idx.is_some()
-            && name.deprel == "obl"
-            && title.deprel == "nsubj"
-            && name.head.is_some()
-            && name.head == title.head
-            && title.surface == "作曲家"
-            && name.span.end_char == marker.span.start_char
-            && marker.span.end_char == title.span.start_char
-            && !locks.locks.iter().any(|lock| {
+        let Some(title_end) = named_person_title_end(atoms, marker_index, doc) else {
+            marker_index += 1;
+            continue;
+        };
+        let title_start = marker_index + 1;
+        let title_atoms = &atoms[title_start..=title_end];
+        let title = &atoms[title_end];
+        let name_span = Span {
+            start_char: atoms[name_range.start].span.start_char,
+            end_char: atoms[marker_index - 1].span.end_char,
+        };
+        let Some((name_head_index, name_relation, name_governor)) =
+            name_syntax_head(name_span, doc)
+        else {
+            marker_index += 1;
+            continue;
+        };
+        if marker.head != Some(name_head_index)
+            || name_relation != "obl"
+            || name_governor != title.head
+            || !matches!(
+                title.deprel.as_str(),
+                "nsubj" | "obj" | "iobj" | "obl" | "conj"
+            )
+            || name_span.end_char != marker.span.start_char
+            || marker.span.end_char != atoms[title_start].span.start_char
+            || locks.locks.iter().any(|lock| {
                 lock.source_span.start_char < title.span.end_char
-                    && name.span.start_char < lock.source_span.end_char
+                    && name_span.start_char < lock.source_span.end_char
+                    && lock.source_span != name_span
             })
-            && !honorifics.is_some_and(|state| {
-                state.span_is_quoted(name.span, doc, chars)
-                    || state.span_is_quoted(title.span, doc, chars)
+            || honorifics.is_some_and(|state| {
+                atoms[name_range.clone()]
+                    .iter()
+                    .any(|atom| state.span_is_quoted(atom.span, doc, chars))
+                    || title_atoms
+                        .iter()
+                        .any(|atom| state.span_is_quoted(atom.span, doc, chars))
             })
-            && {
-                let proper =
-                    faberline_nlp::lexicon::ja::lookup_ja_gloss(&name.surface, Some(Upos::Propn));
-                proper.is_some() && render(&name.surface, name.lemma.as_deref()) == proper
-            }
-    }) else {
-        return;
-    };
-    let name = &atoms[index];
-    let title = &atoms[index + 2];
-    let name_text = render(&name.surface, name.lemma.as_deref()).unwrap_or(&name.surface);
-    let title_text = translate_single_ja_term(&title.surface, title.lemma.as_deref(), title.upos);
-    let mut subject = title.clone();
-    subject.span.start_char = name.span.start_char;
-    subject.surface = format!("{title_text}{name_text}");
-    subject.is_locked = true;
-    atoms.splice(index..index + 3, [subject]);
+        {
+            marker_index += 1;
+            continue;
+        }
+        let name_locked = atoms[name_range.clone()].iter().any(|atom| atom.is_locked);
+        let source_name: String = chars[name_span.start_char..name_span.end_char]
+            .iter()
+            .collect();
+        let name_text = if name_locked {
+            atoms[name_range.clone()]
+                .iter()
+                .map(|atom| atom.surface.as_str())
+                .collect::<String>()
+        } else {
+            source_name.clone()
+        };
+        let name_text = if name_range.len() == 1 && !name_locked {
+            render(&name_text, atoms[name_range.start].lemma.as_deref())
+                .unwrap_or(&name_text)
+                .to_owned()
+        } else {
+            name_text
+        };
+        let title_text = title_atoms
+            .iter()
+            .map(|atom| translate_single_ja_term(&atom.surface, atom.lemma.as_deref(), atom.upos))
+            .collect::<String>();
+        let lexical_name_translation = !name_locked
+            && name_text != source_name
+            && lookup_ja(&source_name)
+                .is_some_and(|entry| entry.upos_candidates.contains(&Upos::Propn))
+            && faberline_nlp::lexicon::ja::lookup_ja_gloss(&source_name, Some(Upos::Propn))
+                .is_some_and(|gloss| gloss == name_text);
+        let mut person = title.clone();
+        person.span.start_char = name_span.start_char;
+        person.surface = if lexical_name_translation {
+            format!("{title_text}{name_text}")
+        } else {
+            format!("一個叫{name_text}的{title_text}")
+        };
+        person.is_locked = true;
+        atoms.splice(name_range.start..=title_end, [person]);
+        marker_index = name_range.start + 1;
+    }
 }
 
 fn bind_appositions(
@@ -2540,6 +2893,10 @@ mod tests {
             person.contains("作曲家李斯特") && person.contains("交響曲"),
             "{person}"
         );
+        assert!(
+            !person.contains("という") && !person.contains("リスト"),
+            "{person}"
+        );
         let list = translate("作曲家のリストを見た。");
         assert!(list.contains("清單") && !list.contains("李斯特"), "{list}");
         let main_action = translate("作曲家のリストはピアノの曲を書いた。");
@@ -2551,6 +2908,514 @@ mod tests {
         assert!(
             relative.contains("清單") && !relative.contains("李斯特"),
             "{relative}"
+        );
+    }
+
+    #[test]
+    fn named_person_titles_bind_only_a_proper_name_and_preserve_the_clause() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let glossary = TranslationGlossary::new();
+        let translate = |source: &str| {
+            analyze_and_translate(source, &options, &glossary, None, Backend::Onnx)
+                .unwrap()
+                .target_text
+        };
+
+        let positives = [
+            ("田中という男は本を読む。", "一個叫田中的男人"),
+            ("杉山という先生は新聞を読む。", "一個叫杉山的老師"),
+            ("佐藤という女性は本を読む。", "一個叫佐藤的女性"),
+            ("佐藤という男性は本を読む。", "一個叫佐藤的男性"),
+            ("佐藤という作曲家が交響曲を書いた。", "一個叫佐藤的作曲家"),
+            ("佐藤という医師が診察を始めた。", "一個叫佐藤的醫師"),
+            ("小林という店員を呼んだ。", "一個叫小林的店員"),
+            ("田中という作家は本を書く。", "一個叫田中的作家"),
+            ("田中という人物が来た。", "一個叫田中的人物"),
+            ("田中という学生は本を読む。", "一個叫田中的學生"),
+            ("私は田中という先生に会った。", "一個叫田中的老師"),
+            ("私は田中という先生を呼んだ。", "一個叫田中的老師"),
+            ("私は田中という先生が好きだ。", "一個叫田中的老師"),
+            (
+                "田中という先生は、用事がなければ電話をかけてこない。",
+                "一個叫田中的老師",
+            ),
+            ("𠮷田という先生は本を読む。", "一個叫𠮷田的老師"),
+        ];
+        for (source, phrase) in positives {
+            let target = translate(source);
+            assert!(target.contains(phrase), "{source}: {target}");
+            assert!(!target.contains("という"), "{source}: {target}");
+            if source.contains("電話") {
+                assert!(
+                    target.contains("電話") && target.contains("不"),
+                    "{source}: {target}"
+                );
+            }
+        }
+
+        let two_people = translate("田中という先生と杉山という先生が話した。");
+        let tanaka = two_people.find("一個叫田中的老師").unwrap();
+        let sugiyama = two_people.find("一個叫杉山的老師").unwrap();
+        assert!(tanaka < sugiyama, "{two_people}");
+        assert!(!two_people.contains("という"), "{two_people}");
+
+        let called_student = translate("小林という先生が山田という学生を呼んだ。");
+        let teacher = called_student.find("一個叫小林的老師").unwrap();
+        let student = called_student.find("一個叫山田的學生").unwrap();
+        assert!(
+            teacher < student && called_student.contains("叫了"),
+            "{called_student}"
+        );
+        assert!(!called_student.contains("という"), "{called_student}");
+
+        let delivered = translate("田中という人は鈴木という人に本を渡した。");
+        let sender = delivered.find("一個叫田中的人").unwrap();
+        let receiver = delivered.find("一個叫鈴木的人").unwrap();
+        assert!(sender < receiver && delivered.contains("給"), "{delivered}");
+        assert!(!delivered.contains("という"), "{delivered}");
+
+        for source in [
+            "彼という男がいる。",
+            "田中という話を聞いた。",
+            "山ということを説明した。",
+            "彼は来るという話を聞いた。",
+            "田中は、先生が電話すると言った。",
+            "「田中という男が来た。」と先生が言った。",
+            "誰かが「杉山という先生」と書いた。",
+            "田中という先生の書いた本を読んだ。",
+            "田中という国家が存続した。",
+            "田中という手が助けた。",
+            "杉山という会社が存続した。",
+            "杉山という組織が活動した。",
+            "患者という先生が集まった。",
+            "研究者という男が来た。",
+            "山という人物が集まった。",
+            "日本という男が来た。",
+            "会社という男が来た。",
+            "山田さんという人が来た。",
+            "田中氏という人が来た。",
+        ] {
+            let target = translate(source);
+            assert!(
+                !target.contains("一個叫")
+                    && !target.contains("叫さん")
+                    && !target.contains("叫氏"),
+                "{source}: {target}"
+            );
+        }
+
+        let modifier = translate("鈴木という先生の説明を聞いた。");
+        assert!(!modifier.contains("一個叫"), "{modifier}");
+        assert!(
+            modifier.contains("老師") && modifier.contains("說明"),
+            "{modifier}"
+        );
+
+        let dictionary_name = translate("森という研究者が結果を発表した。");
+        assert!(
+            dictionary_name.contains("一個叫森的研究者"),
+            "{dictionary_name}"
+        );
+        assert!(
+            dictionary_name.contains("結果") && dictionary_name.contains("發表"),
+            "{dictionary_name}"
+        );
+
+        let mut actor_name = TranslationGlossary::new();
+        actor_name.actors.push(GlossaryEntry {
+            canonical: "森".to_owned(),
+            surfaces: vec!["森".to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, "森".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let actor_named = analyze_and_translate(
+            "森という研究者が結果を発表した。",
+            &options,
+            &actor_name,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            actor_named.target_text.contains("一個叫森的研究者"),
+            "{} {:?}",
+            actor_named.target_text,
+            actor_named.glossary_hits
+        );
+        assert_eq!(actor_named.glossary_hits.len(), 1);
+
+        let list_target = translate("リストという作曲家が交響曲を書いた。");
+        assert!(list_target.contains("作曲家李斯特"), "{list_target}");
+        assert!(!list_target.contains("という"), "{list_target}");
+
+        let mut named = TranslationGlossary::new();
+        named.domain_terms.push(GlossaryEntry {
+            canonical: "田中".to_owned(),
+            surfaces: vec!["田中".to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, "張三".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let locked = analyze_and_translate(
+            "田中という先生は本を読む。",
+            &options,
+            &named,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert!(
+            locked.target_text.contains("一個叫張三的老師"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(
+            locked.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = locked.target_text.find("張三").unwrap();
+        let target_start_char = locked.target_text[..target_start].chars().count();
+        assert_eq!(
+            locked.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "張三".chars().count()
+            }
+        );
+
+        let mut compound_name = TranslationGlossary::new();
+        compound_name.domain_terms.push(GlossaryEntry {
+            canonical: "杉山".to_owned(),
+            surfaces: vec!["杉山".to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, "李四".to_owned())]),
+            ..GlossaryEntry::default()
+        });
+        let locked_compound = analyze_and_translate(
+            "杉山という先生は新聞を読む。",
+            &options,
+            &compound_name,
+            None,
+            Backend::Onnx,
+        )
+        .unwrap();
+        assert_eq!(locked_compound.target_text.matches("李四").count(), 1);
+        assert_eq!(
+            locked_compound.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = locked_compound.target_text.find("李四").unwrap();
+        let target_start_char = locked_compound.target_text[..target_start].chars().count();
+        assert_eq!(
+            locked_compound.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "李四".chars().count()
+            }
+        );
+    }
+
+    #[test]
+    fn occupational_titles_bind_actor_terms_across_roles_and_keep_hits() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let person = |canonical: &str, surface: &str, target: &str| GlossaryEntry {
+            canonical: canonical.to_owned(),
+            surfaces: vec![surface.to_owned()],
+            targets: std::collections::BTreeMap::from([(TargetVariant::ZhHant, target.to_owned())]),
+            ..GlossaryEntry::default()
+        };
+        let mut actors = TranslationGlossary::new();
+        actors
+            .actors
+            .push(person("kirihara_person", "桐原", "基里原"));
+        actors
+            .actors
+            .push(person("nonomura_person", "野々村", "野野村"));
+        actors.actors.push(person("saeki_person", "佐伯", "佐伯"));
+        let translate = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+
+        for (source, required, preserved) in [
+            (
+                "桐原という係員が受付を開けた。",
+                "一個叫基里原的工作人員",
+                "受付",
+            ),
+            (
+                "桐原という係員に鍵を渡した。",
+                "一個叫基里原的工作人員",
+                "鑰匙",
+            ),
+            (
+                "桐原という係員は鍵を渡さなかった。",
+                "一個叫基里原的工作人員",
+                "沒有",
+            ),
+        ] {
+            let output = translate(source, &actors);
+            assert!(
+                output.target_text.contains(required),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                output.target_text.contains(preserved),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                !output.target_text.contains("という"),
+                "{source}: {}",
+                output.target_text
+            );
+        }
+
+        let lecturer_modifier = translate("野々村という講師の説明を聞いた。", &actors);
+        assert!(
+            !lecturer_modifier.target_text.contains("一個叫"),
+            "{}",
+            lecturer_modifier.target_text
+        );
+        assert!(
+            lecturer_modifier.target_text.contains("講師")
+                && lecturer_modifier.target_text.contains("說明"),
+            "{}",
+            lecturer_modifier.target_text
+        );
+
+        let handed_off = translate(
+            "野々村という講師は、佐伯という学生に課題を渡した。",
+            &actors,
+        );
+        let teacher = handed_off.target_text.find("一個叫野野村的講師").unwrap();
+        let student = handed_off.target_text.find("一個叫佐伯的學生").unwrap();
+        assert!(teacher < student, "{}", handed_off.target_text);
+        assert!(
+            handed_off.target_text.contains("遞給"),
+            "{}",
+            handed_off.target_text
+        );
+        assert!(
+            !handed_off.target_text.contains("という"),
+            "{}",
+            handed_off.target_text
+        );
+
+        let asked = translate("佐伯という学生は野々村という講師に質問した。", &actors);
+        let student = asked.target_text.find("一個叫佐伯的學生").unwrap();
+        let teacher = asked.target_text.find("一個叫野野村的講師").unwrap();
+        assert!(student < teacher, "{}", asked.target_text);
+        assert!(asked.target_text.contains("提問"), "{}", asked.target_text);
+        assert!(
+            !asked.target_text.contains("という"),
+            "{}",
+            asked.target_text
+        );
+
+        let negated = translate("野々村という講師は来ない。", &actors);
+        assert!(
+            negated.target_text.contains("一個叫野野村的講師"),
+            "{}",
+            negated.target_text
+        );
+        assert!(
+            negated.target_text.contains("不來"),
+            "{}",
+            negated.target_text
+        );
+        assert!(
+            !negated.target_text.contains("という"),
+            "{}",
+            negated.target_text
+        );
+
+        let mut domain_name = TranslationGlossary::new();
+        domain_name
+            .domain_terms
+            .push(person("sugiyama_name", "杉山", "李四"));
+        let locked = translate("杉山という先生は新聞を読む。", &domain_name);
+        assert!(
+            !locked.target_text.contains("一個叫"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(locked.target_text.matches("李四").count(), 1);
+        assert_eq!(locked.glossary_hits.len(), 1);
+        assert_eq!(
+            locked.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = locked.target_text.find("李四").unwrap();
+        let target_start_char = locked.target_text[..target_start].chars().count();
+        assert_eq!(
+            locked.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "李四".chars().count()
+            }
+        );
+
+        let mut actor_name = TranslationGlossary::new();
+        actor_name
+            .actors
+            .push(person("sugiyama_person", "杉山", "李四"));
+        let named = translate("杉山という先生は新聞を読む。", &actor_name);
+        assert!(
+            named.target_text.contains("一個叫李四的老師"),
+            "{}",
+            named.target_text
+        );
+        assert_eq!(named.glossary_hits.len(), 1);
+        assert_eq!(
+            named.glossary_hits[0].source_span,
+            Span {
+                start_char: 0,
+                end_char: 2
+            }
+        );
+        let target_start = named.target_text.find("李四").unwrap();
+        let target_start_char = named.target_text[..target_start].chars().count();
+        assert_eq!(
+            named.glossary_hits[0].target_span,
+            Span {
+                start_char: target_start_char,
+                end_char: target_start_char + "李四".chars().count()
+            }
+        );
+    }
+
+    #[test]
+    fn repeated_kanji_names_bind_as_complete_names_only() {
+        let options = TranslateOptions::new(TargetVariant::ZhHant);
+        let empty = TranslationGlossary::new();
+        let translate = |source: &str, glossary: &TranslationGlossary| {
+            analyze_and_translate(source, &options, glossary, None, Backend::Onnx).unwrap()
+        };
+
+        for (source, name, title, action) in [
+            (
+                "野々村という講師は来ない。",
+                ["一個叫野野村的講師", "一個叫野々村的講師"],
+                "講師",
+                "不來",
+            ),
+            (
+                "佐々木という先生は本を読む。",
+                ["一個叫佐佐木的老師", "一個叫佐々木的老師"],
+                "老師",
+                "讀",
+            ),
+        ] {
+            let output = translate(source, &empty);
+            assert!(
+                name.iter()
+                    .any(|phrase| output.target_text.contains(phrase)),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                output.target_text.contains(title),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                output.target_text.contains(action),
+                "{source}: {}",
+                output.target_text
+            );
+            assert!(
+                !output.target_text.contains("という"),
+                "{source}: {}",
+                output.target_text
+            );
+        }
+
+        let two_people = translate("野々村という講師と佐々木という先生は来ない。", &empty);
+        let lecturer = ["野野村的講師", "野々村的講師"]
+            .iter()
+            .find_map(|phrase| two_people.target_text.find(phrase))
+            .unwrap();
+        let teacher = ["佐佐木的老師", "佐々木的老師"]
+            .iter()
+            .find_map(|phrase| two_people.target_text.find(phrase))
+            .unwrap();
+        assert!(lecturer < teacher, "{}", two_people.target_text);
+        assert!(
+            two_people.target_text.contains("不來"),
+            "{}",
+            two_people.target_text
+        );
+        assert!(
+            !two_people.target_text.contains("という"),
+            "{}",
+            two_people.target_text
+        );
+
+        let mut actors = TranslationGlossary::new();
+        for (canonical, surface, target) in [
+            ("nonomura", "野々村", "野野村"),
+            ("sasaki", "佐々木", "佐佐木"),
+        ] {
+            actors.actors.push(GlossaryEntry {
+                canonical: canonical.to_owned(),
+                surfaces: vec![surface.to_owned()],
+                targets: std::collections::BTreeMap::from([(
+                    TargetVariant::ZhHant,
+                    target.to_owned(),
+                )]),
+                ..GlossaryEntry::default()
+            });
+        }
+        let locked = translate("野々村という講師と佐々木という先生は来ない。", &actors);
+        assert!(
+            locked.target_text.contains("一個叫野野村的講師")
+                && locked.target_text.contains("一個叫佐佐木的老師"),
+            "{}",
+            locked.target_text
+        );
+        assert_eq!(locked.glossary_hits.len(), 2);
+        assert!(
+            !locked.target_text.contains("という"),
+            "{}",
+            locked.target_text
+        );
+
+        for source in [
+            "時々という言葉を説明した。",
+            "山々という人物が来ない。",
+            "時々という先生が来ない。",
+        ] {
+            let output = translate(source, &empty);
+            assert!(
+                !output.target_text.contains("一個叫"),
+                "{source}: {}",
+                output.target_text
+            );
+        }
+
+        let adverb = translate("時々、野々村という講師は来ない。", &actors);
+        assert!(
+            adverb.target_text.contains("一個叫野野村的講師"),
+            "{}",
+            adverb.target_text
+        );
+        assert!(
+            adverb.target_text.contains("不來"),
+            "{}",
+            adverb.target_text
+        );
+        assert!(
+            !adverb.target_text.contains("という"),
+            "{}",
+            adverb.target_text
         );
     }
 
